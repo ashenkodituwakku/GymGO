@@ -62,11 +62,24 @@ export function ProgressChart({
   // To a tenth, as it's shown: no change reads as that, not a green "+0".
   const change = values.length > 1 ? Math.round((values[values.length - 1]! - values[0]!) * 10) / 10 : 0;
 
+  // What a screen reader hears: the chart's message in words (Apple's charts guidance: summarise the main message),
+  // where it starts and ends, the change, and the highest, each with its day.
+  // To a tenth, as the change is, so "79.4 to 87 kg" adds up to "up 7.6".
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const top = values.length ? values.indexOf(Math.max(...values)) : -1;
+  const spoken =
+    values.length === 0
+      ? `${title}: nothing logged yet`
+      : values.length === 1
+        ? `${title}: ${show(round(values[0]!))} on ${day(points[0]!.date)}, the only day so far`
+        : `${title}: ${show(round(values[0]!))} on ${day(points[0]!.date)} to ${show(round(values[values.length - 1]!))} on ${day(points[points.length - 1]!.date)}, ${
+            change === 0 ? 'no change' : `${change > 0 ? 'up' : 'down'} ${show(Math.abs(change))}`
+          }. Highest ${show(round(values[top]!))} on ${day(points[top]!.date)}. ${points.length} days.`;
   return (
     <View
       style={styles.wrap}
       accessible
-      accessibilityLabel={`${title}, ${points.length} ${points.length === 1 ? 'day' : 'days'}, from ${show(count ? (values[0] ?? 0) : Math.round(values[0] ?? 0))} to ${show(count ? (values[values.length - 1] ?? 0) : Math.round(values[values.length - 1] ?? 0))}`}
+      accessibilityLabel={spoken}
     >
       {legend && (
         <View style={styles.legend}>

@@ -9,6 +9,19 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 309 · Import on phones, and a kit filter when adding an exercise
+
+*29 Nov 2026 · the commit "Import from a file on phones; filter by kit when adding an exercise"*
+
+You asked for more Hevy features. Two more, in GymGO's own look:
+
+- **Import works on phones.** Update 302 needed a browser to choose the file. Now the phone apps open the phone's own file picker (Expo's document picker, `expo-document-picker` ~58.0.5, added for this). Any file can be chosen, as phones label CSVs in many ways, and the file's headings decide. The picker is only loaded when you tap Choose a file, so an older build of the app without it says "This version of the app can't open files. Update GymGO, or import at gymgo.site in a browser" instead of failing. The browser keeps its own file chooser.
+- **Filter by kit when adding an exercise.** Under the search in Add an exercise (and Replace exercise): **Any kit, Body weight, Dumbbells, Barbell, Cables, Machines**, the same filters as the exercise library. They narrow Recent, the suggestions and search results alike. With nothing for that kit: "No exercise matches with that kit. Try Any kit, or fewer letters."
+- Checked:
+  - domain 205, server 447 and app 755 tests, typecheck, lint and the empty-text scan; the Android and iOS bundles built with the picker in them (`expo export`, both platforms);
+  - in a browser at 390 light: importing the sample file still previewed, imported and refused to double up; Dumbbells showing only dumbbell moves (Recent down to the farmer's carry); Cables with "squat" saying no exercise matches with that kit.
+- Not checked: the file picker on a real phone. It needs the app rebuilt (`npx expo run:ios` or the Xcode build in the README) to include the new picker; Expo Go has it already.
+
 ## Update 308 · Last time from the same workout
 
 *28 Nov 2026 · the commit "Last time from the same saved workout, with a switch on Profile"*

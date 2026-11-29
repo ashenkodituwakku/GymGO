@@ -12,8 +12,10 @@
 
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type ViewInstance } from 'react-native';
-import { addableExercises, kitShort, kitText, replacementsFor, type RecentExercise } from '@/lib/exerciseLibrary';
+import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { edgeFade } from './edgeFade';
+import { rubberBand } from './rubberBand';
+import { KIT_FILTERS, addableExercises, fitsKit, kitShort, kitText, replacementsFor, type KitFilter, type RecentExercise } from '@/lib/exerciseLibrary';
 import { setsSummary } from '@/lib/training';
 import { haptic } from '@/lib/haptics';
 import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
@@ -23,7 +25,7 @@ import { EXERCISES, exerciseName, ownExercises, type Exercise } from '@/lib/work
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
-import { Input, PrimaryButton, Txt } from './ui';
+import { Chip, Input, PrimaryButton, Txt } from './ui';
 
 export function AddExercise({
   inWorkout,
@@ -79,18 +81,20 @@ export function ExercisePicker({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
+  // Only moves for the kit you have to hand (dumbbells, a cable…), as the exercise library filters.
+  const [kit, setKit] = useState<KitFilter>('any');
   const router = useRouter();
   const { billing, openPro } = useApp();
   // Yours first, then GymGO's; read again when yours change.
   const own = useOwnTraining();
-  const pool = useMemo(() => [...ownExercises(), ...EXERCISES], [own]);
+  const pool = useMemo(() => [...ownExercises(), ...EXERCISES].filter((exercise) => fitsKit(exercise, kit)), [own, kit]);
   const found = useMemo(
     () => (replacing ? replacementsFor(query, inWorkout, replacing, 8, pool) : addableExercises(query, inWorkout, 8, pool)),
     [query, inWorkout, replacing, pool],
   );
   const oldName = replacing ? exerciseName(replacing) : null;
   // Recent first while browsing to add; the suggestions under them leave those out.
-  const lately = !replacing && !query.trim() ? recent : [];
+  const lately = !replacing && !query.trim() ? recent.filter((item) => fitsKit(item.exercise, kit)) : [];
   const lateIds = new Set(lately.map((item) => item.exercise.id));
   const suggested = found.filter((exercise) => !lateIds.has(exercise.id));
   const close = () => {
@@ -153,6 +157,11 @@ export function ExercisePicker({
           style={styles.input}
         />
       </View>
+      <ScrollView {...rubberBand(edgeFade())} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityLabel="Kit">
+        {KIT_FILTERS.map((item) => (
+          <Chip key={item.id} label={item.label} selected={kit === item.id} onPress={() => setKit(item.id)} />
+        ))}
+      </ScrollView>
       {lately.length > 0 && (
         <>
           <Txt variant="eyebrow" color={color.labelSecondary}>
@@ -166,11 +175,11 @@ export function ExercisePicker({
         </>
       )}
       <Txt variant="eyebrow" color={color.labelSecondary}>
-        {query.trim() ? (found.length ? 'MATCHES' : 'NO MATCHES') : oldName ? 'FOR THE SAME MUSCLES' : 'FOR THE MUSCLES YOU’RE TRAINING'}
+        {found.length === 0 && (query.trim() || kit !== 'any') ? 'NO MATCHES' : query.trim() ? 'MATCHES' : oldName ? 'FOR THE SAME MUSCLES' : 'FOR THE MUSCLES YOU’RE TRAINING'}
       </Txt>
-      {query.trim() !== '' && found.length === 0 && (
+      {(query.trim() !== '' || kit !== 'any') && found.length === 0 && (
         <Txt variant="footnote" color={color.labelSecondary}>
-          No exercise matches. Try fewer letters, or a muscle, like “back”.
+          {kit !== 'any' ? 'No exercise matches with that kit. Try Any kit, or fewer letters.' : 'No exercise matches. Try fewer letters, or a muscle, like “back”.'}
         </Txt>
       )}
       <View>{suggested.map((exercise, index) => pickRow(exercise, index))}</View>
@@ -203,6 +212,7 @@ const styles = themed(() =>
     row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.md },
     line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
     flex: { flex: 1, minWidth: 0 },
+    chips: { gap: space[2], paddingVertical: 2 },
     make: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: space[1] },
   }),
 );

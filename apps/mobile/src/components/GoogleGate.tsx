@@ -38,8 +38,8 @@ export function GoogleGate({ what, children }: { what: string; children: ReactNo
           accessibilityRole="button"
           style={styles.show}
         >
-          <Icon name="eye" size={15} color={color.onBrand} />
-          <Txt variant="subhead" color={color.onBrand} style={face('semibold')}>
+          <Icon name="eye" size={15} color={color.brandOnTint} />
+          <Txt variant="subhead" color={color.brandOnTint} style={face('semibold')}>
             Show {what}
           </Txt>
         </Pressy>
@@ -69,7 +69,9 @@ const styles = themed(() =>
     flex: { flex: 1, gap: 2 },
     // Wraps on a narrow phone, where "Always show" ran off the card.
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[4], rowGap: space[2], paddingLeft: 36 + space[3] },
-    show: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.brandFill },
+    // Tinted, not filled: loading Google's content is a choice to offer, not the page's main action (Apple keeps
+    // the accent for those, one or two a screen; on a gym's page that's Go).
+    show: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.brandTint },
     // 44 points tall to tap, as Apple asks; the text sits where it did, centred on the Show button beside it.
     always: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[1] },
   }),

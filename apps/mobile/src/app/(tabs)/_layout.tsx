@@ -2,8 +2,10 @@
  * The four tabs: Home, Explore (the map), Saved and Profile.
  *
  * Styled after Instagram on iOS 26: a floating Liquid Glass capsule above the
- * home indicator, icons only (outline, filled when selected, your initial for
- * Profile once you're signed in), and a glass lens behind the tab you're on.
+ * home indicator, each tab an icon (outline, filled when selected, your initial
+ * for Profile once you're signed in) over its one-word name, as Apple's tab bar
+ * guidance asks ("Include tab labels to help with navigation"; icons alone
+ * were Instagram's way), and a glass lens behind the tab you're on.
  * The lens springs to the tab you tap, and you can drag it along the bar to
  * switch, the way iOS 26's tab bars work; it swells while your finger is on
  * it.
@@ -37,7 +39,8 @@ import { glassMark, installLiquidGlass, sizeRefraction } from '@/components/liqu
 import { HeldWhileAway, useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { TabBarInset, tabBarBottom } from '@/lib/layout';
-import { CHILD_TOUCH, color, currentTheme, radius, shadow, solidSurfaces, themed } from '@/lib/theme';
+import { CHILD_TOUCH, color, currentTheme, face, radius, shadow, solidSurfaces, themed } from '@/lib/theme';
+import { Txt } from '@/components/ui';
 import { Avatar } from '@/components/Avatar';
 import { BrandFill } from '@/components/BrandFill';
 import { ClearOfSidebar, MenuButton, SidebarDrawer } from '@/components/Sidebar';
@@ -326,13 +329,17 @@ const TabButton = forwardRef<ViewInstance, TabButtonProps>(function TabButton(
       style={({ pressed }) => [styles.tab, { width }, pressed && styles.pressed]}
     >
       {me ? (
-        // Your picture (or initial) for Profile, ringed when selected, as Instagram shows your photo.
+        // Your picture (or initial) for Profile, ringed when selected.
         <View style={[styles.avatarRing, isFocused && styles.avatarRingOn]}>
-          <Avatar account={me} size={26} variant="subhead" />
+          <Avatar account={me} size={20} variant="subhead" />
         </View>
       ) : (
-        <PIcon name={icon} weight={isFocused ? 'fill' : 'regular'} size={isFocused ? 28 : 27} color={color.label} />
+        <PIcon name={icon} weight={isFocused ? 'fill' : 'regular'} size={isFocused ? 25 : 24} color={color.label} />
       )}
+      {/* Its name, one word: the tab's spoken name is the same, so this is only for the eye. */}
+      <Txt variant="caption" color={isFocused ? color.label : color.labelSecondary} style={[styles.tabLabel, isFocused && face('semibold')]} numberOfLines={1} aria-hidden>
+        {label}
+      </Txt>
     </Pressable>
   );
 });
@@ -393,8 +400,10 @@ const styles = themed(() => StyleSheet.create({
     boxShadow: '0 6px 16px rgba(0, 0, 0, 0.14)',
   },
   // Rounded like the bar, so the keyboard's focus ring is a pill, not a box.
-  tab: { height: BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', borderRadius: round(BAR_HEIGHT) },
+  tab: { height: BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 1, borderRadius: round(BAR_HEIGHT) },
+  tabLabel: face('medium'),
   pressed: { transform: [{ scale: 0.9 }] },
-  avatarRing: { width: 32, height: 32, borderRadius: round(32), alignItems: 'center', justifyContent: 'center' },
-  avatarRingOn: { borderWidth: 2, borderColor: color.label },
+  // The same height as an icon (24), so Profile's name lines up with the others.
+  avatarRing: { width: 24, height: 24, borderRadius: round(24), alignItems: 'center', justifyContent: 'center' },
+  avatarRingOn: { borderWidth: 1.5, borderColor: color.label },
 }));

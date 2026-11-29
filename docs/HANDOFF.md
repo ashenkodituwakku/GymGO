@@ -127,6 +127,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   text 11 pt or more (17 default), targets 44 pt (28 at least), contrast
   4.5:1 (3:1 for 18 pt or bold). The scratch measuring script (text size,
   weights, targets, axe) found 2 targets under 28 on the first pass.
+  Covered by 29 Nov: all five lenses on every screen, loading, tab bar
+  labels, sheets (swipe to dismiss), Reduce Transparency and Increase
+  Contrast, Liquid Glass placement, prominent buttons, haptics, typing,
+  the app icon. Not done, for the owner to decide: search at the bottom
+  (iOS 26's place for it) and dropping the app's own Light/Dark choice.
 - **GymPal again** (29 Nov, Update 310). The owner renamed Verity back to
   GymPal the day after; Updates 306 and 307's features stay. Read the
   Verity notes below with the GymPal names: `gymPal.ts`, `gymPalGuard.ts`,

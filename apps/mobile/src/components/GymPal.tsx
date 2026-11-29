@@ -764,6 +764,25 @@ function Chat({
     onSend();
   };
 
+  // On a phone, a swipe down on the heading closes the sheet, which follows the finger and springs back if let go
+  // early (Apple's sheets guidance: "Support swiping to dismiss a sheet"). The panel on a wide screen stays put.
+  const drag = useSharedValue(0);
+  useEffect(() => {
+    drag.value = 0;
+  }, [drag]);
+  const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
+  const swipe = Gesture.Pan()
+    .enabled(!wide)
+    .activeOffsetY(10)
+    .failOffsetX([-24, 24])
+    .onUpdate((event) => {
+      drag.value = Math.max(0, event.translationY);
+    })
+    .onEnd((event) => {
+      if (event.translationY > 110 || event.velocityY > 900) runOnJS(onClose)();
+      else drag.value = withSpring(0, { damping: 20, stiffness: 240 });
+    });
+
   const placed = wide
     ? [
         styles.panel,
@@ -778,228 +797,232 @@ function Chat({
       <Animated.View entering={FadeIn.duration(180).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={StyleSheet.absoluteFill}>
         <Backdrop style={[StyleSheet.absoluteFill, styles.scrim, wide && styles.scrimLight]} onPress={onClose} />
       </Animated.View>
-      <Animated.View
-        entering={FadeInDown.duration(260).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)}
-        style={placed}
-        // The Modal is the dialog itself (in a browser, too); this keeps a screen reader inside it on iPhone.
-        accessibilityViewIsModal
-      >
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + space[3]}>
-          {/* The heading: on the accent, with its logo, whether it's answering, and your plan. */}
-          <View style={styles.head}>
-            <BrandFill />
-            <View style={styles.headMark}>
-              <GymPalMark size={44} cheer={answers + 1} />
-            </View>
-            <View style={styles.flex}>
-              <Txt variant="headline" color={color.onBrand} accessibilityRole="header">
-                GymPal
-              </Txt>
-              <View style={styles.statusRow}>
-                <View style={[styles.statusDot, state === 'on' ? styles.dotOn : state === 'off' ? styles.dotWait : styles.dotAway]} />
-                <Txt variant="caption" color={color.onBrand} style={styles.headSoft} numberOfLines={1}>
-                  {plan ? `${status} · ${plan}` : status}
-                </Txt>
-              </View>
-            </View>
-            {lines.length > 0 && (
-              <Pressable onPress={onStartOver} accessibilityRole="button" accessibilityLabel="Start over" hitSlop={8} style={({ pressed }) => [styles.headButton, pressed && styles.pressed]}>
-                <Icon name="refresh" size={16} color={color.onBrand} weight="bold" />
-              </Pressable>
-            )}
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={({ pressed }) => [styles.headButton, pressed && styles.pressed]}>
-              <Icon name="close" size={14} color={color.onBrand} weight="bold" />
-            </Pressable>
-          </View>
-
-          {/* What GymPal was told, and the way to take it back. */}
-          {topic && (
-            <View style={styles.topic}>
-              <Icon name="eye" size={13} color={color.labelSecondaryOnTint} />
-              <Txt variant="footnote" color={color.labelSecondaryOnTint} style={styles.flex} numberOfLines={1}>
-                About: <Txt variant="footnote" color={color.label} style={face('semibold')}>{topic.label}</Txt>
-              </Txt>
-              <Pressable onPress={onForget} accessibilityRole="button" accessibilityLabel={`Stop telling GymPal about ${topic.label}`} hitSlop={10} style={styles.forget}>
-                <Icon name="close" size={11} color={color.labelSecondaryOnTint} weight="bold" />
-              </Pressable>
-            </View>
-          )}
-
-          <ScrollView
-            ref={scroll}
-            // In a browser, the conversation takes focus, so a keyboard can scroll it when nothing in it can.
-            focusable={Platform.OS === 'web'}
-            role="region"
-            aria-label="Conversation with GymPal"
-            style={styles.flex}
-            contentContainerStyle={styles.messages}
-            keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
-          >
-            {/* Its greeting and what it can do, at the top of every conversation. */}
-            <View style={styles.welcome}>
-              <GymPalMark size={64} still />
-              <Txt variant="title2" style={styles.welcomeText}>
-                {GREETING}
-              </Txt>
-              {lines.length === 0 && (
-                <View style={styles.canDo} role="group" aria-label="What GymPal can help with">
-                  {CAN_DO.map((item) => {
-                    const locked = item.paid && !actions;
-                    return (
-                      <View key={item.text} style={styles.canDoRow}>
-                        <View style={styles.canDoIcon}>
-                          <Icon name={item.icon} size={15} color={color.brandOnTint} />
-                        </View>
-                        <Txt variant="subhead" style={styles.flex}>
-                          {item.text}
-                        </Txt>
-                        {locked && (
-                          <Pressable onPress={onPro} accessibilityRole="button" accessibilityLabel="Building workouts in the chat is part of GymGO Pro. See Pro" hitSlop={6} style={styles.proPill}>
-                            <Icon name="lock" size={10} color={color.brandOnTint} />
-                            <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                              Pro
-                            </Txt>
-                          </Pressable>
-                        )}
-                      </View>
-                    );
-                  })}
+      <Animated.View style={[StyleSheet.absoluteFill, dragged]} pointerEvents="box-none">
+        <Animated.View
+          entering={FadeInDown.duration(260).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)}
+          style={placed}
+          // The Modal is the dialog itself (in a browser, too); this keeps a screen reader inside it on iPhone.
+          accessibilityViewIsModal
+        >
+          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + space[3]}>
+            {/* The heading: on the accent, with its logo, whether it's answering, and your plan; swipe it down to close. */}
+            <GestureDetector gesture={swipe}>
+              <View style={styles.head}>
+                <BrandFill />
+                <View style={styles.headMark}>
+                  <GymPalMark size={44} cheer={answers + 1} />
                 </View>
-              )}
-            </View>
-            {/* Somewhere to start, for this screen: one tap asks it. A named group, not a list: its
-                buttons aren't list items, and a list of anything else is an error to a screen reader. */}
-            {lines.length === 0 && !pending && (
-              <View style={styles.suggestions} role="group" aria-label="Questions to start with">
-                {suggestions.map((question) => (
-                  <Pressable
-                    key={question}
-                    onPress={() => onSuggest(question)}
-                    accessibilityRole="button"
-                    accessibilityHint="Asks GymPal this"
-                    style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
-                  >
-                    <Txt variant="subhead" color={color.brand} style={face('medium')}>
-                      {question}
+                <View style={styles.flex}>
+                  <Txt variant="headline" color={color.onBrand} accessibilityRole="header">
+                    GymPal
+                  </Txt>
+                  <View style={styles.statusRow}>
+                    <View style={[styles.statusDot, state === 'on' ? styles.dotOn : state === 'off' ? styles.dotWait : styles.dotAway]} />
+                    <Txt variant="caption" color={color.onBrand} style={styles.headSoft} numberOfLines={1}>
+                      {plan ? `${status} · ${plan}` : status}
                     </Txt>
+                  </View>
+                </View>
+                {lines.length > 0 && (
+                  <Pressable onPress={onStartOver} accessibilityRole="button" accessibilityLabel="Start over" hitSlop={8} style={({ pressed }) => [styles.headButton, pressed && styles.pressed]}>
+                    <Icon name="refresh" size={16} color={color.onBrand} weight="bold" />
                   </Pressable>
-                ))}
+                )}
+                <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={({ pressed }) => [styles.headButton, pressed && styles.pressed]}>
+                  <Icon name="close" size={14} color={color.onBrand} weight="bold" />
+                </Pressable>
+              </View>
+            </GestureDetector>
+
+            {/* What GymPal was told, and the way to take it back. */}
+            {topic && (
+              <View style={styles.topic}>
+                <Icon name="eye" size={13} color={color.labelSecondaryOnTint} />
+                <Txt variant="footnote" color={color.labelSecondaryOnTint} style={styles.flex} numberOfLines={1}>
+                  About: <Txt variant="footnote" color={color.label} style={face('semibold')}>{topic.label}</Txt>
+                </Txt>
+                <Pressable onPress={onForget} accessibilityRole="button" accessibilityLabel={`Stop telling GymPal about ${topic.label}`} hitSlop={10} style={styles.forget}>
+                  <Icon name="close" size={11} color={color.labelSecondaryOnTint} weight="bold" />
+                </Pressable>
               </View>
             )}
-            {lines.map((line, index) => (
-              <View key={line.id} style={styles.turn}>
-                <Bubble line={line} first={index === 0 || lines[index - 1]!.role !== line.role} />
-                {line.action?.type === 'workout' && (
-                  <WorkoutCard
-                    workout={line.action.workout}
-                    kept={kept[line.id] ?? null}
-                    onStart={() => onStart(line.action!.workout)}
-                    onSave={() => onSave(line.id, line.action!.workout)}
-                    onOpenSaved={onOpenSaved}
-                    // Another version, from the latest card only, and not while GymPal is busy.
-                    onAnother={index === lines.length - 1 && !pending ? () => onAnother(line.action!.workout) : null}
-                  />
+
+            <ScrollView
+              ref={scroll}
+              // In a browser, the conversation takes focus, so a keyboard can scroll it when nothing in it can.
+              focusable={Platform.OS === 'web'}
+              role="region"
+              aria-label="Conversation with GymPal"
+              style={styles.flex}
+              contentContainerStyle={styles.messages}
+              keyboardShouldPersistTaps="handled"
+              onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
+            >
+              {/* Its greeting and what it can do, at the top of every conversation. */}
+              <View style={styles.welcome}>
+                <GymPalMark size={64} still />
+                <Txt variant="title2" style={styles.welcomeText}>
+                  {GREETING}
+                </Txt>
+                {lines.length === 0 && (
+                  <View style={styles.canDo} role="group" aria-label="What GymPal can help with">
+                    {CAN_DO.map((item) => {
+                      const locked = item.paid && !actions;
+                      return (
+                        <View key={item.text} style={styles.canDoRow}>
+                          <View style={styles.canDoIcon}>
+                            <Icon name={item.icon} size={15} color={color.brandOnTint} />
+                          </View>
+                          <Txt variant="subhead" style={styles.flex}>
+                            {item.text}
+                          </Txt>
+                          {locked && (
+                            <Pressable onPress={onPro} accessibilityRole="button" accessibilityLabel="Building workouts in the chat is part of GymGO Pro. See Pro" hitSlop={6} style={styles.proPill}>
+                              <Icon name="lock" size={10} color={color.brandOnTint} />
+                              <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                                Pro
+                              </Txt>
+                            </Pressable>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
                 )}
-                {line.role === 'assistant' && !line.refused && !line.waited && !LIMITED && <Links answer={line.content} onOpen={onOpenScreen} />}
               </View>
-            ))}
-            {pending && <Typing building={actions && buildingAsked(lines)} />}
-            {/* Always there, so a problem put in it is read out (a live region that arrives with its words often isn't). */}
-            <View aria-live="polite">
-              {!!problem && (
-                <View style={styles.problem}>
-                  <Icon name="warning" size={14} color={color.dangerInk} />
-                  <Txt variant="footnote" color={color.dangerInk} style={styles.flex}>
-                    {problem.text}
-                  </Txt>
-                  {problem.toPro ? (
-                    <Pressable onPress={onPro} accessibilityRole="button" style={styles.textButton} hitSlop={8}>
-                      <Txt variant="footnote" color={color.brand} style={face('semibold')}>
-                        See Pro
+              {/* Somewhere to start, for this screen: one tap asks it. A named group, not a list: its
+                  buttons aren't list items, and a list of anything else is an error to a screen reader. */}
+              {lines.length === 0 && !pending && (
+                <View style={styles.suggestions} role="group" aria-label="Questions to start with">
+                  {suggestions.map((question) => (
+                    <Pressable
+                      key={question}
+                      onPress={() => onSuggest(question)}
+                      accessibilityRole="button"
+                      accessibilityHint="Asks GymPal this"
+                      style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
+                    >
+                      <Txt variant="subhead" color={color.brand} style={face('medium')}>
+                        {question}
                       </Txt>
                     </Pressable>
-                  ) : (
-                    state !== 'off' && (
-                      <Pressable onPress={onRetry} accessibilityRole="button" style={styles.textButton} hitSlop={8}>
-                        <Txt variant="footnote" color={color.brand} style={face('semibold')}>
-                          Try again
-                        </Txt>
-                      </Pressable>
-                    )
-                  )}
+                  ))}
                 </View>
               )}
-            </View>
-            {announcer}
-          </ScrollView>
-
-          {/* Pro: let GymPal see your training. Free: what Pro would add, a tap from the Pro screen. */}
-          {log && (
-            <View style={styles.log}>
-              <Icon name="chart" size={16} color={log.on ? color.brand : color.labelSecondary} />
-              <View style={styles.flex}>
-                <Txt variant="footnote" style={face('semibold')}>
-                  Use my training log{log.pro ? '' : ' · Pro'}
-                </Txt>
-                {/* What it shares, until the conversation starts: then the switch alone, so the messages have the room. */}
-                {lines.length === 0 && (
-                  <Txt variant="caption" color={color.labelSecondary}>
-                    {log.pro
-                      ? 'GymPal can see your recent exercises, sets and weights. It can’t see your gyms or notes.'
-                      : 'With Pro, GymPal can use your workouts to answer questions like what to train today.'}
-                  </Txt>
+              {lines.map((line, index) => (
+                <View key={line.id} style={styles.turn}>
+                  <Bubble line={line} first={index === 0 || lines[index - 1]!.role !== line.role} />
+                  {line.action?.type === 'workout' && (
+                    <WorkoutCard
+                      workout={line.action.workout}
+                      kept={kept[line.id] ?? null}
+                      onStart={() => onStart(line.action!.workout)}
+                      onSave={() => onSave(line.id, line.action!.workout)}
+                      onOpenSaved={onOpenSaved}
+                      // Another version, from the latest card only, and not while GymPal is busy.
+                      onAnother={index === lines.length - 1 && !pending ? () => onAnother(line.action!.workout) : null}
+                    />
+                  )}
+                  {line.role === 'assistant' && !line.refused && !line.waited && !LIMITED && <Links answer={line.content} onOpen={onOpenScreen} />}
+                </View>
+              ))}
+              {pending && <Typing building={actions && buildingAsked(lines)} />}
+              {/* Always there, so a problem put in it is read out (a live region that arrives with its words often isn't). */}
+              <View aria-live="polite">
+                {!!problem && (
+                  <View style={styles.problem}>
+                    <Icon name="warning" size={14} color={color.dangerInk} />
+                    <Txt variant="footnote" color={color.dangerInk} style={styles.flex}>
+                      {problem.text}
+                    </Txt>
+                    {problem.toPro ? (
+                      <Pressable onPress={onPro} accessibilityRole="button" style={styles.textButton} hitSlop={8}>
+                        <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+                          See Pro
+                        </Txt>
+                      </Pressable>
+                    ) : (
+                      state !== 'off' && (
+                        <Pressable onPress={onRetry} accessibilityRole="button" style={styles.textButton} hitSlop={8}>
+                          <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+                            Try again
+                          </Txt>
+                        </Pressable>
+                      )
+                    )}
+                  </View>
                 )}
               </View>
-              {log.pro ? (
-                <Toggle value={log.on} onValueChange={(on) => log.set(on)} accessibilityLabel="Let GymPal see my training log" />
-              ) : (
-                <Pressable onPress={onPro} accessibilityRole="button" accessibilityLabel="See GymGO Pro" style={styles.proPill} hitSlop={6}>
-                  <Icon name="lock" size={11} color={color.brandOnTint} />
-                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                    Pro
-                  </Txt>
-                </Pressable>
-              )}
-            </View>
-          )}
+              {announcer}
+            </ScrollView>
 
-          <View {...FIELD_FRAME} style={[styles.composer, focused && styles.composerFocused]}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              onKeyPress={onKeyPress}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              placeholder={actions ? 'Ask anything, or “make me a workout”' : 'Message GymPal'}
-              placeholderTextColor={color.labelSecondaryOnFill}
-              accessibilityLabel="Message GymPal"
-              multiline
-              numberOfLines={1}
-              maxLength={MAX_QUESTION}
-              autoFocus={Platform.OS === 'web'}
-              style={styles.input}
-            />
-            <Pressable
-              onPress={onSend}
-              disabled={!canSend}
-              accessibilityRole="button"
-              accessibilityLabel="Send"
-              accessibilityState={{ disabled: !canSend }}
-              style={[styles.send, !canSend && styles.sendOff]}
-            >
-              {canSend && <BrandFill round={20} />}
-              <Icon name="send" size={18} color={canSend ? color.onBrand : color.labelTertiary} weight="bold" />
-            </Pressable>
-          </View>
-          {/* What GymPal is and where chats go: words to read, so secondary grey. */}
-          <Txt variant="caption" color={color.labelSecondary} style={styles.small} acronyms>
-            {/* The AI service named only once something is sent there. */}
-            {state === 'off'
-              ? 'GymPal is AI and can be wrong; a gym’s own page has its facts. Not medical advice.'
-              : `GymPal is AI and can be wrong; a gym’s own page has its facts. Chats go to ${service}, ${service.includes(' or ') ? 'AI services' : 'an AI service'}, so leave out personal details. Not medical advice.`}
-          </Txt>
-        </KeyboardAvoidingView>
+            {/* Pro: let GymPal see your training. Free: what Pro would add, a tap from the Pro screen. */}
+            {log && (
+              <View style={styles.log}>
+                <Icon name="chart" size={16} color={log.on ? color.brand : color.labelSecondary} />
+                <View style={styles.flex}>
+                  <Txt variant="footnote" style={face('semibold')}>
+                    Use my training log{log.pro ? '' : ' · Pro'}
+                  </Txt>
+                  {/* What it shares, until the conversation starts: then the switch alone, so the messages have the room. */}
+                  {lines.length === 0 && (
+                    <Txt variant="caption" color={color.labelSecondary}>
+                      {log.pro
+                        ? 'GymPal can see your recent exercises, sets and weights. It can’t see your gyms or notes.'
+                        : 'With Pro, GymPal can use your workouts to answer questions like what to train today.'}
+                    </Txt>
+                  )}
+                </View>
+                {log.pro ? (
+                  <Toggle value={log.on} onValueChange={(on) => log.set(on)} accessibilityLabel="Let GymPal see my training log" />
+                ) : (
+                  <Pressable onPress={onPro} accessibilityRole="button" accessibilityLabel="See GymGO Pro" style={styles.proPill} hitSlop={6}>
+                    <Icon name="lock" size={11} color={color.brandOnTint} />
+                    <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                      Pro
+                    </Txt>
+                  </Pressable>
+                )}
+              </View>
+            )}
+
+            <View {...FIELD_FRAME} style={[styles.composer, focused && styles.composerFocused]}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                onKeyPress={onKeyPress}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                placeholder={actions ? 'Ask anything, or “make me a workout”' : 'Message GymPal'}
+                placeholderTextColor={color.labelSecondaryOnFill}
+                accessibilityLabel="Message GymPal"
+                multiline
+                numberOfLines={1}
+                maxLength={MAX_QUESTION}
+                autoFocus={Platform.OS === 'web'}
+                style={styles.input}
+              />
+              <Pressable
+                onPress={onSend}
+                disabled={!canSend}
+                accessibilityRole="button"
+                accessibilityLabel="Send"
+                accessibilityState={{ disabled: !canSend }}
+                style={[styles.send, !canSend && styles.sendOff]}
+              >
+                {canSend && <BrandFill round={20} />}
+                <Icon name="send" size={18} color={canSend ? color.onBrand : color.labelTertiary} weight="bold" />
+              </Pressable>
+            </View>
+            {/* What GymPal is and where chats go: words to read, so secondary grey. */}
+            <Txt variant="caption" color={color.labelSecondary} style={styles.small} acronyms>
+              {/* The AI service named only once something is sent there. */}
+              {state === 'off'
+                ? 'GymPal is AI and can be wrong; a gym’s own page has its facts. Not medical advice.'
+                : `GymPal is AI and can be wrong; a gym’s own page has its facts. Chats go to ${service}, ${service.includes(' or ') ? 'AI services' : 'an AI service'}, so leave out personal details. Not medical advice.`}
+            </Txt>
+          </KeyboardAvoidingView>
+        </Animated.View>
       </Animated.View>
     </View>
   );

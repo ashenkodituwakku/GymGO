@@ -365,8 +365,9 @@ const styles = themed(() => StyleSheet.create({
   streetView: { gap: space[1] },
   mapButton: { paddingHorizontal: space[4] },
   // The last icon's own padding (4) plus this puts its edge where the back arrow's is on the left.
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingLeft: space[1], paddingRight: Math.max(space[1], HEADER_EDGE - 4) },
-  headerButton: { padding: 4 },
+  // Each button 44 points square (Apple's default target; hitSlop doesn't reach a browser), side by side, so the icons sit as far apart as before.
+  headerButtons: { flexDirection: 'row', alignItems: 'center', paddingRight: Math.max(0, HEADER_EDGE - 12) },
+  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerLeft: { paddingLeft: Math.max(space[1], HEADER_EDGE - 4) },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6], backgroundColor: color.groupedBackground },
   center: { textAlign: 'center' },

@@ -342,7 +342,7 @@ const styles = themed(() =>
     centred: { alignItems: 'center', paddingTop: space[8] },
     button: { alignSelf: 'stretch', marginTop: space[2] },
     headRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-    step: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
+    step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
     stepOff: { backgroundColor: color.fill },
     tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     monthBody: { gap: space[3] },

@@ -248,7 +248,7 @@ const styles = themed(() => StyleSheet.create({
   list: { backgroundColor: color.plate, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', ...shadow.plate },
   upsell: { paddingVertical: space[2] },
   latelyHead: { marginTop: space[2], marginLeft: space[4] },
-  saveButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
+  saveButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: space[3] },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.separator, marginLeft: 86 },
   goneRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },

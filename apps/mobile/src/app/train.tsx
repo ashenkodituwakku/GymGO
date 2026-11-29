@@ -1461,6 +1461,7 @@ const ExerciseLog = memo(function ExerciseLog({
             aria-checked={set.done}
             accessibilityLabel={`${name}, ${tags[at]!.spoken} done${bests[at] ? `: ${RECORD_WORD[bests[at]!]}` : ''}`}
             hitSlop={8}
+            style={styles.tickHit}
           >
             <Tick done={set.done} />
           </Pressable>
@@ -2139,13 +2140,13 @@ const styles = themed(() => StyleSheet.create({
   card: { backgroundColor: color.plate, borderRadius: radius.xl, borderCurve: 'continuous', padding: space[4], gap: space[2], ...shadow.plate },
   groupRail: { position: 'absolute', left: 0, top: space[4], bottom: space[4], width: 4, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: color.brand },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[1] },
-  moreButton: { alignSelf: 'flex-start', width: 36, height: 36, marginRight: -space[2], marginTop: -space[1], borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  moreButton: { alignSelf: 'flex-start', width: 44, height: 44, marginRight: -space[2] - 4, marginTop: -space[1] - 4, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], rowGap: space[1], marginTop: 2 },
   meta: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
   metaButtons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], maxWidth: '100%' },
   barTrack: { height: 6, borderRadius: 3, backgroundColor: color.fill, overflow: 'hidden', marginTop: space[2] },
   barFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 3, backgroundColor: color.brandFill },
-  platesButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space[2], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
+  platesButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: space[2] + 2, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
   guides: { gap: space[1] },
   target: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1], padding: space[2], borderRadius: radius.sm, backgroundColor: color.goodTint },
   proHint: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 2 },
@@ -2155,6 +2156,9 @@ const styles = themed(() => StyleSheet.create({
   inputCol: { flex: 1, minWidth: 64, maxWidth: 112, textAlign: 'center' },
   times: { width: 10, textAlign: 'center' },
   tickCol: { width: 30 },
+  // The most-tapped control in the app, mid-set: a 44-point target (Apple's default) round the 30-point ring,
+  // reaching into the space around it so the row doesn't change (hitSlop doesn't reach a browser).
+  tickHit: { width: 44, height: 44, margin: -7, alignItems: 'center', justifyContent: 'center' },
   // A hold's stopwatch button, beside its time.
   watchCol: { width: 32 },
   watchButton: { height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
@@ -2165,7 +2169,7 @@ const styles = themed(() => StyleSheet.create({
   // Last time's set, right up against the tick: read across, it says "beat this".
   previous: { textAlign: 'right', fontVariant: ['tabular-nums'] },
   previousCell: { alignSelf: 'stretch', justifyContent: 'center', paddingRight: space[1] },
-  setNumber: { width: 36, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  setNumber: { width: 36, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3 },
   setTag: { minWidth: 22, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   setTagKind: { backgroundColor: color.fill },
   // With RPE's column: the row's gaps and fields close up to fit a 320-point phone.
@@ -2230,7 +2234,8 @@ const styles = themed(() => StyleSheet.create({
   setButtons: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3], marginTop: space[1] },
   restPicker: { gap: space[2] },
   restChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  smallButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space[1] },
+  // Add set, Warm-ups, Note, Remove set: a line of words, each 44 points tall to tap, reaching into the space around it.
+  smallButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginVertical: -9, paddingVertical: space[1] },
   finish: { gap: space[2], marginTop: space[3] },
   recordCard: { marginTop: space[2] },
   restWrap: { position: 'absolute', left: space[4], right: space[4], alignItems: 'center' },

@@ -181,10 +181,12 @@ const styles = themed(() => StyleSheet.create({
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], marginTop: 2 },
+  // 32 points tall, over Apple's 28-point smallest, beside Rest on the workout screen.
   swap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    minHeight: 32,
     paddingHorizontal: space[2] + 2,
     paddingVertical: 5,
     borderRadius: radius.pill,

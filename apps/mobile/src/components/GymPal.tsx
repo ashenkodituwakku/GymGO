@@ -485,6 +485,12 @@ export function GymPal() {
             router.push(`/workouts/${encodeURIComponent(id)}` as never);
           }}
           onOpenScreen={openScreen}
+          onAnother={(workout) =>
+            void submit('Make me a different version of that workout.', {
+              label: workout.name,
+              text: `The workout GymPal just built: ${workout.name}. ${workout.items.map((item) => `${exerciseName(item.exerciseId)} ${item.sets} × ${item.reps}`).join('; ')}.`,
+            })
+          }
           onClose={close}
           announcer={region}
         />
@@ -701,6 +707,7 @@ function Chat({
   onSave,
   onOpenSaved,
   onOpenScreen,
+  onAnother,
   onClose,
   announcer,
 }: {
@@ -732,6 +739,8 @@ function Chat({
   onSave: (lineId: number, workout: BuiltWorkout) => void;
   onOpenSaved: (id: string) => void;
   onOpenScreen: (href: string) => void;
+  /** Asks for another version of a workout GymPal built, telling it what that one was. */
+  onAnother: (workout: BuiltWorkout) => void;
   onClose: () => void;
   /** Where its answers are read out from (useAnnouncer): inside the panel, which is all a screen reader hears while it's open. */
   announcer: ReactNode;
@@ -882,12 +891,20 @@ function Chat({
               <View key={line.id} style={styles.turn}>
                 <Bubble line={line} first={index === 0 || lines[index - 1]!.role !== line.role} />
                 {line.action?.type === 'workout' && (
-                  <WorkoutCard workout={line.action.workout} kept={kept[line.id] ?? null} onStart={() => onStart(line.action!.workout)} onSave={() => onSave(line.id, line.action!.workout)} onOpenSaved={onOpenSaved} />
+                  <WorkoutCard
+                    workout={line.action.workout}
+                    kept={kept[line.id] ?? null}
+                    onStart={() => onStart(line.action!.workout)}
+                    onSave={() => onSave(line.id, line.action!.workout)}
+                    onOpenSaved={onOpenSaved}
+                    // Another version, from the latest card only, and not while GymPal is busy.
+                    onAnother={index === lines.length - 1 && !pending ? () => onAnother(line.action!.workout) : null}
+                  />
                 )}
                 {line.role === 'assistant' && !line.refused && !line.waited && !LIMITED && <Links answer={line.content} onOpen={onOpenScreen} />}
               </View>
             ))}
-            {pending && <Typing />}
+            {pending && <Typing building={actions && buildingAsked(lines)} />}
             {/* Always there, so a problem put in it is read out (a live region that arrives with its words often isn't). */}
             <View aria-live="polite">
               {!!problem && (
@@ -1030,7 +1047,22 @@ function Bubble({ line, first }: { line: Line; first: boolean }) {
 }
 
 /** A workout GymPal built: what's in it, and Start or Save. Nothing is kept until you tap. */
-function WorkoutCard({ workout, kept, onStart, onSave, onOpenSaved }: { workout: BuiltWorkout; kept: Kept | null; onStart: () => void; onSave: () => void; onOpenSaved: (id: string) => void }) {
+function WorkoutCard({
+  workout,
+  kept,
+  onStart,
+  onSave,
+  onOpenSaved,
+  onAnother,
+}: {
+  workout: BuiltWorkout;
+  kept: Kept | null;
+  onStart: () => void;
+  onSave: () => void;
+  onOpenSaved: (id: string) => void;
+  /** Asks for another version (Apple's guidance on AI: let people refine or redo what it made). */
+  onAnother: (() => void) | null;
+}) {
   const minutes = Math.round(workout.items.reduce((sum, item) => sum + item.sets * (45 + item.restSeconds), 0) / 60);
   return (
     <Animated.View entering={FadeInDown.duration(240).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={styles.card}>
@@ -1099,9 +1131,19 @@ function WorkoutCard({ workout, kept, onStart, onSave, onOpenSaved }: { workout:
           </Pressable>
         )}
       </View>
-      <Txt variant="caption" color={color.labelSecondary}>
-        You can swap, add or remove exercises during the workout.
-      </Txt>
+      <View style={styles.cardFoot}>
+        <Txt variant="caption" color={color.labelSecondary} style={styles.flex}>
+          You can swap, add or remove exercises during the workout.
+        </Txt>
+        {onAnother && (
+          <Pressable onPress={onAnother} accessibilityRole="button" accessibilityLabel="Try another version of this workout" style={({ pressed }) => [styles.another, pressed && styles.pressed]}>
+            <Icon name="shuffle" size={13} color={color.brand} />
+            <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+              Try another
+            </Txt>
+          </Pressable>
+        )}
+      </View>
     </Animated.View>
   );
 }
@@ -1154,18 +1196,36 @@ function Rich({ text }: { text: string }) {
 /** What a screen reader says: the words, without the stars. */
 const plain = (text: string) => text.replace(/\*\*/g, '').replace(/^#{1,6}\s+/gm, '');
 
-/** Its logo and three dots while GymPal thinks; still ones with Reduce Motion. */
-function Typing() {
+/** Whether the last question asks GymPal to make a workout: what it says while it works. */
+function buildingAsked(lines: readonly Line[]): boolean {
+  const last = lines.at(-1);
+  if (last?.role !== 'user') return false;
+  return /\b(make|build|create|plan|give|write|design|put together|another|different)\b/i.test(last.content) && /\b(workout|routine|session|version|day)\b/i.test(last.content);
+}
+
+/**
+ * Its logo, three dots and what it's doing while GymPal works: "Building your
+ * workout…" when that's what was asked, "Thinking…" otherwise (Apple's
+ * guidance on AI: specific feedback while it generates). Still dots with
+ * Reduce Motion.
+ */
+function Typing({ building }: { building: boolean }) {
   const calm = useCalm();
+  const doing = building ? 'Building your workout…' : 'Thinking…';
   return (
     <View style={styles.theirsRow}>
       <View style={styles.avatar}>
         <GymPalMark size={26} still />
       </View>
-      <View style={[styles.bubble, styles.theirs, styles.typing]} accessible accessibilityLabel="GymPal is thinking">
-        {[0, 1, 2].map((index) => (
-          <Dot key={index} index={index} calm={calm} />
-        ))}
+      <View style={[styles.bubble, styles.theirs, styles.typing]} accessible accessibilityLabel={`GymPal: ${doing}`}>
+        <View style={styles.dots}>
+          {[0, 1, 2].map((index) => (
+            <Dot key={index} index={index} calm={calm} />
+          ))}
+        </View>
+        <Txt variant="footnote" color={color.labelSecondary}>
+          {doing}
+        </Txt>
       </View>
     </View>
   );
@@ -1299,7 +1359,10 @@ const styles = themed(() =>
     refused: { backgroundColor: color.fill },
     refusedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
     aboutLine: { marginTop: 3, marginRight: space[1] },
-    typing: { flexDirection: 'row', gap: 5, paddingVertical: space[3] + 2 },
+    typing: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[2] + 2 },
+    dots: { flexDirection: 'row', gap: 5 },
+    cardFoot: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+    another: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: space[2] },
     dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: color.labelSecondary },
     problem: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[1] },
     // A built workout: a card beside GymPal's answer, in from its logo.

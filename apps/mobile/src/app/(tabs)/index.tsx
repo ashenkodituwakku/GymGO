@@ -726,7 +726,7 @@ export default function Home() {
           style={[styles.avatar, account.face && styles.avatarOn]}
         >
           {account.face ? (
-            <Avatar account={account.face} size={40} variant="headline" />
+            <Avatar account={account.face} size={44} variant="headline" />
           ) : (
             <Icon name="account" size={22} color={color.brandOnTint} />
           )}
@@ -943,10 +943,11 @@ function PageButton({ side, onPress }: { side: 'back' | 'forward'; onPress: () =
 }
 
 const styles = themed(() => StyleSheet.create({
+  // 44 points, Apple's default for a control (the HIG's accessibility page).
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: color.brandTint,
     alignItems: 'center',
     justifyContent: 'center',
@@ -994,9 +995,11 @@ const styles = themed(() => StyleSheet.create({
     gap: space[3],
     padding: space[3],
   },
-  templatesRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[3] - 2, paddingHorizontal: space[3] },
+  // At least 44 points tall to tap, as Apple asks of every control.
+  templatesRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44, paddingVertical: space[3] - 2, paddingHorizontal: space[3] },
   // On its own under the workout card: a link, not another box.
-  templatesAlone: { paddingVertical: space[1], paddingHorizontal: space[1], alignSelf: 'flex-start' },
+  // On its own the link looks as before (a line of text), its 44-point target reaching into the space around it.
+  templatesAlone: { paddingVertical: space[1], paddingHorizontal: space[1], marginVertical: -9, alignSelf: 'flex-start' },
   templatesUnder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
   startPill: { paddingHorizontal: space[3], paddingVertical: 7, borderRadius: radius.pill, backgroundColor: color.brandFill },
   finderNarrow: { flexDirection: 'column', gap: space[2] },

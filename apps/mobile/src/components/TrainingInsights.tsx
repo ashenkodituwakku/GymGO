@@ -139,7 +139,7 @@ export function WeekCard({
                   accessibilityRole="button"
                   accessibilityLabel={`${longDay(day.date)}: ${day.sessions} workout${day.sessions === 1 ? '' : 's'}`}
                   aria-expanded={picked === day.date}
-                  // A target a little bigger than the 22-point square (at least 24 points, WCAG 2.2), with a
+                  // A 28-point target round the 22-point square (Apple's smallest for a control), with a
                   // negative margin so the calendar's spacing doesn't change; hitSlop doesn't reach a browser.
                   style={({ pressed }) => [styles.dayTarget, pressed && { opacity: 0.7 }]}
                 >
@@ -439,9 +439,9 @@ const styles = themed(() =>
     calendar: { flexDirection: 'row', gap: 4 },
     rowLabels: { gap: 4, width: 12 },
     rowLabel: { flex: 1, aspectRatio: 1, maxHeight: 22, justifyContent: 'center' },
-    week: { flex: 1, gap: 4, alignItems: 'center' },
+    week: { flex: 1, gap: 6, alignItems: 'center' },
     day: { width: '100%', aspectRatio: 1, maxWidth: 22, borderRadius: 5, borderCurve: 'continuous' },
-    dayTarget: { width: 26, height: 26, margin: -2, alignItems: 'center', justifyContent: 'center' },
+    dayTarget: { width: 28, height: 28, margin: -3, alignItems: 'center', justifyContent: 'center' },
     dayRest: { backgroundColor: color.fill },
     dayTrained: { backgroundColor: color.brand },
     dayFuture: { backgroundColor: 'transparent' },

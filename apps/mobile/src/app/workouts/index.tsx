@@ -283,5 +283,5 @@ const styles = themed(() => StyleSheet.create({
   looseHead: { paddingHorizontal: space[4], paddingTop: space[2] },
   chevronOpen: { transform: [{ rotate: '90deg' }] },
   chevronShut: { transform: [{ rotate: '0deg' }] },
-  folderButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
+  folderButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
 }));

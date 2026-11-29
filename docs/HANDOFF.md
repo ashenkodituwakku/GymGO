@@ -118,6 +118,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Design reference** (29 Nov). The owner asked that design work follow
+  github.com/dickwu/apple-design-skill (MIT): Apple's HIG as Markdown,
+  with a five-lens review (accessibility, conventions, craft,
+  interaction, writing), numbers over adjectives, and citations. Clone it
+  to /home/user/dickwu/apple-design-skill (read-only), read its SKILL.md,
+  and load the pages it lists for what's on screen. The floors it checks:
+  text 11 pt or more (17 default), targets 44 pt (28 at least), contrast
+  4.5:1 (3:1 for 18 pt or bold). The scratch measuring script (text size,
+  weights, targets, axe) found 2 targets under 28 on the first pass.
 - **GymPal again** (29 Nov, Update 310). The owner renamed Verity back to
   GymPal the day after; Updates 306 and 307's features stay. Read the
   Verity notes below with the GymPal names: `gymPal.ts`, `gymPalGuard.ts`,

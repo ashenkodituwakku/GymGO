@@ -9,6 +9,19 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 311 · A design pass with Apple's guidelines
+
+*29 Nov 2026 · the commit "Design pass with Apple's guidelines: targets and GymPal's AI guidance"*
+
+You pointed to an Apple design skill (github.com/dickwu/apple-design-skill: Apple's Human Interface Guidelines as 123 pages, with a five-lens review). GymGO's main screens were measured against it: Home, Explore, Saved, Profile, Progress, Templates, Pro, the Calendar and My workouts, plus GymPal's chat.
+
+- **Already met:** no text under 11 points, no light or thin weights at small sizes, contrast clean on every screen (axe), sentence-case labels used the same way throughout.
+- **Fixed, below Apple's 28-point smallest control:** Home's "Templates and programmes" link was 26 points tall (now a 44-point target, the same look); Progress's day squares were 26-point targets (now 28, with a little more space between rows so neighbours don't overlap).
+- **Raised to Apple's 44-point default:** the profile picture on Home (40) and the folder button in My workouts (36).
+- **GymPal, from Apple's page on generative AI:** a built workout gets **Try another** (refine or redo what the AI made), which tells GymPal what the last one was; and while it works it says what it's doing, "Building your workout…" or "Thinking…", instead of bare dots.
+- **Left as they are, on purpose:** map pins (28 points, as Apple Maps' are); the body diagram's smallest muscles, whose same choices are a full-size list beside it.
+- Checked: app tests and a typecheck; in the browser, the measurements again on Home, Progress and My workouts, and GymPal building a workout, then another version (the model got the first one as context).
+
 ## Update 310 · GymPal again
 
 *29 Nov 2026 · `b0785f9`*

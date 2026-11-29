@@ -29,6 +29,7 @@ import { againPlan } from '@/lib/again';
 import { useApp } from '@/lib/app-state';
 import { feedExerciseName, feedWhen, firstName, friendWorkoutPlan, likedLine, muscleSplit, recordsFor } from '@/lib/feed';
 import { haptic } from '@/lib/haptics';
+import { useTapAgainOn } from '@/lib/tapAgain';
 import { usePageTitle } from '@/lib/pageTitle';
 import { RECORD_WORD, recordSet } from '@/lib/records';
 import { formatWeight, isDoneSet, isTimedSet, setLine, setTags, unitFor, type LoggedSet, type NewRecord, type WeightUnit } from '@/lib/training';
@@ -51,6 +52,8 @@ export default function FeedWorkoutScreen() {
   const [gone, setGone] = useState(false);
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
+  // Declared with the others, before the early return. Deleting a comment can't be undone: the first tap arms it ("Tap again to delete"), as GymGO's other deletes do.
+  const [armed, setArmed] = useTapAgainOn<string>();
   const [note, setNote] = useState<string | null>(null);
   // Kept as one of yours (Pro: My workouts), as it was done. Declared with the others, before the early return for a workout that's gone.
   const [kept, setKept] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -129,6 +132,12 @@ export default function FeedWorkoutScreen() {
 
   const remove = async (comment: FeedComment) => {
     if (!token) return;
+    if (armed !== comment.id) {
+      haptic.warn();
+      setArmed(comment.id);
+      return;
+    }
+    setArmed(null);
     try {
       await api.deleteComment(token, comment.id);
       haptic.tap();
@@ -358,7 +367,14 @@ export default function FeedWorkoutScreen() {
                     {comment.body}
                   </Txt>
                   <View style={styles.commentActions}>
-                    {comment.canDelete && <SmallLink label="Delete" onPress={() => void remove(comment)} spoken={`Delete ${comment.you ? 'your' : `${firstName(comment.person)}’s`} comment`} />}
+                    {comment.canDelete && (
+                      <SmallLink
+                        label={armed === comment.id ? 'Tap again to delete' : 'Delete'}
+                        danger={armed === comment.id}
+                        onPress={() => void remove(comment)}
+                        spoken={armed === comment.id ? 'Tap again to delete it' : `Delete ${comment.you ? 'your' : `${firstName(comment.person)}’s`} comment`}
+                      />
+                    )}
                     {!comment.you && <SmallLink label="Report" onPress={() => void report(comment)} spoken={`Report ${firstName(comment.person)}’s comment`} />}
                   </View>
                 </View>
@@ -427,10 +443,10 @@ function SetTable({ sets, unit, records }: { sets: LoggedSet[]; unit: WeightUnit
   );
 }
 
-function SmallLink({ label, onPress, spoken }: { label: string; onPress: () => void; spoken: string }) {
+function SmallLink({ label, onPress, spoken, danger = false }: { label: string; onPress: () => void; spoken: string; danger?: boolean }) {
   return (
     <Pressy onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken} hitSlop={8} style={styles.smallLink}>
-      <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')}>
+      <Txt variant="footnote" color={danger ? color.dangerInk : color.labelSecondary} style={face('semibold')}>
         {label}
       </Txt>
     </Pressy>

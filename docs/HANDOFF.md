@@ -118,7 +118,7 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
-- **GymPal again** (29 Nov, Update 309). The owner renamed Verity back to
+- **GymPal again** (29 Nov, Update 310). The owner renamed Verity back to
   GymPal the day after; Updates 306 and 307's features stay. Read the
   Verity notes below with the GymPal names: `gymPal.ts`, `gymPalGuard.ts`,
   `gymPalTools.ts`, `gymPalGuide.ts` (`GYMPAL_RULES`), `GymPal.tsx`,
@@ -434,6 +434,14 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Import on phones, kit filter** (29 Nov, Update 309). New dependency
+  `expo-document-picker` ~58.0.5 (installed with `npx expo install`).
+  app/import.tsx `chooseCsvOnPhone` dynamically imports it and
+  expo-file-system (`new File(uri).text()`), type '*/*'; a throw (a build
+  without the module) shows the update message. ExercisePicker has
+  `kit` (KitFilter) filtering its pool and Recent through fitsKit, with
+  the library's chips (ScrollView + rubberBand(edgeFade())). Chips are
+  checkboxes to a screen reader and to tests.
 - **Last time from the same workout** (28 Nov, Update 308). training.ts
   `lastTime(sessions, exerciseId, workoutId?)` returns `sameWorkout`;
   train.tsx passes `workoutId={prefs.sameWorkoutPrevious ? session.workoutId

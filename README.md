@@ -747,8 +747,9 @@ workouts go to your log.
   and what each exercise became ("Bench Press (Barbell)" is Barbell bench
   press; one GymGO doesn't list keeps its own name). Workouts already in
   your log are left out, so choosing the same file twice adds nothing. A
-  file that doesn't say its weights' unit asks which it is. Choosing a
-  file works in a browser; the phone apps say to use gymgo.site.
+  file that doesn't say its weights' unit asks which it is. A browser
+  uses its own file chooser and the phone apps the phone's (an older app
+  build without it says to update, or use gymgo.site).
 - **Export your log** (Progress): a CSV with a row for every set (its
   type, ordinary, warm-up, drop set or failure, and its RPE), for
   Excel, Numbers or Google Sheets; on a phone it's a real file for the share
@@ -813,7 +814,8 @@ saved to your account when you finish, so logging needs a (free) account.
 named for the time of day ("Evening workout"), with the exercise picker
 open; add exercises as you go and rename it with the pencil. **Add an
 exercise** lists your **recent** exercises first, with how each went last
-time, before moves for the muscles you're training. A workout that didn't
+time, before moves for the muscles you're training; chips under the search
+narrow it to **body weight, dumbbells, a barbell, cables or machines**. A workout that didn't
 come from My workouts can be kept there from the finish screen (**Save to
 my workouts**, Pro), then put in a folder. In Progress
 → History, a trophy on a workout counts the records it broke, and

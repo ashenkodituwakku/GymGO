@@ -7,7 +7,9 @@
  * and the server keeps a workout sent twice as one, so trying again after
  * a dropped connection doesn't double anything.
  *
- * Choosing a file needs a browser for now; the phone apps say so.
+ * A browser chooses the file with its own file picker; the phone apps with
+ * the system's (expo-document-picker), loaded only when asked for, so an
+ * older build without it says so rather than failing.
  */
 
 import { useRouter } from 'expo-router';
@@ -33,8 +35,18 @@ const SHOWN = 8;
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** A browser's file chooser, for a CSV; the file's text, or null when nothing was chosen. */
+/** The phone's file picker, for a CSV; its text, or null when nothing was chosen. Throws when this build hasn't the picker. */
+async function chooseCsvOnPhone(): Promise<string | null> {
+  const [picker, files] = await Promise.all([import('expo-document-picker'), import('expo-file-system')]);
+  // Any file: phones label CSVs in many ways (text/csv, text/plain, octet-stream), and the file's headings decide.
+  const picked = await picker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
+  if (picked.canceled || !picked.assets[0]) return null;
+  return new files.File(picked.assets[0].uri).text();
+}
+
+/** A file chooser for a CSV (the browser's, or the phone's); the file's text, or null when nothing was chosen. */
 function chooseCsv(): Promise<string | null> {
+  if (Platform.OS !== 'web') return chooseCsvOnPhone();
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -69,7 +81,13 @@ export default function ImportScreen() {
   const choose = async () => {
     setProblem(null);
     setProgress(null);
-    const chosen = await chooseCsv();
+    let chosen: string | null;
+    try {
+      chosen = await chooseCsv();
+    } catch {
+      setProblem('This version of the app can’t open files. Update GymGO, or import at gymgo.site in a browser.');
+      return;
+    }
     if (chosen === null) return;
     if (!readExport(chosen, unit)) {
       setText(null);
@@ -120,10 +138,6 @@ export default function ImportScreen() {
         <View style={styles.card}>
           <Txt variant="body">Sign in to import workouts into your log.</Txt>
           <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-        </View>
-      ) : Platform.OS !== 'web' ? (
-        <View style={styles.card}>
-          <Txt variant="body">Choosing a file works in a browser. Open GymGO at gymgo.site on a computer to bring your workouts in.</Txt>
         </View>
       ) : (
         <>

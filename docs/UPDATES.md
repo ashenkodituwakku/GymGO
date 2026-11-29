@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 311 · A design pass with Apple's guidelines
 
-*29 Nov 2026 · the commit "Design pass with Apple's guidelines: targets and GymPal's AI guidance"*
+*29 Nov 2026 · `c899197`*
 
 You pointed to an Apple design skill (github.com/dickwu/apple-design-skill: Apple's Human Interface Guidelines as 123 pages, with a five-lens review). GymGO's main screens were measured against it: Home, Explore, Saved, Profile, Progress, Templates, Pro, the Calendar and My workouts, plus GymPal's chat.
 

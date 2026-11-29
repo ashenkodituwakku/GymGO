@@ -263,7 +263,10 @@ const styles = themed(() =>
     figureHalf: { flexBasis: '45%' },
     figure: { flexGrow: 1, flexBasis: '30%', gap: 2, padding: space[3], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     card: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
-    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 140 },
+    // Each month's bar is a link to its report: the slots touch (the bars keep their space, at 70% wide) and
+    // reach into the card's padding, so each is 28 points wide or more on a 390-point phone (Apple's smallest
+    // target). Narrower phones have the report's own ‹ › to step through months.
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 0, marginHorizontal: -space[2], height: 140 },
     barSlot: { flex: 1, alignItems: 'center', gap: 4, height: '100%' },
     barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
     bar: { width: '70%', maxWidth: 22, borderRadius: 4 },

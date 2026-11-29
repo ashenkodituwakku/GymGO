@@ -39,7 +39,7 @@ export function RecapCard({
   const best = recap.bestCard;
   return (
     <View style={[styles.card, { width }]}>
-      <Txt variant="eyebrow" color="rgba(255,255,255,0.75)">
+      <Txt variant="eyebrow" color="rgba(255,255,255,0.92)">
         {recap.which === 'this' ? 'MY WEEK' : 'MY LAST WEEK'}
       </Txt>
       <Txt variant="title" color={color.onBrand} style={styles.range}>
@@ -64,7 +64,7 @@ export function RecapCard({
       {best && (
         <View style={styles.best}>
           <View style={styles.bestText}>
-            <Txt variant="caption" color="rgba(255,255,255,0.75)">
+            <Txt variant="caption" color="rgba(255,255,255,0.92)">
               BEST CARD
             </Txt>
             <Txt variant="headline" color={color.onBrand}>
@@ -92,7 +92,7 @@ function Tile({ icon, value, one, many }: { icon: IconName; value: number; one: 
       <Txt variant="title" color={color.onBrand}>
         {String(value)}
       </Txt>
-      <Txt variant="caption" color="rgba(255,255,255,0.8)">
+      <Txt variant="caption" color="rgba(255,255,255,0.92)">
         {value === 1 ? one : many}
       </Txt>
     </View>
@@ -122,6 +122,8 @@ const styles = themed(() =>
     },
     range: { marginTop: -space[2] },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+    // Tiles a shade darker than the card, so small white words on them read at 4.5:1 or more with every accent
+    // (a lighter tile left the captions at 3.3:1). The captions are 92% white for the same reason.
     tile: {
       flexBasis: '47%',
       flexGrow: 1,
@@ -129,7 +131,7 @@ const styles = themed(() =>
       padding: space[3],
       borderRadius: radius.lg,
       borderCurve: 'continuous',
-      backgroundColor: 'rgba(255,255,255,0.14)',
+      backgroundColor: 'rgba(0,0,0,0.18)',
     },
     lines: { gap: space[1] },
     line: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
@@ -139,7 +141,7 @@ const styles = themed(() =>
       padding: space[3],
       borderRadius: radius.lg,
       borderCurve: 'continuous',
-      backgroundColor: 'rgba(255,255,255,0.14)',
+      backgroundColor: 'rgba(0,0,0,0.18)',
     },
     bestText: { alignSelf: 'stretch', gap: 2 },
     footer: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[1] },

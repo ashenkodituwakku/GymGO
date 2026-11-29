@@ -371,7 +371,7 @@ const styles = themed(() =>
     setting: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 },
     settingLabel: { flex: 1, minWidth: 0, marginLeft: space[1] },
     value: { width: 64, textAlign: 'center', fontVariant: ['tabular-nums'] },
-    step: { width: 36, height: 36, borderRadius: Math.min(18, radius.pill), alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
+    step: { width: 44, height: 44, borderRadius: Math.min(22, radius.pill), alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
     pro: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.md, backgroundColor: color.brandTint },
     naming: { gap: space[2] },
     input: { height: 44, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 17 },

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 309 · GymPal again
 
-*29 Nov 2026 · the commit "GymPal again: Verity's name goes back, its features stay"*
+*29 Nov 2026 · `b0785f9`*
 
 You asked for Verity to be called GymPal again. Everything from Updates 306 and 307 stays: the paid model for Pro and Max, OpenRouter for Free, the guard against jailbreaks and injected instructions, workouts built in the chat, the bigger button and the new chat.
 

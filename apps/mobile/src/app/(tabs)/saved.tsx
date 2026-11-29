@@ -6,8 +6,8 @@
  */
 
 import { PriceChanges } from '@/components/PriceChanges';
-import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GymRow } from '@/components/GymRow';
 import { FADE_OUT, GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
@@ -17,7 +17,7 @@ import { HeroMark } from '@/components/HeroMark';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ListSkeleton } from '@/components/Skeleton';
 import { TabScreen } from '@/components/ios';
-import { PrimaryButton, Txt } from '@/components/ui';
+import { LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { timeLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
@@ -42,6 +42,34 @@ export default function Saved() {
   // Saved gyms the server says it no longer has: shown so they can be
   // removed, rather than taking a Free space nobody can see.
   const gone = account.saved.filter((id) => !byId.has(id) && data.gone.has(id));
+  // A gym taken off this list can be put back for a few seconds (Apple: undo for what's easily undone, rather than
+  // asking first). Only removals made here, while this tab is showing, get the offer.
+  const showing = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      showing.current = true;
+      return () => {
+        showing.current = false;
+      };
+    }, []),
+  );
+  const before = useRef(account.saved);
+  const [undo, setUndo] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    const removed = before.current.filter((id) => !account.saved.includes(id));
+    before.current = account.saved;
+    if (!showing.current || removed.length !== 1) return;
+    // From every gym, not this list's: the one just taken off it isn't on it any more.
+    const name = data.records.find((record) => record.location.id === removed[0])?.location.name;
+    if (name) setUndo({ id: removed[0]!, name });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account.saved]);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
   const picked = compare.filter((id) => byId.has(id));
   const lately = recents.map((id) => byId.get(id)).filter((result) => result !== undefined).slice(0, 5);
 
@@ -67,6 +95,29 @@ export default function Saved() {
       {/* Signed in, your list comes with your account: its shape until then, not "Nothing saved yet… Sign in". */}
       {/* Price changes at your saved gyms since you last looked (components/PriceChanges.tsx). */}
       <PriceChanges saved={account.saved} records={data.records} loaded={prefsReady && data.status !== 'loading' && account.state !== 'loading'} />
+      <LiveLine>
+        {undo && (
+          <View style={styles.undoRow}>
+            <Txt variant="subhead" style={styles.flex} numberOfLines={2}>
+              Removed {undo.name}
+            </Txt>
+            <Pressable
+              onPress={() => {
+                haptic.success();
+                account.toggleSave(undo.id);
+                setUndo(null);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Undo: put ${undo.name} back in Saved`}
+              style={({ pressed }) => [styles.undoButton, pressed && { opacity: 0.7 }]}
+            >
+              <Txt variant="subhead" color={color.brandOnTint} style={face('semibold')}>
+                Undo
+              </Txt>
+            </Pressable>
+          </View>
+        )}
+      </LiveLine>
       {prefsReady && account.state === 'loading' && saved.length === 0 && <ListSkeleton rows={3} label="Loading your saved gyms" />}
       {!prefsReady || (account.state === 'loading' && saved.length === 0) ? null : saved.length === 0 && gone.length === 0 ? (
         <View style={styles.empty}>
@@ -163,6 +214,19 @@ export default function Saved() {
                       />
                     </View>
                     <CompareTick on={on} name={result.record.location.name} onPress={() => toggleCompare(id)} />
+                    {/* Taking it off the list, right here on every device (the row's long-press menu is only on a
+                        phone); the Undo above puts it back. */}
+                    <Pressable
+                      onPress={() => {
+                        haptic.select();
+                        account.toggleSave(id);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${result.record.location.name} from Saved`}
+                      style={({ pressed }) => [styles.unsave, pressed && { opacity: 0.6 }]}
+                    >
+                      <Icon name="saved" size={18} color={color.brand} />
+                    </Pressable>
                   </View>
                 </Animated.View>
               );
@@ -228,6 +292,8 @@ export default function Saved() {
 
 const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
+  undoRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3], paddingVertical: space[2], paddingLeft: space[4], paddingRight: space[2], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.card, ...shadow.plate },
+  undoButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.brandTint },
   center: { textAlign: 'center' },
   compareButton: {
     paddingHorizontal: space[4],
@@ -249,7 +315,7 @@ const styles = themed(() => StyleSheet.create({
   upsell: { paddingVertical: space[2] },
   latelyHead: { marginTop: space[2], marginLeft: space[4] },
   saveButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint },
-  row: { flexDirection: 'row', alignItems: 'center', paddingRight: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: space[1] },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.separator, marginLeft: 86 },
   goneRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },
   goneDivider: { height: StyleSheet.hairlineWidth, backgroundColor: color.separator, marginLeft: space[4] + 22 + space[3] },
@@ -264,6 +330,9 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   tickOn: { backgroundColor: color.brandFill, borderColor: color.brand },
+  // 44 points to tap round the 26-point ring (Apple's default target).
+  tickHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  unsave: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 }));
 
 /** The compare tick beside a saved gym: it sinks under a finger and pops when ticked. */
@@ -279,13 +348,15 @@ function CompareTick({ on, name, onPress }: { on: boolean; name: string; onPress
       aria-checked={on}
       accessibilityLabel={`Compare ${name}`}
       hitSlop={8}
-      style={[styles.tick, on && styles.tickOn]}
+      style={styles.tickHit}
     >
-      {on && (
-        <Animated.View style={pop}>
-          <Icon name="check" size={13} color={color.onBrand} weight="bold" />
-        </Animated.View>
-      )}
+      <View style={[styles.tick, on && styles.tickOn]}>
+        {on && (
+          <Animated.View style={pop}>
+            <Icon name="check" size={13} color={color.onBrand} weight="bold" />
+          </Animated.View>
+        )}
+      </View>
     </Pressy>
   );
 }

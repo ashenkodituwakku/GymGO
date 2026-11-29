@@ -107,8 +107,6 @@ export interface Prefs {
 const RECENTS_KEY = 'gymgo.recents.v1';
 const COMPARE_KEY = 'gymgo.compare.v1';
 const PREFS_KEY = 'gymgo.prefs.v1';
-/** Only that GymGO has asked for location once, never where you were. */
-const ASKED_KEY = 'gymgo.location-asked.v1';
 const MAX_RECENTS = 10;
 
 /**
@@ -419,19 +417,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
   }, [searchArea]);
 
-  // Open where you are. The first launch asks once; after that, only if
-  // you've allowed it. The fix itself is never stored. It waits for your
-  // country, which the first launch asks for first.
+  // Open where you are, if you've already allowed it; never asking on its
+  // own at launch (Apple: "Avoid requesting permission at launch unless the
+  // data or resource is required for your app to function"; GymGO works from
+  // a search). It's asked for where it's needed and why is plain: Near me,
+  // the map's locate button, I'm here, and the welcome tour's "Find gyms near
+  // you?". The fix itself is never stored. It waits for your country.
   const openedHere = useRef(false);
   useEffect(() => {
     if (!prefsReady || !prefs.country || openedHere.current) return;
     openedHere.current = true;
     let cancelled = false;
     void (async () => {
-      const asked = await loadJson<boolean>(ASKED_KEY, false);
-      if (cancelled) return;
-      if (!asked) storeJson(ASKED_KEY, true);
-      const result = await findMe(!asked, true);
+      const result = await findMe(false, true);
       if (!cancelled && result.kind !== 'denied' && result.kind !== 'unavailable' && result.kind !== 'off') {
         const notice = locatedNotice(result, reachRef.current.home) ?? undefined;
         setExploreRequest((current) => ({ recentre: true, notice, nonce: (current?.nonce ?? 0) + 1 }));

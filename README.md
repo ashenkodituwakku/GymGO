@@ -1002,8 +1002,11 @@ against a clone of github.com/googlefonts/noto-emoji.
 
 ### Where you are
 
-GymGO opens where you are. The first time, it asks for your location once;
-after that it uses it only if you allowed it. It asks for your **precise**
+GymGO opens where you are once you've allowed location. It never asks on
+its own when it opens (Apple's guidance: no permission requests at launch
+unless the app can't work without them); it asks where it's needed and the
+reason is plain: **Near me**, the map's locate button, **I'm here**, and the
+welcome tour's "Find gyms near you?". It asks for your **precise**
 position (full GPS accuracy, not rounded), so distances and the blue "you
 are here" dot are right. The position stays on your device, in memory, for
 the search: it is never saved, and never sent to the GymGO server or anyone

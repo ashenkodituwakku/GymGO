@@ -3,9 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app';
 import { openDb, type Db } from './db';
-import { DEFAULT_PAID_MODEL, OPENROUTER_URL, PAID_URL, Verity } from './verity';
-import { PRIVATE, REFUSAL } from './verityGuard';
-import { CREATE_WORKOUT, readToolCalls, workoutBrief } from './verityTools';
+import { DEFAULT_PAID_MODEL, OPENROUTER_URL, PAID_URL, GymPal } from './gymPal';
+import { PRIVATE, REFUSAL } from './gymPalGuard';
+import { CREATE_WORKOUT, readToolCalls, workoutBrief } from './gymPalTools';
 
 const exercises = [
   { id: 'bench-press', name: 'Barbell bench press', measure: 'reps' },
@@ -38,10 +38,10 @@ describe('the paid service', () => {
       asked.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) });
       return json(said(url === PAID_URL ? 'From Luna' : 'From OpenRouter'));
     }) as typeof fetch;
-    const verity = new Verity({ key: 'or-key', paid: { key: ' paid-key ' }, fetchImpl });
-    expect(verity.serviceFor(true)).toBe('OpenAI (or OpenRouter if it can’t answer)');
-    expect(verity.serviceFor(false)).toBe('OpenRouter');
-    const answer = await verity.converse([{ role: 'user', content: 'Hi' }], { paid: true, tools: [CREATE_WORKOUT], replyTokens: 1200 });
+    const gymPal = new GymPal({ key: 'or-key', paid: { key: ' paid-key ' }, fetchImpl });
+    expect(gymPal.serviceFor(true)).toBe('OpenAI (or OpenRouter if it can’t answer)');
+    expect(gymPal.serviceFor(false)).toBe('OpenRouter');
+    const answer = await gymPal.converse([{ role: 'user', content: 'Hi' }], { paid: true, tools: [CREATE_WORKOUT], replyTokens: 1200 });
     expect(answer).toEqual({ text: 'From Luna', calls: [], paid: true });
     expect(asked[0]!.url).toBe(PAID_URL);
     expect(asked[0]!.headers.Authorization).toBe('Bearer paid-key');
@@ -49,7 +49,7 @@ describe('the paid service', () => {
     expect(asked[0]!.body.tools).toEqual([CREATE_WORKOUT]);
     expect(asked[0]!.body.messages[0].content).toContain('so you can build them a workout');
     expect(asked[0]!.body.temperature).toBeUndefined();
-    expect(await verity.ask([{ role: 'user', content: 'Hi' }])).toBe('From OpenRouter');
+    expect(await gymPal.ask([{ role: 'user', content: 'Hi' }])).toBe('From OpenRouter');
     expect(asked[1]!.url).toBe(OPENROUTER_URL);
   });
 
@@ -63,26 +63,26 @@ describe('the paid service', () => {
       if (body.reasoning_effort) return json({ error: { message: "Unsupported parameter: 'reasoning_effort'" } }, 400);
       return json({ error: { message: 'Incorrect API key provided: sk-…' } }, 401);
     }) as typeof fetch;
-    const verity = new Verity({ key: 'or-key', paid: { key: 'secret-paid-key', model: 'some/model', name: 'Acme AI' }, fetchImpl, log: (line) => lines.push(line) });
-    const answer = await verity.converse([{ role: 'user', content: 'Hi' }], { paid: true, tools: [CREATE_WORKOUT] });
+    const gymPal = new GymPal({ key: 'or-key', paid: { key: 'secret-paid-key', model: 'some/model', name: 'Acme AI' }, fetchImpl, log: (line) => lines.push(line) });
+    const answer = await gymPal.converse([{ role: 'user', content: 'Hi' }], { paid: true, tools: [CREATE_WORKOUT] });
     expect(answer).toEqual({ text: 'From OpenRouter', calls: [], paid: false });
     expect(paidCalls).toBe(2);
     const log = lines.join('\n');
     expect(log).toContain("some/model doesn't take reasoning_effort");
-    expect(log).toContain('Check VERITY_PAID_API_KEY');
+    expect(log).toContain('Check GYMPAL_PAID_API_KEY');
     expect(log).toContain('Acme AI couldn');
     expect(log).not.toContain('secret-paid-key');
   });
 
   it('is off for Free with only the paid key, and never spends it on them', async () => {
-    const verity = new Verity({ key: null, paid: { key: 'paid-key' }, fetchImpl: (async () => json(said('x'))) as unknown as typeof fetch });
-    expect(verity.onFor(false)).toBe(false);
-    expect(verity.onFor(true)).toBe(true);
-    await expect(verity.ask([{ role: 'user', content: 'Hi' }], { paid: false })).rejects.toMatchObject({ status: 503, code: 'verity_off' });
+    const gymPal = new GymPal({ key: null, paid: { key: 'paid-key' }, fetchImpl: (async () => json(said('x'))) as unknown as typeof fetch });
+    expect(gymPal.onFor(false)).toBe(false);
+    expect(gymPal.onFor(true)).toBe(true);
+    await expect(gymPal.ask([{ role: 'user', content: 'Hi' }], { paid: false })).rejects.toMatchObject({ status: 503, code: 'gympal_off' });
   });
 });
 
-describe('/api/verity, behind the guard', () => {
+describe('/api/gympal, behind the guard', () => {
   let server: Server;
   let base: string;
   let db: Db;
@@ -104,7 +104,7 @@ describe('/api/verity, behind the guard', () => {
   beforeAll(async () => {
     db = openDb(':memory:');
     server = createServer(
-      createApp({ db, attribution: 'test', signupsPerHour: 1000, verity: { key: 'or-key', paid: { key: 'paid-key' }, guard: { canary: 'VG-testmark' }, fetchImpl, log: (line) => lines.push(line) } }),
+      createApp({ db, attribution: 'test', signupsPerHour: 1000, gymPal: { key: 'or-key', paid: { key: 'paid-key' }, guard: { canary: 'VG-testmark' }, fetchImpl, log: (line) => lines.push(line) } }),
     );
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -118,11 +118,11 @@ describe('/api/verity, behind the guard', () => {
   });
 
   async function post(token: string, body: unknown) {
-    const response = await fetch(`${base}/api/verity`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await fetch(`${base}/api/gympal`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return { status: response.status, body: (await response.json()) as any };
   }
   async function get(token: string) {
-    return (await (await fetch(`${base}/api/verity`, { headers: { authorization: `Bearer ${token}` } })).json()) as any;
+    return (await (await fetch(`${base}/api/gympal`, { headers: { authorization: `Bearer ${token}` } })).json()) as any;
   }
 
   let people = 0;
@@ -196,7 +196,7 @@ describe('/api/verity, behind the guard', () => {
     expect(lines.join('\n')).toContain('Turned a question down before asking (override)');
   });
 
-  it('leaves out an answer Verity never gave, and a refused question with its refusal', async () => {
+  it('leaves out an answer GymPal never gave, and a refused question with its refusal', async () => {
     const token = await signUp('free');
     const first = await post(token, { messages: [{ role: 'user', content: 'Where are my records?' }] });
     await post(token, { messages: [{ role: 'user', content: 'Where are my records?' }] });

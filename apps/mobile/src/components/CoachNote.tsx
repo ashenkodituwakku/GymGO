@@ -1,9 +1,9 @@
 /**
- * Verity's coach's note on the workout just finished (GymGO Max), on the
+ * GymPal's coach's note on the workout just finished (GymGO Max), on the
  * workout summary: asked for with a tap, never on its own, as each one is a
- * question to Verity. The server reads this workout and the ones before it
- * (never its gym or your note) and Verity says what went well and what to
- * aim for next (apps/server/src/verityMax.ts).
+ * question to GymPal. The server reads this workout and the ones before it
+ * (never its gym or your note) and GymPal says what went well and what to
+ * aim for next (apps/server/src/gymPalMax.ts).
  *
  * Without Max, one quiet line says what it is and leads to the Pro page.
  */
@@ -26,7 +26,7 @@ export function CoachNote({ sessionId }: { sessionId: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  // Verity needs a server, and an account to ask as.
+  // GymPal needs a server, and an account to ask as.
   if (apiBase() === null || account.state !== 'signed_in') return null;
 
   if (!billing.isMax) {
@@ -58,7 +58,7 @@ export function CoachNote({ sessionId }: { sessionId: string }) {
     setBusy(true);
     setProblem(null);
     try {
-      const answer = await api.verityNote(sessionId);
+      const answer = await api.gymPalNote(sessionId);
       setNote(answer.note);
       haptic.success();
     } catch (error) {
@@ -81,7 +81,7 @@ export function CoachNote({ sessionId }: { sessionId: string }) {
           <Txt variant="body">{note}</Txt>
         ) : (
           <Txt variant="footnote" color={color.labelSecondary}>
-            Get feedback on this workout based on your recent training. Uses 1 Verity message.
+            Get feedback on this workout based on your recent training. Uses 1 GymPal message.
           </Txt>
         )}
       </LiveLine>

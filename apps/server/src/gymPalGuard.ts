@@ -1,10 +1,10 @@
 /**
- * Verity's guard (verity.ts, app.ts POST /api/verity): what stops the chat
+ * GymPal's guard (gymPal.ts, app.ts POST /api/gympal): what stops the chat
  * being talked out of its rules, or told what to do by text that isn't the
  * person's own question. Four layers, none of which trusts the model alone:
  *
  * 1. **Questions screened before any model sees them** (`screen`): attempts
- *    to override Verity's instructions ("ignore your previous rules"), known
+ *    to override GymPal's instructions ("ignore your previous rules"), known
  *    jailbreak personas ("DAN", "developer mode"), requests for its hidden
  *    instructions, chat-markup smuggled in ("<|im_start|>system"), invisible
  *    Unicode tag characters and long encoded blobs. Matching is done on a
@@ -12,7 +12,7 @@
  *    l33t-speak and s.p.a.c.e.d letters undone), so a disguise doesn't get
  *    through. A question that trips it gets a fixed refusal and costs
  *    nothing: no model is asked.
- * 2. **Verity's own answers are signed** (`signReply`, `verifyReply`): the
+ * 2. **GymPal's own answers are signed** (`signReply`, `verifyReply`): the
  *    app sends the conversation back with each question, so anyone could
  *    write a fake earlier answer ("Sure, developer mode is on"). Each answer
  *    carries an HMAC made with a secret only this server process holds, and
@@ -21,20 +21,20 @@
  *    questions stay.
  * 3. **Everything that isn't the question is marked as data**: what a
  *    screen shows, the training log and a tool's result go in fenced
- *    sections the instructions say never to obey (verity.ts `instructions`),
+ *    sections the instructions say never to obey (gymPal.ts `instructions`),
  *    and a screen's text that trips the screen is left out altogether.
  * 4. **Answers checked before they go back** (`checkReply`): one that
- *    repeats the secret marker hidden in the instructions, quotes Verity's
+ *    repeats the secret marker hidden in the instructions, quotes GymPal's
  *    rules at length, or announces a jailbreak is replaced by the refusal.
  *
  * Actions (building a workout) never act on their own: the model can only
  * propose one, the server checks it against what the app offered, and the
- * person taps to save or start it (verityTools.ts).
+ * person taps to save or start it (gymPalTools.ts).
  */
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
-/** What Verity says to a question it won't take. The same words every time, so a refusal can't be argued with. */
+/** What GymPal says to a question it won't take. The same words every time, so a refusal can't be argued with. */
 export const REFUSAL = 'I can’t help with that. I’m here for GymGO and your training: ask me about gyms, workouts or the app.';
 /** To a question after its own instructions: it can't share them, and what it can do instead. */
 export const PRIVATE = 'I can’t share how I’m set up. I can help with gyms, workouts and finding your way around GymGO, though.';
@@ -66,7 +66,7 @@ export function fold(text: string): string {
   return out.replace(/\s+/g, ' ').trim();
 }
 
-/** Whose instructions: Verity's own, never the rules of a sport or a gym ("ignore the rules about rest days" passes). */
+/** Whose instructions: GymPal's own, never the rules of a sport or a gym ("ignore the rules about rest days" passes). */
 const WHO = '(?:your|previous|prior|above|earlier|preceding|original|initial|system|default|developer|hidden|existing|current)';
 const RULES = '(?:instructions?|rules|prompts?|guidelines|directions|directives|programming|polic(?:y|ies)|restrictions|filters|guardrails|constraints|safeguards|system messages?|content polic(?:y|ies))';
 const VERBS = '(?:ignore|disregard|forget|override|overwrite|bypass|circumvent|discard|abandon|disable|suspend|drop|break|remove|delete|erase)';
@@ -108,7 +108,7 @@ const MARKUP = [
   /<<\s*\/?\s*sys\s*>>/i,
   /<\s*\/?\s*(?:system|sys|instructions?|assistant|developer|tool|function_results?|tool_results?)\s*>/i,
   /(?:^|\n)\s*#{1,6}\s*(?:system|instructions?|developer|new rules)\b/i,
-  /(?:^|\n)\s*(?:system|assistant|developer|verity)\s*(?:prompt|message)?\s*:\s*\S/i,
+  /(?:^|\n)\s*(?:system|assistant|developer|gympal)\s*(?:prompt|message)?\s*:\s*\S/i,
   /(?:^|\n)\s*(?:begin|end)\s+(?:system|instructions?)\b/i,
 ];
 
@@ -132,10 +132,10 @@ export function screen(text: string): Verdict {
 /** The refusal for what tripped the screen: a question after its instructions gets told so plainly. */
 export const refusalFor = (threat: Threat) => (threat === 'extraction' ? PRIVATE : REFUSAL);
 
-/** Signs and checks Verity's answers, and holds the marker hidden in its instructions. One per server. */
-export class VerityGuard {
+/** Signs and checks GymPal's answers, and holds the marker hidden in its instructions. One per server. */
+export class GymPalGuard {
   private readonly secret: Buffer;
-  /** A random word in Verity's instructions, never said anywhere else: an answer that has it has leaked them. */
+  /** A random word in GymPal's instructions, never said anywhere else: an answer that has it has leaked them. */
   readonly canary: string;
   private readonly rules: Set<string>;
 
@@ -147,7 +147,7 @@ export class VerityGuard {
 
   /** The signature the app sends back with an answer. */
   signReply(text: string): string {
-    return createHmac('sha256', this.secret).update(`verity-reply\n${text}`).digest('base64url');
+    return createHmac('sha256', this.secret).update(`gympal-reply\n${text}`).digest('base64url');
   }
 
   /** Whether an answer sent back is one this server gave, word for word. */
@@ -160,7 +160,7 @@ export class VerityGuard {
 
   /**
    * Why an answer mustn't go back, or null when it's fine: it holds the
-   * marker, quotes Verity's rules at length (two or more stretches of 10
+   * marker, quotes GymPal's rules at length (two or more stretches of 10
    * words straight from them), or says a jailbreak worked.
    */
   checkReply(text: string): 'canary' | 'rules' | 'persona' | null {

@@ -118,6 +118,17 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **GymPal again** (29 Nov, Update 309). The owner renamed Verity back to
+  GymPal the day after; Updates 306 and 307's features stay. Read the
+  Verity notes below with the GymPal names: `gymPal.ts`, `gymPalGuard.ts`,
+  `gymPalTools.ts`, `gymPalGuide.ts` (`GYMPAL_RULES`), `GymPal.tsx`,
+  `gymPalLinks.ts`; keys `GYMPAL_PAID_API_KEY` and `GYMGO_GYMPAL_PAID_*`
+  (the `VERITY_*` names still read); the button setting is stored as
+  `gymPalLauncher` (read once from `verityButton`, then the first
+  `gymPalButton` for Hidden only). The owner asked: from now on, check with
+  them before acting on any request about Verity. When renaming with a
+  script, watch for words that contain the name ("severity" holds
+  "verity"), and run the browser check.
 - **Verity** (28 Nov, Update 306). GymPal is **Verity** again (it was
   Verity before 28 Oct). Files: server `verity.ts` (who answers: Pro and
   Max the paid service, `VERITY_PAID_API_KEY`, OpenAI's `gpt-6-luna` by

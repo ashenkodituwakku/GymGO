@@ -1,51 +1,51 @@
 /**
- * Verity, GymGO's AI assistant (called GymPal until 28 November 2026), a tap
+ * GymPal, GymGO's AI assistant (called Verity for a day, 28 November 2026), a tap
  * away on every signed-in screen, which opens a chat. How it waits is yours
- * to choose in Appearance (lib/themePrefs.ts `verityButton`, `veritySide`),
+ * to choose in Appearance (lib/themePrefs.ts `gymPalLauncher`, `gymPalSide`),
  * and none of it covers what you're reading:
  *  - **Button** (the default): its logo in the bottom corner, big enough to
- *    find at a glance; on a wide screen, a pill that says "Ask Verity".
+ *    find at a glance; on a wide screen, a pill that says "Ask GymPal".
  *  - **Edge tab**: a tab flush with the screen's right (or left) edge, low
  *    down where a thumb reaches; tap it, or pull it in.
  *  - **Hidden**: nothing to see; on a phone, swipe in from that edge near
- *    the bottom (a strip a fingertip wide), or Profile → Ask Verity.
+ *    the bottom (a strip a fingertip wide), or Profile → Ask GymPal.
  * In a browser, Ctrl+/ (⌘/ on a Mac) opens and closes it from anywhere,
- * whichever you chose. It opens on Verity's greeting, what it can help
+ * whichever you chose. It opens on GymPal's greeting, what it can help
  * with, and two or three questions to start from that fit the screen
- * (lib/veritySuggestions.ts). The conversation stays while the app is open
+ * (lib/gymPalSuggestions.ts). The conversation stays while the app is open
  * (Start over clears it) and is never stored anywhere.
  *
- * Screens open it too (components/AskVerity.tsx, lib/verityBus.ts): "Ask
- * Verity about this plan" asks at once and tells it what the screen shows,
+ * Screens open it too (components/AskGymPal.tsx, lib/gymPalBus.ts): "Ask
+ * GymPal about this plan" asks at once and tells it what the screen shows,
  * which the chat names under its heading ("About: this workout") until
  * Start over, another screen's, or its ✕.
  *
  * With GymGO Pro (and Max) the answers come from the paid AI service the
  * server names, it answers more questions a day and remembers more, the
  * chat has a switch to let it see your training log (a summary the server
- * makes of your latest sessions, never their gyms or notes), and Verity can
+ * makes of your latest sessions, never their gyms or notes), and GymPal can
  * **build you a workout** right in the chat: ask, and it shows as a card to
  * check, then Start or Save (nothing is saved until you tap). Free gets the
  * free models, and the card's place says it's part of Pro.
  *
  * Under an answer, the screens it names in bold ("**Profile → Progress**")
- * become buttons to open them (lib/verityLinks.ts): only screens GymGO
+ * become buttons to open them (lib/gymPalLinks.ts): only screens GymGO
  * knows, so an answer can never send anyone somewhere else.
  *
  * Every answer comes signed by the server and goes back with its signature,
- * so the server can tell Verity's own words from made-up ones
- * (apps/server/src/verityGuard.ts). A question the server's guard turns down
- * gets Verity's fixed refusal, shown with a small shield.
+ * so the server can tell GymPal's own words from made-up ones
+ * (apps/server/src/gymPalGuard.ts). A question the server's guard turns down
+ * gets GymPal's fixed refusal, shown with a small shield.
  *
- * Its logo, assets/verity/verity.svg: a speech bubble holding a dumbbell,
- * on a tile of GymGO's blue-violet, in two layers (lib/verityArt.ts, from
- * scripts/verity-logo.mjs). The dumbbell lifts once as its button appears,
+ * Its logo, assets/gympal/gympal.svg: a speech bubble holding a dumbbell,
+ * on a tile of GymGO's blue-violet, in two layers (lib/gymPalArt.ts, from
+ * scripts/gympal-logo.mjs). The dumbbell lifts once as its button appears,
  * and in the chat as it opens and with each answer; otherwise it keeps
  * still, so nothing in the corner of your eye moves. Still with Reduce
  * Motion.
  *
  * Until it can answer (the website, with no server behind it, or a server
- * without the owner's keys), each question gets Verity's apology that it's
+ * without the owner's keys), each question gets GymPal's apology that it's
  * still being set up; once a key is in, the next question goes through.
  *
  * Its button keeps out of the way where the corner is busy: a workout in
@@ -86,13 +86,13 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { startSession } from '@/lib/activeSession';
-import { ApiError, OfflineError, api, apiBase, problemText, type BuiltWorkout, type ChatTurn, type VerityAction } from '@/lib/api';
+import { ApiError, OfflineError, api, apiBase, problemText, type BuiltWorkout, type ChatTurn, type GymPalAction } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
-import { onVerityRequest } from '@/lib/verityBus';
+import { onGymPalRequest } from '@/lib/gymPalBus';
 import { useHomeEditing } from '@/lib/homeEditing';
-import { VERITY_BODY, VERITY_DUMBBELL } from '@/lib/verityArt';
-import { suggestionsFor } from '@/lib/veritySuggestions';
-import { screenLinks } from '@/lib/verityLinks';
+import { GYMPAL_BODY, GYMPAL_DUMBBELL } from '@/lib/gymPalArt';
+import { suggestionsFor } from '@/lib/gymPalSuggestions';
+import { screenLinks } from '@/lib/gymPalLinks';
 import { useDialogName } from '@/lib/dialogName';
 import { haptic } from '@/lib/haptics';
 import { tabBarBottom } from '@/lib/layout';
@@ -110,7 +110,7 @@ import { ARRIVE_CURVE, POP_IN, Pressable, useCalm, usePressScale } from './motio
 import { Toggle } from './Toggle';
 import { Txt, useAnnouncer } from './ui';
 
-export const GREETING = 'Hi! I’m Verity your personal assistant, ask me anything!';
+export const GREETING = 'Hi! I’m GymPal your personal assistant, ask me anything!';
 
 /** What the server takes: the latest 10 messages, or 30 with Pro, each question under 1,000 characters. */
 const KEEP = { free: 10, pro: 30, max: 60 };
@@ -133,38 +133,38 @@ const TABS = new Set(['/', '/explore', '/saved', '/profile']);
 /** Where the corner is someone else's: no button there, though screens there can still open the chat. */
 const HIDDEN = new Set(['/train', '/welcome', '/welcome-back', '/compare', '/plates', '/pro', '/country', '/sign-in', '/report-bug']);
 
-/** Where the dumbbell's middle is, as shares of the logo (assets/verity/verity.svg's 100-unit box): what it lifts about. */
+/** Where the dumbbell's middle is, as shares of the logo (assets/gympal/gympal.svg's 100-unit box): what it lifts about. */
 const DUMBBELL_AT = '50% 48%';
 
 /** The keys that open and close it in a browser. */
 const ON_MAC = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
-export const VERITY_KEYS = ON_MAC ? '⌘ /' : 'Ctrl + /';
+export const GYMPAL_KEYS = ON_MAC ? '⌘ /' : 'Ctrl + /';
 
 /**
  * A message. `waited` marks a question answered only with WAITING, and that
  * answer, which are never sent on; `about` names what the screen told
- * Verity with the question, shown under it; `refused` marks the guard's
- * refusal; `action` is a workout Verity built, shown as a card.
+ * GymPal with the question, shown under it; `refused` marks the guard's
+ * refusal; `action` is a workout GymPal built, shown as a card.
  */
-type Line = ChatTurn & { id: number; waited?: boolean; about?: string; refused?: boolean; action?: VerityAction };
-/** Whether Verity can answer here: not asked yet, yes, not set up (no server, or no key on it), or the server can't be reached. */
+type Line = ChatTurn & { id: number; waited?: boolean; about?: string; refused?: boolean; action?: GymPalAction };
+/** Whether GymPal can answer here: not asked yet, yes, not set up (no server, or no key on it), or the server can't be reached. */
 type State = 'unknown' | 'on' | 'off' | 'away';
-/** What a screen told Verity: its name for the person, and the lines sent. */
+/** What a screen told GymPal: its name for the person, and the lines sent. */
 type Topic = { label: string; text: string };
 /** A built workout's card: saving it, saved (and where), or neither yet. */
 type Kept = { state: 'saving' | 'saved'; id: string | null };
 
-/** Verity's answer while it isn't set up. */
-export const WAITING = 'Sorry, we’re waiting for Verity to be set up. Check back soon!';
+/** GymPal's answer while it isn't set up. */
+export const WAITING = 'Sorry, we’re waiting for GymPal to be set up. Check back soon!';
 
 let nextId = 1;
 
-export function Verity() {
+export function GymPal() {
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // How and on which side it waits, and the layout (Appearance).
-  const { veritySide: side, verityButton: button, nav, foldOnMap } = useThemeChoice();
+  const { gymPalSide: side, gymPalLauncher: button, nav, foldOnMap } = useThemeChoice();
   const { width } = useWindowDimensions();
   const mode = navMode(nav, width, Platform.OS === 'web');
   const sidebarUnfolded = useSidebarUnfolded();
@@ -179,7 +179,7 @@ export function Verity() {
   const [state, setState] = useState<State>('unknown');
   // Where chats go, as the server says (an older server doesn't: OpenRouter, as it was then).
   const [service, setService] = useState('OpenRouter');
-  // Whether Verity can build workouts for you here (Pro or Max, and the server's paid service set up).
+  // Whether GymPal can build workouts for you here (Pro or Max, and the server's paid service set up).
   const [actions, setActions] = useState(false);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [useLog, setUseLog] = useState(false);
@@ -191,13 +191,13 @@ export function Verity() {
     if (!pro) setUseLog(false);
   }, [pro]);
 
-  /** Whether Verity can answer now: the website with no server behind it can't, and a server says whether it has the keys. */
+  /** Whether GymPal can answer now: the website with no server behind it can't, and a server says whether it has the keys. */
   const check = useCallback(async (): Promise<State> => {
     let next: State;
     if (!apiBase()) next = 'off';
     else {
       try {
-        const status = await api.verity();
+        const status = await api.gymPal();
         next = status.on ? 'on' : 'off';
         if (status.service) setService(status.service);
         setActions(status.actions === true);
@@ -209,7 +209,7 @@ export function Verity() {
     return next;
   }, []);
 
-  /** Verity's apology for not being set up yet, after a moment's typing, as an answer to the question `id`. */
+  /** GymPal's apology for not being set up yet, after a moment's typing, as an answer to the question `id`. */
   const waitingFor = useCallback(
     (id: number) => {
       setPending(true);
@@ -219,7 +219,7 @@ export function Verity() {
           { id: nextId++, role: 'assistant' as const, content: WAITING, waited: true },
         ]);
         setPending(false);
-        say(`Verity: ${WAITING}`);
+        say(`GymPal: ${WAITING}`);
       }, 700);
     },
     [say],
@@ -241,9 +241,9 @@ export function Verity() {
       setProblem(null);
       try {
         const sent = conversation.filter((line) => !line.waited).slice(-KEEP[max ? 'max' : pro ? 'pro' : 'free']);
-        // GymGO's exercises and your own, for a workout Verity builds: only when it can.
+        // GymGO's exercises and your own, for a workout GymPal builds: only when it can.
         const exercises = actions ? [...EXERCISES, ...ownExercises()].map((exercise) => ({ id: exercise.id, name: exercise.name, measure: setMeasure(exercise.id) })) : null;
-        const answer = await api.askVerity(
+        const answer = await api.askGymPal(
           sent.map(({ role, content, sig }) => ({ role, content, ...(sig ? { sig } : {}) })),
           { context: about?.text ?? null, useLog: withLog, exercises },
         );
@@ -260,10 +260,10 @@ export function Verity() {
         ]);
         setPending(false);
         if (answer.action) haptic.success();
-        say(`Verity: ${plain(answer.reply)}${answer.action ? `. Workout: ${answer.action.workout.name}, ${answer.action.workout.items.length} exercises` : ''}`);
+        say(`GymPal: ${plain(answer.reply)}${answer.action ? `. Workout: ${answer.action.workout.name}, ${answer.action.workout.items.length} exercises` : ''}`);
       } catch (error) {
         // The key was taken away since: back to waiting.
-        if (error instanceof ApiError && error.code === 'verity_off') {
+        if (error instanceof ApiError && error.code === 'gympal_off') {
           setState('off');
           waitingFor(conversation.at(-1)!.id);
           return;
@@ -273,15 +273,15 @@ export function Verity() {
         if (error instanceof ApiError && error.code === 'pro_required') setUseLog(false);
         setProblem(
           error instanceof ApiError && error.status === 401
-            ? { text: 'Sign in to chat with Verity.' }
-            : { text: problemText(error, 'Verity couldn’t answer. Try again.'), toPro: error instanceof ApiError && (error.code === 'verity_limit' || error.code === 'pro_required') },
+            ? { text: 'Sign in to chat with GymPal.' }
+            : { text: problemText(error, 'GymPal couldn’t answer. Try again.'), toPro: error instanceof ApiError && (error.code === 'gympal_limit' || error.code === 'pro_required') },
         );
       }
     },
     [actions, max, pro, say, waitingFor],
   );
 
-  /** Asks `text`, with what a screen told Verity (this question's, or the conversation's). */
+  /** Asks `text`, with what a screen told GymPal (this question's, or the conversation's). */
   const submit = useCallback(
     async (text: string, about: Topic | null = topic, withLog?: boolean) => {
       const question = text.trim().slice(0, MAX_QUESTION);
@@ -306,7 +306,7 @@ export function Verity() {
   latest.current = submit;
   useEffect(
     () =>
-      onVerityRequest((request) => {
+      onGymPalRequest((request) => {
         setOpen(true);
         const about = request.context ? { label: request.about ?? 'this screen', text: request.context } : null;
         if (about) setTopic(about);
@@ -329,7 +329,7 @@ export function Verity() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // In a browser, focus goes back to what opened it (its button, a page's Ask Verity) when it closes.
+  // In a browser, focus goes back to what opened it (its button, a page's Ask GymPal) when it closes.
   // The Modal tries, but it notes what had focus after the text box took it, and that box goes with it.
   const lastOutside = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -356,7 +356,7 @@ export function Verity() {
         requestAnimationFrame(settle);
         return;
       }
-      const target = back?.isConnected ? back : (document.querySelector('[data-verity-launcher]') as HTMLElement | null);
+      const target = back?.isConnected ? back : (document.querySelector('[data-gympal-launcher]') as HTMLElement | null);
       target?.focus({ preventScroll: true });
     };
     requestAnimationFrame(settle);
@@ -414,7 +414,7 @@ export function Verity() {
   const openScreen = (href: string) => {
     haptic.tap();
     close();
-    if (href === '/pro') openPro('verity');
+    if (href === '/pro') openPro('gympal');
     else router.push(href as never);
   };
 
@@ -476,7 +476,7 @@ export function Verity() {
           onStartOver={startOver}
           onPro={() => {
             close();
-            openPro('verity');
+            openPro('gympal');
           }}
           onStart={startWorkout}
           onSave={(lineId, workout) => void saveWorkout(lineId, workout)}
@@ -494,10 +494,10 @@ export function Verity() {
 }
 
 /** Marks its corner button and edge tab in a browser, so focus can find the new one after it closes. */
-const LAUNCHER_MARK = { dataSet: { verityLauncher: '' } } as object;
+const LAUNCHER_MARK = { dataSet: { gympalLauncher: '' } } as object;
 
 /**
- * Verity’s logo, the dumbbell in its bubble lifting now and then: once,
+ * GymPal’s logo, the dumbbell in its bubble lifting now and then: once,
  * soon after it appears, and each time `cheer` goes up (the chat opening,
  * each answer); `still` for one beside a screen's own text. Decoration:
  * what it stands for is in the label of the button or heading it's on.
@@ -505,19 +505,19 @@ const LAUNCHER_MARK = { dataSet: { verityLauncher: '' } } as object;
 /**
  * The art's gradients, named for this one drawing. In a browser every mark is
  * in the same page, and each layer of each mark named its gradients
- * "verity-ground" and "verity-iron": the same ids over and over, which a page
+ * "gympal-ground" and "gympal-iron": the same ids over and over, which a page
  * mustn't have, and a mark's fill would find another mark's gradient (one in a
  * hidden page doesn't paint).
  */
 function ownIds(xml: string, tag: string): string {
-  return xml.replace(/verity-(ground|iron)/g, `verity-$1-${tag}`);
+  return xml.replace(/gympal-(ground|iron)/g, `gympal-$1-${tag}`);
 }
 
-export function VerityMark({ size, cheer = 0, still = false }: { size: number; cheer?: number; still?: boolean }) {
+export function GymPalMark({ size, cheer = 0, still = false }: { size: number; cheer?: number; still?: boolean }) {
   const calm = useCalm() || still;
   const lift = useSharedValue(0);
   const uid = useId().replace(/[^A-Za-z0-9]/g, '');
-  const art = useMemo(() => ({ body: ownIds(VERITY_BODY, `${uid}b`), dumbbell: ownIds(VERITY_DUMBBELL, `${uid}d`) }), [uid]);
+  const art = useMemo(() => ({ body: ownIds(GYMPAL_BODY, `${uid}b`), dumbbell: ownIds(GYMPAL_DUMBBELL, `${uid}d`) }), [uid]);
 
   useEffect(() => {
     if (calm) return;
@@ -539,7 +539,7 @@ export function VerityMark({ size, cheer = 0, still = false }: { size: number; c
   );
 }
 
-/** Its button in the corner: the logo on a phone, a pill that says "Ask Verity" on a wide screen. */
+/** Its button in the corner: the logo on a phone, a pill that says "Ask GymPal" on a wide screen. */
 function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom: number; side: 'right' | 'left'; edge: number; onPress: () => void }) {
   const press = usePressScale();
   return (
@@ -553,19 +553,19 @@ function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom
           onPressIn={press.onPressIn}
           onPressOut={press.onPressOut}
           accessibilityRole="button"
-          accessibilityLabel="Ask Verity"
+          accessibilityLabel="Ask GymPal"
           {...LAUNCHER_MARK}
-          accessibilityHint={Platform.OS === 'web' ? `Opens a chat with GymGO’s AI assistant. ${VERITY_KEYS} opens it too` : 'Opens a chat with GymGO’s AI assistant'}
+          accessibilityHint={Platform.OS === 'web' ? `Opens a chat with GymGO’s AI assistant. ${GYMPAL_KEYS} opens it too` : 'Opens a chat with GymGO’s AI assistant'}
           style={pill ? styles.pillHit : styles.launcherHit}
         >
-          <VerityMark size={pill ? PILL.mark : BUTTON} />
+          <GymPalMark size={pill ? PILL.mark : BUTTON} />
           {pill && (
             <View style={styles.pillWords}>
               <Txt variant="subhead" style={face('semibold')} numberOfLines={1}>
-                Ask Verity
+                Ask GymPal
               </Txt>
               <Txt variant="caption" color={color.labelSecondary} numberOfLines={1}>
-                {Platform.OS === 'web' ? VERITY_KEYS : 'AI assistant'}
+                {Platform.OS === 'web' ? GYMPAL_KEYS : 'AI assistant'}
               </Txt>
             </View>
           )}
@@ -636,13 +636,13 @@ function EdgeTab({ bottom, side, edge, onOpen }: { bottom: number; side: 'right'
               onOpen();
             }}
             accessibilityRole="button"
-            accessibilityLabel="Ask Verity"
+            accessibilityLabel="Ask GymPal"
             {...LAUNCHER_MARK}
-            accessibilityHint={Platform.OS === 'web' ? `Opens a chat with GymGO’s AI assistant. ${VERITY_KEYS} opens it too` : 'Opens a chat with GymGO’s AI assistant'}
+            accessibilityHint={Platform.OS === 'web' ? `Opens a chat with GymGO’s AI assistant. ${GYMPAL_KEYS} opens it too` : 'Opens a chat with GymGO’s AI assistant'}
             hitSlop={{ top: 6, bottom: 6, left: right ? 10 : 0, right: right ? 0 : 10 }}
             style={({ pressed }) => [styles.edgeTabHit, right ? styles.edgeTabHitRight : styles.edgeTabHitLeft, pressed && styles.pressed]}
           >
-            <VerityMark size={TAB.mark} />
+            <GymPalMark size={TAB.mark} />
           </Pressable>
         </View>
       </GestureDetector>
@@ -654,7 +654,7 @@ function EdgeTab({ bottom, side, edge, onOpen }: { bottom: number; side: 'right'
  * Hidden: nothing to see, only a fingertip-wide strip on the edge, low
  * down, that a swipe in from the edge opens it from. Taps go through it
  * to nothing (it's in the screen's margin); a screen reader has Profile →
- * Ask Verity and the Ask Verity buttons instead.
+ * Ask GymPal and the Ask GymPal buttons instead.
  */
 function EdgeStrip({ bottom, side, edge, onOpen }: { bottom: number; side: 'right' | 'left'; edge: number; onOpen: () => void }) {
   const opened = useCallback(() => {
@@ -669,7 +669,7 @@ function EdgeStrip({ bottom, side, edge, onOpen }: { bottom: number; side: 'righ
   );
 }
 
-/** What Verity helps with, under its greeting: the last only with Pro or Max (and the paid service set up). */
+/** What GymPal helps with, under its greeting: the last only with Pro or Max (and the paid service set up). */
 const CAN_DO: Array<{ icon: IconName; text: string; paid?: boolean }> = [
   { icon: 'map', text: 'Finding gyms and getting around GymGO' },
   { icon: 'workout', text: 'Training questions, form and plans' },
@@ -715,7 +715,7 @@ function Chat({
   service: string;
   /** Your plan, for the heading: Pro, Max or none. */
   plan: 'Pro' | 'Max' | null;
-  /** Whether Verity can build workouts for you here. */
+  /** Whether GymPal can build workouts for you here. */
   actions: boolean;
   topic: Topic | null;
   kept: Record<number, Kept>;
@@ -737,8 +737,8 @@ function Chat({
   announcer: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const dialogName = useDialogName('Verity');
-  const side = useThemeChoice().veritySide;
+  const dialogName = useDialogName('GymPal');
+  const side = useThemeChoice().gymPalSide;
   const { height } = useWindowDimensions();
   const scroll = useRef<ScrollViewInstance>(null);
   const [focused, setFocused] = useState(false);
@@ -780,11 +780,11 @@ function Chat({
           <View style={styles.head}>
             <BrandFill />
             <View style={styles.headMark}>
-              <VerityMark size={44} cheer={answers + 1} />
+              <GymPalMark size={44} cheer={answers + 1} />
             </View>
             <View style={styles.flex}>
               <Txt variant="headline" color={color.onBrand} accessibilityRole="header">
-                Verity
+                GymPal
               </Txt>
               <View style={styles.statusRow}>
                 <View style={[styles.statusDot, state === 'on' ? styles.dotOn : state === 'off' ? styles.dotWait : styles.dotAway]} />
@@ -803,14 +803,14 @@ function Chat({
             </Pressable>
           </View>
 
-          {/* What Verity was told, and the way to take it back. */}
+          {/* What GymPal was told, and the way to take it back. */}
           {topic && (
             <View style={styles.topic}>
               <Icon name="eye" size={13} color={color.labelSecondaryOnTint} />
               <Txt variant="footnote" color={color.labelSecondaryOnTint} style={styles.flex} numberOfLines={1}>
                 About: <Txt variant="footnote" color={color.label} style={face('semibold')}>{topic.label}</Txt>
               </Txt>
-              <Pressable onPress={onForget} accessibilityRole="button" accessibilityLabel={`Stop telling Verity about ${topic.label}`} hitSlop={10} style={styles.forget}>
+              <Pressable onPress={onForget} accessibilityRole="button" accessibilityLabel={`Stop telling GymPal about ${topic.label}`} hitSlop={10} style={styles.forget}>
                 <Icon name="close" size={11} color={color.labelSecondaryOnTint} weight="bold" />
               </Pressable>
             </View>
@@ -821,7 +821,7 @@ function Chat({
             // In a browser, the conversation takes focus, so a keyboard can scroll it when nothing in it can.
             focusable={Platform.OS === 'web'}
             role="region"
-            aria-label="Conversation with Verity"
+            aria-label="Conversation with GymPal"
             style={styles.flex}
             contentContainerStyle={styles.messages}
             keyboardShouldPersistTaps="handled"
@@ -829,12 +829,12 @@ function Chat({
           >
             {/* Its greeting and what it can do, at the top of every conversation. */}
             <View style={styles.welcome}>
-              <VerityMark size={64} still />
+              <GymPalMark size={64} still />
               <Txt variant="title2" style={styles.welcomeText}>
                 {GREETING}
               </Txt>
               {lines.length === 0 && (
-                <View style={styles.canDo} role="group" aria-label="What Verity can help with">
+                <View style={styles.canDo} role="group" aria-label="What GymPal can help with">
                   {CAN_DO.map((item) => {
                     const locked = item.paid && !actions;
                     return (
@@ -868,7 +868,7 @@ function Chat({
                     key={question}
                     onPress={() => onSuggest(question)}
                     accessibilityRole="button"
-                    accessibilityHint="Asks Verity this"
+                    accessibilityHint="Asks GymPal this"
                     style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
                   >
                     <Txt variant="subhead" color={color.brand} style={face('medium')}>
@@ -917,7 +917,7 @@ function Chat({
             {announcer}
           </ScrollView>
 
-          {/* Pro: let Verity see your training. Free: what Pro would add, a tap from the Pro screen. */}
+          {/* Pro: let GymPal see your training. Free: what Pro would add, a tap from the Pro screen. */}
           {log && (
             <View style={styles.log}>
               <Icon name="chart" size={16} color={log.on ? color.brand : color.labelSecondary} />
@@ -929,13 +929,13 @@ function Chat({
                 {lines.length === 0 && (
                   <Txt variant="caption" color={color.labelSecondary}>
                     {log.pro
-                      ? 'Verity can see your recent exercises, sets and weights. It can’t see your gyms or notes.'
-                      : 'With Pro, Verity can use your workouts to answer questions like what to train today.'}
+                      ? 'GymPal can see your recent exercises, sets and weights. It can’t see your gyms or notes.'
+                      : 'With Pro, GymPal can use your workouts to answer questions like what to train today.'}
                   </Txt>
                 )}
               </View>
               {log.pro ? (
-                <Toggle value={log.on} onValueChange={(on) => log.set(on)} accessibilityLabel="Let Verity see my training log" />
+                <Toggle value={log.on} onValueChange={(on) => log.set(on)} accessibilityLabel="Let GymPal see my training log" />
               ) : (
                 <Pressable onPress={onPro} accessibilityRole="button" accessibilityLabel="See GymGO Pro" style={styles.proPill} hitSlop={6}>
                   <Icon name="lock" size={11} color={color.brandOnTint} />
@@ -954,9 +954,9 @@ function Chat({
               onKeyPress={onKeyPress}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder={actions ? 'Ask anything, or “make me a workout”' : 'Message Verity'}
+              placeholder={actions ? 'Ask anything, or “make me a workout”' : 'Message GymPal'}
               placeholderTextColor={color.labelSecondaryOnFill}
-              accessibilityLabel="Message Verity"
+              accessibilityLabel="Message GymPal"
               multiline
               numberOfLines={1}
               maxLength={MAX_QUESTION}
@@ -975,12 +975,12 @@ function Chat({
               <Icon name="send" size={18} color={canSend ? color.onBrand : color.labelTertiary} weight="bold" />
             </Pressable>
           </View>
-          {/* What Verity is and where chats go: words to read, so secondary grey. */}
+          {/* What GymPal is and where chats go: words to read, so secondary grey. */}
           <Txt variant="caption" color={color.labelSecondary} style={styles.small} acronyms>
             {/* The AI service named only once something is sent there. */}
             {state === 'off'
-              ? 'Verity is AI and can be wrong; a gym’s own page has its facts. Not medical advice.'
-              : `Verity is AI and can be wrong; a gym’s own page has its facts. Chats go to ${service}, ${service.includes(' or ') ? 'AI services' : 'an AI service'}, so leave out personal details. Not medical advice.`}
+              ? 'GymPal is AI and can be wrong; a gym’s own page has its facts. Not medical advice.'
+              : `GymPal is AI and can be wrong; a gym’s own page has its facts. Chats go to ${service}, ${service.includes(' or ') ? 'AI services' : 'an AI service'}, so leave out personal details. Not medical advice.`}
           </Txt>
         </KeyboardAvoidingView>
       </Animated.View>
@@ -988,7 +988,7 @@ function Chat({
   );
 }
 
-/** A message: yours on the right in the accent; Verity's on the left, its logo beside the first of a run; its refusal with a shield. */
+/** A message: yours on the right in the accent; GymPal's on the left, its logo beside the first of a run; its refusal with a shield. */
 function Bubble({ line, first }: { line: Line; first: boolean }) {
   const mine = line.role === 'user';
   if (mine) {
@@ -1010,8 +1010,8 @@ function Bubble({ line, first }: { line: Line; first: boolean }) {
   }
   return (
     <View style={styles.theirsRow}>
-      <View style={styles.avatar}>{first && <VerityMark size={26} still />}</View>
-      <View style={[styles.bubble, styles.theirs, line.refused && styles.refused]} accessible accessibilityLabel={`Verity: ${plain(line.content)}`}>
+      <View style={styles.avatar}>{first && <GymPalMark size={26} still />}</View>
+      <View style={[styles.bubble, styles.theirs, line.refused && styles.refused]} accessible accessibilityLabel={`GymPal: ${plain(line.content)}`}>
         {line.refused ? (
           <View style={styles.refusedRow}>
             <Icon name="lock" size={13} color={color.labelSecondary} />
@@ -1029,7 +1029,7 @@ function Bubble({ line, first }: { line: Line; first: boolean }) {
   );
 }
 
-/** A workout Verity built: what's in it, and Start or Save. Nothing is kept until you tap. */
+/** A workout GymPal built: what's in it, and Start or Save. Nothing is kept until you tap. */
 function WorkoutCard({ workout, kept, onStart, onSave, onOpenSaved }: { workout: BuiltWorkout; kept: Kept | null; onStart: () => void; onSave: () => void; onOpenSaved: (id: string) => void }) {
   const minutes = Math.round(workout.items.reduce((sum, item) => sum + item.sets * (45 + item.restSeconds), 0) / 60);
   return (
@@ -1038,7 +1038,7 @@ function WorkoutCard({ workout, kept, onStart, onSave, onOpenSaved }: { workout:
         <View style={styles.cardBadge}>
           <Icon name="sparkle" size={12} color={color.brandOnTint} />
           <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-            Built by Verity
+            Built by GymPal
           </Txt>
         </View>
         <Txt variant="caption" color={color.labelSecondary}>
@@ -1106,7 +1106,7 @@ function WorkoutCard({ workout, kept, onStart, onSave, onOpenSaved }: { workout:
   );
 }
 
-/** The screens an answer names, as buttons to open them (lib/verityLinks.ts). */
+/** The screens an answer names, as buttons to open them (lib/gymPalLinks.ts). */
 function Links({ answer, onOpen }: { answer: string; onOpen: (href: string) => void }) {
   const links = useMemo(() => screenLinks(answer), [answer]);
   if (links.length === 0) return null;
@@ -1154,15 +1154,15 @@ function Rich({ text }: { text: string }) {
 /** What a screen reader says: the words, without the stars. */
 const plain = (text: string) => text.replace(/\*\*/g, '').replace(/^#{1,6}\s+/gm, '');
 
-/** Its logo and three dots while Verity thinks; still ones with Reduce Motion. */
+/** Its logo and three dots while GymPal thinks; still ones with Reduce Motion. */
 function Typing() {
   const calm = useCalm();
   return (
     <View style={styles.theirsRow}>
       <View style={styles.avatar}>
-        <VerityMark size={26} still />
+        <GymPalMark size={26} still />
       </View>
-      <View style={[styles.bubble, styles.theirs, styles.typing]} accessible accessibilityLabel="Verity is thinking">
+      <View style={[styles.bubble, styles.theirs, styles.typing]} accessible accessibilityLabel="GymPal is thinking">
         {[0, 1, 2].map((index) => (
           <Dot key={index} index={index} calm={calm} />
         ))}
@@ -1302,7 +1302,7 @@ const styles = themed(() =>
     typing: { flexDirection: 'row', gap: 5, paddingVertical: space[3] + 2 },
     dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: color.labelSecondary },
     problem: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[1] },
-    // A built workout: a card beside Verity's answer, in from its logo.
+    // A built workout: a card beside GymPal's answer, in from its logo.
     card: {
       marginLeft: 26 + space[2],
       gap: space[2],

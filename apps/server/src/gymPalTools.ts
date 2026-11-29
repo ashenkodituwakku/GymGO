@@ -1,24 +1,24 @@
 /**
- * Verity's actions: what it can do for someone, not just say. Only the paid
- * AI service is given them (verity.ts), so only Pro and Max accounts have
+ * GymPal's actions: what it can do for someone, not just say. Only the paid
+ * AI service is given them (gymPal.ts), so only Pro and Max accounts have
  * them, and every one ends with the person deciding: the model proposes, the
  * server checks the proposal strictly, and the app shows it as a card the
- * person taps to save or start (components/Verity.tsx). Nothing here writes
+ * person taps to save or start (components/GymPal.tsx). Nothing here writes
  * to their account.
  *
  * - **create_workout**: "make me a 45-minute push day" becomes a GymGO
  *   workout. The model writes a short brief; the server builds the workout
- *   from the exercises the app offered (verityMax.ts, the same builder as
- *   Build with Verity), keeping only exercises on that list and numbers in
+ *   from the exercises the app offered (gymPalMax.ts, the same builder as
+ *   Build with GymPal), keeping only exercises on that list and numbers in
  *   bounds.
  *
  * A tool call is read as data, never trusted: an unknown tool, arguments
  * that aren't the expected JSON, or a brief that trips the guard
- * (verityGuard.ts) is dropped.
+ * (gymPalGuard.ts) is dropped.
  */
 
-import { screen } from './verityGuard';
-import { MAX_REQUEST_CHARS } from './verityMax';
+import { screen } from './gymPalGuard';
+import { MAX_REQUEST_CHARS } from './gymPalMax';
 
 /** A tool, as an OpenAI-style chat completions API takes it. */
 export interface ToolSpec {

@@ -9,6 +9,16 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 309 · GymPal again
+
+*29 Nov 2026 · the commit "GymPal again: Verity's name goes back, its features stay"*
+
+You asked for Verity to be called GymPal again. Everything from Updates 306 and 307 stays: the paid model for Pro and Max, OpenRouter for Free, the guard against jailbreaks and injected instructions, workouts built in the chat, the bigger button and the new chat.
+
+- The name is GymPal everywhere people see it: the button ("Ask GymPal"), the chat, Appearance, Profile, Pro, its guide and rules ("You're always GymPal"), the plans, the legal pages (still version 2026-11-28.1, still for your approval) and README. The greeting is your original wording again: "Hi! I’m GymPal your personal assistant, ask me anything!".
+- Files, settings and addresses are GymPal's again (`GymPal.tsx`, `gymPal.ts`, `gymPalGuard.ts`, `/api/gympal`, `pnpm --filter @gymgo/server gympal:check`). The keys are `OPENROUTER_API_KEY` and `GYMPAL_PAID_API_KEY` (`.env.example` lists them); the day-old Verity names still work, and settings saved under them (its side, button and switch) carry over.
+- Checked: server 447 and app 755 tests, both typechecks, the empty-text check; in the browser, the chat as Pro (a workout card, links, a refused jailbreak) at 390 and as Free at 1280 dark, axe clean, no console errors. The rename checks caught and fixed two slips before they shipped: "severity" in the gym-access code, and the marker that hands focus back to GymPal's button.
+
 ## Update 308 · Last time from the same workout
 
 *28 Nov 2026 · the commit "Last time from the same saved workout, with a switch on Profile"*

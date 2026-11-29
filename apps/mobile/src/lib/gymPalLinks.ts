@@ -1,5 +1,5 @@
 /**
- * The screens an answer of Verity's names, as buttons under it: Verity
+ * The screens an answer of GymPal's names, as buttons under it: GymPal
  * writes the way to a screen in bold ("**Profile → Progress**", its guide
  * asks it to), and each one this list knows becomes "Open Progress". Only
  * these screens, by their exact names, ever become a button, so an answer
@@ -12,7 +12,7 @@ export interface ScreenLink {
   href: string;
 }
 
-/** Each screen's names as Verity writes them (lower case), and where it is. */
+/** Each screen's names as GymPal writes them (lower case), and where it is. */
 const SCREENS: Array<{ names: string[]; label: string; href: string }> = [
   { names: ['progress'], label: 'Progress', href: '/progress' },
   { names: ['calendar'], label: 'Calendar', href: '/calendar' },
@@ -20,7 +20,7 @@ const SCREENS: Array<{ names: string[]; label: string; href: string }> = [
   { names: ['training programme', 'programme'], label: 'Training programme', href: '/programme' },
   { names: ['exercises'], label: 'Exercises', href: '/exercises' },
   { names: ['my workouts'], label: 'My workouts', href: '/workouts' },
-  { names: ['build with verity'], label: 'Build with Verity', href: '/ai-workout' },
+  { names: ['build with gympal'], label: 'Build with GymPal', href: '/ai-workout' },
   { names: ['appearance'], label: 'Appearance', href: '/appearance' },
   { names: ['report a bug'], label: 'Report a bug', href: '/report-bug' },
   { names: ['pro', 'gymgo pro'], label: 'Pro', href: '/pro' },

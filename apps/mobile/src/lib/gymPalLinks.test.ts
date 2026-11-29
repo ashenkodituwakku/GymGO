@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screenLinks } from './verityLinks';
+import { screenLinks } from './gymPalLinks';
 
 describe('screens an answer names', () => {
   it('turns the last step of each bold way there into a button, each once, in order', () => {

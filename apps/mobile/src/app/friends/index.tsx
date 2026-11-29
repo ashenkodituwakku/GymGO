@@ -193,7 +193,7 @@ export default function FriendsScreen() {
           {view.incoming.map((who) => (
             <PersonRow key={who.id} person={who}>
               <SmallButton label="Accept" onPress={() => void act(() => api.acceptFriend(token, who.id), `You and ${who.displayName} are friends now.`)} />
-              <SmallButton label="No" quiet onPress={() => void act(() => api.removeFriend(token, who.id))} />
+              <SmallButton label="Decline" quiet onPress={() => void act(() => api.removeFriend(token, who.id))} />
             </PersonRow>
           ))}
         </Section>

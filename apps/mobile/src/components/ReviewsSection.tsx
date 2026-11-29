@@ -18,6 +18,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Pressable } from './motion';
 import { starCounts, summariseAspects, summariseRatings, type GymRecord, type Review } from '@gymgo/domain';
 import { api, ApiError, OfflineError } from '@/lib/api';
+import { UNEXPECTED } from '@/lib/apiErrors';
 import { FOCUS_FROM_CODE, useFocusOnArrival } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { appleMapsSearchUrl, googleMapsSearchUrl } from '@/lib/present';
@@ -392,7 +393,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
           ? 'Couldn’t connect to GymGO. Try again in a moment.'
           : caught instanceof ApiError
             ? caught.message
-            : 'Something went wrong.',
+            : UNEXPECTED,
       );
     } finally {
       setBusy(false);

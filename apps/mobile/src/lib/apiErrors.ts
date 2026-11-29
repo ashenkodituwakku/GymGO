@@ -40,8 +40,14 @@ export function readBody(status: number, text: string): Record<string, unknown> 
     serverMissed();
     throw new OfflineError('The GymGO server isn’t answering.');
   }
-  throw new ApiError(status >= 400 ? status : 502, 'Something went wrong.', 'not_json');
+  throw new ApiError(status >= 400 ? status : 502, UNEXPECTED, 'not_json');
 }
+
+/**
+ * What an error says when nothing better is known (an answer that isn't
+ * GymGO's, a bug): what to do next, as Apple asks of an error message.
+ */
+export const UNEXPECTED = 'That didn’t work. Try again, and if it keeps happening, tell us in Profile → Report a bug.';
 
 /**
  * The error for an answer that isn't a success. The server's own failures
@@ -58,7 +64,7 @@ export function failure(status: number, data: Record<string, unknown>): ApiError
     serverMissed();
     return new OfflineError(said ?? 'The GymGO server isn’t answering.');
   }
-  return new ApiError(status, said ?? 'Something went wrong.', code, data);
+  return new ApiError(status, said ?? UNEXPECTED, code, data);
 }
 
 /**

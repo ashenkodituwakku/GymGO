@@ -41,6 +41,7 @@ import { AskGymPal } from '@/components/AskGymPal';
 import { useApp, type ProReason } from '@/lib/app-state';
 import type { Sale } from '@/lib/useBilling';
 import { ApiError, OfflineError, apiBase, serverHosted } from '@/lib/api';
+import { UNEXPECTED } from '@/lib/apiErrors';
 import { serverOfflineLine } from '@/lib/copy';
 import { LIMITED } from '@/lib/limited';
 import { haptic } from '@/lib/haptics';
@@ -644,7 +645,7 @@ function dayLabel(iso: string): string {
 function messageFor(error: unknown): string {
   if (error instanceof OfflineError) return serverOfflineLine(Platform.OS, serverHosted());
   if (error instanceof ApiError) return error.message;
-  return Platform.OS === 'web' ? 'Couldn’t open Stripe. Try again.' : 'Something went wrong. Try again.';
+  return Platform.OS === 'web' ? 'Couldn’t open Stripe. Try again.' : UNEXPECTED;
 }
 
 const styles = themed(() => StyleSheet.create({

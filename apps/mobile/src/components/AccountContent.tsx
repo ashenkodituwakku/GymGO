@@ -14,6 +14,7 @@ import { Pressable } from './motion';
 import { dateLabel, serverOfflineLine } from '@/lib/copy';
 import { priceLabel, type GymRecord, type Review } from '@gymgo/domain';
 import { api, ApiError, OfflineError, serverHosted, type AccessOutcome, type BugReportItem, type MemberReport } from '@/lib/api';
+import { UNEXPECTED } from '@/lib/apiErrors';
 import { moneyLabel } from '@/lib/places';
 import { haptic } from '@/lib/haptics';
 import { color, radius, shadow, space, themed } from '@/lib/theme';
@@ -27,7 +28,7 @@ function messageFor(error: unknown): string {
     return serverOfflineLine(Platform.OS, serverHosted());
   }
   if (error instanceof ApiError) return error.message;
-  return 'Something went wrong. Try again.';
+  return UNEXPECTED;
 }
 
 export function ModerationQueue({ token, records, onPublished }: { token: string; records: GymRecord[]; onPublished?: () => void }) {

@@ -21,6 +21,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { OrDivider, SocialButtons, useAnySocial, type TokenHandler } from '@/components/SocialSignIn';
 import { PrimaryButton, Segmented, Txt } from '@/components/ui';
 import { ApiError, OfflineError, api, serverHosted } from '@/lib/api';
+import { UNEXPECTED } from '@/lib/apiErrors';
 import { accountCreationLocked, formatBirthMonthInput, lockAccountCreation, parseBirthMonth, takePendingSignIn, type PendingSignIn } from '@/lib/ageGate';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
@@ -37,14 +38,14 @@ type Mode = 'sign_in' | 'create';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What someone too young for an account is told, once, and on this device for a day after. */
-const TOO_YOUNG = 'Sorry, GymGO accounts are for people 13 and over.';
+const TOO_YOUNG = 'GymGO accounts are for people 13 and over.';
 
 const tooYoung = (error: unknown) => error instanceof ApiError && error.code === 'too_young';
 
 function messageFor(error: unknown): string {
   if (error instanceof OfflineError) return serverOfflineLine(Platform.OS, serverHosted());
   if (error instanceof ApiError) return error.message;
-  return 'Something went wrong. Try again.';
+  return UNEXPECTED;
 }
 
 export default function SignInScreen() {

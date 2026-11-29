@@ -17,6 +17,7 @@ import { GoogleMark, SocialButtons, useSignInProviders, type TokenHandler } from
 import { ROW, ROW_RULE_INSET, RowChevron, SettingsTile, TILE } from '@/components/ios';
 import { FileName, Input, PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ApiError, OfflineError, api, serverHosted, type SignInMethods, type SignInProvider } from '@/lib/api';
+import { UNEXPECTED } from '@/lib/apiErrors';
 import { useApp } from '@/lib/app-state';
 import { serverOfflineLine } from '@/lib/copy';
 import { downloadMyData } from '@/lib/exportData';
@@ -35,7 +36,7 @@ const PROVIDER_NAME: Record<SignInProvider, string> = { google: 'Google', apple:
 function messageFor(error: unknown): string {
   if (error instanceof OfflineError) return serverOfflineLine(Platform.OS, serverHosted());
   if (error instanceof ApiError) return error.message;
-  return 'Something went wrong. Try again.';
+  return UNEXPECTED;
 }
 
 export default function AccountScreen() {

@@ -580,6 +580,24 @@ export const color: Palette = paletteFor('light', FREE_ACCENT);
 
 let current: { scheme: Scheme; accent: AccentId; look: LookId; glass: number; dark: DarkStyle } = { scheme: 'light', accent: FREE_ACCENT, look: FREE_LOOK, glass: GLASS_DEFAULT, dark: 'black' };
 
+/**
+ * Whether the device asks for solid surfaces: Reduce Transparency, or
+ * Increase Contrast (lib/systemSolid.ts). Apple asks that both get an answer;
+ * here, while either is on, the glass is drawn solid (0%) whatever level you
+ * chose in Appearance, which is kept for when it's off again.
+ */
+let solidAsked = false;
+let drawnSolid = false;
+export function setSolidAsked(on: boolean): void {
+  if (on === solidAsked) return;
+  solidAsked = on;
+  applyTheme(current.scheme, current.accent, current.look, current.glass, current.dark);
+}
+/** Whether the glass is being drawn solid because the device asks (for Appearance to say so). */
+export const solidIsAsked = (): boolean => solidAsked;
+/** The Liquid Glass level as drawn: yours, or 0 while the device asks for solid surfaces. */
+const drawnGlass = (): number => (solidAsked ? 0 : current.glass);
+
 // --- Your adjustments: text size, bold text, corners, your own accent -------------
 
 export type TextSize = 'small' | 'default' | 'large' | 'larger';
@@ -644,7 +662,7 @@ export function applyTweaks(next: Partial<Tweaks>): boolean {
   const onlyHue = hueChanged && JSON.stringify({ ...merged, customHue: 0 }) === JSON.stringify({ ...tweaks, customHue: 0 });
   tweaks = merged;
   if (hueChanged) ACCENTS.custom = customAccent(tweaks.customHue);
-  Object.assign(color, paletteFor(current.scheme, current.accent, current.look, current.glass, current.dark));
+  Object.assign(color, paletteFor(current.scheme, current.accent, current.look, drawnGlass(), current.dark));
   Object.assign(radius, cornersFor(LOOKS[current.look].radius, tweaks.corners));
   Object.assign(type, typeScale());
   styleVersion += 1;
@@ -659,7 +677,7 @@ export function applyTweaks(next: Partial<Tweaks>): boolean {
 /** The look in use now (see looks.ts). */
 export const currentLook = (): LookSpec => LOOKS[current.look];
 /** Floating things drawn as solid plates: a solid look, or Liquid Glass at 0%. */
-export const solidSurfaces = (): boolean => currentLook().solid || current.glass === 0;
+export const solidSurfaces = (): boolean => currentLook().solid || drawnGlass() === 0;
 /**
  * How strong the glow of the accent behind the pages is: none at 0% Liquid
  * Glass or in a solid look, a faint tint at the default (1), richest at 100%
@@ -667,7 +685,7 @@ export const solidSurfaces = (): boolean => currentLook().solid || current.glass
  * decoration for its own sake.
  * Glass needs something behind it to be seen as glass.
  */
-export const glowStrength = (): number => (currentLook().solid ? 0 : cleanGlass(current.glass) / GLASS_DEFAULT);
+export const glowStrength = (): number => (currentLook().solid ? 0 : cleanGlass(drawnGlass()) / GLASS_DEFAULT);
 
 /**
  * The glow of the accent behind a page, for the glass on it to be seen
@@ -686,7 +704,7 @@ const glow = themed(() => ({
   // Round pools (an ellipse takes the page's shape: a band down a tall phone),
   // eased out over three stops so no ring shows where one ends.
   style: backgroundImage(
-    glowPools(current.glass, current.scheme)
+    glowPools(drawnGlass(), current.scheme)
       .map(({ at, opacity: o, reach }) => `radial-gradient(circle at ${at}, ${alpha(color.brand, o)} 0%, ${alpha(color.brand, Math.round(o * 450) / 1000)} ${Math.round(reach * 45) / 100}%, ${alpha(color.brand, 0)} ${reach}%)`)
       .join(', '),
   ),
@@ -728,7 +746,8 @@ const glassListeners = new Set<() => void>();
 export const currentTheme = () => current;
 export const themeVersion = () => version;
 /** Your Liquid Glass level now. */
-export const glassLevel = () => current.glass;
+/** The level as drawn (0 while the device asks for solid surfaces); currentTheme().glass is the one you chose. */
+export const glassLevel = () => drawnGlass();
 
 export function subscribeTheme(listener: () => void): () => void {
   listeners.add(listener);
@@ -765,10 +784,13 @@ function holdTransitions() {
 
 /** Switch the colours (and the look) everywhere. Returns false if nothing changed. */
 export function applyTheme(scheme: Scheme, accent: AccentId, look: LookId = current.look, glass: number = current.glass, dark: DarkStyle = current.dark): boolean {
-  const level = cleanGlass(glass);
+  const chosen = cleanGlass(glass);
   const sameColours = current.scheme === scheme && current.accent === accent && current.look === look && current.dark === dark;
-  if (sameColours && current.glass === level) return false;
-  current = { scheme, accent, look, glass: level, dark };
+  if (sameColours && current.glass === chosen && drawnSolid === solidAsked) return false;
+  current = { scheme, accent, look, glass: chosen, dark };
+  drawnSolid = solidAsked;
+  // The glass as drawn: solid while the device asks for less transparency or more contrast (setSolidAsked).
+  const level = solidAsked ? 0 : chosen;
   Object.assign(color, paletteFor(scheme, accent, look, level, dark));
   styleVersion += 1;
   const spec = LOOKS[look];

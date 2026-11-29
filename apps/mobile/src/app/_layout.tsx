@@ -38,6 +38,7 @@ import {
   type AccentId,
   type DarkStyle,
   type LookId,
+  glassLevel,
   type Scheme,
 } from '@/lib/theme';
 import { loadLookFonts } from '@/lib/lookFonts';
@@ -492,7 +493,7 @@ function paintPage() {
   document.documentElement.style.setProperty('--gg-focus', color.brand);
   document.documentElement.style.setProperty('--gg-focus-inner', color.card);
   document.body.style.backgroundColor = color.groupedBackground;
-  setGlassLevel(currentTheme().glass);
+  setGlassLevel(glassLevel());
 }
 if (Platform.OS === 'web' && typeof document !== 'undefined') paintPage();
 

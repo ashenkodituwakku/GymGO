@@ -64,6 +64,7 @@ import {
   type CornerStyle,
   type DarkStyle,
   type LookId,
+  solidIsAsked,
   type TextSize,
 } from '@/lib/theme';
 import { setThemeChoice, useThemeChoice, type GymPalButton } from '@/lib/themePrefs';
@@ -630,7 +631,9 @@ export default function AppearanceScreen() {
         <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
           {solidLook
             ? `${LOOKS[lookInUse].name} doesn’t use glass effects. Choose Standard, Frost or Liquid to use Liquid Glass.`
-            : `How glassy GymGO is: the controls, sheets and bars over the map, and the cards on every page, with ${LOOKS[lookInUse].backdrop ? 'the page’s colours showing' : 'your accent glowing'} through from behind. 0% makes it all solid; 100% is the clearest that keeps text readable.`}
+            : solidIsAsked()
+              ? `Your device is set to reduce transparency or increase contrast, so GymGO is solid for now. Your choice here comes back when that setting is off.`
+              : `How glassy GymGO is: the controls, sheets and bars over the map, and the cards on every page, with ${LOOKS[lookInUse].backdrop ? 'the page’s colours showing' : 'your accent glowing'} through from behind. 0% makes it all solid; 100% is the clearest that keeps text readable.`}
         </Txt>
 
         <View style={styles.accentHead}>

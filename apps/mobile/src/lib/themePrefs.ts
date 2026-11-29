@@ -10,6 +10,7 @@
  * splash screen is still up.
  */
 
+import { watchSystemSolid } from './systemSolid';
 import type { NavChoice } from './navLayout';
 import { FREE_MAP_STYLE, isMapStyle, type MapStyleId } from './mapStyles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -196,6 +197,9 @@ export function allowCorners(allowed: boolean): void {
 }
 let loaded = false;
 const listeners = new Set<() => void>();
+
+// The device asking for solid surfaces (Reduce Transparency, Increase Contrast), from the start.
+watchSystemSolid();
 
 // In a browser, storage can be read now: set the colours before the first frame.
 if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {

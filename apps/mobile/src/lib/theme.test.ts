@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // The font files are for the app's bundler, not for Node.
 vi.mock('./fonts', () => ({ BUNDLED_FACES: {} }));
 import { StyleSheet } from 'react-native';
-import { ACCENTS, ACCENT_IDS, FREE_ACCENT, FREE_LOOK, GLASS_DEFAULT, ambientGlow, sheenLift, shadow, LOOKS, LOOK_IDS, PLATE_INKS, applyTheme, applyTweaks, color, cornersFor, customAccent, dimApplies, face, hslHex, DEFAULT_TWEAKS, glassAlpha, glassLevelName, glowPeak, glowPools, heroGlowStops, paletteFor, plateAlpha, radius, readablePlateAlpha, shadowUnder, sheetCard, stackedGlass, solidSurfaces, subscribeGlass, subscribeTheme, themed, type } from './theme';
+import { ACCENTS, ACCENT_IDS, FREE_ACCENT, FREE_LOOK, GLASS_DEFAULT, ambientGlow, sheenLift, shadow, LOOKS, LOOK_IDS, PLATE_INKS, applyTheme, applyTweaks, color, cornersFor, customAccent, dimApplies, face, hslHex, DEFAULT_TWEAKS, glassAlpha, glassLevelName, glowPeak, glowPools, heroGlowStops, paletteFor, plateAlpha, radius, readablePlateAlpha, shadowUnder, sheetCard, stackedGlass, solidSurfaces, subscribeGlass, subscribeTheme, themed, type, glassLevel, setSolidAsked, solidIsAsked, currentTheme } from './theme';
 import { mix, over, STANDARD_RADIUS } from './looks';
 
 const channel = (value: number) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -401,5 +401,23 @@ describe('shadowUnder', () => {
     expect(String(under.boxShadow)).toContain('rgba(0, 0, 0, 0.08)');
     expect(shadowUnder({ boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.9)' })).toEqual({});
     expect(shadowUnder({})).toEqual({});
+  });
+});
+
+describe('the device asking for solid surfaces', () => {
+  it('draws the glass solid while Reduce Transparency or Increase Contrast is on, keeping your level for after', () => {
+    applyTheme('light', FREE_ACCENT, FREE_LOOK, 80, 'black');
+    expect(glassLevel()).toBe(80);
+    expect(solidSurfaces()).toBe(false);
+    setSolidAsked(true);
+    expect(glassLevel()).toBe(0);
+    expect(solidSurfaces()).toBe(true);
+    expect(solidIsAsked()).toBe(true);
+    // Your choice is kept, for Appearance and for when the setting goes off.
+    expect(currentTheme().glass).toBe(80);
+    setSolidAsked(false);
+    expect(glassLevel()).toBe(80);
+    expect(solidSurfaces()).toBe(false);
+    applyTheme('light', FREE_ACCENT, FREE_LOOK, GLASS_DEFAULT, 'black');
   });
 });

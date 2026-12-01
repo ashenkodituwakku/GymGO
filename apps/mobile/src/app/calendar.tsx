@@ -22,6 +22,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ListSkeleton } from '@/components/Skeleton';
 import { PrimaryButton, Segmented, Txt } from '@/components/ui';
+import { contrastFill } from '@/lib/contrastFill';
 import { useApp } from '@/lib/app-state';
 import { calendarMonths, calendarYear, dayWords, yearSoFar, yearsWithTraining, type CalendarDay, type CalendarMonth } from '@/lib/calendar';
 import { leadExercise } from '@/lib/exerciseGlyphs';
@@ -311,6 +312,7 @@ function MiniMonth({ month, columns, onOpen }: { month: CalendarMonth; columns: 
                 <View key={day.key} style={styles.miniCell}>
                   {day.inMonth && (
                     <View
+                      {...contrastFill(day.sessions.length > 0 ? 'on' : day.future ? 'future' : 'off')}
                       style={[
                         styles.miniDay,
                         day.sessions.length > 0 ? { backgroundColor: color.brandFill } : day.future ? styles.miniFuture : { backgroundColor: color.fill },

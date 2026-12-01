@@ -106,6 +106,10 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     // Such a view shows focus by its colour, which forced colours take away: a ring in the highlight colour instead.
     '[data-field-frame]{outline:1px solid CanvasText;outline-offset:-1px}[data-field-frame]:focus-within{outline:2px solid Highlight;outline-offset:-2px}' +
     '[data-field-frame] input,[data-field-frame] textarea{outline:none!important}' +
+    // Days shown only by their fill (lib/contrastFill.ts: Progress's weeks, the calendar) lost it, and with it which days
+    // you trained: trained ones in the highlight colour, the rest outlined in grey, days to come dashed.
+    '[data-hc-fill=on]{forced-color-adjust:none;background-color:Highlight!important}[data-hc-fill=on] *{forced-color-adjust:none;color:HighlightText!important}' +
+    '[data-hc-fill=off]{outline:1px solid GrayText;outline-offset:-1px}[data-hc-fill=future]{outline:1px dashed GrayText;outline-offset:-1px}' +
     // A field marked wrong (a password that doesn't match) is red; forced colours make every border alike, so it's dashed round as well.
     '*:has(> input[aria-invalid=true]),*:has(> textarea[aria-invalid=true]){outline:2px dashed CanvasText;outline-offset:2px}}' +
     // Headings break into even lines rather than leaving one word on the last; paragraphs avoid ending on a lone word.

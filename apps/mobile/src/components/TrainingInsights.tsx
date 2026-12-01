@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable, Pressy } from './motion';
+import { contrastFill } from '@/lib/contrastFill';
 import { haptic } from '@/lib/haptics';
 import {
   WEEKLY_GOALS,
@@ -128,6 +129,7 @@ export function WeekCard({
                 day.date === today && styles.dayToday,
                 day.date === picked && styles.dayPicked,
               ];
+              const fill = contrastFill(day.future ? 'future' : day.sessions > 0 ? 'on' : 'off');
               // A trained day opens what you did; the rest are just squares.
               return day.sessions > 0 ? (
                 <Pressable
@@ -143,10 +145,10 @@ export function WeekCard({
                   // negative margin so the calendar's spacing doesn't change; hitSlop doesn't reach a browser.
                   style={({ pressed }) => [styles.dayTarget, pressed && { opacity: 0.7 }]}
                 >
-                  <View style={look} />
+                  <View {...fill} style={look} />
                 </Pressable>
               ) : (
-                <View key={day.date} style={look} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                <View key={day.date} {...fill} style={look} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               );
             })}
             <View style={[styles.metDot, goal !== null && week.sessions >= goal && styles.metDotOn]} />

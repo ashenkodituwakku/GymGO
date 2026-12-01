@@ -13,6 +13,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Txt } from '@/components/ui';
+import { contrastFill } from '@/lib/contrastFill';
 import { WEEKDAY_INITIALS, dayWords, type CalendarDay, type CalendarMonth } from '@/lib/calendar';
 import { haptic } from '@/lib/haptics';
 import { color, face, themed } from '@/lib/theme';
@@ -62,6 +63,8 @@ function Day({ day, size, chosen, pickable, onPick }: { day: CalendarDay; size: 
   const ink = trained ? color.onBrand : day.future ? color.labelTertiary : color.label;
   const circle = (
     <View
+      // Only a trained day: each day is a button, which High Contrast already outlines.
+      {...(trained ? contrastFill('on') : {})}
       style={[
         styles.circle,
         { width: size, height: size, borderRadius: size / 2 },

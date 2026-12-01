@@ -727,8 +727,10 @@ function MapScreen() {
       if (!relaxation) return;
       haptic.success();
       setFilters((current) => applyRelaxation(current, relaxation.patch));
+      // The suggestions go once there are gyms to show: focus goes to the list's heading, not the page.
+      focusResults();
     },
-    [outcome],
+    [outcome, focusResults],
   );
 
   const openFilters = useCallback(() => {

@@ -220,6 +220,7 @@ export function WeekStrip({
       {week.days.map((day) => (
         <View
           key={day.date}
+          {...contrastFill(day.sessions > 0 ? 'on' : day.future ? 'future' : 'off')}
           style={[styles.stripDay, day.sessions > 0 ? styles.dayTrained : day.future ? styles.stripFuture : styles.dayRest, day.date === today && styles.stripToday]}
         />
       ))}

@@ -49,6 +49,27 @@ import { mayPrefetch, type ConnectionHint } from '@/lib/prefetch';
 import { useThemeChoice } from '@/lib/themePrefs';
 
 const BAR_HEIGHT = 64;
+
+/**
+ * In a browser, the arrow keys move between the tabs (Home and End to the
+ * first and last), as a screen reader announcing "tab, 1 of 4" leads you to
+ * expect; Enter or Space opens the one you're on, so arrowing past a tab
+ * doesn't open it.
+ */
+const TAB_KEYS =
+  Platform.OS === 'web'
+    ? {
+        onKeyDown: (event: { key?: string; currentTarget?: unknown; preventDefault: () => void }) => {
+          if (!event.key || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || typeof document === 'undefined') return;
+          const tabs = Array.from((event.currentTarget as HTMLElement | undefined)?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
+          const at = tabs.indexOf(document.activeElement as HTMLElement);
+          if (at < 0) return;
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          event.preventDefault();
+          tabs[next]?.focus();
+        },
+      }
+    : {};
 // The same 16 pt edge as the sheets and the controls over the map.
 const SIDE_MARGIN = 16;
 const MAX_WIDTH = 400;
@@ -270,7 +291,7 @@ function GlassTabBar({ bottom }: { bottom: number }) {
   return (
     <View style={[CHILD_TOUCH, styles.dock, { bottom }]}>
       <GestureDetector gesture={drag}>
-        <View style={[styles.shadow, { width: barWidth }]} accessibilityRole="tablist">
+        <View style={[styles.shadow, { width: barWidth }]} accessibilityRole="tablist" {...TAB_KEYS}>
           {/* The glass, clipped to the capsule… */}
           {Platform.OS === 'web' && !solid ? (
             <View {...glassMark('bar')} style={[StyleSheet.absoluteFill, styles.capsule]}>

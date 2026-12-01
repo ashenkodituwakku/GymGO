@@ -123,7 +123,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
   on their side get the panels; phone apps keep the sheet (`wide` is
   web-only). GymPal's button sizes live in lib/gymPalSize.ts (`GYMPAL_*`,
   `GYMPAL_REACH` = 78 pt); PageScroll's room under a page is
-  `GYMPAL_REACH + 12`. Change the button there, not in GymPal.tsx.
+  `GYMPAL_REACH + 12`. Change the button there, not in GymPal.tsx. The
+  pill needs 640 wide and 500 tall (`PILL_TALL_FROM`); its keys show only
+  with `(hover: hover) and (pointer: fine)` (`POINTER`). Glass.tsx's
+  WebGlassControl takes `level` (Appearance's preview: `--gg-glass-k` set
+  on the element, `glassK` in liquidGlass.web.ts). Windows High Contrast:
+  lib/systemSolid.ts also watches `(forced-colors: active)` (glass solid),
+  and lib/contrastFill.ts marks things shown only by a fill (`on`, `off`,
+  `future`; the CSS is in app/_layout.tsx's forced-colors block): use it
+  for any new grid, dot or bar that means something by its colour.
 - **The browser's Liquid Glass bends like ybouane/liquidglass** (1 Dec,
   Update 312). lib/glassOptics.ts ports the library's lens (rounded-rect
   SDF, `bevelHeight` = sqrt(d(2z − d)), biconvex refraction at ior 1.5,

@@ -287,6 +287,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       center: [initialCentre.lng, initialCentre.lat],
       zoom: 13.2,
       attributionControl: false,
+      // Its name when the keyboard reaches it ("Map" alone), with how the keys move it (MapLibre's own keys).
+      locale: { 'Map.Title': 'Map of gyms. Arrow keys move it; plus and minus zoom in and out.' },
     });
     // The tile licence requires the credit to stay visible, so it sits just
     // above the sheet's edge (see the padding effect), where Apple Maps puts

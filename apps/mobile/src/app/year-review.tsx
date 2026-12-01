@@ -124,7 +124,7 @@ export default function YearReviewScreen() {
 
       {/* A bar for each month, the best in the accent; a month you trained in opens its report. */}
       <Animated.View entering={arrive(2)} style={styles.card}>
-        <Txt variant="headline" accessibilityRole="header">
+        <Txt variant="headline" accessibilityRole="header" level={2}>
           Month by month
         </Txt>
         <View style={styles.bars}>
@@ -204,7 +204,7 @@ export default function YearReviewScreen() {
 
       {review.topExercises.length > 0 && (
         <Animated.View entering={arrive(4)} style={[styles.card, styles.list]}>
-          <Txt variant="headline" accessibilityRole="header" style={styles.listHead}>
+          <Txt variant="headline" accessibilityRole="header" level={2} style={styles.listHead}>
             Top exercises
           </Txt>
           {review.topExercises.map((item, index) => (

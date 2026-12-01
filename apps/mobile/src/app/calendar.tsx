@@ -9,7 +9,7 @@
 
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
@@ -142,7 +142,7 @@ export default function CalendarScreen() {
                 <Icon name="chevron" size={14} color={color.brand} />
               </View>
             </Pressable>
-            <Txt variant="title2" accessibilityRole="header" style={[styles.flex, styles.center, styles.tabular]}>
+            <Txt variant="title2" accessibilityRole="header" level={2} style={[styles.flex, styles.center, styles.tabular]}>
               {String(shownYear)}
             </Txt>
             <Pressable
@@ -217,6 +217,8 @@ export default function CalendarScreen() {
                 router.push({ pathname: '/month', params: { m: month.key } });
               }}
               accessibilityRole={month.workouts > 0 ? 'link' : 'header'}
+              // A month with nothing in it is a section's heading, under the page's "Calendar".
+              {...(Platform.OS === 'web' && month.workouts === 0 ? ({ 'aria-level': 2 } as object) : null)}
               accessibilityLabel={month.workouts > 0 ? `${month.label}, ${summary}. Monthly report` : summary ? `${month.label}, ${summary}` : month.label}
               style={({ pressed }) => [styles.monthHead, pressed && { opacity: 0.7 }]}
             >
@@ -342,7 +344,7 @@ function MiniMonth({ month, columns, onOpen }: { month: CalendarMonth; columns: 
 function DayList({ day, onOpen, onStart }: { day: CalendarDay; onOpen: (session: TrainingSession) => void; onStart: () => void }) {
   return (
     <Animated.View entering={FADE_IN} style={styles.dayList}>
-      <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')} accessibilityRole="header">
+      <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')} accessibilityRole="header" level={3}>
         {day.today ? `Today, ${dayWords(new Date(day.date))}` : dayWords(new Date(day.date))}
       </Txt>
       {/* Today with nothing logged yet: one tap to start. */}

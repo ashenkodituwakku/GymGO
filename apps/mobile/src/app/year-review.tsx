@@ -21,6 +21,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ListSkeleton } from '@/components/Skeleton';
 import { LiveLine, PrimaryButton, Txt } from '@/components/ui';
+import { contrastFill } from '@/lib/contrastFill';
 import { shareText } from '@/lib/actions';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
@@ -145,7 +146,11 @@ export default function YearReviewScreen() {
                   {month.workouts || ''}
                 </Txt>
                 <View style={styles.barTrack}>
-                  <View style={[styles.bar, { height: `${Math.max(month.workouts ? 8 : 0, (month.workouts / most) * 100)}%`, backgroundColor: best ? color.brandFill : color.brandTint }]} />
+                  <View
+                    // High Contrast takes the fills away: the best month in the highlight colour, the others outlined.
+                    {...contrastFill(best ? 'on' : 'off')}
+                    style={[styles.bar, { height: `${Math.max(month.workouts ? 8 : 0, (month.workouts / most) * 100)}%`, backgroundColor: best ? color.brandFill : color.brandTint }]}
+                  />
                 </View>
                 <Txt variant="caption" color={best ? color.brand : color.labelSecondary} style={best ? face('semibold') : undefined}>
                   {month.label.slice(0, 1)}

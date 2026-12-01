@@ -5,7 +5,7 @@
  * rather than over the map, so the map is never covered by more than it needs.
  */
 
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -26,7 +26,7 @@ import { GymRowsSkeleton } from './Skeleton';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { Icon } from './Icon';
-import { Chip, PrimaryButton, TIER_COLOUR, Txt, LiveLine } from './ui';
+import { Chip, PrimaryButton, TIER_COLOUR, Txt, LiveLine, useAnnouncer } from './ui';
 import { AdSlot } from './AdSlot';
 import { Avatar } from './Avatar';
 import type { Account } from '@/lib/api';
@@ -147,6 +147,18 @@ export const ResultsContent = memo(function ResultsContent({
   const filterCount = activeFilterCount(filters);
   const total = outcome.results.length;
   const [focused, setFocused] = useState(false);
+  // In a browser, suggestions appear under the box as you type, which a screen reader didn't mention: once
+  // typing pauses, it hears how many there are and what Enter does (it goes where the top row goes).
+  const { say, region: suggestionsSaid } = useAnnouncer();
+  const suggestionCount = suggestions.length;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focused || !typed) return;
+    const timer = setTimeout(() => {
+      if (suggestionCount > 0) say(`${suggestionCount} suggestion${suggestionCount === 1 ? '' : 's'} below. Enter picks the first.`);
+      else if (offerLookUp) say('No suggestions. Enter looks it up anywhere.');
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [typed, suggestionCount, offerLookUp, focused, say]);
   // In the search box (any device): the recent places show while it's empty. A beat after
   // leaving it, so a tap on one of them lands before they go.
   const [searching, setSearching] = useState(false);
@@ -230,6 +242,7 @@ export const ResultsContent = memo(function ResultsContent({
           <Icon name="account" size={22} color={color.brandOnTint} />
         )}
       </Pressable>
+      {suggestionsSaid}
     </View>
   );
 

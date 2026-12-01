@@ -275,7 +275,8 @@ export default function Compare() {
             <Pressable
               onPress={() => {
                 clearCompare();
-                router.back();
+                if (router.canGoBack()) router.back();
+                else router.replace('/saved');
               }}
               accessibilityRole="button"
               hitSlop={8}

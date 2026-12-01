@@ -274,7 +274,8 @@ export default function FriendScreen() {
             if (!token || !id) return;
             try {
               await api.removeFriend(token, id);
-              router.back();
+              if (router.canGoBack()) router.back();
+              else router.replace('/friends');
             } catch (error) {
               setProblem(problemText(error));
             }

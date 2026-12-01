@@ -54,12 +54,14 @@ export default function GymTagScreen() {
   const logged = which === 'active' ? null : (log.sessions.find((session) => session.id === which) ?? null);
   const currentId = which === 'active' ? (active?.gymId ?? null) : (logged?.gymId ?? null);
 
+  // Back where it was opened from; opened from a link, to the workout it's for.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace(which === 'active' ? '/train' : { pathname: '/session-edit', params: { id: which } }));
   const choose = async (gym: { id: string; name: string } | null) => {
     setProblem(null);
     if (which === 'active') {
       updateSession((current) => ({ ...current, gymId: gym?.id ?? null, gymName: gym?.name ?? null }));
       haptic.tap();
-      router.back();
+      leave();
       return;
     }
     if (!token || !logged) return;
@@ -68,7 +70,7 @@ export default function GymTagScreen() {
       const { session } = await api.tagTrainingGym(token, logged.id, gym?.id ?? null);
       log.update(session);
       haptic.success();
-      router.back();
+      leave();
     } catch (error) {
       haptic.warn();
       setProblem(problemText(error));

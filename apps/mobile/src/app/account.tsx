@@ -22,6 +22,7 @@ import { useApp } from '@/lib/app-state';
 import { serverOfflineLine } from '@/lib/copy';
 import { downloadMyData } from '@/lib/exportData';
 import { haptic } from '@/lib/haptics';
+import { focusKeyWhenDrawn } from '@/lib/focusNext';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { usePageTitle } from '@/lib/pageTitle';
 import { PageScroll } from '@/components/PageScroll';
@@ -119,6 +120,8 @@ export default function AccountScreen() {
       setPicturing(true);
       await account.setAvatar(picked?.data ?? null);
       say(remove ? 'Profile picture removed.' : 'Profile picture updated.', true);
+      // Remove profile picture goes as it's pressed: focus goes to Profile picture.
+      if (remove) focusKeyWhenDrawn('account-Profile picture');
     } catch (caught) {
       say(caught instanceof ApiError || caught instanceof OfflineError ? messageFor(caught) : 'That picture couldn’t be opened. Try another.', false);
     } finally {
@@ -180,6 +183,8 @@ export default function AccountScreen() {
               try {
                 await account.rename(name);
                 setEditing(null);
+                // The form goes with the button that was pressed: focus goes back to the Name row.
+                focusKeyWhenDrawn('account-Name');
                 say('Name changed.', true);
               } catch (caught) {
                 say(messageFor(caught), false);
@@ -222,6 +227,7 @@ export default function AccountScreen() {
               try {
                 await account.changePassword(current, next);
                 setEditing(null);
+                focusKeyWhenDrawn('account-Password');
                 loadMethods();
                 void account.refreshAccount();
                 say(hasPassword ? 'Password changed. Any other device signed in as you has been signed out.' : 'Password set. You can sign in with your email too now.', true);
@@ -394,6 +400,7 @@ function Line({
       }}
       accessibilityRole="button"
       aria-expanded={open}
+      {...({ dataSet: { focusKey: `account-${title}` } } as object)}
       style={({ pressed }) => [style, pressed && { backgroundColor: color.fill }]}
     >
       {body}

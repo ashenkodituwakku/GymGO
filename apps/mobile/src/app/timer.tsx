@@ -11,7 +11,7 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { Icon, type IconName } from '@/components/Icon';
 import { PageScroll } from '@/components/PageScroll';
@@ -22,6 +22,7 @@ import { ChoiceChip, Input, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
+import { focusKeyWhenDrawn } from '@/lib/focusNext';
 import { LIMITS, MAX_OWN_TIMERS, STANDARD_TIMERS, describePlan, phaseAt, totalSeconds, withinLimits, type IntervalPlan, type PhaseKind } from '@/lib/intervals';
 import { usePageTitle } from '@/lib/pageTitle';
 import { playSound } from '@/lib/sounds';
@@ -123,11 +124,18 @@ export default function TimerScreen() {
     // A change to a standard timer makes it your own, unsaved until you save it.
     setPlan((current) => withinLimits({ ...current, id: isOwn ? current.id : 'custom', name: isOwn ? current.name : 'Custom', [key]: current[key] + by }));
   };
+  // Saved or cancelled, the name field goes, and in a browser focus went with it: back to Rename
+  // (or Save as my timer), the button that opened it.
+  const nameButton = useRef<ViewInstance>(null);
+  const endNaming = () => {
+    setNaming(null);
+    requestAnimationFrame(() => (nameButton.current as unknown as { focus?: () => void } | null)?.focus?.());
+  };
   const save = (name: string) => {
     const kept = { ...plan, id: isOwn ? plan.id : `t${Date.now().toString(36)}`, name: name.trim().slice(0, 40) || 'My timer' };
     setPref('timers', isOwn ? own.map((item) => (item.id === kept.id ? kept : item)) : [...own, kept].slice(-MAX_OWN_TIMERS));
     setPlan(kept);
-    setNaming(null);
+    endNaming();
     haptic.success();
   };
   const remove = () => {
@@ -141,6 +149,8 @@ export default function TimerScreen() {
       own.filter((item) => item.id !== plan.id),
     );
     choose(STANDARD_TIMERS[0]!);
+    // Its chip and Delete go with it: focus goes to the timer now chosen.
+    focusKeyWhenDrawn(`timer-${STANDARD_TIMERS[0]!.id}`);
   };
 
   const working = phase.kind === 'work';
@@ -206,7 +216,7 @@ export default function TimerScreen() {
       <View style={styles.card}>
         <View style={styles.chips} accessibilityRole="radiogroup">
           {[...STANDARD_TIMERS, ...own].map((item) => (
-            <ChoiceChip key={item.id} label={item.name} selected={plan.id === item.id} onPress={() => choose(item)} />
+            <ChoiceChip key={item.id} label={item.name} selected={plan.id === item.id} onPress={() => choose(item)} focusKey={`timer-${item.id}`} />
           ))}
           {plan.id === 'custom' && <ChoiceChip label="Custom" selected onPress={() => undefined} />}
         </View>
@@ -245,13 +255,14 @@ export default function TimerScreen() {
               style={styles.input}
             />
             <PrimaryButton label="Save" onPress={() => save(naming)} />
-            <PrimaryButton label="Cancel" tone="quiet" onPress={() => setNaming(null)} />
+            <PrimaryButton label="Cancel" tone="quiet" onPress={endNaming} />
           </View>
         ) : (
           <View style={styles.controls}>
             {(plan.id === 'custom' || isOwn) && !deleting && (
               <View style={styles.flex}>
                 <PrimaryButton
+                  focusRef={nameButton}
                   label={isOwn ? 'Rename' : 'Save as my timer'}
                   tone="quiet"
                   icon="plus"

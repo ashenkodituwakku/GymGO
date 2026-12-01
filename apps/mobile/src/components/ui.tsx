@@ -255,9 +255,23 @@ export const TIER_COLOUR: Record<ResultTier, { fill: string; ink: string; tint: 
 // --- Chips ------------------------------------------------------------------
 
 /** A small one-of-several choice ("Walked in", "Last week"), for the members' report forms. */
-export function ChoiceChip({ label, selected, onPress, icon }: { label: string; selected: boolean; onPress: () => void; icon?: IconName }) {
+export function ChoiceChip({
+  label,
+  selected,
+  onPress,
+  icon,
+  focusKey,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: IconName;
+  /** Its `data-focus-key`, for code that focuses it once it's drawn (lib/focusNext.ts). */
+  focusKey?: string;
+}) {
   return (
     <Pressy
+      {...(focusKey ? ({ dataSet: { focusKey } } as object) : null)}
       onPress={() => {
         haptic.select();
         onPress();

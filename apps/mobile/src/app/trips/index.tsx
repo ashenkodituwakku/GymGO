@@ -5,8 +5,8 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { HeroMark } from '@/components/HeroMark';
@@ -16,6 +16,7 @@ import { Card, Input, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
+import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
 import { usePageTitle } from '@/lib/pageTitle';
 import { tripPlaceWords } from '@/lib/copy';
 import { countryName } from '@/lib/country';
@@ -38,6 +39,12 @@ export default function TripsScreen() {
   const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
   const [where, setWhere] = useState<Whereabouts | null>(null);
+  // A place picked (Enter, or a suggestion): the field and the list go, and in a browser focus went
+  // with them. It goes to the place, which is also how you change it.
+  const pick = (place: Whereabouts) => {
+    setWhere(place);
+    focusKeyWhenDrawn('trip-where');
+  };
   const [from, setFrom] = useState(addDays(today, 1));
   const [stay, setStay] = useState(2);
   // The trip whose bin was tapped once: a second tap removes it.
@@ -55,6 +62,8 @@ export default function TripsScreen() {
     return [...places, ...world];
   }, [query, where, prefs.country]);
 
+  // Add a trip, to come back to when the form closes without adding one (Cancel).
+  const addButton = useRef<ViewInstance>(null);
   const startOver = () => {
     setAdding(false);
     setQuery('');
@@ -112,36 +121,32 @@ export default function TripsScreen() {
             </View>
             <Icon name="chevron" size={14} color={color.labelTertiary} />
           </Pressable>
-          {removing === trip.id ? (
-            <Pressable
-              onPress={() => {
-                haptic.warn();
-                setRemoving(null);
-                removeTrip(trip.id);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Tap again to remove the trip to ${trip.placeName}`}
-              hitSlop={8}
-              style={({ pressed }) => [styles.confirm, pressed && { opacity: 0.7 }]}
-            >
+          {/* One button that asks again in place, so keyboard focus stays on it between the two taps. */}
+          <Pressable
+            onPress={(event) => {
+              if (removing !== trip.id) {
+                haptic.tap();
+                return setRemoving(trip.id);
+              }
+              haptic.warn();
+              // Focus goes on to the next trip (or Add another trip), not with this one.
+              focusNextWhenGone(event.currentTarget);
+              setRemoving(null);
+              removeTrip(trip.id);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={removing === trip.id ? `Tap again to remove the trip to ${trip.placeName}` : `Remove the trip to ${trip.placeName}`}
+            hitSlop={8}
+            style={({ pressed }) => [removing === trip.id ? styles.confirm : styles.remove, pressed && { opacity: removing === trip.id ? 0.7 : 0.6 }]}
+          >
+            {removing === trip.id ? (
               <Txt variant="footnote" color={color.onBrand} style={face('semibold')}>
                 Remove
               </Txt>
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={() => {
-                haptic.tap();
-                setRemoving(trip.id);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove the trip to ${trip.placeName}`}
-              hitSlop={8}
-              style={({ pressed }) => [styles.remove, pressed && { opacity: 0.6 }]}
-            >
+            ) : (
               <Icon name="trash" size={17} color={color.labelTertiary} />
-            </Pressable>
-          )}
+            )}
+          </Pressable>
         </View>
       ))}
 
@@ -149,7 +154,13 @@ export default function TripsScreen() {
         <Card style={styles.form}>
           <Txt variant="headline">Where to?</Txt>
           {where ? (
-            <Pressable onPress={() => setWhere(null)} accessibilityRole="button" accessibilityLabel={`${where.placeName}. Change`} style={styles.picked}>
+            <Pressable
+              onPress={() => setWhere(null)}
+              accessibilityRole="button"
+              accessibilityLabel={`${where.placeName}. Change`}
+              {...({ dataSet: { focusKey: 'trip-where' } } as object)}
+              style={styles.picked}
+            >
               <Icon name="pin" size={16} color={color.brandOnTint} />
               <Txt variant="body" style={[styles.flex, face('semibold')]}>
                 {where.placeName}
@@ -168,7 +179,7 @@ export default function TripsScreen() {
               accessibilityLabel="Where you’re going"
               style={styles.input}
               returnKeyType="done"
-              onSubmitEditing={() => suggestions[0] && setWhere(suggestions[0].where)}
+              onSubmitEditing={() => suggestions[0] && pick(suggestions[0].where)}
             />
           )}
           {!where && query.trim().length >= 2 && suggestions.length === 0 && (
@@ -181,7 +192,7 @@ export default function TripsScreen() {
               key={item.key}
               onPress={() => {
                 haptic.select();
-                setWhere(item.where);
+                pick(item.where);
               }}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}, ${item.detail}`}
@@ -219,10 +230,17 @@ export default function TripsScreen() {
             {`${tripDatesLabel({ from, to: addDays(from, stay) })}. Kept on this phone only.`}
           </Txt>
           <PrimaryButton label="Add trip" icon="plus" disabled={!where} onPress={save} />
-          <PrimaryButton label="Cancel" tone="quiet" onPress={startOver} />
+          <PrimaryButton
+            label="Cancel"
+            tone="quiet"
+            onPress={() => {
+              startOver();
+              requestAnimationFrame(() => (addButton.current as unknown as { focus?: () => void } | null)?.focus?.());
+            }}
+          />
         </Card>
       ) : (
-        <PrimaryButton label={trips.length ? 'Add another trip' : 'Add a trip'} icon="plus" onPress={() => setAdding(true)} />
+        <PrimaryButton focusRef={addButton} label={trips.length ? 'Add another trip' : 'Add a trip'} icon="plus" onPress={() => setAdding(true)} />
       )}
     </PageScroll>
   );

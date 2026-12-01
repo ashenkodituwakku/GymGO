@@ -15,7 +15,7 @@
  * was: the country is asked for again on Home, as before.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { Flag } from './Flag';
@@ -55,6 +55,20 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
   const [answered, setAnswered] = useState<Partial<Record<Step, boolean>>>({});
   const step = steps[at]!;
   const questions = steps.length - 1;
+  // In a browser, each question's heading takes focus as it comes (and the first, as the tour hands over):
+  // focus went to the page itself as Continue, until it's answered, can't be pressed, so a screen reader
+  // heard nothing of the new question. From there Tab goes on into its answers.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const frame = requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>('[data-setup-step] [role="heading"]');
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.setAttribute('data-quiet-focus', '');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
 
   const go = (delta: number) => {
     haptic.select();
@@ -106,7 +120,17 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
           <View style={styles.headButton} />
         )}
         {/* How far through the questions: a bar each, filled up to this one. */}
-        <View style={styles.progress} accessible accessibilityLabel={step === 'done' ? 'All questions done' : `Question ${at + 1} of ${questions}`}>
+        <View
+          style={styles.progress}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Questions"
+          accessibilityValue={{ min: 0, max: questions, now: Math.min(at + 1, questions), text: step === 'done' ? 'All questions done' : `Question ${at + 1} of ${questions}` }}
+          aria-valuemin={0}
+          aria-valuemax={questions}
+          aria-valuenow={Math.min(at + 1, questions)}
+          aria-valuetext={step === 'done' ? 'All questions done' : `Question ${at + 1} of ${questions}`}
+        >
           {Array.from({ length: questions }, (_, index) => (
             <View key={index} style={[styles.progressBar, index <= at && styles.progressOn]} />
           ))}
@@ -123,7 +147,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
       </View>
 
       <ScrollView style={styles.flex} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Animated.View key={step} entering={enter} style={styles.step}>
+        <Animated.View key={step} entering={enter} style={styles.step} {...({ dataSet: { setupStep: '' } } as object)}>
           {step === 'country' && (
             <>
               <Heading title="Where do you train?" line={LIMITED ? 'GymGO opens here.' : billing.isPro ? 'Pro covers every country. GymGO opens here.' : 'Free covers one country. Change it any time in Profile.'} />
@@ -206,7 +230,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
                 ))}
               </View>
               {days !== null && (
-                <Animated.View key={days} entering={FadeInRight.duration(220).reduceMotion(ReduceMotion.System)} style={styles.week} accessible accessibilityLabel={`${days} ${days === 1 ? 'day' : 'days'} a week. ${daysLine(days)}`}>
+                <Animated.View key={days} entering={FadeInRight.duration(220).reduceMotion(ReduceMotion.System)} style={styles.week} accessible accessibilityLabel={`${days} ${days === 1 ? 'day' : 'days'} a week. ${daysLine(days)}`} {...(Platform.OS === 'web' ? ({ role: 'group' } as object) : null)}>
                   <View style={styles.weekRow}>
                     {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, index) => (
                       <View key={index} style={styles.weekDay}>

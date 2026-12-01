@@ -23,6 +23,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ListSkeleton } from '@/components/Skeleton';
 import { Card, Input, LiveLine, PrimaryButton, Txt } from '@/components/ui';
+import { focusNextWhenGone } from '@/lib/focusNext';
 import { ApiError, api, problemText, type FeedComment, type FeedItem } from '@/lib/api';
 import { startSession, useActiveSession } from '@/lib/activeSession';
 import { againPlan } from '@/lib/again';
@@ -141,6 +142,8 @@ export default function FeedWorkoutScreen() {
     try {
       await api.deleteComment(token, comment.id);
       haptic.tap();
+      // Focus goes on to what's next, not with the comment (lib/focusNext.ts; a browser only).
+      if (typeof document !== 'undefined') focusNextWhenGone(document.activeElement);
       setComments((shown) => shown.filter((each) => each.id !== comment.id));
       setItem((now) => (now ? { ...now, comments: Math.max(0, now.comments - 1) } : now));
       setNote('Comment deleted.');

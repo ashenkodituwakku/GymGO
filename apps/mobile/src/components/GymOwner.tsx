@@ -9,12 +9,13 @@
  *   a moderator approves each before it shows.
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { Pressable } from './motion';
 import { MAX_CLASSES, reportCurrency, scheduleFor, type GymRecord, type OwnerUpdatePayload, type Tri } from '@gymgo/domain';
 import { api, problemText, type GymOwnerView } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
+import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 import { DAY_NAMES, classesFrom, parsePrice, rowsFrom, weekFrom, windowsFrom, type ClassRow, type DayHours } from '@/lib/ownerForm';
 import { moneyLabel } from '@/lib/places';
 import type { AccountApi } from '@/lib/useAccount';
@@ -60,6 +61,10 @@ export function GymOwner({ record, account, onSignIn }: { record: GymRecord; acc
   );
 }
 
+/** In a browser, focus on a button once it's back (a frame after the form that replaced it goes). */
+const focusSoon = (button: RefObject<ViewInstance | null>) =>
+  requestAnimationFrame(() => (button.current as unknown as { focus?: () => void } | null)?.focus?.());
+
 function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gymName: string; gymId: string; country: string; token: string | null; view: GymOwnerView; onSignIn: () => void; onSent: () => void }) {
   const [open, setOpen] = useState(false);
   const [roleTitle, setRoleTitle] = useState('');
@@ -68,12 +73,24 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const claim = view.you?.claim ?? null;
+  // Cancel goes back to Claim this gym; a claim sent shows that it's being reviewed, which takes
+  // focus (in a browser it went with Send, and nothing was read out).
+  const claimButton = useRef<ViewInstance>(null);
+  const reviewing = useRef<ViewInstance>(null);
+  const sent = useRef(false);
+  useEffect(() => {
+    if (claim?.status !== 'pending' || !sent.current) return;
+    sent.current = false;
+    (reviewing.current as unknown as { focus?: (options?: { preventScroll?: boolean }) => void } | null)?.focus?.({ preventScroll: true });
+  }, [claim?.status]);
 
   if (claim?.status === 'pending') {
     return (
-      <Txt variant="footnote" color={color.labelSecondary}>
-        Your claim is being reviewed. We’ll get in touch using the contact details you gave.
-      </Txt>
+      <View ref={reviewing} {...FOCUS_FROM_CODE}>
+        <Txt variant="footnote" color={color.labelSecondary}>
+          Your claim is being reviewed. We’ll get in touch using the contact details you gave.
+        </Txt>
+      </View>
     );
   }
   const send = async () => {
@@ -83,6 +100,7 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
     try {
       await api.claimGym(token, gymId, { roleTitle, contact, evidence });
       haptic.success();
+      sent.current = true;
       setOpen(false);
       onSent();
     } catch (error) {
@@ -105,7 +123,7 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
           : `Own or manage ${gymName}? Once you’re verified, you can update its guest hours and casual price here. Your details stay private.`}
       </Txt>
       {!open ? (
-        <PrimaryButton label={token ? 'Claim this gym' : 'Sign in to claim this gym'} icon="key" tone="quiet" onPress={() => (token ? setOpen(true) : onSignIn())} />
+        <PrimaryButton focusRef={claimButton} label={token ? 'Claim this gym' : 'Sign in to claim this gym'} icon="key" tone="quiet" onPress={() => (token ? setOpen(true) : onSignIn())} />
       ) : (
         <>
           <Input value={roleTitle} onChangeText={setRoleTitle} placeholder="Owner, manager…" maxLength={80} accessibilityLabel="Your role at the gym" style={styles.input} />
@@ -135,7 +153,14 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
             )}
           </LiveLine>
           <PrimaryButton label="Send claim" busy={sending} onPress={() => void send()} />
-          <PrimaryButton label="Cancel" tone="quiet" onPress={() => setOpen(false)} />
+          <PrimaryButton
+            label="Cancel"
+            tone="quiet"
+            onPress={() => {
+              setOpen(false);
+              focusSoon(claimButton);
+            }}
+          />
         </>
       )}
     </View>
@@ -163,6 +188,12 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
   const [photoId, setPhotoId] = useState<Tri>('unknown');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Sent or cancelled, a part's form goes with the button pressed: focus goes back to the button that opened it.
+  const partButtons = { hours: useRef<ViewInstance>(null), price: useRef<ViewInstance>(null), classes: useRef<ViewInstance>(null) };
+  const closePart = () => {
+    if (part) focusSoon(partButtons[part]);
+    setPart(null);
+  };
 
   const send = async (body: Record<string, unknown>) => {
     setSending(true);
@@ -170,7 +201,7 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
     try {
       await api.submitOwnerUpdate(token, location.id, body);
       haptic.success();
-      setPart(null);
+      closePart();
       setNotice('Sent. A moderator checks it before it shows, usually within a day.');
       onSent();
     } catch (error) {
@@ -218,16 +249,16 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
       {part === null && (
         <View style={styles.row}>
           <View style={styles.flex}>
-            <PrimaryButton label="Visitor hours" icon="clock" tone="quiet" onPress={() => setPart('hours')} />
+            <PrimaryButton focusRef={partButtons.hours} label="Visitor hours" icon="clock" tone="quiet" onPress={() => setPart('hours')} />
           </View>
           {reportCurrency(country) && (
             <View style={styles.flex}>
-              <PrimaryButton label="Casual price" icon="money" tone="quiet" onPress={() => setPart('price')} />
+              <PrimaryButton focusRef={partButtons.price} label="Casual price" icon="money" tone="quiet" onPress={() => setPart('price')} />
             </View>
           )}
         </View>
       )}
-      {part === null && <PrimaryButton label="Class timetable" icon="calendar" tone="quiet" onPress={() => setPart('classes')} />}
+      {part === null && <PrimaryButton focusRef={partButtons.classes} label="Class timetable" icon="calendar" tone="quiet" onPress={() => setPart('classes')} />}
       {part === 'classes' && (
         <View style={styles.form}>
           <Txt variant="footnote" color={color.labelSecondary}>
@@ -255,7 +286,7 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
             <PrimaryButton label="Add a class" icon="plus" tone="quiet" onPress={() => setRows([...rows, { ...(rows[rows.length - 1] ?? { day: 1, from: '06:00', to: '06:45' }), name: '' }])} />
           )}
           <PrimaryButton label="Send the timetable" busy={sending} onPress={sendClasses} />
-          <PrimaryButton label="Cancel" tone="quiet" onPress={() => setPart(null)} />
+          <PrimaryButton label="Cancel" tone="quiet" onPress={closePart} />
         </View>
       )}
       {part === 'hours' && (
@@ -301,7 +332,7 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
             When guests can visit, which may differ from member access. A closing time earlier than the opening time means past midnight.
           </Txt>
           <PrimaryButton label="Send visitor hours" busy={sending} onPress={sendHours} />
-          <PrimaryButton label="Cancel" tone="quiet" onPress={() => setPart(null)} />
+          <PrimaryButton label="Cancel" tone="quiet" onPress={closePart} />
         </View>
       )}
       {part === 'price' && (
@@ -323,7 +354,7 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
             ))}
           </View>
           <PrimaryButton label="Send price" busy={sending} onPress={sendPrice} />
-          <PrimaryButton label="Cancel" tone="quiet" onPress={() => setPart(null)} />
+          <PrimaryButton label="Cancel" tone="quiet" onPress={closePart} />
         </View>
       )}
     </View>

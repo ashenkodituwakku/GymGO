@@ -65,6 +65,7 @@ export function ReviewsSection({
 }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [writing, setWriting] = useState(false);
+  const writeButton = useRef<ViewInstance>(null);
   const [all, setAll] = useState(false);
   // Sent: the waiting card takes the form's place once the reviews are read again, and focus with it
   // (only then, not each time a page with a waiting review opens).
@@ -123,10 +124,14 @@ export function ReviewsSection({
           setJustSent(true);
           refresh();
         }}
-        onCancel={() => setWriting(false)}
+        onCancel={() => {
+          setWriting(false);
+          // The form goes with Cancel: in a browser, focus comes back to Write a review.
+          requestAnimationFrame(() => (writeButton.current as unknown as { focus?: () => void } | null)?.focus?.());
+        }}
       />
     ) : canWrite ? (
-      <PrimaryButton label="Write a review" tone="quiet" onPress={() => setWriting(true)} />
+      <PrimaryButton focusRef={writeButton} label="Write a review" tone="quiet" onPress={() => setWriting(true)} />
     ) : null;
 
   return (

@@ -8,7 +8,7 @@
 import { PriceChanges } from '@/components/PriceChanges';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { GymRow } from '@/components/GymRow';
 import { FADE_OUT, GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
 import Animated from 'react-native-reanimated';
@@ -102,8 +102,19 @@ export default function Saved() {
               Removed {undo.name}
             </Txt>
             <Pressable
-              onPress={() => {
+              onPress={(event) => {
                 haptic.success();
+                // Back on its list, the gym takes focus from the Undo that's going (its Remove button, in a browser).
+                if (Platform.OS === 'web' && typeof document !== 'undefined') {
+                  const name = undo.name;
+                  const from = (event as unknown as { currentTarget?: unknown }).currentTarget;
+                  requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                      if (document.activeElement !== document.body && document.activeElement !== from) return;
+                      document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(`Remove ${name} from Saved`)}"]`)?.focus();
+                    }),
+                  );
+                }
                 account.toggleSave(undo.id);
                 setUndo(null);
               }}
@@ -217,8 +228,10 @@ export default function Saved() {
                     {/* Taking it off the list, right here on every device (the row's long-press menu is only on a
                         phone); the Undo above puts it back. */}
                     <Pressable
-                      onPress={() => {
+                      onPress={(event) => {
                         haptic.select();
+                        // Focus goes on to what's next, not with the row (lib/focusNext.ts); the Undo line says it can come back.
+                        focusNextWhenGone((event as unknown as { currentTarget?: unknown }).currentTarget);
                         account.toggleSave(id);
                       }}
                       accessibilityRole="button"

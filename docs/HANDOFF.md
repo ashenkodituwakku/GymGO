@@ -141,10 +141,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
   image). components/liquidGlass.web.ts makes them with a canvas, when the
   page is idle (`whenIdle`), into one hidden SVG: three bends (red ×0.92,
   green, blue ×1.08) for the fringe on the bar and controls, one for the
-  sidebar. Each lens also gets a CSS rule: the light as the glass's
-  background, and `rimMask` (glassOptics.ts) as the mask of its `wash`
-  child (`glassMark('wash')`, used by the tab bar, the sidebar and
-  Glass.tsx's WebGlassControl). In bending browsers the frost gradients
+  sidebar. Each lens also gets a CSS rule: `rimRule` (crossed CSS
+  gradients) masks its `wash` child (`glassMark('wash')`, used by the tab
+  bar, the sidebar and Glass.tsx's WebGlassControl), and controls under
+  10,000 sq pt get the light as a `::before` masked by `lightOf`'s image;
+  the tab bar's light is in its filter, the sidebar has none. Never put a
+  large image (background or mask) on glass: Chrome counts it as Largest
+  Contentful Paint (measured with an export served locally). In bending browsers the frost gradients
   (`WASHES`) move onto that wash, so the rim clears and the middle keeps
   its contrast. `refractionFor`, `panelRefraction` and `sizeRefraction` now
   take a corner radius. `data-glass-refract` is set only once the bar's

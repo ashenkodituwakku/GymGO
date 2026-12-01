@@ -22,36 +22,27 @@
  * `setGlassLevel`.
  */
 
-import { LENS, lightOf, lensMap, rimMask, type LensOptions } from '@/lib/glassOptics';
+import { LENS, lightOf, lensMap, type LensOptions } from '@/lib/glassOptics';
 
 const FILTER_ID = 'gymgo-refract';
 let installed = false;
 
 /**
- * A lens's images, as PNGs (glassOptics.ts): the bend, for the filter, and
- * the light on the rim, laid over the glass as its background (in the
- * filter it cost as much again as the bend). One pair per shape, kept, so a
- * control that appears again, or another the same size, costs nothing.
+ * A lens's images, as PNGs (glassOptics.ts): the bend, for the filter, and,
+ * for a control (`withLight`), the light on the rim on its own, laid over
+ * it by CSS (see `lightRule`). Kept per shape, so a control that appears
+ * again, or another the same size, costs nothing.
  */
 type LensImage = { href: string; scale: number; light: string };
 const images = new Map<string, LensImage>();
-function lensImage(width: number, height: number, radius: number, options: LensOptions): LensImage | null {
+function lensImage(width: number, height: number, radius: number, options: LensOptions, withLight = false): LensImage | null {
   const key = `${width}x${height}r${radius}b${options.bevel ?? ''}${options.centre === false ? 'f' : ''}l${options.limit ?? ''}`;
   const known = images.get(key);
-  if (known) return known;
+  if (known && (known.light || !withLight)) return known;
   const map = lensMap({ width, height, radius }, options);
   const href = png(map);
-  const light = png(lightOf(map));
-  return href && light ? keep(key, { href, scale: map.scale, light }) : null;
-}
-
-/** The rim's mask for a shape (glassOptics.ts), as a PNG. */
-function maskImage(width: number, height: number, radius: number, band: number): string | null {
-  const key = `mask-${width}x${height}r${radius}b${band}`;
-  const known = images.get(key);
-  if (known) return known.href;
-  const href = png(rimMask({ width, height, radius }, band));
-  return href ? keep(key, { href, scale: 0, light: '' }).href : null;
+  const light = withLight ? png(lightOf(map)) : '';
+  return href && light !== null ? keep(key, { href, scale: map.scale, light }) : null;
 }
 
 function png(image: { width: number; height: number; data: Uint8ClampedArray }): string | null {
@@ -71,26 +62,62 @@ function keep(key: string, made: LensImage): LensImage {
   return made;
 }
 
-/** The CSS that thins a glass's wash along its rim. */
-const maskRule = (glass: string, href: string) => `html[data-glass-refract] ${glass} > [data-glass="wash"] {
+/**
+ * The CSS that thins a glass's wash along its rim: to 30% at the edge, all
+ * of it `band` points in, from the four sides at once. Gradients, not an
+ * image of the rounded rim: a browser counts a mask image as page content,
+ * and the tab bar's became the page's Largest Contentful Paint (820 ms,
+ * after the page's own 48 ms). Crossed straight fades follow a rounded rim
+ * closely enough over a few points.
+ */
+const rimRule = (glass: string, band: number) => {
+  const fade = (to: string) =>
+    `linear-gradient(to ${to}, rgba(0,0,0,0.3) 0, rgba(0,0,0,0.65) ${band / 2}px, #000 ${band}px, #000 calc(100% - ${band}px), rgba(0,0,0,0.65) calc(100% - ${band / 2}px), rgba(0,0,0,0.3) 100%)`;
+  return `html[data-glass-refract] ${glass} > [data-glass="wash"] {
+  -webkit-mask-image: ${fade('bottom')}, ${fade('right')};
+  mask-image: ${fade('bottom')}, ${fade('right')};
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}`;
+};
+
+/**
+ * The CSS that lays a lens's light over a control, under the wash (where
+ * the wash is thin, at the rim, it shows): white, shaped by the light as a
+ * mask, at none of a filter step's cost. A browser counts that image as
+ * page content, so only on glass smaller than the page's first picture,
+ * which it can't outgrow as the largest paint: the tab bar's light, made a
+ * background, moved Largest Contentful Paint from 36 ms to 836 ms, so the
+ * bar has its light in its filter, and the sidebar's pane (whose light
+ * barely showed under its blur and sheen) none.
+ */
+const lightRule = (glass: string, href: string) => `html[data-glass-refract] ${glass}::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: #fff;
   -webkit-mask: url("${href}") 0 0 / 100% 100% no-repeat;
   mask: url("${href}") 0 0 / 100% 100% no-repeat;
 }`;
-
-/** The CSS that lays a lens's light over its glass, under the wash (where the wash is thin, at the rim, it shows). */
-const lightRule = (glass: string, href: string) => `html[data-glass-refract] ${glass} { background: url("${href}") 0 0 / 100% 100% no-repeat; }`;
 
 /**
  * The filter's steps: the image, then what's behind bent three times, red a
  * little less than green and blue a little more (the colour fringe), put
  * back together. `fringe: false` bends once, for a pane so large and
- * blurred that a fringe wouldn't show, at a third of the work.
+ * blurred that a fringe wouldn't show, at a third of the work. `light` lays
+ * the rim's light over it in the filter too: for the tab bar only (see
+ * `lightRule`), as it costs as much again as the bend.
  */
-function lensSteps(width: number, height: number, image: LensImage, fringe: boolean): string {
+function lensSteps(width: number, height: number, image: LensImage, fringe: boolean, light: boolean): string {
   const map = `<feImage href="${image.href}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" result="map"/>`;
   const bend = (scale: number, result: string) =>
     `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${result}"/>`;
-  if (!fringe) return `${map}${bend(image.scale, 'glass')}`;
+  const lit = light
+    ? `<feColorMatrix in="map" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="light"/><feComposite in="light" in2="glass" operator="over"/>`
+    : '';
+  if (!fringe) return `${map}${bend(image.scale, 'glass')}${lit}`;
   const only = (row: number) => ['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'][row] + '  0 0 0 1 0';
   return [
     map,
@@ -101,7 +128,8 @@ function lensSteps(width: number, height: number, image: LensImage, fringe: bool
     `<feColorMatrix in="bentGreen" type="matrix" values="${only(1)}" result="green"/>`,
     `<feColorMatrix in="bentBlue" type="matrix" values="${only(2)}" result="blue"/>`,
     `<feBlend in="red" in2="green" mode="screen" result="redGreen"/>`,
-    `<feBlend in="redGreen" in2="blue" mode="screen"/>`,
+    `<feBlend in="redGreen" in2="blue" mode="screen" result="glass"/>`,
+    lit,
   ].join('');
 }
 
@@ -119,8 +147,8 @@ function filterHome(): SVGSVGElement {
   return svg;
 }
 
-function writeFilter(id: string, width: number, height: number, image: LensImage, fringe: boolean): void {
-  const markup = `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}" color-interpolation-filters="sRGB">${lensSteps(width, height, image, fringe)}</filter>`;
+function writeFilter(id: string, width: number, height: number, image: LensImage, fringe: boolean, light = false): void {
+  const markup = `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}" color-interpolation-filters="sRGB">${lensSteps(width, height, image, fringe, light)}</filter>`;
   const old = document.getElementById(id);
   if (old) old.outerHTML = markup;
   else filterHome().insertAdjacentHTML('beforeend', markup);
@@ -147,7 +175,7 @@ const WASHES = {
 /**
  * Where it bends, the glass is clear. On a bending browser each kind's
  * frost moves from the glass itself onto its wash (marked `wash`), the two
- * then thinned together along the rim by the lens's mask (see `rimMask`),
+ * then thinned together along the rim (see `rimRule`),
  * so you see the bend at the edge while the middle, where the labels are,
  * stays as frosted as you set it.
  */
@@ -158,6 +186,7 @@ const RIM_CSS = (['bar', 'control', 'panel'] as const)
 html[data-glass-refract] ${glass} > [data-glass="wash"] { background-image: ${WASHES[kind].light}; }
 html[data-gg-scheme="dark"][data-glass-refract] ${glass} > [data-glass="wash"] { background-image: ${WASHES[kind].dark}; }`;
   })
+  .concat(rimRule('[data-glass="bar"]', 10))
   .join('\n');
 
 const CSS = `
@@ -350,18 +379,14 @@ export function installLiquidGlass(): void {
 }
 
 /** The tab bar's size; its lens follows it. */
-const bar = { width: 400, height: 64, radius: 32, drawn: '', timer: 0 as ReturnType<typeof setTimeout> | 0, style: null as HTMLStyleElement | null };
+const bar = { width: 400, height: 64, radius: 32, drawn: '', timer: 0 as ReturnType<typeof setTimeout> | 0 };
 function drawBar(): void {
   const key = `${bar.width}x${bar.height}r${bar.radius}`;
   if (bar.drawn === key) return;
   const image = lensImage(bar.width, bar.height, bar.radius, {});
   if (!image) return;
-  writeFilter(FILTER_ID, bar.width, bar.height, image, true);
-  const mask = maskImage(bar.width, bar.height, bar.radius, 10);
-  if (mask) {
-    bar.style ??= document.head.appendChild(document.createElement('style'));
-    bar.style.textContent = `${maskRule('[data-glass="bar"]', mask)}\n${lightRule('[data-glass="bar"]', image.light)}`;
-  }
+  // Its light in the filter: as an image over it, the bar would be the page's largest paint (see lightRule).
+  writeFilter(FILTER_ID, bar.width, bar.height, image, true, true);
   bar.drawn = key;
 }
 
@@ -404,22 +429,21 @@ export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine
 const lenses = new Map<string, HTMLStyleElement | null>();
 /** More lenses than any screen shows; past this, those no longer on screen go (a window resized through many sizes). */
 const MOST_LENSES = 24;
-function lens(key: string, width: number, height: number, radius: number, options: LensOptions, fringe: boolean, band: number, after: string): void {
+function lens(key: string, width: number, height: number, radius: number, options: LensOptions, fringe: boolean, band: number, lit: boolean, after: string): void {
   if (lenses.has(key)) return;
   lenses.set(key, null);
   whenIdle(() => {
-    const image = lensImage(width, height, radius, options);
+    const image = lensImage(width, height, radius, options, lit);
     if (!image) return;
     const id = `${FILTER_ID}-${key}`;
     writeFilter(id, width, height, image, fringe);
-    const mask = maskImage(width, height, radius, band);
     const style = document.createElement('style');
     style.textContent = `html[data-glass-refract] [data-refract="${key}"] {
   -webkit-backdrop-filter: ${after.replace('BEND', `url(#${id})`)};
   backdrop-filter: ${after.replace('BEND', `url(#${id})`)};
 }
-${mask ? maskRule(`[data-refract="${key}"]`, mask) : ''}
-${lightRule(`[data-glass][data-refract="${key}"]`, image.light)}`;
+${rimRule(`[data-refract="${key}"]`, band)}
+${lit ? lightRule(`[data-glass][data-refract="${key}"]`, image.light) : ''}`;
     document.head.appendChild(style);
     lenses.set(key, style);
     if (lenses.size > MOST_LENSES) dropUnused();
@@ -444,7 +468,8 @@ export function refractionFor(width: number, height: number, radius = Math.min(w
   const h = Math.round(height);
   const r = Math.round(Math.min(radius, w / 2, h / 2));
   const key = `${w}x${h}r${r}`;
-  lens(key, w, h, r, {}, true, Math.round(Math.min(10, Math.min(w, h) * 0.22)), 'blur(9px) BEND saturate(190%) brightness(1.04)');
+  // Its light as an image only while it's small (see lightRule): a big glass card could be the page's largest paint.
+  lens(key, w, h, r, {}, true, Math.round(Math.min(10, Math.min(w, h) * 0.22)), w * h < 10_000, 'blur(9px) BEND saturate(190%) brightness(1.04)');
   return { dataSet: { glass: 'control', refract: key } };
 }
 
@@ -462,7 +487,7 @@ export function panelRefraction(width: number, height: number, radius = 28): obj
   const h = Math.round(height / 8) * 8;
   const r = Math.round(radius);
   const key = `panel-${w}x${h}r${r}`;
-  lens(key, w, h, r, { bevel: 18, centre: false, limit: 24 }, false, 12, 'blur(30px) BEND saturate(180%) brightness(1.04)');
+  lens(key, w, h, r, { bevel: 18, centre: false, limit: 24 }, false, 12, false, 'blur(30px) BEND saturate(180%) brightness(1.04)');
   return { dataSet: { glass: 'panel', refract: key } };
 }
 

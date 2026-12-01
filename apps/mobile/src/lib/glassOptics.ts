@@ -200,34 +200,6 @@ export function lensMap(shape: LensShape, options: LensOptions = {}): LensMap {
 }
 
 /**
- * Where the glass is clear: how much of its frost stays at each point, all
- * of it in the middle, thinning to `1 − clear` at the edge over the outer
- * `band` points, so the bend shows at the rim while text in the middle
- * keeps the contrast it was measured with. An alpha mask (black, with the
- * amount as alpha), worked out coarsely, as it's smooth and is stretched.
- */
-export function rimMask(shape: LensShape, band: number, clear = 0.7, maxPixels = 24_000): { width: number; height: number; data: Uint8ClampedArray } {
-  const width = Math.max(1, shape.width);
-  const height = Math.max(1, shape.height);
-  const halfWidth = width / 2;
-  const halfHeight = height / 2;
-  const radius = Math.max(0, Math.min(shape.radius, halfWidth, halfHeight));
-  const fit = Math.min(1, Math.sqrt(maxPixels / (width * height)));
-  const mapWidth = Math.max(1, Math.round(width * fit));
-  const mapHeight = Math.max(1, Math.round(height * fit));
-  const data = new Uint8ClampedArray(mapWidth * mapHeight * 4);
-  for (let row = 0; row < mapHeight; row++) {
-    const y = ((row + 0.5) * height) / mapHeight - halfHeight;
-    for (let column = 0; column < mapWidth; column++) {
-      const x = ((column + 0.5) * width) / mapWidth - halfWidth;
-      const inside = -roundedRectDistance(x, y, halfWidth, halfHeight, radius);
-      data[(row * mapWidth + column) * 4 + 3] = Math.round(255 * (1 - clear * (1 - smoothstep(0, Math.max(1, band), inside))));
-    }
-  }
-  return { width: mapWidth, height: mapHeight, data };
-}
-
-/**
  * A lens's light on its own, as white whose alpha is the light (from the
  * map's blue), to lay over the glass as a plain image: the same as doing it
  * in the filter, at none of the cost.

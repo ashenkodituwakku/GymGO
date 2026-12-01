@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bevelHeight, lensMap, lightOf, rimMask, roundedRectDistance } from './glassOptics';
+import { bevelHeight, lensMap, lightOf, roundedRectDistance } from './glassOptics';
 
 /** A map's pixel at a point of the shape, in points from its top left. */
 function at(map: ReturnType<typeof lensMap>, shape: { width: number; height: number }, x: number, y: number) {
@@ -81,15 +81,6 @@ describe('the lens of ybouane/liquidglass', () => {
     const map = lensMap({ width: 1000, height: 1000, radius: 40 }, { maxPixels: 10_000 });
     expect(map.width * map.height).toBeLessThanOrEqual(10_000);
     expect(map.data.length).toBe(map.width * map.height * 4);
-  });
-
-  it('clears the frost along the rim and keeps it in the middle', () => {
-    const shape = { width: 200, height: 60, radius: 30 };
-    const mask = rimMask(shape, 10, 0.7);
-    const alphaAt = (x: number, y: number) => mask.data[(Math.floor((y / 60) * mask.height) * mask.width + Math.floor((x / 200) * mask.width)) * 4 + 3]!;
-    expect(alphaAt(100, 30)).toBe(255);
-    expect(alphaAt(100, 0)).toBeLessThan(100);
-    expect(alphaAt(100, 0)).toBeGreaterThanOrEqual(Math.round(255 * 0.3) - 1);
   });
 
   it('gives the light as white, as see-through as the rim is dark', () => {

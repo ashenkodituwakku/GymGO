@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 312 · Liquid Glass in the browser, bent like ybouane/liquidglass
 
-*1 Dec 2026 · the commit "Liquid Glass in the browser: the lens of ybouane/liquidglass"*
+*1 Dec 2026 · `67f998f`*
 
 You pointed to github.com/ybouane/liquidglass (MIT, by @ybouane): glass drawn with a WebGL shader, with a half-circle bevel at the rim, refraction through a biconvex pane of glass (index 1.5), colour fringes (chromatic aberration) and Fresnel light on the rim. GymGO now uses its optics, and stays fast.
 

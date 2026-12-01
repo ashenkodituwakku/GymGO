@@ -21,7 +21,7 @@ import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-re
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 import { EASE_OUT, Pressable } from './motion';
-import { PrimaryButton, Txt } from './ui';
+import { PrimaryButton, Txt, useSaidWhenStill } from './ui';
 import { useApp } from '@/lib/app-state';
 import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
@@ -90,6 +90,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
     return list.filter((item) => query.trim() || item.code !== suggested);
   }, [query, suggested]);
   const suggestedCountry = countryByCode(suggested);
+  const matchesSaid = useSaidWhenStill(query.trim() ? (offered.length ? `${offered.length} countr${offered.length === 1 ? 'y' : 'ies'}` : 'No matches.') : null);
   const dot = Math.min(44, Math.floor((Math.min(width, 520) - space[6] * 2 - 6 * space[2]) / 7));
 
   const enter = (forward ? FadeInRight : FadeInLeft).duration(320).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
@@ -140,6 +141,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
                   accessibilityLabel="Search countries"
                   style={styles.searchInput}
                 />
+                {matchesSaid}
               </View>
               <View style={styles.list} role="radiogroup" accessibilityLabel="Countries">
                 {offered.map((item) => (

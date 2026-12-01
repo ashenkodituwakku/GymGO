@@ -17,7 +17,7 @@ import { Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
-import { Input, LiveLine, Txt } from '@/components/ui';
+import { Input, LiveLine, Txt, useSaidWhenStill } from '@/components/ui';
 import { updateSession, useActiveSession } from '@/lib/activeSession';
 import { api, problemText } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
@@ -136,6 +136,8 @@ export default function GymTagScreen() {
     ].filter((section) => section.items.length > 0);
   }, [lists, filters.placeName]);
 
+  const foundSaid = useSaidWhenStill(searching ? (found.length ? `${found.length} gym${found.length === 1 ? '' : 's'}` : 'No gym found with that name.') : null);
+
   const row = (gym: Choice) => (
     <GymRow key={gym.id} gym={gym} selected={gym.id === currentId} disabled={saving} onPress={() => void choose({ id: gym.id, name: gym.name })} />
   );
@@ -144,6 +146,7 @@ export default function GymTagScreen() {
     <PageScroll style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ScreenOptions options={{ title: 'Which gym?' }} />
       <Input value={query} onChangeText={setQuery} placeholder="Search gyms" autoCorrect={false} accessibilityLabel="Search gyms by name or suburb" style={styles.search} />
+      {foundSaid}
       <LiveLine>
         {problem && (
           <Txt variant="footnote" color={color.noInk}>

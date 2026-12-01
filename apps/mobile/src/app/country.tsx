@@ -12,7 +12,7 @@ import { Flag, hasFlag } from '@/components/Flag';
 import { Pressable } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { Txt } from '@/components/ui';
+import { Txt, useSaidWhenStill } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
@@ -59,6 +59,8 @@ export default function CountryScreen() {
       ...(LIMITED ? [] : [{ title: 'Every country', data: COUNTRIES }]),
     ];
   }, [query, prefs.country, suggested]);
+  const matches = query.trim() ? (sections[0]?.data.length ?? 0) : null;
+  const matchesSaid = useSaidWhenStill(matches === null ? null : matches ? `${matches} countr${matches === 1 ? 'y' : 'ies'}` : 'No country by that name.');
 
   const choose = (code: string) => {
     haptic.success();
@@ -131,6 +133,7 @@ export default function CountryScreen() {
                   style={styles.input}
                   accessibilityLabel="Search countries"
                 />
+                {matchesSaid}
               </View>
             </View>
           }

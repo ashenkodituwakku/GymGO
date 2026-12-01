@@ -244,6 +244,23 @@ export function useAnnouncer(): { say: (text: string) => void; region: ReactNode
   return { say, region };
 }
 
+/**
+ * In a browser, a list that narrows as you type (a search's matches) changed
+ * without a screen reader hearing it. Give this what to say ("5 countries",
+ * "No matches."), or null for nothing (before any search); once it has held
+ * still for `wait` milliseconds it's read out, politely. Render the region
+ * it returns somewhere that stays on the page.
+ */
+export function useSaidWhenStill(text: string | null, wait = 700): ReactNode {
+  const { say, region } = useAnnouncer();
+  useEffect(() => {
+    if (Platform.OS !== 'web' || text === null) return;
+    const timer = setTimeout(() => say(text), wait);
+    return () => clearTimeout(timer);
+  }, [text, wait, say]);
+  return region;
+}
+
 // --- Evidence tiers ---------------------------------------------------------
 
 export const TIER_COLOUR: Record<ResultTier, { fill: string; ink: string; tint: string; icon: IconName }> = themed(() => ({

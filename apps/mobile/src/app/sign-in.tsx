@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type TextInputInstance } from 'react-native';
 import { useGlassRedraw } from '@/components/Redrawn';
+import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { serverOfflineLine } from '@/lib/copy';
 import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { AuthPerks, AuthShowcase } from '@/components/AuthShowcase';
@@ -394,6 +395,8 @@ export default function SignInScreen() {
           textContentType={mode === 'create' ? 'newPassword' : 'password'}
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
+          // In a browser Enter blurred the field, so a wrong password left focus on the page: it stays, to be put right.
+          {...KEEP_FOCUS_ON_ENTER}
           accessory={
             <Pressable
               onPress={() => {

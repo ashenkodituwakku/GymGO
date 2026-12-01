@@ -251,7 +251,12 @@ behind it that springs to the tab you tap. Drag the lens along the bar to
 switch tabs; it swells under your finger. It's the same bar everywhere: on
 iOS 26 it's made of Apple's own Liquid Glass material, on older iPhones and
 Android the closest blur, and in a browser a glass with real refraction in
-Chrome and Edge (blur only in Safari and Firefox). Every glass surface is
+Chrome and Edge, bent with the lens of
+[liquidglass](https://github.com/ybouane/liquidglass) (MIT): a curved rim
+that bends the map behind it, colour fringes where it bends most and light
+along the edge, its frost thinned at the rim so the bend shows (blur only in
+Safari and Firefox; solid with Reduce Transparency, Increase Contrast or a
+High Contrast theme). Every glass surface is
 equally solid on every device that blurs behind it (by default buttons 72%,
 sheets 86%, pinned headers 88%, frosted so what passes under them shows as
 soft colour; Android, which draws no blur, keeps 80%, 94% and 98%): Liquid

@@ -46,6 +46,20 @@ const plainLine = (value: string, most: number) =>
     .trim()
     .slice(0, most);
 
+/**
+ * A workout's name without a length in it ("Push day, 45 minutes" becomes
+ * "Push day"): the card beside it shows GymGO's own estimate from the sets
+ * and rests, which a length the model put in the name could contradict.
+ */
+export function withoutLength(name: string): string {
+  const cut = name
+    .replace(/\s*(?:[,·–—:|]\s*)?\(?\b\d{1,3}(?:\s*-\s*|\s*)(?:minutes?|mins?|hours?|hrs?)\b\)?\s*/gi, ' ')
+    .replace(/\s+([,·:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,·–—:|-]+|[\s,·–—:|-]+$/g, '');
+  return cut ? cut.charAt(0).toUpperCase() + cut.slice(1) : '';
+}
+
 /** The request, as typed: a sensible length, one paragraph. */
 export function cleanRequest(input: unknown): string {
   const text = typeof input === 'string' ? plainLine(input, MAX_REQUEST_CHARS) : '';
@@ -76,7 +90,7 @@ export function workoutTask(catalogue: readonly CatalogueEntry[]): string {
   const lines = catalogue.map((entry) => `${entry.id} | ${entry.name}${entry.measure === 'time' ? ' (timed: reps as "30–45 s")' : entry.measure === 'distance' ? ' (distance: reps as "30–40 m")' : ''}`);
   return [
     'Build one workout for their request. Answer with JSON only: no words before or after it, no code fence.',
-    'Its shape: {"name": "a short name, at most 40 characters", "note": "one sentence on why it is built this way", "items": [{"id": "an id from the list below", "sets": 3, "reps": "8–10", "rest": 90}]}',
+    'Its shape: {"name": "a short name, at most 40 characters, without its length (GymGO shows how long it takes)", "note": "one sentence on why it is built this way", "items": [{"id": "an id from the list below", "sets": 3, "reps": "8–10", "rest": 90}]}',
     `Use only ids from this list, each at most once, ${MAX_WORKOUT_ITEMS} at most; usually 4 to 7 exercises. sets is 1 to 6; rest is seconds, 0 to 300; reps is a number or a range like "8–10", a time like "30–45 s" for a timed exercise, or a distance like "30–40 m" for a distance one.`,
     'Order them as they should be done: bigger lifts first. Fit the time they give (about 2 to 3 minutes a set, with rest). If their log is here, build on it.',
     'The exercises they can do (id | name):',
@@ -131,7 +145,7 @@ export function readWorkout(answer: string, catalogue: readonly CatalogueEntry[]
     if (items.length === MAX_WORKOUT_ITEMS) break;
   }
   if (items.length === 0) return null;
-  const name = typeof raw.name === 'string' ? plainLine(raw.name, 40) : '';
+  const name = typeof raw.name === 'string' ? plainLine(withoutLength(plainLine(raw.name, 120)), 40) : '';
   const note = typeof raw.note === 'string' ? plainLine(raw.note, 240) : '';
   return { name: name || 'GymPal’s workout', note: note || null, items };
 }

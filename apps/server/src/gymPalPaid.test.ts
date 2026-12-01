@@ -169,7 +169,7 @@ describe('/api/gympal, behind the guard', () => {
     expect(result.status).toBe(200);
     expect(result.body.reply).toBe('Here’s your workout. Check it over, then save it or start it.');
     expect(result.body.action.type).toBe('workout');
-    expect(result.body.action.workout.name).toBe('Push, 45 minutes');
+    expect(result.body.action.workout.name).toBe('Push');
     expect(result.body.action.workout.items.map((item: { exerciseId: string }) => item.exerciseId)).toEqual(['bench-press']);
     // The builder got the brief, on the paid model, never the person's own words.
     const built = asked.slice(before).find((item) => item.body.messages[0].content.includes('Build one workout'))!;

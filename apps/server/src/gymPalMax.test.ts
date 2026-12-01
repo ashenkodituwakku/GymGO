@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app';
 import { openDb, type Db } from './db';
 import { DEFAULT_MODELS } from './gymPal';
-import { MAX_NOTE_CHARS, NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, workoutTask, type CatalogueEntry } from './gymPalMax';
+import { MAX_NOTE_CHARS, NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, withoutLength, workoutTask, type CatalogueEntry } from './gymPalMax';
 
 const CATALOGUE: CatalogueEntry[] = [
   { id: 'bench-press', name: 'Barbell bench press', measure: 'reps' },
@@ -62,7 +62,7 @@ describe('reading GymPal’s workout', () => {
       ],
     })}\n\`\`\``;
     expect(readWorkout(answer, CATALOGUE)).toEqual({
-      name: 'Upper body, 45 minutes, with a long name',
+      name: 'Upper body, with a long name that goes o',
       note: 'Pressing first, then pulling, then the core.',
       items: [
         { exerciseId: 'bench-press', sets: 4, reps: '6–8', restSeconds: 120 },
@@ -70,6 +70,19 @@ describe('reading GymPal’s workout', () => {
         { exerciseId: 'plank', sets: 3, reps: '30–45 s', restSeconds: 90 },
       ],
     });
+  });
+
+  it('leaves a length out of the name, which the card works out for itself', () => {
+    expect(withoutLength('Push day, 45 minutes')).toBe('Push day');
+    expect(withoutLength('45-minute push day')).toBe('Push day');
+    expect(withoutLength('30 min core blast')).toBe('Core blast');
+    expect(withoutLength('Legs (60 min)')).toBe('Legs');
+    expect(withoutLength('Upper body: 1 hour')).toBe('Upper body');
+    expect(withoutLength('Full body, 45 mins, beginner')).toBe('Full body, beginner');
+    expect(withoutLength('5×5 strength')).toBe('5×5 strength');
+    expect(withoutLength('Minute-by-minute EMOM')).toBe('Minute-by-minute EMOM');
+    expect(withoutLength('45 minutes')).toBe('');
+    expect(readWorkout('{"name": "45 minutes", "items": [{"id": "bench-press", "sets": 3, "reps": "8"}]}', CATALOGUE)?.name).toBe('GymPal’s workout');
   });
 
   it('gives up on an answer with no usable workout', () => {
@@ -166,7 +179,7 @@ describe('/api/gympal/workout and /api/gympal/note', () => {
     const token = await signUp('max');
     const built = await call('POST', '/api/gympal/workout', { token, body: { request: '40 minutes of pushing', exercises } });
     expect(built.status).toBe(200);
-    expect(built.body.workout).toEqual({ name: 'Push, 40 minutes', note: 'Heavy press first.', items: [{ exerciseId: 'bench-press', sets: 4, reps: '6–8', restSeconds: 120 }] });
+    expect(built.body.workout).toEqual({ name: 'Push', note: 'Heavy press first.', items: [{ exerciseId: 'bench-press', sets: 4, reps: '6–8', restSeconds: 120 }] });
     const sent = asked.at(-1);
     expect(sent.messages.at(-1)).toEqual({ role: 'user', content: '40 minutes of pushing' });
     expect(sent.messages[0].content).toContain('db-row | Dumbbell row');

@@ -11,7 +11,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
@@ -25,7 +25,7 @@ import { EXERCISES, exerciseName, ownExercises, type Exercise } from '@/lib/work
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
-import { Chip, Input, PrimaryButton, Txt } from './ui';
+import { Chip, Input, PrimaryButton, Txt, useAnnouncer } from './ui';
 
 export function AddExercise({
   inWorkout,
@@ -93,6 +93,16 @@ export function ExercisePicker({
     [query, inWorkout, replacing, pool],
   );
   const oldName = replacing ? exerciseName(replacing) : null;
+  // In a browser, the list changes as you type or pick a kit, which a screen reader didn't mention: once
+  // you pause, it hears how many match, or the line that says nothing does.
+  const { say, region: matchesSaid } = useAnnouncer();
+  const searched = query.trim() !== '' || kit !== 'any';
+  const noMatch = kit !== 'any' ? 'No exercise matches with that kit. Try Any kit, or fewer letters.' : 'No exercise matches. Try fewer letters, or a muscle, like “back”.';
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !searched) return;
+    const timer = setTimeout(() => say(found.length ? `${found.length} match${found.length === 1 ? '' : 'es'} below.` : noMatch), 700);
+    return () => clearTimeout(timer);
+  }, [searched, query, kit, found.length, noMatch, say]);
   // Recent first while browsing to add; the suggestions under them leave those out.
   const lately = !replacing && !query.trim() ? recent.filter((item) => fitsKit(item.exercise, kit)) : [];
   const lateIds = new Set(lately.map((item) => item.exercise.id));
@@ -190,10 +200,11 @@ export function ExercisePicker({
       </Txt>
       {(query.trim() !== '' || kit !== 'any') && found.length === 0 && (
         <Txt variant="footnote" color={color.labelSecondary}>
-          {kit !== 'any' ? 'No exercise matches with that kit. Try Any kit, or fewer letters.' : 'No exercise matches. Try fewer letters, or a muscle, like “back”.'}
+          {noMatch}
         </Txt>
       )}
       <View>{suggested.map((exercise, index) => pickRow(exercise, index))}</View>
+      {matchesSaid}
       <Pressable
         onPress={() => {
           haptic.select();

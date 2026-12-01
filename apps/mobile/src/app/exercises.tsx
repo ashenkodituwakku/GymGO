@@ -7,14 +7,14 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
 import { Pressable, Pressy } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { Chip, Input, Txt } from '@/components/ui';
+import { Chip, Input, Txt, useAnnouncer } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { KIT_FILTERS, groupLabel, kitShort, kitText, libraryGroups, type KitFilter } from '@/lib/exerciseLibrary';
@@ -42,6 +42,20 @@ export default function ExercisesScreen() {
   const mine = useMemo(() => ownExercises(), [ownState]);
   const groups = useMemo(() => libraryGroups({ query, muscle, kit }, browsing ? EXERCISES : [...mine, ...EXERCISES]), [query, muscle, kit, browsing, mine]);
   const count = groups.reduce((sum, group) => sum + group.exercises.length, 0);
+  // In a browser, the count under the filters changed without a screen reader hearing it: once you pause
+  // after searching or choosing a muscle or kit, it's read out.
+  const countLine = count === 0 ? 'No exercises match.' : `${count} exercise${count === 1 ? '' : 's'}`;
+  const { say, region: countSaid } = useAnnouncer();
+  const filtered = query.trim() !== '' || muscle !== null || kit !== 'any';
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (filtered) setTouched(true);
+  }, [filtered]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !touched) return;
+    const timer = setTimeout(() => say(countLine), 700);
+    return () => clearTimeout(timer);
+  }, [touched, countLine, query, muscle, kit, say]);
   // How many times you've done each, for a quiet "Done 4 times".
   const done = useMemo(() => personalRecords(log.sessions), [log.sessions]);
   // Your most-done moves, first: a strip to jump straight back to them.
@@ -170,8 +184,9 @@ export default function ExercisesScreen() {
       </ScrollView>
 
       <Txt variant="footnote" color={color.labelSecondary}>
-        {count === 0 ? 'No exercises match.' : `${count} exercise${count === 1 ? '' : 's'}`}
+        {countLine}
       </Txt>
+      {countSaid}
 
       {count === 0 && (
         <View style={styles.empty}>

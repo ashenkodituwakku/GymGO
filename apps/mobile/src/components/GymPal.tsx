@@ -89,6 +89,7 @@ import { startSession } from '@/lib/activeSession';
 import { ApiError, OfflineError, api, apiBase, problemText, type BuiltWorkout, type ChatTurn, type GymPalAction } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { onGymPalRequest } from '@/lib/gymPalBus';
+import { GYMPAL_BUTTON, GYMPAL_EDGE, GYMPAL_PILL, GYMPAL_TAB } from '@/lib/gymPalSize';
 import { useHomeEditing } from '@/lib/homeEditing';
 import { GYMPAL_BODY, GYMPAL_DUMBBELL } from '@/lib/gymPalArt';
 import { suggestionsFor } from '@/lib/gymPalSuggestions';
@@ -115,14 +116,14 @@ export const GREETING = 'Hi! I’m GymPal your personal assistant, ask me anythi
 /** What the server takes: the latest 10 messages, or 30 with Pro, each question under 1,000 characters. */
 const KEEP = { free: 10, pro: 30, max: 60 };
 const MAX_QUESTION = 1000;
-/** The corner button on a phone, the pill on a wide screen, and the tab on the edge. */
-const BUTTON = 60;
-const PILL = { tall: 56, wide: 176, mark: 40 };
-const TAB = { wide: 42, tall: 64, mark: 32 };
+/** The corner button on a phone, the pill on a wide screen, and the tab on the edge (lib/gymPalSize.ts, so pages leave room for them). */
+const BUTTON = GYMPAL_BUTTON;
+const PILL = GYMPAL_PILL;
+const TAB = GYMPAL_TAB;
 /** How far a pull on the tab (or the hidden strip) must go to open it, and how wide the strip is. */
 const PULL_OPENS = 28;
 const STRIP = 14;
-const EDGE = 16;
+const EDGE = GYMPAL_EDGE;
 /** The tab bar's height and widest (app/(tabs)/_layout.tsx). */
 const TAB_BAR = 64;
 const TAB_BAR_MAX = 400;

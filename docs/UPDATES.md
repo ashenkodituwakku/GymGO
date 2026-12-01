@@ -9,6 +9,16 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 313 · Polish after the glass
+
+*1 Dec 2026 · the commit "Pages leave room for GymPal's button at its real size"*
+
+Polishing went on after Update 312, as you asked.
+
+- **The glass in every look:** the new lens checked in Frost, Liquid and Minimal (Minimal has no glass), and in dark mode, on the map and a gym's card. In dark mode a marker behind a map button now glows through its rim. Nothing to change.
+- **Tablets:** twelve main screens at an iPad's width (820 points), where the browser still shows the tab bar. Inner pages keep their readable column and nothing stretches badly.
+- **Room for GymPal's button:** every page leaves room under its last row so the row can scroll clear of GymPal's button. That room was sized for the old 52-point button; since Update 306 the button is 60 points and its edge tab 64, so the intended 12 points of air had shrunk to 2–4. The button's sizes now live in one place (lib/gymPalSize.ts) that both the button and the pages read, so they can't drift apart again. Measured at the end of Appearance, Calendar and Progress: 14 points or more on a phone, 18 at tablet width.
+
 ## Update 312 · Liquid Glass in the browser, bent like ybouane/liquidglass
 
 *1 Dec 2026 · `67f998f`*

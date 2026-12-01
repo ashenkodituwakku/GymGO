@@ -11,7 +11,7 @@ import { useProgramme } from '@/lib/programmeStore';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ARRIVE_CURVE, EASE_OUT, FADE_IN, LEAVE_CURVE, POP_IN, Pressable, Pressy, useFillBar, usePop } from '@/components/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -484,6 +484,7 @@ export default function TrainScreen() {
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [replacing, setReplacing] = useState<number | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const renameOpen = useRef(false);
   const { say, region } = useAnnouncer();
   // The latest exercises, so the menu's callbacks stay the same and the cards don't redraw.
   const itemsNow = useRef<ActiveItem[]>([]);
@@ -559,12 +560,16 @@ export default function TrainScreen() {
   // A plank's sets are logged like a squat's (by their time), so they count as left undone too.
   const unticked = session.items.reduce((sum, item) => sum + item.sets.filter((set) => !set.done).length, 0);
   const named = workoutTitle(session.name);
-  // Renaming it in place; a blank name keeps the one it had.
-  const saveName = () => {
-    if (renaming === null) return;
+  // Renaming it in place; a blank name keeps the one it had. Done (Enter, or
+  // leaving the field) keeps the new name and Escape the old one; either way,
+  // in a browser, focus goes back to the pencil rather than to the page.
+  const endRename = (keep: boolean) => {
+    if (renaming === null || !renameOpen.current) return;
+    renameOpen.current = false; // once: Escape's removing the field can blur it too
     const name = renaming.trim().replace(/\s+/g, ' ');
     setRenaming(null);
-    if (name && name !== session.name) updateSession((current) => ({ ...current, name }));
+    focusKeyWhenDrawn('rename-workout');
+    if (keep && name && name !== session.name) updateSession((current) => ({ ...current, name }));
   };
 
   const finish = async () => {
@@ -628,8 +633,9 @@ export default function TrainScreen() {
             <Input
               value={renaming}
               onChangeText={setRenaming}
-              onSubmitEditing={saveName}
-              onBlur={saveName}
+              onSubmitEditing={() => endRename(true)}
+              onBlur={() => endRename(true)}
+              onKeyPress={Platform.OS === 'web' ? (event) => event.nativeEvent.key === 'Escape' && endRename(false) : undefined}
               autoFocus
               selectTextOnFocus
               maxLength={80}
@@ -647,10 +653,12 @@ export default function TrainScreen() {
                 <Pressable
                   onPress={() => {
                     haptic.select();
+                    renameOpen.current = true;
                     setRenaming(session.name);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`Rename ${named.title}`}
+                  {...({ dataSet: { focusKey: 'rename-workout' } } as object)}
                   hitSlop={8}
                   style={({ pressed }) => [styles.renameButton, pressed && { backgroundColor: color.fill }]}
                 >

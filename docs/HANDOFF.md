@@ -343,6 +343,8 @@ mobile 550, domain 191 and web 39 tests, all passing.
   Words for pressing: `AGAIN` (lib/tapAgain.ts) for an armed button and
   `TAP` / `TAP_LOWER` (lib/pointer.ts) elsewhere say "Click" with a mouse
   or trackpad and "Tap" otherwise; use them in new copy, not "Tap".
+  An inline form with a Cancel goes in `<EscapeCancels onCancel>`
+  (components/EscapeCancels.tsx), so Escape cancels it on the web.
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

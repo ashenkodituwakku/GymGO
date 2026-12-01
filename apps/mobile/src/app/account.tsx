@@ -29,6 +29,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { Avatar } from '@/components/Avatar';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { EscapeCancels } from '@/components/EscapeCancels';
 import { pickAvatar } from '@/lib/avatar';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
@@ -50,6 +51,11 @@ export default function AccountScreen() {
   const providers = useSignInProviders();
   const [methods, setMethods] = useState<SignInMethods | null>(null);
   const [editing, setEditing] = useState<'name' | 'password' | null>(null);
+  // Escape in the name or password form closes it, back to its row (in a browser).
+  const closeForm = (row: 'Name' | 'Password') => {
+    setEditing(null);
+    focusKeyWhenDrawn(`account-${row}`);
+  };
   const [notice, setNotice] = useState<{ text: string; good: boolean } | null>(null);
   const [exported, setExported] = useState<string | null>(null);
   // The file Download my data saved, named under the section (its middle gives way on a narrow screen).
@@ -177,6 +183,7 @@ export default function AccountScreen() {
       <Section title="Profile" footer="Only you can see your profile picture. It isn’t shown with your reviews or photos, and location data is removed.">
         <Line icon="person" tile={TILE.indigo} title="Name" value={me.displayName} onPress={() => setEditing(editing === 'name' ? null : 'name')} open={editing === 'name'} />
         {editing === 'name' && (
+          <EscapeCancels onCancel={() => closeForm('Name')}>
           <NameForm
             current={me.displayName}
             onSave={async (name) => {
@@ -191,6 +198,7 @@ export default function AccountScreen() {
               }
             }}
           />
+          </EscapeCancels>
         )}
         <Line icon="mail" tile={TILE.blue} title="Email" value={me.email} first={false} />
         <Line
@@ -221,6 +229,7 @@ export default function AccountScreen() {
           open={editing === 'password'}
         />
         {editing === 'password' && (
+          <EscapeCancels onCancel={() => closeForm('Password')}>
           <PasswordForm
             needsCurrent={hasPassword}
             onSave={async (current, next) => {
@@ -236,6 +245,7 @@ export default function AccountScreen() {
               }
             }}
           />
+          </EscapeCancels>
         )}
         {offered.map((provider) => {
           const link = connected(provider);

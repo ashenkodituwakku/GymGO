@@ -16,6 +16,7 @@ import { useTrainingLog } from '@/lib/useTraining';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
 import { Input, PrimaryButton, Txt, LiveLine } from './ui';
+import { EscapeCancels } from './EscapeCancels';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
 
 export const NOTE_LIMIT = 500;
@@ -54,7 +55,7 @@ export function SessionNote({ session, compact = false }: { session: TrainingSes
 
   if (draft !== null) {
     return (
-      <View style={[styles.editor, !compact && styles.card]}>
+      <EscapeCancels onCancel={close} style={[styles.editor, !compact && styles.card]}>
         <Input
           value={draft}
           onChangeText={setDraft}
@@ -83,7 +84,7 @@ export function SessionNote({ session, compact = false }: { session: TrainingSes
             <PrimaryButton label="Save note" busy={busy} onPress={() => void save()} />
           </View>
         </View>
-      </View>
+      </EscapeCancels>
     );
   }
 

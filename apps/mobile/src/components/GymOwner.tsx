@@ -23,6 +23,7 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Toggle } from './Toggle';
 import { ChoiceChip, Fold, Input, PrimaryButton, Txt, LiveLine } from './ui';
+import { EscapeCancels } from './EscapeCancels';
 
 const KIND_LABEL: Record<OwnerUpdatePayload['kind'], string> = { visitor_hours: 'visitor hours', casual_price: 'casual visit price', class_timetable: 'class timetable' };
 const month = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -78,6 +79,10 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
   const claimButton = useRef<ViewInstance>(null);
   const reviewing = useRef<ViewInstance>(null);
   const sent = useRef(false);
+  const cancelClaim = () => {
+    setOpen(false);
+    focusSoon(claimButton);
+  };
   useEffect(() => {
     if (claim?.status !== 'pending' || !sent.current) return;
     sent.current = false;
@@ -125,7 +130,7 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
       {!open ? (
         <PrimaryButton focusRef={claimButton} label={token ? 'Claim this gym' : 'Sign in to claim this gym'} icon="key" tone="quiet" onPress={() => (token ? setOpen(true) : onSignIn())} />
       ) : (
-        <>
+        <EscapeCancels onCancel={cancelClaim} style={styles.form}>
           <Input value={roleTitle} onChangeText={setRoleTitle} placeholder="Owner, manager…" maxLength={80} accessibilityLabel="Your role at the gym" style={styles.input} />
           <Input
             value={contact}
@@ -153,15 +158,8 @@ function Claim({ gymName, gymId, country, token, view, onSignIn, onSent }: { gym
             )}
           </LiveLine>
           <PrimaryButton label="Send claim" busy={sending} onPress={() => void send()} />
-          <PrimaryButton
-            label="Cancel"
-            tone="quiet"
-            onPress={() => {
-              setOpen(false);
-              focusSoon(claimButton);
-            }}
-          />
-        </>
+          <PrimaryButton label="Cancel" tone="quiet" onPress={cancelClaim} />
+        </EscapeCancels>
       )}
     </View>
   );
@@ -260,7 +258,7 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
       )}
       {part === null && <PrimaryButton focusRef={partButtons.classes} label="Class timetable" icon="calendar" tone="quiet" onPress={() => setPart('classes')} />}
       {part === 'classes' && (
-        <View style={styles.form}>
+        <EscapeCancels onCancel={closePart} style={styles.form}>
           <Txt variant="footnote" color={color.labelSecondary}>
             Add each weekly class with its day, start and end time (like 18:00 to 18:45) and name. This replaces the current timetable.
           </Txt>
@@ -287,10 +285,10 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
           )}
           <PrimaryButton label="Send the timetable" busy={sending} onPress={sendClasses} />
           <PrimaryButton label="Cancel" tone="quiet" onPress={closePart} />
-        </View>
+        </EscapeCancels>
       )}
       {part === 'hours' && (
-        <View style={styles.form}>
+        <EscapeCancels onCancel={closePart} style={styles.form}>
           <View style={styles.row}>
             <Txt variant="subhead" style={styles.flex}>
               Open to guests 24/7
@@ -333,10 +331,10 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
           </Txt>
           <PrimaryButton label="Send visitor hours" busy={sending} onPress={sendHours} />
           <PrimaryButton label="Cancel" tone="quiet" onPress={closePart} />
-        </View>
+        </EscapeCancels>
       )}
       {part === 'price' && (
-        <View style={styles.form}>
+        <EscapeCancels onCancel={closePart} style={styles.form}>
           <Input value={price} onChangeText={setPrice} placeholder={`One casual visit, e.g. ${moneyLabel(2500, country)}`} keyboardType="decimal-pad" accessibilityLabel="Casual visit price" style={styles.input} />
           <Txt variant="caption" color={color.labelSecondary}>
             The full price, including tax and required fees.
@@ -355,7 +353,7 @@ function OwnerTools({ record, token, view, onSent }: { record: GymRecord; token:
           </View>
           <PrimaryButton label="Send price" busy={sending} onPress={sendPrice} />
           <PrimaryButton label="Cancel" tone="quiet" onPress={closePart} />
-        </View>
+        </EscapeCancels>
       )}
     </View>
   );

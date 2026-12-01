@@ -14,6 +14,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Card, Input, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { EscapeCancels } from '@/components/EscapeCancels';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
@@ -70,6 +71,12 @@ export default function TripsScreen() {
     setWhere(null);
     setFrom(addDays(today, 1));
     setStay(2);
+  };
+
+  // Cancel (or Escape in the form): back to Add a trip.
+  const cancelAdding = () => {
+    startOver();
+    requestAnimationFrame(() => (addButton.current as unknown as { focus?: () => void } | null)?.focus?.());
   };
 
   const save = () => {
@@ -151,6 +158,7 @@ export default function TripsScreen() {
       ))}
 
       {adding ? (
+        <EscapeCancels onCancel={cancelAdding}>
         <Card style={styles.form}>
           <Txt variant="headline">Where to?</Txt>
           {where ? (
@@ -230,15 +238,9 @@ export default function TripsScreen() {
             {`${tripDatesLabel({ from, to: addDays(from, stay) })}. Kept on this phone only.`}
           </Txt>
           <PrimaryButton label="Add trip" icon="plus" disabled={!where} onPress={save} />
-          <PrimaryButton
-            label="Cancel"
-            tone="quiet"
-            onPress={() => {
-              startOver();
-              requestAnimationFrame(() => (addButton.current as unknown as { focus?: () => void } | null)?.focus?.());
-            }}
-          />
+          <PrimaryButton label="Cancel" tone="quiet" onPress={cancelAdding} />
         </Card>
+        </EscapeCancels>
       ) : (
         <PrimaryButton focusRef={addButton} label={trips.length ? 'Add another trip' : 'Add a trip'} icon="plus" onPress={() => setAdding(true)} />
       )}

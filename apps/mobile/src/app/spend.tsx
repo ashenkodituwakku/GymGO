@@ -16,6 +16,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Card, ChoiceChip, PrimaryButton, Segmented, TextField, Txt, LiveLine } from '@/components/ui';
+import { EscapeCancels } from '@/components/EscapeCancels';
 import { useApp } from '@/lib/app-state';
 import { dateLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
@@ -227,6 +228,7 @@ function AddSpend({ onDone }: { onDone: () => void }) {
   };
 
   return (
+    <EscapeCancels onCancel={onDone}>
     <Card style={styles.card}>
       <Txt variant="headline">Add what you pay</Txt>
       <Txt variant="footnote" color={color.labelSecondary}>
@@ -269,6 +271,7 @@ function AddSpend({ onDone }: { onDone: () => void }) {
         <PrimaryButton label="Cancel" tone="quiet" onPress={onDone} />
       </View>
     </Card>
+    </EscapeCancels>
   );
 }
 

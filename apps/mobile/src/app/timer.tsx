@@ -20,6 +20,7 @@ import { BrandFill } from '@/components/BrandFill';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ChoiceChip, Input, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { EscapeCancels } from '@/components/EscapeCancels';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
@@ -241,7 +242,7 @@ export default function TimerScreen() {
             <Icon name="chevron" size={13} color={color.labelTertiary} />
           </Pressable>
         ) : naming !== null ? (
-          <View style={styles.naming}>
+          <EscapeCancels onCancel={endNaming} style={styles.naming}>
             <Input
               value={naming}
               onChangeText={setNaming}
@@ -256,7 +257,7 @@ export default function TimerScreen() {
             />
             <PrimaryButton label="Save" onPress={() => save(naming)} />
             <PrimaryButton label="Cancel" tone="quiet" onPress={endNaming} />
-          </View>
+          </EscapeCancels>
         ) : (
           <View style={styles.controls}>
             {(plan.id === 'custom' || isOwn) && !deleting && (

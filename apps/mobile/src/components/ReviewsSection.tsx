@@ -29,6 +29,7 @@ import { Icon } from './Icon';
 import { PHOSPHOR } from './phosphor';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
 import { ReviewsSkeleton } from './Skeleton';
+import { EscapeCancels } from './EscapeCancels';
 
 type Load = { state: 'loading' } | { state: 'offline' } | { state: 'ready'; reviews: Review[]; mine: Review[] };
 
@@ -407,7 +408,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
   };
 
   return (
-    <View style={[styles.card, styles.form]}>
+    <EscapeCancels onCancel={onCancel} style={[styles.card, styles.form]}>
       {/* It replaces Write a review, and focus went with that button: here instead (lib/focusNext.ts). */}
       <View ref={arrived} {...FOCUS_FROM_CODE}>
         <Txt variant="headline">Your review</Txt>
@@ -461,7 +462,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
           <PrimaryButton label="Cancel" tone="quiet" onPress={onCancel} />
         </View>
       </View>
-    </View>
+    </EscapeCancels>
   );
 }
 

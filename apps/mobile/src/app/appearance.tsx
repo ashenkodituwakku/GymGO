@@ -255,7 +255,7 @@ export default function AppearanceScreen() {
         <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.headCaps]}>
           Mode
         </Txt>
-        <View style={styles.modes}>
+        <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="Mode">
           {MODES.map((mode) => {
             const on = choice.appearance === mode.id;
             return (

@@ -133,8 +133,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `future`; the CSS is in app/_layout.tsx's forced-colors block): use it
   for any new grid, dot or bar that means something by its colour.
   app/_layout.tsx has one document-level keydown handler for arrow keys in
-  any `tablist` or `radiogroup` (focus only; Space or Enter chooses): a new
-  segmented control or option group gets it by its roles, nothing to add.
+  any `tablist` or `radiogroup` (focus only; Space or Enter chooses), and
+  each group is one Tab stop (a `focusin` handler sets the others' tabIndex
+  to -1): a new segmented control or option group gets both by its roles,
+  so give option sets `accessibilityRole="radiogroup"`. A grid of day
+  buttons gets them from `rovingDays()` (lib/roving.ts).
   Voice Control: an `accessibilityLabel` must start with the words the
   button shows ("Go: directions to …"); axe's `label-content-name-mismatch`
   (not in its default run) finds the ones that don't.

@@ -72,20 +72,37 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   // as a screen reader announcing "tab, 1 of 2" or "radio button, 1 of 3"
   // leads you to expect; Space or Enter chooses, so arrowing through a
   // set of looks doesn't put each one on in turn.
+  // Each group is one stop for the Tab key: whichever of its options last
+  // had focus is the one Tab comes back to.
+  //
+  // A grid of days marked `data-roving` (lib/roving.ts) works the same way,
+  // in date order and without going round.
+  const GROUPS = '[role="tablist"],[role="radiogroup"],[data-roving]';
+  const itemsOf = (group: Element) => {
+    const kind = group.hasAttribute('data-roving') ? '[role="button"],[role="link"]' : '[role="tab"],[role="radio"]';
+    return Array.from(group.querySelectorAll<HTMLElement>(kind)).filter(
+      (each) => each.closest(GROUPS) === group && each.getAttribute('aria-disabled') !== 'true' && each.getClientRects().length > 0,
+    );
+  };
   document.addEventListener('keydown', (event) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 0, End: 0 }[event.key];
-    if (step === undefined || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-    const item = event.target instanceof Element ? event.target.closest('[role="tab"],[role="radio"]') : null;
-    const group = item?.closest('[role="tablist"],[role="radiogroup"]');
-    if (!item || !group) return;
-    const items = Array.from(group.querySelectorAll<HTMLElement>('[role="tab"],[role="radio"]')).filter(
-      (each) => each.closest('[role="tablist"],[role="radiogroup"]') === group && each.getAttribute('aria-disabled') !== 'true' && each.getClientRects().length > 0,
-    );
-    const at = items.indexOf(item as HTMLElement);
+    if (step === undefined || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element)) return;
+    const group = event.target.closest(GROUPS);
+    if (!group) return;
+    const items = itemsOf(group);
+    const at = items.indexOf(event.target as HTMLElement);
     if (at < 0 || items.length < 2) return;
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + step + items.length) % items.length;
+    const last = items.length - 1;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? last : group.hasAttribute('data-roving') ? Math.min(last, Math.max(0, at + step)) : (at + step + items.length) % items.length;
     event.preventDefault();
     items[next]!.focus();
+  });
+  document.addEventListener('focusin', (event) => {
+    const group = event.target instanceof Element ? event.target.closest(GROUPS) : null;
+    if (!group) return;
+    const items = itemsOf(group);
+    if (!items.includes(event.target as HTMLElement)) return;
+    for (const each of items) each.tabIndex = each === event.target ? 0 : -1;
   });
   const css = document.createElement('style');
   css.textContent =

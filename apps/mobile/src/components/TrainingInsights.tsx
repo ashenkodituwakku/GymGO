@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable, Pressy } from './motion';
 import { contrastFill } from '@/lib/contrastFill';
+import { rovingDays } from '@/lib/roving';
 import { haptic } from '@/lib/haptics';
 import {
   WEEKLY_GOALS,
@@ -108,7 +109,7 @@ export function WeekCard({
         </Pressable>
       )}
 
-      <View style={styles.calendar}>
+      <View {...rovingDays()} style={styles.calendar}>
         <View style={styles.rowLabels}>
           {ROW_LABELS.map((label, index) => (
             <View key={index} style={styles.rowLabel}>

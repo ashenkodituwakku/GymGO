@@ -435,7 +435,7 @@ export default function SessionEditScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`${spoken}${set.kind ? '' : ', an ordinary set'}. Change the kind of set`}
                       hitSlop={6}
-                      style={({ pressed }) => [styles.setCol, pressed && { opacity: 0.6 }]}
+                      style={({ pressed }) => [styles.setCol, styles.setTap, pressed && { opacity: 0.6 }]}
                     >
                       <View style={[styles.tag, set.kind && styles.tagKind]}>
                         <Txt variant="subhead" color={set.kind ? KIND_INK[set.kind]() : color.labelSecondary} style={face('semibold')}>
@@ -591,11 +591,14 @@ const styles = themed(() =>
     unit: { gap: 6, width: 120 },
     unitLabel: { marginLeft: space[1] },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-    textButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space[1] },
+    // 44 points to tap (Apple's default; they were 26, under its 28-point smallest), the extra in negative margins so nothing moves.
+    textButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space[1], minHeight: 44, marginVertical: -9 },
     addSet: { alignSelf: 'flex-start' },
     setHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[1] },
     setRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 3 },
     setCol: { width: 36 },
+    // The set's kind, a 24-point tag: a 44-point tap round it, as on the workout screen.
+    setTap: { minHeight: 44, justifyContent: 'center', marginVertical: -10 },
     inputCol: { flex: 1, minWidth: 64, maxWidth: 112, textAlign: 'center' },
     times: { width: 10, textAlign: 'center' },
     removeCol: { width: 30 },

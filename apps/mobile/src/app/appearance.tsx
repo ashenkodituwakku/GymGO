@@ -632,7 +632,7 @@ export default function AppearanceScreen() {
           {solidLook
             ? `${LOOKS[lookInUse].name} doesn’t use glass effects. Choose Standard, Frost or Liquid to use Liquid Glass.`
             : solidIsAsked()
-              ? `Your device is set to reduce transparency or increase contrast, so GymGO is solid for now. Your choice here comes back when that setting is off.`
+              ? `Your device is set to reduce transparency, increase contrast or use a high-contrast theme, so GymGO is solid for now. Your choice here comes back when that setting is off.`
               : `How glassy GymGO is: the controls, sheets and bars over the map, and the cards on every page, with ${LOOKS[lookInUse].backdrop ? 'the page’s colours showing' : 'your accent glowing'} through from behind. 0% makes it all solid; 100% is the clearest that keeps text readable.`}
         </Txt>
 

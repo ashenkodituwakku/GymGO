@@ -97,11 +97,27 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     event.preventDefault();
     items[next]!.focus();
   });
+  // Tabbing into tabs or choices lands on the one that's on (the tab you're
+  // in, the look you chose), as a screen reader user expects; a tap or click
+  // on another goes where it was aimed.
+  let byKeys = false;
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') byKeys = true;
+  }, true);
+  document.addEventListener('pointerdown', () => {
+    byKeys = false;
+  }, true);
   document.addEventListener('focusin', (event) => {
     const group = event.target instanceof Element ? event.target.closest(GROUPS) : null;
     if (!group) return;
     const items = itemsOf(group);
     if (!items.includes(event.target as HTMLElement)) return;
+    const from = event.relatedTarget instanceof Node && group.contains(event.relatedTarget);
+    const on = items.find((each) => each.getAttribute('aria-selected') === 'true' || each.getAttribute('aria-checked') === 'true');
+    if (byKeys && !from && on && on !== event.target) {
+      on.focus();
+      return;
+    }
     for (const each of items) each.tabIndex = each === event.target ? 0 : -1;
   });
   const css = document.createElement('style');

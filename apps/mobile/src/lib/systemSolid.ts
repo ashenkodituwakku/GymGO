@@ -1,7 +1,8 @@
 /**
  * The device asking for solid surfaces: Reduce Transparency (iPhone, iPad,
- * Mac and browsers that report it), Increase Contrast (browsers'
- * prefers-contrast: more; Android's high-contrast text) or Windows' High
+ * Mac and browsers that report it), Increase Contrast (an iPhone's or
+ * iPad's own; browsers' prefers-contrast: more; Android's high-contrast
+ * text) or Windows' High
  * Contrast themes (forced-colors: active, where the browser picks every
  * colour but keeps each one's transparency, so glass showed the map behind
  * its labels in the system's colours). Apple's guidelines
@@ -37,6 +38,15 @@ export function watchSystemSolid(): void {
     });
     AccessibilityInfo.addEventListener('reduceTransparencyChanged', (on) => {
       transparency = on;
+      update();
+    });
+    // And Increase Contrast, which React Native calls darker system colours.
+    void AccessibilityInfo.isDarkerSystemColorsEnabled().then((on) => {
+      contrast = on;
+      update();
+    });
+    AccessibilityInfo.addEventListener('darkerSystemColorsChanged', (on) => {
+      contrast = on;
       update();
     });
   }

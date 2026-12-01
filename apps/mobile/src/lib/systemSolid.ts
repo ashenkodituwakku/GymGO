@@ -1,7 +1,10 @@
 /**
  * The device asking for solid surfaces: Reduce Transparency (iPhone, iPad,
- * Mac and browsers that report it) or Increase Contrast (browsers'
- * prefers-contrast: more; Android's high-contrast text). Apple's guidelines
+ * Mac and browsers that report it), Increase Contrast (browsers'
+ * prefers-contrast: more; Android's high-contrast text) or Windows' High
+ * Contrast themes (forced-colors: active, where the browser picks every
+ * colour but keeps each one's transparency, so glass showed the map behind
+ * its labels in the system's colours). Apple's guidelines
  * ask that both have an answer; GymGO's is to draw its Liquid Glass solid
  * while either is on (theme.ts setSolidAsked). Watched from the start, and
  * followed live when the setting changes.
@@ -17,7 +20,7 @@ export function watchSystemSolid(): void {
   started = true;
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const queries = ['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)'].map((query) => window.matchMedia(query));
+    const queries = ['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)', '(forced-colors: active)'].map((query) => window.matchMedia(query));
     const update = () => setSolidAsked(queries.some((query) => query.matches));
     for (const query of queries) query.addEventListener?.('change', update);
     update();

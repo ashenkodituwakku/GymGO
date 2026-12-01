@@ -336,8 +336,10 @@ export function GymPal() {
       event.preventDefault();
       setOpen((now) => !now);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // On the way down: inside GymPal's own message box the key never came back up this far, so a
+    // second press didn't close it.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   // In a browser, focus goes back to what opened it (its button, a page's Ask GymPal) when it closes.

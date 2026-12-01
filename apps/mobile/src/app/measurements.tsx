@@ -18,6 +18,7 @@ import { ProgressChart } from '@/components/ProgressChart';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Input, PrimaryButton, SteadyTxt, Txt, LiveLine } from '@/components/ui';
+import { focusNextWhenGone } from '@/lib/focusNext';
 import { useApp } from '@/lib/app-state';
 import { localToday } from '@/lib/bodyWeight';
 import { MEASURES, formMeasures, keptValue, latestOf, lengthUnitFor, measureDays, seriesOf, shownValue, unitOf, valueLabel, withMeasures, withoutDay, type MeasureId } from '@/lib/bodyMeasures';
@@ -229,9 +230,11 @@ export default function MeasurementsScreen() {
                   </Txt>
                 </View>
                 <Pressable
-                  onPress={() => {
+                  onPress={(event) => {
                     if (deleting !== day.date) return setDeleting(day.date);
                     haptic.select();
+                    // Focus goes on to what's next, not with the row (lib/focusNext.ts).
+                    focusNextWhenGone((event as unknown as { currentTarget?: unknown }).currentTarget);
                     measureDays.update((current) => withoutDay(current, day.date));
                     setDeleting(null);
                   }}

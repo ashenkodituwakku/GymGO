@@ -17,6 +17,7 @@ import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { Group, Row, RowChevron, TILE } from '@/components/ios';
 import { ListSkeleton } from '@/components/Skeleton';
+import { focusNextWhenGone } from '@/lib/focusNext';
 import { recordsByWorkout, weekRecap } from '@/lib/insights';
 import { useCollection } from '@/lib/useCollection';
 import { useActiveSessionGlance } from '@/lib/activeSession';
@@ -572,8 +573,10 @@ function SessionRow({
               </Txt>
             </Pressable>
             <Pressable
-              onPress={() => {
+              onPress={(event) => {
                 if (!confirm) return setConfirm(true);
+                // Focus goes on to what's next, not with the workout (lib/focusNext.ts); if it isn't deleted, it stays here.
+                focusNextWhenGone((event as unknown as { currentTarget?: unknown }).currentTarget);
                 onDelete().catch(() => setProblem('Couldn’t delete it. Try again.'));
               }}
               accessibilityRole="button"

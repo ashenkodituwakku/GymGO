@@ -210,6 +210,33 @@ class MapCredit implements maplibregl.IControl {
   }
 }
 
+/**
+ * The credit just above what covers the map's foot (a sheet, or the window's
+ * edge beside the panels), from where the map's visible part begins, and
+ * clear of GymPal's button: beside it when its one line fits there, above it
+ * when not. Under the button, part of the credit was hidden (with a gym's
+ * card open on a computer, and beside the tab bar at tablet widths), and
+ * the tile licence says it stays readable. The button is measured where it
+ * is (GymPal.tsx marks it), so the two can't drift apart.
+ */
+function placeCredit(instance: maplibregl.Map, at: { bottom: number; left: number }) {
+  const corner = instance.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-bottom-left');
+  const credit = corner?.firstElementChild as HTMLElement | null | undefined;
+  if (!corner || !credit) return;
+  corner.style.left = `${at.left}px`;
+  corner.style.right = '';
+  corner.style.bottom = `${at.bottom + 6}px`;
+  const map = instance.getContainer().getBoundingClientRect();
+  const GAP = 8;
+  for (const button of document.querySelectorAll<HTMLElement>('[data-gympal-launcher]')) {
+    const pal = button.getBoundingClientRect();
+    const line = credit.getBoundingClientRect();
+    if (!pal.width || pal.left >= line.right + GAP || pal.right <= line.left - GAP || pal.top >= line.bottom + GAP || pal.bottom <= line.top - GAP) continue;
+    if (pal.left - GAP - line.left >= line.width) corner.style.right = `${map.right - pal.left + GAP}px`;
+    else corner.style.bottom = `${map.bottom - pal.top + GAP}px`;
+  }
+}
+
 export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   { pins, selectedId, initialCentre, bottomInset, creditInset, topInset, leftInset = 0, userLocation = null, onSelect, onMapPress, onRegionChange, mapStyle = 'standard' },
   ref,
@@ -227,6 +254,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   // Where a flyTo is headed, while it's under way (see the padding effect).
   const flight = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const padded = useRef(false);
+  // Where the credit goes (see placeCredit), kept for the map's own resizes.
+  const creditAt = useRef({ bottom: 0, left: 0 });
   // The map's own pictures didn't come (offline, or a network that blocks
   // them): say so over the blank map, rather than leave it empty, with a way
   // to try again. The pins and the list work regardless.
@@ -270,6 +299,10 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       if (!instance.hasImage(event.id)) instance.addImage(event.id, { width: 1, height: 1, data: new Uint8Array(4) });
     });
     instance.on('click', () => handlers.current.onMapPress());
+    // A wider or narrower window: GymPal's button may have moved, and the credit with it. And each
+    // time the map comes to rest, as GymPal's button pops in after the map does (a few measurements).
+    instance.on('resize', () => placeCredit(instance, creditAt.current));
+    instance.on('idle', () => placeCredit(instance, creditAt.current));
     // Handled here, so MapLibre doesn't log every missing tile as an error.
     // The style never coming, or every tile so far failing, is a failed map;
     // the first tile to arrive clears it.
@@ -346,11 +379,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       flight.current = target;
     } else instance.easeTo({ padding, duration: 300 });
     padded.current = true;
-    const corner = instance.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-bottom-left');
-    if (corner) {
-      corner.style.bottom = `${Math.max(bottomInset, creditInset ?? 0) + 6}px`;
-      corner.style.left = `${leftInset}px`;
-    }
+    creditAt.current = { bottom: Math.max(bottomInset, creditInset ?? 0), left: leftInset };
+    placeCredit(instance, creditAt.current);
   }, [bottomInset, creditInset, topInset, leftInset]);
 
   const items = useMemo(() => mapItems(pins, view?.zoom ?? 14, view?.box ?? null, selectedId), [pins, view, selectedId]);
@@ -434,7 +464,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
 });
 
 const styles = themed(() => StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFill, zIndex: 0 },
+  // Under everything else in Explore's layer, though it comes last on the page (explore.tsx, MAP_FIRST).
+  fill: { ...StyleSheet.absoluteFill, zIndex: -1 },
   host: { width: '100%', height: '100%' },
 }));
 

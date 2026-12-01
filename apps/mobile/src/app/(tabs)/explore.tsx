@@ -1016,31 +1016,32 @@ function MapScreen() {
     // where it does (the same gap from the window's foot), rather than a tab bar's clearance up.
     const panelsWidth = start + PANEL_GAP + PANEL_WIDTH + (shown && besideResults ? PANEL_GAP + PANEL_WIDTH : 0);
     const foot = PANEL_GAP + (start > 0 ? insets.bottom : clearance);
+    // The map opens where the search is, so it waits for your country.
+    const desktopMap = prefsReady ? (
+      <GymMap
+        ref={map}
+        pins={pins}
+        selectedId={selectedId}
+        initialCentre={filters.centre}
+        topInset={PANEL_GAP}
+        bottomInset={foot}
+        // Opened, the sidebar's extra room too: the map eases its centre across as the panels slide.
+        leftInset={panelsWidth + (unfolded ? FOLD_SHIFT : 0)}
+        showsUserLocation={here !== null}
+        userLocation={here?.position ?? null}
+        onSelect={openGym}
+        onRegionChange={onRegionChange}
+        mapStyle={mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown)}
+        onMapPress={() => {
+          if (panel === 'place') closePlace();
+        }}
+      />
+    ) : (
+      <View style={styles.mapWaiting} />
+    );
     return (
       <View style={styles.root}>
-        {/* The map opens where the search is, so it waits for your country. */}
-        {prefsReady ? (
-          <GymMap
-            ref={map}
-            pins={pins}
-            selectedId={selectedId}
-            initialCentre={filters.centre}
-            topInset={PANEL_GAP}
-            bottomInset={foot}
-            // Opened, the sidebar's extra room too: the map eases its centre across as the panels slide.
-            leftInset={panelsWidth + (unfolded ? FOLD_SHIFT : 0)}
-            showsUserLocation={here !== null}
-            userLocation={here?.position ?? null}
-            onSelect={openGym}
-            onRegionChange={onRegionChange}
-            mapStyle={mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown)}
-            onMapPress={() => {
-              if (panel === 'place') closePlace();
-            }}
-          />
-        ) : (
-          <View style={styles.mapWaiting} />
-        )}
+        {MAP_FIRST && desktopMap}
 
         {/* The panels move across as the sidebar unfolds. */}
         <DesktopPanel left={start + PANEL_GAP} bottom={foot} hidden={covered} slide={aside}>
@@ -1092,6 +1093,7 @@ function MapScreen() {
         </View>
         {selfCheckBanner}
         {googleModal}
+        {!MAP_FIRST && desktopMap}
       </View>
     );
   }
@@ -1341,7 +1343,7 @@ function PhoneShell(props: {
 
   return (
     <View ref={measureRef} onLayout={measure} style={styles.root} {...({ dataSet: { exploreShell: '' } } as object)}>
-      {props.map}
+      {MAP_FIRST && props.map}
       {/* Pass-through as a prop: an animated view's styles reach the browser inline, where 'box-none' isn't understood and the layer would swallow every tap and drag on the map. */}
       {/* (React Native Web warns that the prop is deprecated; it's still the only form that works here.) */}
       <Animated.View style={[StyleSheet.absoluteFill, topFade]} pointerEvents={topHidden ? 'none' : 'box-none'}>
@@ -1483,6 +1485,7 @@ function PhoneShell(props: {
         </BottomSheetModalProvider>
       </View>
       {props.google}
+      {!MAP_FIRST && props.map}
     </View>
   );
 }
@@ -1494,6 +1497,16 @@ function PhoneShell(props: {
  * the list opens its sheet all the way first (SheetScrollView).
  */
 const SCROLL_ONLY = SHEET_SCROLL_ONLY;
+
+/**
+ * In a browser the map comes last on the page and is drawn underneath
+ * (styles.root makes the layer, the map sits below it), so Tab and a screen
+ * reader reach the search and the gyms first, and the map's credit links
+ * after them rather than as the first three stops. Phones keep the map
+ * first: their own screen readers go by position, and the native map's
+ * layering is left as it is.
+ */
+const MAP_FIRST = Platform.OS !== 'web';
 
 /**
  * A sheet's grab handle in a browser. The library's own says it is an
@@ -1509,8 +1522,9 @@ const WebSheetHandle =
     : undefined;
 
 const styles = themed(() => StyleSheet.create({
-  mapWaiting: { ...StyleSheet.absoluteFill, backgroundColor: color.groupedBackground },
-  root: { flex: 1, backgroundColor: color.groupedBackground },
+  mapWaiting: { ...StyleSheet.absoluteFill, backgroundColor: color.groupedBackground, ...(MAP_FIRST ? null : { zIndex: -1 }) },
+  // On the web, its own layer (zIndex), so the map can sit at the bottom of it although it comes last (MAP_FIRST).
+  root: { flex: 1, backgroundColor: color.groupedBackground, ...(MAP_FIRST ? null : { zIndex: 0 }) },
   sheetLayer: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   floatingSheet: { marginHorizontal: SHEET_SIDE },
   flex: { flex: 1 },

@@ -330,6 +330,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
   (lib/focusNext.ts), which finds a redrawn opener by its
   `data-focus-key` (map pins carry `pin:<gym id>`); give anything that
   opens a sheet and gets redrawn meanwhile such a key.
+  On the web Explore's map comes last in its layer and is drawn
+  underneath (`MAP_FIRST` in (tabs)/explore.tsx, the root's zIndex 0, the
+  map's zIndex -1), so Tab reaches the search before the map's credit
+  links; keep anything new in that layer above the map in the same way.
+  The credit keeps clear of GymPal's button by measuring
+  `[data-gympal-launcher]` (`placeCredit`, GymMap.web.tsx).
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

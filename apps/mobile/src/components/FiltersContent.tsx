@@ -71,6 +71,7 @@ export function FiltersContent({
           }}
           accessibilityRole="button"
           hitSlop={10}
+          style={styles.resetHit}
         >
           <Txt variant="body" color={color.brand} style={styles.reset}>
             Reset
@@ -287,6 +288,8 @@ const styles = themed(() => StyleSheet.create({
   wrap: { paddingHorizontal: space[4], paddingBottom: space[8] },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space[1] },
   reset: face('medium'),
+  // A 44-point tap (it was the word's 22; hitSlop doesn't reach a browser), the extra in negative margins so the heading's row doesn't grow.
+  resetHit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -11 },
   group: { marginTop: space[6], gap: space[3] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   subLabel: { marginTop: space[1] },

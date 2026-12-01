@@ -70,3 +70,24 @@ export function focusNextWhenGone(going: unknown): void {
   };
   requestAnimationFrame(settle);
 }
+
+/**
+ * Focus back on what opened a panel or sheet, as it closes. If that was
+ * drawn again meanwhile as a new element (a map pin is, when its gym is
+ * picked and again when it's let go), the new one, found by the
+ * `data-focus-key` both carry. A browser only; says whether focus went
+ * anywhere.
+ */
+export function focusBack(opener: unknown): boolean {
+  if (typeof document === 'undefined') return false;
+  const node = opener as HTMLElement | null;
+  if (!node || node === document.body || typeof node.focus !== 'function') return false;
+  const key = node.getAttribute?.('data-focus-key');
+  const target = node.isConnected
+    ? node
+    : key
+      ? [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((each) => each.getAttribute('data-focus-key') === key) ?? null
+      : null;
+  target?.focus({ preventScroll: true });
+  return target !== null;
+}

@@ -11,6 +11,7 @@ import { Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheti
 import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { color, radius, themed } from '@/lib/theme';
 import { Glass, HAS_LIQUID_GLASS } from './Glass';
+import { focusBack } from '@/lib/focusNext';
 
 /** The gap between a floating sheet and the tab bar below it. */
 export const SHEET_GAP = 8;
@@ -119,14 +120,14 @@ function FocusedWhileOpen({ children, holds }: { children: ReactNode; holds?: st
   }, [holds]);
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const opener = document.activeElement as { focus?: (options?: { preventScroll?: boolean }) => void; isConnected?: boolean } | null;
+    const opener = document.activeElement;
     const sheet = here.current as unknown as { focus?: (options?: { preventScroll?: boolean }) => void; setAttribute?: (name: string, value: string) => void } | null;
     // No focus ring round the whole sheet (app/_layout.tsx leaves this mark out): it's the sheet, not a control.
     sheet?.setAttribute?.('data-quiet-focus', '');
     // Without scrolling: the sheet is still on its way up.
     sheet?.focus?.({ preventScroll: true });
     return () => {
-      if (opener && opener !== document.body && opener.isConnected) opener.focus?.({ preventScroll: true });
+      focusBack(opener);
     };
   }, []);
   // Focusable from code only, never a Tab stop of its own.

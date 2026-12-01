@@ -31,6 +31,7 @@ import { ApiError, api, problemText } from '@/lib/api';
 import { EMPTY, locatedNotice, placeWords } from '@/lib/copy';
 import { openingPlace } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
+import { focusBack } from '@/lib/focusNext';
 import { cityAt, cityNear, localBudget, type AppPlace, type WorldCity } from '@/lib/places';
 import { useApp } from '@/lib/app-state';
 import { placeForEnter, suggestGyms } from '@/lib/gymSearch';
@@ -661,9 +662,8 @@ function MapScreen() {
     const box = sidePanel.current as unknown as (FocusTarget & { contains?: (node: unknown) => boolean }) | null;
     if (panel === null) {
       if (was === null) return;
-      const opener = panelOpener.current;
+      focusBack(panelOpener.current);
       panelOpener.current = null;
-      if (opener?.isConnected) opener.focus?.({ preventScroll: true });
       return;
     }
     // What opened it (a row, a pin, the search box, Filters), unless the change came from inside the panel

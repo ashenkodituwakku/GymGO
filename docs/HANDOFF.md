@@ -326,6 +326,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   (ResultsContent's `headingRef`, FOCUS_FROM_CODE) once a place is found,
   back to the search box when none is. A new way to pick a place calls
   `focusResults()` after it moves the map.
+  A sheet or the side panel returns focus with `focusBack(opener)`
+  (lib/focusNext.ts), which finds a redrawn opener by its
+  `data-focus-key` (map pins carry `pin:<gym id>`); give anything that
+  opens a sheet and gets redrawn meanwhile such a key.
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

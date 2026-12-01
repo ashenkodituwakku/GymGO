@@ -52,6 +52,8 @@ function ensurePinStyles() {
   const sheet = document.createElement('style');
   sheet.id = 'gymgo-pin-styles';
   sheet.textContent =
+    // Round, so the keyboard's focus ring (which takes the corner of what it rings) follows a round pin, not a square round it.
+    '.gg-pin{border-radius:999px;}' +
     '.gg-pin .gg-face{transition:transform 160ms cubic-bezier(0.22,1,0.36,1);}' +
     '.gg-pin:hover .gg-face{transform:translateY(-2px) scale(1.08);}' +
     '.gg-pin:active .gg-face{transform:scale(0.94);}' +
@@ -63,12 +65,14 @@ function ensurePinStyles() {
   document.head.appendChild(sheet);
 }
 
-function pinElement(fill: string, selected: boolean, label: string): HTMLElement {
+function pinElement(fill: string, selected: boolean, label: string, gymId: string): HTMLElement {
   ensurePinStyles();
   const wrap = document.createElement('button');
   wrap.type = 'button';
   wrap.className = 'gg-pin';
   wrap.setAttribute('aria-label', label);
+  // The same in each drawing of this gym's pin, so focus can find the new one (lib/focusNext.ts focusBack).
+  wrap.setAttribute('data-focus-key', `pin:${gymId}`);
   // Out of the Tab order: the list beside the map has every one of these
   // gyms, in order, so the keyboard reaches the search and list first
   // rather than forty pins.
@@ -368,12 +372,14 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
         continue;
       }
       const wasSelected = kept?.signature.endsWith(':true') ?? false;
+      // A pin that's pressed is drawn again, picked: focus (a screen reader's, or a click's) goes to the new one, not the page.
+      const hadFocus = kept !== undefined && kept.marker.getElement().contains(document.activeElement);
       kept?.marker.remove();
       before.delete(item.id);
       let element: HTMLElement;
       if (item.kind === 'pin') {
         const { pin, selected } = item;
-        element = pinElement(TIER_COLOUR[pin.tier].fill, selected, pin.name);
+        element = pinElement(TIER_COLOUR[pin.tier].fill, selected, pin.name, pin.id);
         element.addEventListener('click', (event) => {
           event.stopPropagation();
           handlers.current.onSelect(pin.id);
@@ -393,6 +399,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
         });
       }
       const marker = new maplibregl.Marker({ element, anchor: item.kind === 'pin' && item.selected ? 'bottom' : 'center' }).setLngLat(position).addTo(instance);
+      if (hadFocus) element.focus({ preventScroll: true });
       // A picked pin grows from its small self; one let go settles back.
       popIn(element, item.kind === 'pin' && item.selected ? 0.68 : wasSelected ? 1.3 : 0.4);
       after.set(item.id, { marker, signature: sig });

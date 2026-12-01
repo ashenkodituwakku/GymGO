@@ -117,10 +117,10 @@ export default function GymPage() {
         <ScreenOptions options={{ title: 'Gym' }} />
         <HeroMark icon="search" />
         <Txt variant="title2" style={styles.center}>
-          Gym not found
+          This gym isn’t in GymGO
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          It may have been removed. Try searching the map.
+          The link may be old, or the gym taken off GymGO. Search the map for it.
         </Txt>
         {/* What the words suggest: the map. Back did nothing from a shared link, with nowhere to go back to. */}
         <PrimaryButton label="Search the map" icon="map" onPress={() => router.replace('/explore')} />

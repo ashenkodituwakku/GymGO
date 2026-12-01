@@ -386,7 +386,7 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `level={2}` (Challenges, Programme). A page without that bar needs its
   own `accessibilityRole="header" level={1}`: Explore's results summary,
   and on Welcome an unseen one. `/gym/prime-athletica-fitzroy` is a
-  Melbourne gym: it shows "Gym not found" with demo gyms on (prefs
+  Melbourne gym: it shows "This gym isn’t in GymGO" (once "Gym not found") with demo gyms on (prefs
   `demo: true`); use `ironbark-strength-surry-hills` there. A page
   section's small-capitals title (`variant="eyebrow"` with
   `styles.section`) is `accessibilityRole="header" level={2}`. A name in

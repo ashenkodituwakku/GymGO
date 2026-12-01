@@ -67,6 +67,26 @@ installProblemLog();
 // filled with the accent. Text fields draw their own focus, so they're left
 // alone.
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  // In a group of tabs or choices (the tab bar, a segmented control, a set of
+  // options), the arrow keys move between them, Home and End to the ends,
+  // as a screen reader announcing "tab, 1 of 2" or "radio button, 1 of 3"
+  // leads you to expect; Space or Enter chooses, so arrowing through a
+  // set of looks doesn't put each one on in turn.
+  document.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 0, End: 0 }[event.key];
+    if (step === undefined || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const item = event.target instanceof Element ? event.target.closest('[role="tab"],[role="radio"]') : null;
+    const group = item?.closest('[role="tablist"],[role="radiogroup"]');
+    if (!item || !group) return;
+    const items = Array.from(group.querySelectorAll<HTMLElement>('[role="tab"],[role="radio"]')).filter(
+      (each) => each.closest('[role="tablist"],[role="radiogroup"]') === group && each.getAttribute('aria-disabled') !== 'true' && each.getClientRects().length > 0,
+    );
+    const at = items.indexOf(item as HTMLElement);
+    if (at < 0 || items.length < 2) return;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + step + items.length) % items.length;
+    event.preventDefault();
+    items[next]!.focus();
+  });
   const css = document.createElement('style');
   css.textContent =
     '*{font-synthesis:none}body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}' +

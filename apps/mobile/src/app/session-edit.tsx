@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AddExercise } from '@/components/AddExercise';
+import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
 import { ChoiceSheet } from '@/components/ChoiceSheet';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -343,7 +344,7 @@ export default function SessionEditScreen() {
         // RPE's column: with it switched on, or for an exercise with a set that has one (never by the clock).
         const rpeColumn = !timed && (prefs.rpe || item.sets.some((set) => set.rpe !== undefined));
         return (
-          <View key={`${item.exerciseId}-${exerciseAt}`} style={styles.card}>
+          <View key={`${item.exerciseId}-${exerciseAt}`} style={styles.card} {...({ dataSet: { exerciseCard: '' } } as object)}>
             <View style={styles.head}>
               <ExerciseTile exerciseId={item.exerciseId} size={40} />
               <Txt variant="headline" style={styles.flex}>
@@ -366,9 +367,14 @@ export default function SessionEditScreen() {
                         [next[exerciseAt], next[to]] = [next[to]!, next[exerciseAt]!];
                         setDraft({ ...draft, exercises: next });
                         say(`${name} moved to ${to + 1} of ${next.length}`);
+                        // Its card is drawn again in its new place: focus stays with it, on
+                        // the same arrow, or the other one once it can go no further.
+                        const again = to + by >= 0 && to + by < next.length;
+                        focusKeyWhenDrawn(`move-${item.exerciseId}-${again ? by : -by}`);
                       }}
                       accessibilityRole="button"
                       accessibilityLabel={`Move ${name} ${by < 0 ? 'up' : 'down'}`}
+                      {...({ dataSet: { focusKey: `move-${item.exerciseId}-${by}` } } as object)}
                       accessibilityState={{ disabled: !can }}
                       hitSlop={4}
                       style={({ pressed }) => [styles.move, !can && styles.moveOff, pressed && { opacity: 0.6 }]}
@@ -380,14 +386,21 @@ export default function SessionEditScreen() {
                   );
                 })}
               <Pressable
-                onPress={() => {
+                onPress={(event) => {
                   haptic.select();
                   setRating(null);
                   setTyping(null);
                   setDraft({ ...draft, exercises: draft.exercises.filter((_, at) => at !== exerciseAt) });
+                  // The cards after it are drawn again: focus goes to the Remove of the one now in
+                  // its place (the one before, if it was the last), not to the page.
+                  const after = draft.exercises[exerciseAt + 1] ?? draft.exercises[exerciseAt - 1];
+                  if (after) focusKeyWhenDrawn(`remove-exercise-${after.exerciseId}`);
+                  // The only one: on past its card (its own Add set goes with it), to Add an exercise.
+                  else focusNextWhenGone((event.currentTarget as unknown as { closest?: (selector: string) => unknown }).closest?.('[data-exercise-card]') ?? event.currentTarget);
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${name} from this workout`}
+                {...({ dataSet: { focusKey: `remove-exercise-${item.exerciseId}` } } as object)}
                 hitSlop={8}
                 style={({ pressed }) => [styles.textButton, pressed && { opacity: 0.6 }]}
               >
@@ -497,9 +510,11 @@ export default function SessionEditScreen() {
                       <RpeCell value={set.rpe} label={spoken} open={rated} onPress={set.kind !== 'warmup' ? () => setRating(rated ? null : where) : null} />
                     )}
                     <Pressable
-                      onPress={() => {
+                      onPress={(event) => {
                         haptic.select();
                         setRating(null);
+                        // The last row goes; focus goes on to what follows it (Add set).
+                        focusNextWhenGone(event.currentTarget);
                         changeSets(exerciseAt, item.sets.filter((_, other) => other !== at));
                       }}
                       accessibilityRole="button"

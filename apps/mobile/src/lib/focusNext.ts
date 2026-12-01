@@ -83,11 +83,29 @@ export function focusBack(opener: unknown): boolean {
   const node = opener as HTMLElement | null;
   if (!node || node === document.body || typeof node.focus !== 'function') return false;
   const key = node.getAttribute?.('data-focus-key');
-  const target = node.isConnected
-    ? node
-    : key
-      ? [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((each) => each.getAttribute('data-focus-key') === key) ?? null
-      : null;
+  const target = node.isConnected ? node : key ? withFocusKey(key) : null;
   target?.focus({ preventScroll: true });
   return target !== null;
+}
+
+function withFocusKey(key: string): HTMLElement | null {
+  return [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((each) => each.getAttribute('data-focus-key') === key) ?? null;
+}
+
+/**
+ * Focus what carries this `data-focus-key` once it's drawn (a frame or two
+ * after the change that brings it back), if focus was lost meanwhile: for
+ * something that stood in another's place and has gone, like Replace
+ * exercise's picker, whose card comes back when it closes. A browser only.
+ */
+export function focusKeyWhenDrawn(key: string): void {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
+  let frames = 0;
+  const settle = () => {
+    const lost = document.activeElement === document.body || document.activeElement === null;
+    const target = withFocusKey(key);
+    if (lost && target) return target.focus();
+    if (frames++ < 20) requestAnimationFrame(settle);
+  };
+  requestAnimationFrame(settle);
 }

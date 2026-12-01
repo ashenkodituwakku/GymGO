@@ -12,7 +12,7 @@
 
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { KIT_FILTERS, addableExercises, fitsKit, kitShort, kitText, replacementsFor, type KitFilter, type RecentExercise } from '@/lib/exerciseLibrary';
@@ -154,6 +154,17 @@ export function ExercisePicker({
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
+          // With a keyboard, Escape does what it does in a search box: clears what's typed, and, with
+          // nothing typed, closes the picker as its × does (focus goes back to what opened it).
+          onKeyPress={
+            Platform.OS === 'web'
+              ? (event) => {
+                  if (event.nativeEvent.key !== 'Escape') return;
+                  if (query) setQuery('');
+                  else close();
+                }
+              : undefined
+          }
           style={styles.input}
         />
       </View>

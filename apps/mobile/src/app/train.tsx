@@ -5,7 +5,7 @@
  * any records you broke.
  */
 
-import { FOCUS_FROM_CODE, focusNextWhenGone, useFocusOnArrival } from '@/lib/focusNext';
+import { FOCUS_FROM_CODE, focusKeyWhenDrawn, focusNextWhenGone, useFocusOnArrival } from '@/lib/focusNext';
 import { programmeProgress, programmeTarget, programmeTitle } from '@/lib/programmes';
 import { useProgramme } from '@/lib/programmeStore';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -701,7 +701,17 @@ export default function TrainScreen() {
 
         {session.items.map((item, index) =>
           replacing === index ? (
-            <ExercisePicker key={`replacing-${index}`} inWorkout={inWorkout} replacing={item.exerciseId} onPick={(exercise) => replaceAt(index, exercise)} onClose={() => setReplacing(null)} />
+            <ExercisePicker
+              key={`replacing-${index}`}
+              inWorkout={inWorkout}
+              replacing={item.exerciseId}
+              onPick={(exercise) => replaceAt(index, exercise)}
+              onClose={() => {
+                // Kept or replaced, focus goes back to this exercise's menu, where Replace was chosen.
+                setReplacing(null);
+                focusKeyWhenDrawn(`exercise-menu-${index}`);
+              }}
+            />
           ) : (
             <ExerciseLog
               key={`${item.exerciseId}-${index}`}
@@ -1153,6 +1163,7 @@ const ExerciseLog = memo(function ExerciseLog({
           }}
           accessibilityRole="button"
           accessibilityLabel={`More for ${name}`}
+          {...({ dataSet: { focusKey: `exercise-menu-${index}` } } as object)}
           hitSlop={6}
           style={({ pressed }) => [styles.moreButton, pressed && { backgroundColor: color.fill }]}
         >

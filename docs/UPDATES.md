@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 313 · Polish after the glass
 
-*1 Dec 2026 · the commit "Pages leave room for GymPal's button at its real size"*
+*1 Dec 2026 · `ebafce3`*
 
 Polishing went on after Update 312, as you asked.
 

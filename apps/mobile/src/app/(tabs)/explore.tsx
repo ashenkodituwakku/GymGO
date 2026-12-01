@@ -74,15 +74,14 @@ const PEEK = 150;
 
 /** A browser element, as far as moving focus goes. */
 type FocusTarget = { focus?: (options?: { preventScroll?: boolean }) => void; isConnected?: boolean };
-/** Below this width the phone layout is used, even in a browser… */
-const WIDE = 900;
 /**
- * …except on a tablet held upright (an iPad mini is 744 wide): tall enough
- * for the results as a panel down the left, as Apple Maps has them on an
- * iPad, rather than a sheet 700 points wide. A phone on its side, as wide
- * but a third as tall, keeps the sheet.
+ * Below this width the phone layout is used, even in a browser. From an
+ * iPad mini held upright (744 points), and on a phone on its side, the
+ * results are a panel down the left over the map, as Apple Maps has them
+ * there, rather than a sheet 700 points wide (upright) or one hiding most of
+ * the map (on its side). It was 900, a computer's.
  */
-const TABLET = { wide: 744, tall: 700 };
+const WIDE = 744;
 const PANEL_WIDTH = 390;
 const PANEL_GAP = 16;
 /**
@@ -138,7 +137,7 @@ function MapScreen() {
   const clearance = useBottomClearance();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  const wide = Platform.OS === 'web' && (width >= WIDE || (width >= TABLET.wide && height >= TABLET.tall));
+  const wide = Platform.OS === 'web' && width >= WIDE;
   // How far the docked sidebar (Appearance → Layout → Sidebar) reaches over the map's left edge: here, folded to its capsule.
   const start = useSidebarInset();
   // Unfolded from its capsule, the sidebar takes more room: the panels (and what floats beside them)

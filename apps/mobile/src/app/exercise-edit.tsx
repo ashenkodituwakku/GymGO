@@ -290,7 +290,8 @@ const styles = themed(() =>
     field: { gap: 6 },
     section: { marginTop: space[2], marginLeft: space[4] },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-    cue: { minHeight: 72, padding: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 15, textAlignVertical: 'top' },
+    // 16 points, as every other field: smaller, an iPhone's browser zooms the page in when you tap it.
+    cue: { minHeight: 72, padding: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 16, textAlignVertical: 'top' },
     preview: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
     flex: { flex: 1, minWidth: 0 },
     search: { paddingHorizontal: space[3], minHeight: 40, borderRadius: radius.pill, backgroundColor: color.fill, justifyContent: 'center' },

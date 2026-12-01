@@ -54,8 +54,10 @@ export default function SignInScreen() {
   const { account } = useApp();
   const router = useRouter();
   // A wide screen has the form beside a panel that says what GymGO is (components/AuthShowcase.tsx).
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const wide = width >= 960;
+  // A tablet held upright: the form in the middle of the screen, not at its top over an empty half.
+  const tall = !wide && height >= 900;
   const [mode, setMode] = useState<Mode>(params.mode === 'create' || (params.mode !== 'sign_in' && account.newcomer) ? 'create' : 'sign_in');
   usePageTitle(mode === 'create' ? 'Create an account' : 'Sign in');
   const [name, setName] = useState('');
@@ -249,7 +251,7 @@ export default function SignInScreen() {
     <Aurora />
     <PageScroll
       style={styles.scroll}
-      contentContainerStyle={[styles.content, wide && styles.contentWide]}
+      contentContainerStyle={[styles.content, wide && styles.contentWide, tall && styles.contentTall]}
     >
       <ScreenOptions options={{ title: '' }} />
       {wide && <AuthShowcase mode={mode} />}
@@ -687,6 +689,7 @@ const styles = themed(() =>
     content: { padding: space[4], paddingBottom: space[8], width: '100%', maxWidth: 460, alignSelf: 'center' },
     // Wide: the panel and the form side by side, the form its usual width.
     contentWide: { maxWidth: 1120, flexDirection: 'row', alignItems: 'stretch', gap: space[8], padding: space[6] },
+    contentTall: { flexGrow: 1, justifyContent: 'center' },
     column: { gap: space[4] },
     columnWide: { width: 420, justifyContent: 'center', paddingVertical: space[6] },
     hero: { alignItems: 'center', gap: space[2], marginTop: space[2], marginBottom: space[1] },

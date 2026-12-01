@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 313 · Polish after the glass
 
-*1 Dec 2026 · `ebafce3`, `dfb5d8f`, `8c75c5f`, `f215332`, `ff2c3e9`, `ac07c04`, `0d574d7`, `092d1fa`, `0e858ce`, `dbf6543`, `7040e7e`, `f6688fd`, `fd3acd2`, `535fef3`, `0c853dc`, `70b85b0`, `25022a1`, `7cc698c`, `a107b22`, `78b9696`, `f910a47`, `eaecdaf`, `a94bb2b`, `1f098df`, `02a9dc3`, `de2bf29`, `cc39260`, `204498c`, `ebc0760`, `f58349c`, `9da56be`, `e6d6402`, `d722929`, `7c4f55a`, `2619174`, `6c71a55`, `3b49404`, `357683e`, `92e53e4`, `35d3cb4`, `070b194`, `60fabcd`, `ad790d7`, `bc1e96a`, `acbdb6d`, `fcef998`, `ba10faf`, `01a3a5b`, `ec986df`, `09d79e7`, `7f5804f`, `1ee8b4a`, `1a50ecb`, `04dace4`, `4e13576`, `45801b1`*
+*1 Dec 2026 · `ebafce3`, `dfb5d8f`, `8c75c5f`, `f215332`, `ff2c3e9`, `ac07c04`, `0d574d7`, `092d1fa`, `0e858ce`, `dbf6543`, `7040e7e`, `f6688fd`, `fd3acd2`, `535fef3`, `0c853dc`, `70b85b0`, `25022a1`, `7cc698c`, `a107b22`, `78b9696`, `f910a47`, `eaecdaf`, `a94bb2b`, `1f098df`, `02a9dc3`, `de2bf29`, `cc39260`, `204498c`, `ebc0760`, `f58349c`, `9da56be`, `e6d6402`, `d722929`, `7c4f55a`, `2619174`, `6c71a55`, `3b49404`, `357683e`, `92e53e4`, `35d3cb4`, `070b194`, `60fabcd`, `ad790d7`, `bc1e96a`, `acbdb6d`, `fcef998`, `ba10faf`, `01a3a5b`, `ec986df`, `09d79e7`, `7f5804f`, `1ee8b4a`, `1a50ecb`, `04dace4`, `4e13576`, `45801b1`, `aab74cf`*
 
 Polishing went on after Update 312, as you asked.
 

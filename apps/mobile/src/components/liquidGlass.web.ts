@@ -400,10 +400,13 @@ export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine
  * (its `data-glass` rule), and it bends once its rule arrives; nothing has
  * to be drawn again for it.
  */
-const lenses = new Set<string>();
+/** Each lens made, by shape, with its CSS rule (null until it's made). */
+const lenses = new Map<string, HTMLStyleElement | null>();
+/** More lenses than any screen shows; past this, those no longer on screen go (a window resized through many sizes). */
+const MOST_LENSES = 24;
 function lens(key: string, width: number, height: number, radius: number, options: LensOptions, fringe: boolean, band: number, after: string): void {
   if (lenses.has(key)) return;
-  lenses.add(key);
+  lenses.set(key, null);
   whenIdle(() => {
     const image = lensImage(width, height, radius, options);
     if (!image) return;
@@ -418,7 +421,19 @@ function lens(key: string, width: number, height: number, radius: number, option
 ${mask ? maskRule(`[data-refract="${key}"]`, mask) : ''}
 ${lightRule(`[data-glass][data-refract="${key}"]`, image.light)}`;
     document.head.appendChild(style);
+    lenses.set(key, style);
+    if (lenses.size > MOST_LENSES) dropUnused();
   });
+}
+
+/** Lenses nothing on screen uses: their filter and rule go, and they're made again if that shape comes back. */
+function dropUnused(): void {
+  for (const [key, style] of lenses) {
+    if (!style || document.querySelector(`[data-refract="${key}"]`)) continue;
+    style.remove();
+    document.getElementById(`${FILTER_ID}-${key}`)?.remove();
+    lenses.delete(key);
+  }
 }
 
 /** The same lens for any glass control, sized to it and its corners. */

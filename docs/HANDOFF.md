@@ -345,6 +345,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   or trackpad and "Tap" otherwise; use them in new copy, not "Tap".
   An inline form with a Cancel goes in `<EscapeCancels onCancel>`
   (components/EscapeCancels.tsx), so Escape cancels it on the web.
+  A search box with a list under it uses lib/searchListKeys.ts (mark the
+  lists with `searchList(name)`, call `useSearchListKeys(name, box)`, and
+  `firstInList(name)` on the box's down arrow), a name per search.
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

@@ -266,14 +266,14 @@ function MapScreen() {
   // put right. Not if focus is somewhere already. Phones move a screen
   // reader on their own.
   const resultsHeading = useRef<ViewInstance>(null);
-  const focusWhenLost = useCallback((target: () => unknown) => {
+  const focusWhenLost = useCallback((target: () => unknown, wait = 20) => {
     if (Platform.OS !== 'web' || typeof requestAnimationFrame === 'undefined') return;
     let frames = 0;
     const settle = () => {
       const lost = document.activeElement === document.body || document.activeElement === null;
       const node = target() as HTMLElement | null;
       if (lost && node?.isConnected) return node.focus({ preventScroll: true });
-      if (frames++ < 20) requestAnimationFrame(settle);
+      if (frames++ < wait) requestAnimationFrame(settle);
     };
     requestAnimationFrame(settle);
   }, []);
@@ -546,11 +546,28 @@ function MapScreen() {
   // there until it's tapped. Moved away, it reads the area on screen.
   const lookupWaiting = lookup !== null && lookup.state !== 'done' && locked === null;
   const lookupBusy = lookup?.state === 'searching';
+  // Search this area (or Try again) stays, turning, while it reads, then goes: in a browser focus
+  // went with it. Once the reading is done, focus goes to the list's heading, as after a search.
+  const areaPressed = useRef(false);
   const searchThisArea = useCallback(() => {
+    areaPressed.current = true;
     if (offerArea && viewBox.current) void searchBox(viewBox.current);
     else searchHere();
   }, [offerArea, searchBox, searchHere]);
+  const searchHereFromList = useCallback(() => {
+    areaPressed.current = true;
+    searchHere();
+  }, [searchHere]);
   const searching = areaBusy || lookupBusy;
+  const wasSearching = useRef(false);
+  useEffect(() => {
+    if (wasSearching.current && !searching && areaPressed.current) {
+      areaPressed.current = false;
+      // A few hundred milliseconds: the button fades as it goes.
+      focusWhenLost(() => resultsHeading.current, 60);
+    }
+    wasSearching.current = searching;
+  }, [searching, focusWhenLost]);
 
   const areaButton = (offerArea || searching || lookupWaiting) && !selectedId && (
     <Animated.View entering={DROP_IN} exiting={FADE_OUT}>
@@ -872,7 +889,7 @@ function MapScreen() {
       onSeePro={seeWorldwide}
       onGoHome={goHome}
       lookup={lookup}
-      onSearchHere={LIMITED ? undefined : searchHere}
+      onSearchHere={LIMITED ? undefined : searchHereFromList}
       home={prefs.country}
     />
   );

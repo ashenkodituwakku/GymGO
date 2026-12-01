@@ -132,6 +132,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
   and lib/contrastFill.ts marks things shown only by a fill (`on`, `off`,
   `future`; the CSS is in app/_layout.tsx's forced-colors block): use it
   for any new grid, dot or bar that means something by its colour.
+  app/_layout.tsx has one document-level keydown handler for arrow keys in
+  any `tablist` or `radiogroup` (focus only; Space or Enter chooses): a new
+  segmented control or option group gets it by its roles, nothing to add.
+  Voice Control: an `accessibilityLabel` must start with the words the
+  button shows ("Go: directions to …"); axe's `label-content-name-mismatch`
+  (not in its default run) finds the ones that don't.
 - **The browser's Liquid Glass bends like ybouane/liquidglass** (1 Dec,
   Update 312). lib/glassOptics.ts ports the library's lens (rounded-rect
   SDF, `bevelHeight` = sqrt(d(2z − d)), biconvex refraction at ior 1.5,

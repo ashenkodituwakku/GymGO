@@ -11,13 +11,14 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View, type TextInputInstance, type ViewInstance } from 'react-native';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { KIT_FILTERS, addableExercises, fitsKit, kitShort, kitText, replacementsFor, type KitFilter, type RecentExercise } from '@/lib/exerciseLibrary';
 import { setsSummary } from '@/lib/training';
 import { haptic } from '@/lib/haptics';
+import { firstInList, searchList, useSearchListKeys } from '@/lib/searchListKeys';
 import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { useApp } from '@/lib/app-state';
 import { useOwnTraining } from '@/lib/ownTraining';
@@ -81,6 +82,10 @@ export function ExercisePicker({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
+  const searchBox = useRef<TextInputInstance>(null);
+  // Its own name for the arrow keys (lib/searchListKeys.ts): Replace's picker and Add's can both be open.
+  const LIST = `exercise-picker${useId()}`;
+  useSearchListKeys(LIST, searchBox);
   // Only moves for the kit you have to hand (dumbbells, a cable…), as the exercise library filters.
   const [kit, setKit] = useState<KitFilter>('any');
   const router = useRouter();
@@ -156,6 +161,7 @@ export function ExercisePicker({
       <View {...FIELD_FRAME} style={styles.search}>
         <Icon name="search" size={16} color={color.labelSecondary} />
         <Input
+          ref={searchBox}
           value={query}
           onChangeText={setQuery}
           placeholder="Search by name or muscle"
@@ -169,6 +175,8 @@ export function ExercisePicker({
           onKeyPress={
             Platform.OS === 'web'
               ? (event) => {
+                  // The down arrow goes into the list (lib/searchListKeys.ts).
+                  if (event.nativeEvent.key === 'ArrowDown') return void firstInList(LIST);
                   if (event.nativeEvent.key !== 'Escape') return;
                   if (query) setQuery('');
                   else close();
@@ -188,7 +196,7 @@ export function ExercisePicker({
           <Txt variant="eyebrow" color={color.labelSecondary}>
             RECENT
           </Txt>
-          <View>
+          <View {...searchList(LIST)}>
             {lately.map((item, index) =>
               pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit)} · ${new Date(item.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`),
             )}
@@ -203,7 +211,7 @@ export function ExercisePicker({
           {noMatch}
         </Txt>
       )}
-      <View>{suggested.map((exercise, index) => pickRow(exercise, index))}</View>
+      <View {...searchList(LIST)}>{suggested.map((exercise, index) => pickRow(exercise, index))}</View>
       {matchesSaid}
       <Pressable
         onPress={() => {

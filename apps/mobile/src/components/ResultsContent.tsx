@@ -31,6 +31,7 @@ import { AdSlot } from './AdSlot';
 import { Avatar } from './Avatar';
 import type { Account } from '@/lib/api';
 import { LIMITED } from '@/lib/limited';
+import { firstInList, searchList, useSearchListKeys } from '@/lib/searchListKeys';
 import { useGlassRedraw } from './Redrawn';
 import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 
@@ -147,7 +148,7 @@ export const ResultsContent = memo(function ResultsContent({
   const filterCount = activeFilterCount(filters);
   const total = outcome.results.length;
   const [focused, setFocused] = useState(false);
-  useSearchListKeys(searchRef);
+  useSearchListKeys('explore', searchRef);
   // In a browser, suggestions appear under the box as you type, which a screen reader didn't mention: once
   // typing pauses, it hears how many there are and what Enter does (it goes where the top row goes).
   const { say, region: suggestionsSaid } = useAnnouncer();
@@ -197,8 +198,8 @@ export const ResultsContent = memo(function ResultsContent({
             leaveSoon();
           }}
           onSubmitEditing={onSubmitSearch}
-          // Down from the box into the places and suggestions under it (web; see useSearchListKeys).
-          onKeyPress={Platform.OS === 'web' ? (event) => event.nativeEvent.key === 'ArrowDown' && searchListItems()[0]?.focus() : undefined}
+          // Down from the box into the places and suggestions under it (web; lib/searchListKeys.ts).
+          onKeyPress={Platform.OS === 'web' ? (event) => event.nativeEvent.key === 'ArrowDown' && firstInList('explore') : undefined}
           placeholder={narrow ? PLACEHOLDER_SHORT : mapPrompt(home)}
           placeholderTextColor={color.labelSecondaryOnFill}
           returnKeyType="search"
@@ -250,7 +251,7 @@ export const ResultsContent = memo(function ResultsContent({
   );
 
   const recent = showRecent && (
-      <Animated.View ref={recentBox} entering={FADE_IN} exiting={FADE_OUT} style={styles.suggestions} {...SEARCH_LIST}>
+      <Animated.View ref={recentBox} entering={FADE_IN} exiting={FADE_OUT} style={styles.suggestions} {...searchList('explore')}>
         <View style={styles.recentHead}>
           <Txt accessibilityRole="header" level={2} variant="eyebrow" color={color.labelSecondary} style={styles.flexOne}>
             RECENT
@@ -299,7 +300,7 @@ export const ResultsContent = memo(function ResultsContent({
 
   // Each line may take two: a real gym's name can run long ("Kensington Community Aquatic and Recreation Centre").
   const suggestionList = (suggestions.length > 0 || offerLookUp) && (
-      <View style={styles.suggestions} {...SEARCH_LIST}>
+      <View style={styles.suggestions} {...searchList('explore')}>
         {suggestions.map((hit) => {
           const row = suggestionRow(hit, home);
           return (
@@ -603,38 +604,6 @@ export const ResultsContent = memo(function ResultsContent({
     </View>
   );
 });
-
-/** The recent places and the suggestions under the search box: Up and Down move through them. */
-const SEARCH_LIST = { dataSet: { searchList: '' } } as object;
-const searchListItems = (): HTMLElement[] =>
-  typeof document === 'undefined'
-    ? []
-    : Array.from(document.querySelectorAll<HTMLElement>('[data-search-list] [role="button"]')).filter((each) => each.getClientRects().length > 0);
-
-/**
- * In a browser, as most search boxes do: Down from the box goes into the list
- * under it, Up and Down move through it, and Up from the top or Escape goes
- * back to the box. Tab still goes through it one by one.
- */
-function useSearchListKeys(searchRef?: React.RefObject<TextInputInstance | null>) {
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !['ArrowDown', 'ArrowUp', 'Escape'].includes(event.key)) return;
-      const target = event.target as HTMLElement | null;
-      if (!target?.closest?.('[data-search-list]')) return;
-      const items = searchListItems();
-      const at = items.indexOf(target.closest('[role="button"]') as HTMLElement);
-      if (at < 0) return;
-      event.preventDefault();
-      const box = searchRef?.current as unknown as { focus?: () => void } | null;
-      if (event.key === 'Escape' || (event.key === 'ArrowUp' && at === 0)) return box?.focus?.();
-      items[event.key === 'ArrowDown' ? Math.min(items.length - 1, at + 1) : at - 1]?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [searchRef]);
-}
 
 /** A suggestion's two lines: its name, and where it is (and for a gym or town, how far). */
 function suggestionRow(hit: Suggestion, home: string | null): { title: string; detail: string; label: string } {

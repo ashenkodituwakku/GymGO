@@ -122,7 +122,8 @@ export default function GymPage() {
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
           It may have been removed. Try searching the map.
         </Txt>
-        <PrimaryButton label="Back" tone="quiet" onPress={() => router.back()} />
+        {/* What the words suggest: the map. Back did nothing from a shared link, with nowhere to go back to. */}
+        <PrimaryButton label="Search the map" icon="map" onPress={() => router.replace('/explore')} />
       </View>
     );
   }

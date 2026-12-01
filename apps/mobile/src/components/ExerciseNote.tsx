@@ -14,6 +14,7 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
 import { Input, Txt } from './ui';
+import { focusKeyWhenDrawn } from '@/lib/focusNext';
 
 export function ExerciseNote({
   exerciseId,
@@ -39,6 +40,9 @@ export function ExerciseNote({
   const keep = () => {
     setExerciseNote(exerciseId, draft);
     onEditing(false);
+    // In a browser, Done (or Tab, as leaving the field keeps it) took focus away with the field:
+    // it goes to the note as it now shows, or to Note / Add a note when it was cleared.
+    focusKeyWhenDrawn(noteKey(exerciseId));
   };
 
   if (editing) {
@@ -79,6 +83,7 @@ export function ExerciseNote({
         }}
         accessibilityRole="button"
         accessibilityLabel={`Add a note on ${name}`}
+        {...focusKeyed(exerciseId)}
         style={({ pressed }) => [styles.add, pressed && { opacity: 0.6 }]}
       >
         <Icon name="note" size={13} color={color.brand} />
@@ -96,6 +101,7 @@ export function ExerciseNote({
       }}
       accessibilityRole="button"
       accessibilityLabel={`Your note on ${name}: ${note}. Change it`}
+      {...focusKeyed(exerciseId)}
       style={({ pressed }) => [styles.pinned, pressed && { opacity: 0.75 }]}
     >
       <Icon name="note" size={14} color={color.brandOnTint} />
@@ -105,6 +111,10 @@ export function ExerciseNote({
     </Pressable>
   );
 }
+
+/** What takes focus when the note's editor closes: the note, or the button that adds one (app/train.tsx has its own). */
+export const noteKey = (exerciseId: string) => `exercise-note-${exerciseId}`;
+export const focusKeyed = (exerciseId: string) => ({ dataSet: { focusKey: noteKey(exerciseId) } }) as object;
 
 const styles = themed(() =>
   StyleSheet.create({

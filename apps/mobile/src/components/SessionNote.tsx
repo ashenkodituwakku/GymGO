@@ -16,6 +16,7 @@ import { useTrainingLog } from '@/lib/useTraining';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
 import { Input, PrimaryButton, Txt, LiveLine } from './ui';
+import { focusKeyWhenDrawn } from '@/lib/focusNext';
 
 export const NOTE_LIMIT = 500;
 
@@ -35,13 +36,20 @@ export function SessionNote({ session, compact = false }: { session: TrainingSes
       const { session: saved } = await api.noteTraining(account.token, session.id, draft.trim() || null);
       setNote(saved.note ?? null);
       log.update(saved);
-      setDraft(null);
+      close();
       haptic.success();
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : 'Couldn’t save the note just now. Try again in a moment.');
     } finally {
       setBusy(false);
     }
+  };
+
+  // Saved or cancelled, the editor goes, and in a browser focus went with it: back to Add a note / Edit note.
+  const linkKey = `session-note-${session.id}`;
+  const close = () => {
+    setDraft(null);
+    focusKeyWhenDrawn(linkKey);
   };
 
   if (draft !== null) {
@@ -69,7 +77,7 @@ export function SessionNote({ session, compact = false }: { session: TrainingSes
         </LiveLine>
         <View style={styles.buttons}>
           <View style={styles.flex}>
-            <PrimaryButton label="Cancel" tone="quiet" onPress={() => setDraft(null)} />
+            <PrimaryButton label="Cancel" tone="quiet" onPress={close} />
           </View>
           <View style={styles.flex}>
             <PrimaryButton label="Save note" busy={busy} onPress={() => void save()} />
@@ -108,6 +116,7 @@ export function SessionNote({ session, compact = false }: { session: TrainingSes
           setDraft(note ?? '');
         }}
         accessibilityRole="button"
+        {...({ dataSet: { focusKey: linkKey } } as object)}
         hitSlop={8}
         style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
       >

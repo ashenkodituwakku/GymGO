@@ -23,7 +23,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { Chip, Input, PrimaryButton, Segmented, Txt, LiveLine, useAnnouncer } from '@/components/ui';
 import { ChoiceSheet, askActionsNatively, type SheetAction } from '@/components/ChoiceSheet';
 import { KIND_INK, KIND_MESSAGE, KIND_OPTIONS, REMOVE_SET, RpePicker, askSetKindNatively, RpeCell, RpeHead } from '@/components/SetKinds';
-import { ExerciseNote } from '@/components/ExerciseNote';
+import { ExerciseNote, focusKeyed as noteFocusKey } from '@/components/ExerciseNote';
 import { useExerciseNote } from '@/lib/exerciseNotes';
 import { leadExercise } from '@/lib/exerciseGlyphs';
 import { endSession, startSession, updateSession, useActiveSession, type ActiveItem } from '@/lib/activeSession';
@@ -1551,6 +1551,7 @@ const ExerciseLog = memo(function ExerciseLog({
             }}
             accessibilityRole="button"
             accessibilityLabel={`Add a note on ${name}, shown each time you do it`}
+            {...noteFocusKey(item.exerciseId)}
             style={({ pressed }) => [styles.smallButton, pressed && { opacity: 0.6 }]}
           >
             <Icon name="note" size={13} color={color.brand} />

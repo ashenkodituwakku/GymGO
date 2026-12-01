@@ -321,6 +321,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   error keeps its wrapper mounted and swaps only what's in it. A button
   that removes itself calls `focusNextWhenGone(event.currentTarget)`
   first (the plank stopwatch's Stop). Times are said with `spokenClock`.
+  Explore's search (1 Dec, Update 313) moves lost focus with
+  `focusWhenLost` in (tabs)/explore.tsx: to the results heading
+  (ResultsContent's `headingRef`, FOCUS_FROM_CODE) once a place is found,
+  back to the search box when none is. A new way to pick a place calls
+  `focusResults()` after it moves the map.
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

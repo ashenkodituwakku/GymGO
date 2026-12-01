@@ -256,6 +256,28 @@ function MapScreen() {
   const recentPlaces = useRecentPlaces();
   const rememberPlace = recentPlaces.remember;
 
+  // In a browser, a search left focus on the page itself (Enter lets go of
+  // the search box, a tapped suggestion goes away): a screen reader said
+  // nothing and Tab began again from the top. Once focus has gone, it goes
+  // to the list's heading ("Near Fitzroy") when the search took you
+  // somewhere, so you hear where you are and Tab carries on into the gyms,
+  // and back to the search box when it found nowhere, so the words can be
+  // put right. Not if focus is somewhere already. Phones move a screen
+  // reader on their own.
+  const resultsHeading = useRef<ViewInstance>(null);
+  const focusWhenLost = useCallback((target: () => unknown) => {
+    if (Platform.OS !== 'web' || typeof requestAnimationFrame === 'undefined') return;
+    let frames = 0;
+    const settle = () => {
+      const lost = document.activeElement === document.body || document.activeElement === null;
+      const node = target() as HTMLElement | null;
+      if (lost && node?.isConnected) return node.focus({ preventScroll: true });
+      if (frames++ < 20) requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(settle);
+  }, []);
+  const focusResults = useCallback(() => focusWhenLost(() => resultsHeading.current), [focusWhenLost]);
+
   const pickPlace = useCallback(
     (place: AppPlace) => {
       Keyboard.dismiss();
@@ -265,8 +287,9 @@ function MapScreen() {
       setNotice(null);
       map.current?.flyTo(place.position, 0.045);
       mainSheet.current?.snapToIndex(1);
+      focusResults();
     },
-    [rememberPlace],
+    [rememberPlace, focusResults],
   );
 
   /** A place searched before: back there, and to the top of the list. */
@@ -280,8 +303,9 @@ function MapScreen() {
       setNotice(null);
       map.current?.flyTo(place.centre, 0.06);
       mainSheet.current?.snapToIndex(1);
+      focusResults();
     },
-    [rememberPlace],
+    [rememberPlace, focusResults],
   );
 
   /** One of a country's biggest cities GymGO has no gyms built in for: its gyms are read from the map there. */
@@ -294,8 +318,9 @@ function MapScreen() {
       setNotice(null);
       map.current?.flyTo(city.centre, 0.1);
       mainSheet.current?.snapToIndex(1);
+      focusResults();
     },
-    [rememberPlace],
+    [rememberPlace, focusResults],
   );
 
   /** A suburb or town with gyms, from your country's gyms kept on the device. */
@@ -309,8 +334,9 @@ function MapScreen() {
       setNotice(null);
       map.current?.flyTo(town.position, 0.06);
       mainSheet.current?.snapToIndex(1);
+      focusResults();
     },
-    [rememberPlace],
+    [rememberPlace, focusResults],
   );
 
   // openGym is defined below; the search reaches it through this ref.
@@ -342,6 +368,7 @@ function MapScreen() {
       if (!found) {
         haptic.warn();
         setNotice(`Couldn’t find a place called “${text}”. Try ${placeWords(home)}.`);
+        focusWhenLost(() => searchInput.current);
         return;
       }
       // Only what you asked for: anything typed since stays.
@@ -355,13 +382,15 @@ function MapScreen() {
       // A town gets about 11 km of map, a suburb about 5.
       map.current?.flyTo({ lat: found.lat, lng: found.lng }, found.kind === 'city' ? 0.1 : 0.045);
       mainSheet.current?.snapToIndex(1);
+      focusResults();
     } catch (error) {
       if (latestFilters.current.centre !== from) return;
       if (orGym) return openGymRef.current(orGym);
       haptic.warn();
       setNotice(problemText(error, EMPTY.outOfArea));
+      focusWhenLost(() => searchInput.current);
     }
-  }, [rememberPlace]);
+  }, [rememberPlace, focusResults, focusWhenLost]);
 
   /** A suggestion tapped (or the top one, on Enter): go there, or open the gym. */
   const pickSuggestion = useCallback(
@@ -835,6 +864,7 @@ function MapScreen() {
       onOpenAccount={openAccount}
       dataNote={dataNote}
       searchRef={searchInput}
+      headingRef={resultsHeading}
       onSort={chooseSort}
       covers={data.covers}
       memberPrices={data.memberPrices}

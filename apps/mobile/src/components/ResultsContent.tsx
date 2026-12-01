@@ -7,7 +7,7 @@
 
 import { memo, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { FADE_IN, FADE_OUT, GLIDE, Pressable } from './motion';
 import { HOURS_LABELS, explainNoMatches, type GymLocation, type HoursNeed, type SearchOutcome } from '@gymgo/domain';
@@ -32,6 +32,7 @@ import { Avatar } from './Avatar';
 import type { Account } from '@/lib/api';
 import { LIMITED } from '@/lib/limited';
 import { useGlassRedraw } from './Redrawn';
+import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 
 /** How many result rows animate as the list changes: about a screenful. */
 const ANIMATED_ROWS = 12;
@@ -73,6 +74,7 @@ export const ResultsContent = memo(function ResultsContent({
   covers,
   memberPrices,
   searchRef,
+  headingRef,
   onSort,
   locked = null,
   home = null,
@@ -118,6 +120,8 @@ export const ResultsContent = memo(function ResultsContent({
   memberPrices: Record<string, { typicalMinor: number }>;
   /** So other tabs can put the cursor in the search box. */
   searchRef?: React.RefObject<TextInputInstance | null>;
+  /** The list's heading, for a search to move focus to once it has taken you somewhere (web). */
+  headingRef?: React.RefObject<ViewInstance | null>;
   /** Choose how the list is ordered. */
   onSort: () => void;
   /** Searching a country GymGO Free doesn't cover: this one, and yours. */
@@ -364,9 +368,11 @@ export const ResultsContent = memo(function ResultsContent({
     <>
       {/* Summary -------------------------------------------------------- */}
       <View style={styles.summary}>
-        <Txt variant="title2" accessibilityRole="header" level={1}>
-          {nearLabel(filters.placeName)}
-        </Txt>
+        <View ref={headingRef} {...FOCUS_FROM_CODE}>
+          <Txt variant="title2" accessibilityRole="header" level={1}>
+            {nearLabel(filters.placeName)}
+          </Txt>
+        </View>
         <Txt variant="subhead" color={color.labelSecondary}>
           {locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters))}
         </Txt>

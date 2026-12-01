@@ -21,3 +21,8 @@ export function refractionFor(_width: number, _height: number, _radius?: number)
 
 /** The web's glass follows your Liquid Glass level through CSS; phones read it from the theme. */
 export function setGlassLevel(_level: number): void {}
+
+/** The browser glass's frost at a level (liquidGlass.web.ts); phones scale their own glass. */
+export function glassK(_level: number): number {
+  return 1;
+}

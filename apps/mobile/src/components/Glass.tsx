@@ -38,9 +38,9 @@
 
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { glassMark, installLiquidGlass, refractionFor } from './liquidGlass';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
+import { glassK, glassMark, installLiquidGlass, refractionFor } from './liquidGlass';
 import { backgroundImage, color, currentLook, currentTheme, type GlassLayer, glassLevel, glassWash, NO_TOUCH, shadow, solidSurfaces, subscribeGlass, themed } from '@/lib/theme';
 
 /** True when the device draws Apple's real Liquid Glass. */
@@ -120,9 +120,10 @@ export function Glass({
 
   // In the browser, controls get the tab bar's own glass: a blur that also
   // bends the map near the edges (Chrome and Edge), sized to each control.
-  if (Platform.OS === 'web' && kind === 'control' && !tint && level === undefined) {
+  // A preview at a level being chosen (Appearance) gets it too, at that level.
+  if (Platform.OS === 'web' && kind === 'control' && !tint) {
     return (
-      <WebGlassControl style={style} clear={clear}>
+      <WebGlassControl style={style} clear={clear} level={level}>
         {children}
       </WebGlassControl>
     );
@@ -142,9 +143,17 @@ export function Glass({
   );
 }
 
-function WebGlassControl({ style, clear, children }: { style?: StyleProp<ViewStyle>; clear: boolean; children?: ReactNode }) {
+function WebGlassControl({ style, clear, level, children }: { style?: StyleProp<ViewStyle>; clear: boolean; level?: number; children?: ReactNode }) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   installLiquidGlass();
+  // At a level being tried: its frost (the CSS reads --gg-glass-k, set here for this glass alone) and its wash.
+  const node = useRef<ViewInstance>(null);
+  useLayoutEffect(() => {
+    const element = node.current as unknown as HTMLElement | null;
+    if (level === undefined) element?.style.removeProperty('--gg-glass-k');
+    else element?.style.setProperty('--gg-glass-k', glassK(level).toFixed(3));
+  }, [level]);
+  const wash = level === undefined ? styles.washThin : { backgroundColor: glassWash('thin', level, currentTheme().scheme) };
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     if (!size || Math.round(size.width) !== Math.round(width) || Math.round(size.height) !== Math.round(height)) setSize({ width, height });
@@ -155,8 +164,8 @@ function WebGlassControl({ style, clear, children }: { style?: StyleProp<ViewSty
   const bent = size ? refractionFor(size.width, size.height, cornerRadius(corner)) : null;
   const mark = bent && Object.keys(bent).length > 0 ? bent : plain;
   return (
-    <View {...mark} onLayout={onLayout} style={[styles.clip, style, clear && styles.webClear]}>
-      <View {...glassMark('wash')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, styles.washThin]} />
+    <View ref={node} {...mark} onLayout={onLayout} style={[styles.clip, style, clear && styles.webClear]}>
+      <View {...glassMark('wash')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, wash]} />
       <View style={[NO_TOUCH, StyleSheet.absoluteFill, corner, styles.sheen]} />
       {children}
     </View>

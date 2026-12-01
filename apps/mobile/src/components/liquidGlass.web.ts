@@ -458,6 +458,10 @@ export function panelRefraction(width: number, height: number, radius = 28): obj
  */
 export function setGlassLevel(level: number): void {
   if (typeof document === 'undefined') return;
-  const k = level <= 50 ? 1 + ((50 - level) / 50) * 0.5 : 1 - ((level - 50) / 50) * 0.6;
-  document.documentElement.style.setProperty('--gg-glass-k', k.toFixed(3));
+  document.documentElement.style.setProperty('--gg-glass-k', glassK(level).toFixed(3));
+}
+
+/** How much of the browser glass's frost a level keeps: 1 at the balance (50%), 1.5 at 0%, 0.4 at the clearest. */
+export function glassK(level: number): number {
+  return level <= 50 ? 1 + ((50 - level) / 50) * 0.5 : 1 - ((level - 50) / 50) * 0.6;
 }

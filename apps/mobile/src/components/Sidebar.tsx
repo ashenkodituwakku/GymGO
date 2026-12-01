@@ -213,9 +213,9 @@ function Pane({ style, children }: { style?: StyleProp<ViewStyle>; children: Rea
     };
     return (
       <View style={[styles.pane, style]} onLayout={onLayout}>
-        <View {...panelRefraction(size?.width ?? 0, size?.height ?? 0)} style={[StyleSheet.absoluteFill, styles.paneClip]}>
+        <View {...panelRefraction(size?.width ?? 0, size?.height ?? 0, radius.xl + 4)} style={[StyleSheet.absoluteFill, styles.paneClip]}>
           {/* As solid as the tab bar (your Liquid Glass level), under the glass's own light. */}
-          <View style={[StyleSheet.absoluteFill, styles.wash]} />
+          <View {...glassMark('wash')} style={[StyleSheet.absoluteFill, styles.wash]} />
           <View {...glassMark('panel-shine')} style={StyleSheet.absoluteFill} />
         </View>
         {children}
@@ -415,14 +415,14 @@ function DockedSidebar({ foldable, open, opening }: { foldable: boolean; open: b
   // The glass: the look's plate, Apple's (or the imitation) on a phone, or the browser's, bent at the rim once at rest open.
   const web = Platform.OS === 'web' && !solid;
   if (web) installLiquidGlass();
-  const bend = web && open && !moving ? panelRefraction(paneWidth, paneHeight) : { dataSet: { glass: 'panel' } };
+  const bend = web && open && !moving ? panelRefraction(paneWidth, paneHeight, paneRadius) : { dataSet: { glass: 'panel' } };
 
   return (
     <Animated.View ref={frame} style={[styles.frame, { top: insets.top + EDGE, left: insets.left + EDGE }, solid ? styles.plate : web ? null : styles.paneShadow, size]}>
       {web ? (
         <Animated.View {...bend} style={[StyleSheet.absoluteFill, styles.clip, corners]}>
           {/* As solid as the tab bar (your Liquid Glass level), under the glass's own light. */}
-          <View style={[StyleSheet.absoluteFill, styles.wash]} />
+          <View {...glassMark('wash')} style={[StyleSheet.absoluteFill, styles.wash]} />
           <View {...glassMark('panel-shine')} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : !solid ? (

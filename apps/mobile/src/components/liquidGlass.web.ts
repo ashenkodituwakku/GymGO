@@ -6,7 +6,10 @@
  * (specular highlights), and it lifts and brightens where you touch it. The
  * browser can do all three:
  *  - refraction with an SVG displacement filter used as a `backdrop-filter`
- *    (Chrome and Edge only; Safari and Firefox get the blur without the bend);
+ *    (Chrome and Edge only; Safari and Firefox get the blur without the bend),
+ *    bent by the lens model of ybouane/liquidglass (lib/glassOptics.ts): a
+ *    half-circle bevel at the rim, light through a biconvex pane of glass,
+ *    colour fringes where it bends most and Fresnel light on the rim;
  *  - highlights with layered inset shadows and a sheen;
  *  - the lift with a brighter layer and a spring, driven by the tab bar.
  *
@@ -19,30 +22,147 @@
  * `setGlassLevel`.
  */
 
+import { LENS, lightOf, lensMap, rimMask, type LensOptions } from '@/lib/glassOptics';
+
 const FILTER_ID = 'gymgo-refract';
 let installed = false;
 
 /**
- * The displacement map: red shifts sideways, green up and down, 128 means
- * "stay put". Neutral in the middle, bending inwards near the edges, the
- * way thick glass does. `xEdge` and `yEdge` are how far in from each side
- * the bend reaches, as a share of the width and the height.
+ * A lens's images, as PNGs (glassOptics.ts): the bend, for the filter, and
+ * the light on the rim, laid over the glass as its background (in the
+ * filter it cost as much again as the bend). One pair per shape, kept, so a
+ * control that appears again, or another the same size, costs nothing.
  */
-function displacementMap(xEdge = 0.14, yEdge = 0.34): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>
-<defs>
-<linearGradient id='x' x1='0' x2='1' y1='0' y2='0'><stop offset='0' stop-color='rgb(255,0,0)'/><stop offset='${xEdge.toFixed(4)}' stop-color='rgb(128,0,0)'/><stop offset='${(1 - xEdge).toFixed(4)}' stop-color='rgb(128,0,0)'/><stop offset='1' stop-color='rgb(0,0,0)'/></linearGradient>
-<linearGradient id='y' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='rgb(0,255,0)'/><stop offset='${yEdge.toFixed(4)}' stop-color='rgb(0,128,0)'/><stop offset='${(1 - yEdge).toFixed(4)}' stop-color='rgb(0,128,0)'/><stop offset='1' stop-color='rgb(0,0,0)'/></linearGradient>
-</defs>
-<rect width='100' height='100' fill='url(#x)'/>
-<rect width='100' height='100' fill='url(#y)' style='mix-blend-mode:screen'/>
-</svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+type LensImage = { href: string; scale: number; light: string };
+const images = new Map<string, LensImage>();
+function lensImage(width: number, height: number, radius: number, options: LensOptions): LensImage | null {
+  const key = `${width}x${height}r${radius}b${options.bevel ?? ''}${options.centre === false ? 'f' : ''}l${options.limit ?? ''}`;
+  const known = images.get(key);
+  if (known) return known;
+  const map = lensMap({ width, height, radius }, options);
+  const href = png(map);
+  const light = png(lightOf(map));
+  return href && light ? keep(key, { href, scale: map.scale, light }) : null;
 }
+
+/** The rim's mask for a shape (glassOptics.ts), as a PNG. */
+function maskImage(width: number, height: number, radius: number, band: number): string | null {
+  const key = `mask-${width}x${height}r${radius}b${band}`;
+  const known = images.get(key);
+  if (known) return known.href;
+  const href = png(rimMask({ width, height, radius }, band));
+  return href ? keep(key, { href, scale: 0, light: '' }).href : null;
+}
+
+function png(image: { width: number; height: number; data: Uint8ClampedArray }): string | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.putImageData(new ImageData(image.data as Uint8ClampedArray<ArrayBuffer>, image.width, image.height), 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+function keep(key: string, made: LensImage): LensImage {
+  images.set(key, made);
+  // A window being resized makes a size after size; keep the last few dozen.
+  if (images.size > 64) images.delete(images.keys().next().value!);
+  return made;
+}
+
+/** The CSS that thins a glass's wash along its rim. */
+const maskRule = (glass: string, href: string) => `html[data-glass-refract] ${glass} > [data-glass="wash"] {
+  -webkit-mask: url("${href}") 0 0 / 100% 100% no-repeat;
+  mask: url("${href}") 0 0 / 100% 100% no-repeat;
+}`;
+
+/** The CSS that lays a lens's light over its glass, under the wash (where the wash is thin, at the rim, it shows). */
+const lightRule = (glass: string, href: string) => `html[data-glass-refract] ${glass} { background: url("${href}") 0 0 / 100% 100% no-repeat; }`;
+
+/**
+ * The filter's steps: the image, then what's behind bent three times, red a
+ * little less than green and blue a little more (the colour fringe), put
+ * back together. `fringe: false` bends once, for a pane so large and
+ * blurred that a fringe wouldn't show, at a third of the work.
+ */
+function lensSteps(width: number, height: number, image: LensImage, fringe: boolean): string {
+  const map = `<feImage href="${image.href}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" result="map"/>`;
+  const bend = (scale: number, result: string) =>
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${result}"/>`;
+  if (!fringe) return `${map}${bend(image.scale, 'glass')}`;
+  const only = (row: number) => ['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'][row] + '  0 0 0 1 0';
+  return [
+    map,
+    bend(image.scale * (1 - LENS.dispersion), 'bentRed'),
+    bend(image.scale, 'bentGreen'),
+    bend(image.scale * (1 + LENS.dispersion), 'bentBlue'),
+    `<feColorMatrix in="bentRed" type="matrix" values="${only(0)}" result="red"/>`,
+    `<feColorMatrix in="bentGreen" type="matrix" values="${only(1)}" result="green"/>`,
+    `<feColorMatrix in="bentBlue" type="matrix" values="${only(2)}" result="blue"/>`,
+    `<feBlend in="red" in2="green" mode="screen" result="redGreen"/>`,
+    `<feBlend in="redGreen" in2="blue" mode="screen"/>`,
+  ].join('');
+}
+
+/** Every lens's filter lives in one hidden SVG. */
+let defs: SVGSVGElement | null = null;
+function filterHome(): SVGSVGElement {
+  if (defs) return defs;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.position = 'absolute';
+  document.body.appendChild(svg);
+  defs = svg;
+  return svg;
+}
+
+function writeFilter(id: string, width: number, height: number, image: LensImage, fringe: boolean): void {
+  const markup = `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}" color-interpolation-filters="sRGB">${lensSteps(width, height, image, fringe)}</filter>`;
+  const old = document.getElementById(id);
+  if (old) old.outerHTML = markup;
+  else filterHome().insertAdjacentHTML('beforeend', markup);
+}
+
+/** Work that can wait until the page is idle (a new lens), so a screen draws first and bends a moment later. */
+function whenIdle(work: () => void): void {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(work, { timeout: 250 });
+  else setTimeout(work, 16);
+}
+
+/**
+ * The frost each kind of glass lays over its blur, in light and dark,
+ * scaled by your Liquid Glass level (`--gg-glass-k`).
+ */
+const frost = (top: string, bottom: string, a: number, b: number) =>
+  `linear-gradient(180deg, rgba(${top},calc(${a} * var(--gg-glass-k, 1))) 0%, rgba(${bottom},calc(${b} * var(--gg-glass-k, 1))) 100%)`;
+const WASHES = {
+  bar: { light: frost('255,255,255', '255,255,255', 0.38, 0.2), dark: frost('58,58,62', '36,36,40', 0.52, 0.44) },
+  control: { light: frost('255,255,255', '255,255,255', 0.64, 0.46), dark: frost('62,62,66', '40,40,44', 0.72, 0.62) },
+  panel: { light: frost('255,255,255', '255,255,255', 0.42, 0.26), dark: frost('58,58,62', '36,36,40', 0.54, 0.46) },
+};
+
+/**
+ * Where it bends, the glass is clear. On a bending browser each kind's
+ * frost moves from the glass itself onto its wash (marked `wash`), the two
+ * then thinned together along the rim by the lens's mask (see `rimMask`),
+ * so you see the bend at the edge while the middle, where the labels are,
+ * stays as frosted as you set it.
+ */
+const RIM_CSS = (['bar', 'control', 'panel'] as const)
+  .map((kind) => {
+    const glass = kind === 'bar' ? `[data-glass="bar"]` : `[data-glass="${kind}"][data-refract]`;
+    return `html[data-glass-refract] ${glass} { background: none; }
+html[data-glass-refract] ${glass} > [data-glass="wash"] { background-image: ${WASHES[kind].light}; }
+html[data-gg-scheme="dark"][data-glass-refract] ${glass} > [data-glass="wash"] { background-image: ${WASHES[kind].dark}; }`;
+  })
+  .join('\n');
 
 const CSS = `
 [data-glass="bar"] {
-  background: linear-gradient(180deg, rgba(255,255,255,calc(0.38 * var(--gg-glass-k, 1))) 0%, rgba(255,255,255,calc(0.2 * var(--gg-glass-k, 1))) 100%);
+  background: ${WASHES.bar.light};
   -webkit-backdrop-filter: blur(9px) saturate(190%) brightness(1.05);
   backdrop-filter: blur(9px) saturate(190%) brightness(1.05);
   box-shadow:
@@ -55,13 +175,14 @@ const CSS = `
     0 2px 8px rgba(0,0,0,0.08);
   outline: 0.5px solid rgba(0,0,0,0.05);
 }
+/* Blurred first, then bent, so the bend's colour fringes stay sharp. */
 html[data-glass-refract] [data-glass="bar"] {
-  -webkit-backdrop-filter: url(#${FILTER_ID}) blur(5px) saturate(190%) brightness(1.05);
-  backdrop-filter: url(#${FILTER_ID}) blur(5px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(5px) url(#${FILTER_ID}) saturate(190%) brightness(1.05);
+  backdrop-filter: blur(5px) url(#${FILTER_ID}) saturate(190%) brightness(1.05);
 }
 /* Frosted enough that a pin passing under a button reads as under it. */
 [data-glass="control"] {
-  background: linear-gradient(180deg, rgba(255,255,255,calc(0.64 * var(--gg-glass-k, 1))) 0%, rgba(255,255,255,calc(0.46 * var(--gg-glass-k, 1))) 100%);
+  background: ${WASHES.control.light};
   -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
   backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
   box-shadow:
@@ -78,7 +199,7 @@ html[data-glass-refract] [data-glass="bar"] {
    whole cards and pages, not a strip of the map, and what's behind should
    read as colour, not as a second, smudged page), its shadow spread wider. */
 [data-glass="panel"] {
-  background: linear-gradient(180deg, rgba(255,255,255,calc(0.42 * var(--gg-glass-k, 1))) 0%, rgba(255,255,255,calc(0.26 * var(--gg-glass-k, 1))) 100%);
+  background: ${WASHES.panel.light};
   -webkit-backdrop-filter: blur(30px) saturate(180%) brightness(1.04);
   backdrop-filter: blur(30px) saturate(180%) brightness(1.04);
   box-shadow:
@@ -121,7 +242,7 @@ html[data-glass-refract] [data-glass="bar"] {
 
 /* Dark mode (html[data-gg-scheme="dark"], set by app/_layout.tsx): smoked glass, fainter rims. */
 html[data-gg-scheme="dark"] [data-glass="bar"] {
-  background: linear-gradient(180deg, rgba(58,58,62,calc(0.52 * var(--gg-glass-k, 1))) 0%, rgba(36,36,40,calc(0.44 * var(--gg-glass-k, 1))) 100%);
+  background: ${WASHES.bar.dark};
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.2),
     inset 1px 0 0 rgba(255,255,255,0.08),
@@ -133,7 +254,7 @@ html[data-gg-scheme="dark"] [data-glass="bar"] {
   outline: 0.5px solid rgba(255,255,255,0.08);
 }
 html[data-gg-scheme="dark"] [data-glass="control"] {
-  background: linear-gradient(180deg, rgba(62,62,66,calc(0.72 * var(--gg-glass-k, 1))) 0%, rgba(40,40,44,calc(0.62 * var(--gg-glass-k, 1))) 100%);
+  background: ${WASHES.control.dark};
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.2),
     inset 1px 0 0 rgba(255,255,255,0.08),
@@ -144,7 +265,7 @@ html[data-gg-scheme="dark"] [data-glass="control"] {
   outline: 0.5px solid rgba(255,255,255,0.08);
 }
 html[data-gg-scheme="dark"] [data-glass="panel"] {
-  background: linear-gradient(180deg, rgba(58,58,62,calc(0.54 * var(--gg-glass-k, 1))) 0%, rgba(36,36,40,calc(0.46 * var(--gg-glass-k, 1))) 100%);
+  background: ${WASHES.panel.dark};
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.2),
     inset 1px 0 0 rgba(255,255,255,0.09),
@@ -194,6 +315,7 @@ html[data-gg-scheme="dark"] [data-glass="lift"] {
   background: radial-gradient(120% 120% at 30% 0%, rgba(120,120,128,0.7), rgba(80,80,86,0.5) 60%);
   box-shadow: inset 0 1px 1px rgba(255,255,255,0.3), inset 0 0 14px rgba(255,255,255,0.08), 0 8px 22px rgba(0,0,0,0.5);
 }
+${RIM_CSS}
 `;
 
 /** Refraction needs Chromium's support for SVG filters in backdrop-filter. */
@@ -210,18 +332,15 @@ export function installLiquidGlass(): void {
   style.textContent = CSS;
   document.head.appendChild(style);
 
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('width', '0');
-  svg.setAttribute('height', '0');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.style.position = 'absolute';
-  svg.innerHTML = `<filter id="${FILTER_ID}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="400" height="64" color-interpolation-filters="sRGB">
-    <feImage href="${displacementMap()}" x="0" y="0" width="400" height="64" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="42" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>`;
-  document.body.appendChild(svg);
-  if (canRefract()) document.documentElement.setAttribute('data-glass-refract', '');
+  // Safari and Firefox can't bend a backdrop, so they never make a lens.
+  // Elsewhere the tab bar's is made once the page is idle, and only then is
+  // bending turned on, so no glass ever points at a filter that isn't there.
+  if (canRefract()) {
+    whenIdle(() => {
+      drawBar();
+      document.documentElement.setAttribute('data-glass-refract', '');
+    });
+  }
 
   // Each tab is a link, and pressing a mouse on a link and moving starts the
   // browser's own drag-the-link, which cancels the lens drag. Touch doesn't.
@@ -230,94 +349,105 @@ export function installLiquidGlass(): void {
   });
 }
 
-/** Fit the refraction to the bar's size, so the bend lands on its edges. */
-export function sizeRefraction(width: number, height: number): void {
+/** The tab bar's size; its lens follows it. */
+const bar = { width: 400, height: 64, radius: 32, drawn: '', timer: 0 as ReturnType<typeof setTimeout> | 0, style: null as HTMLStyleElement | null };
+function drawBar(): void {
+  const key = `${bar.width}x${bar.height}r${bar.radius}`;
+  if (bar.drawn === key) return;
+  const image = lensImage(bar.width, bar.height, bar.radius, {});
+  if (!image) return;
+  writeFilter(FILTER_ID, bar.width, bar.height, image, true);
+  const mask = maskImage(bar.width, bar.height, bar.radius, 10);
+  if (mask) {
+    bar.style ??= document.head.appendChild(document.createElement('style'));
+    bar.style.textContent = `${maskRule('[data-glass="bar"]', mask)}\n${lightRule('[data-glass="bar"]', image.light)}`;
+  }
+  bar.drawn = key;
+}
+
+/**
+ * Fit the lens to the bar's size, so the bend lands on its edges. While a
+ * window is being resized the last lens is stretched to fit, and the new
+ * one is made once the size settles.
+ */
+export function sizeRefraction(width: number, height: number, radius = height / 2): void {
   // Before the window has a size the bar works out narrower than nothing
   // (0 less its margins), which a filter can't take; it's sized once it has one.
   if (typeof document === 'undefined' || width < 8 || height < 8) return;
+  bar.width = Math.round(width);
+  bar.height = Math.round(height);
+  bar.radius = Math.round(Math.min(radius, height / 2));
   const filter = document.getElementById(FILTER_ID);
-  if (!filter) return;
+  if (!filter) return; // made when the page is idle, at this size
   for (const node of [filter, filter.querySelector('feImage')]) {
-    node?.setAttribute('width', String(Math.round(width)));
-    node?.setAttribute('height', String(Math.round(height)));
+    node?.setAttribute('width', String(bar.width));
+    node?.setAttribute('height', String(bar.height));
   }
+  if (bar.timer) clearTimeout(bar.timer);
+  bar.timer = setTimeout(() => {
+    bar.timer = 0;
+    whenIdle(drawBar);
+  }, 120);
 }
 
-export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill'): object {
+export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash'): object {
   return { dataSet: { glass: kind } };
 }
 
 /**
- * The same bend for any glass control, sized to it: one filter and one CSS
- * rule per size, made the first time a control of that size appears.
+ * Lenses for controls and panes: one filter and one CSS rule per shape,
+ * made when the page is next idle. Until then the glass is the plain blur
+ * (its `data-glass` rule), and it bends once its rule arrives; nothing has
+ * to be drawn again for it.
  */
-const sized = new Set<string>();
-export function refractionFor(width: number, height: number): object {
-  if (typeof document === 'undefined' || width < 8 || height < 8) return {};
-  const w = Math.round(width);
-  const h = Math.round(height);
-  const key = `${w}x${h}`;
-  if (!sized.has(key)) {
-    sized.add(key);
+const lenses = new Set<string>();
+function lens(key: string, width: number, height: number, radius: number, options: LensOptions, fringe: boolean, band: number, after: string): void {
+  if (lenses.has(key)) return;
+  lenses.add(key);
+  whenIdle(() => {
+    const image = lensImage(width, height, radius, options);
+    if (!image) return;
     const id = `${FILTER_ID}-${key}`;
-    // Thick glass bends more: about two-thirds of the short side, as the tab bar does.
-    const scale = Math.round(Math.min(w, h) * 0.66);
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute';
-    svg.innerHTML = `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
-    <feImage href="${displacementMap()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>`;
-    document.body.appendChild(svg);
+    writeFilter(id, width, height, image, fringe);
+    const mask = maskImage(width, height, radius, band);
     const style = document.createElement('style');
     style.textContent = `html[data-glass-refract] [data-refract="${key}"] {
-  -webkit-backdrop-filter: url(#${id}) blur(9px) saturate(190%) brightness(1.04);
-  backdrop-filter: url(#${id}) blur(9px) saturate(190%) brightness(1.04);
-}`;
+  -webkit-backdrop-filter: ${after.replace('BEND', `url(#${id})`)};
+  backdrop-filter: ${after.replace('BEND', `url(#${id})`)};
+}
+${mask ? maskRule(`[data-refract="${key}"]`, mask) : ''}
+${lightRule(`[data-glass][data-refract="${key}"]`, image.light)}`;
     document.head.appendChild(style);
-  }
+  });
+}
+
+/** The same lens for any glass control, sized to it and its corners. */
+export function refractionFor(width: number, height: number, radius = Math.min(width, height) / 2): object {
+  const plain = { dataSet: { glass: 'control' } };
+  if (typeof document === 'undefined' || width < 8 || height < 8 || !canRefract()) return plain;
+  const w = Math.round(width);
+  const h = Math.round(height);
+  const r = Math.round(Math.min(radius, w / 2, h / 2));
+  const key = `${w}x${h}r${r}`;
+  lens(key, w, h, r, {}, true, Math.round(Math.min(10, Math.min(w, h) * 0.22)), 'blur(9px) BEND saturate(190%) brightness(1.04)');
   return { dataSet: { glass: 'control', refract: key } };
 }
 
 /**
- * The sidebar's glass pane, with its bend: only a thin band along the rim
- * (about 18 points), as thick glass bends what's behind its edge and leaves
- * the middle true. A control's bend reaches a third of the way in, which on
- * a pane as tall as the window would swim. Sized in steps of 8 points, so a
- * window being resized doesn't make a filter for every pixel.
+ * The sidebar's glass pane: bent only in a band along the rim (an 18-point
+ * bevel, moving at most 24 points), as thick glass bends what's behind its
+ * edge and leaves the middle true, with no pull towards the middle, which on
+ * a pane as tall as the window would magnify the whole map. Sized in steps
+ * of 8 points, so a window being resized doesn't make a lens for every pixel.
  */
-export function panelRefraction(width: number, height: number): object {
+export function panelRefraction(width: number, height: number, radius = 28): object {
   const plain = { dataSet: { glass: 'panel' } };
-  if (typeof document === 'undefined' || width < 40 || height < 40) return plain;
+  if (typeof document === 'undefined' || width < 40 || height < 40 || !canRefract()) return plain;
   const w = Math.round(width / 8) * 8;
   const h = Math.round(height / 8) * 8;
-  const key = `panel-${w}x${h}`;
-  if (!sized.has(key)) {
-    sized.add(key);
-    const id = `${FILTER_ID}-${key}`;
-    const band = 18;
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute';
-    svg.innerHTML = `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">
-    <feImage href="${displacementMap(band / w, band / h)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>`;
-    document.body.appendChild(svg);
-    const style = document.createElement('style');
-    style.textContent = `html[data-glass-refract] [data-refract="${key}"] {
-  -webkit-backdrop-filter: url(#${id}) blur(30px) saturate(180%) brightness(1.04);
-  backdrop-filter: url(#${id}) blur(30px) saturate(180%) brightness(1.04);
-}`;
-    document.head.appendChild(style);
-  }
+  const r = Math.round(radius);
+  const key = `panel-${w}x${h}r${r}`;
+  lens(key, w, h, r, { bevel: 18, centre: false, limit: 24 }, false, 12, 'blur(30px) BEND saturate(180%) brightness(1.04)');
   return { dataSet: { glass: 'panel', refract: key } };
 }
 

@@ -118,6 +118,26 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **The browser's Liquid Glass bends like ybouane/liquidglass** (1 Dec,
+  Update 312). lib/glassOptics.ts ports the library's lens (rounded-rect
+  SDF, `bevelHeight` = sqrt(d(2z − d)), biconvex refraction at ior 1.5,
+  refraction 0.69 × 30, the pull towards the middle, Fresnel and the inner
+  stroke) into an image per shape: red/green the bend for
+  feDisplacementMap, blue the light (`lightOf` makes it a white-alpha
+  image). components/liquidGlass.web.ts makes them with a canvas, when the
+  page is idle (`whenIdle`), into one hidden SVG: three bends (red ×0.92,
+  green, blue ×1.08) for the fringe on the bar and controls, one for the
+  sidebar. Each lens also gets a CSS rule: the light as the glass's
+  background, and `rimMask` (glassOptics.ts) as the mask of its `wash`
+  child (`glassMark('wash')`, used by the tab bar, the sidebar and
+  Glass.tsx's WebGlassControl). In bending browsers the frost gradients
+  (`WASHES`) move onto that wash, so the rim clears and the middle keeps
+  its contrast. `refractionFor`, `panelRefraction` and `sizeRefraction` now
+  take a corner radius. `data-glass-refract` is set only once the bar's
+  filter exists, so no glass points at a missing filter (which would drop
+  its blur). The library is cloned read-only at
+  /home/user/ybouane/liquidglass; the shader is src/shaders.ts `FS_GLASS`.
+  Restart Metro after `git stash`/`pop`: it served the stale bundle once.
 - **Design reference** (29 Nov). The owner asked that design work follow
   github.com/dickwu/apple-design-skill (MIT): Apple's HIG as Markdown,
   with a five-lens review (accessibility, conventions, craft,

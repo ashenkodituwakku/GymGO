@@ -194,7 +194,7 @@ function GlassTabBar({ bottom }: { bottom: number }) {
 
   // In a browser: the bar's glass styles are there for its first frame, not added after it.
   installLiquidGlass();
-  useEffect(() => sizeRefraction(barWidth, BAR_HEIGHT), [barWidth]);
+  useEffect(() => sizeRefraction(barWidth, BAR_HEIGHT, round(BAR_HEIGHT)), [barWidth]);
 
   // The lens: where it is, and how lifted (0 resting, 1 under a finger).
   const x = useSharedValue(index * tabWidth);
@@ -275,7 +275,7 @@ function GlassTabBar({ bottom }: { bottom: number }) {
           {Platform.OS === 'web' && !solid ? (
             <View {...glassMark('bar')} style={[StyleSheet.absoluteFill, styles.capsule]}>
               {/* As solid as the bar on phones (see Glass.tsx), under the browser's glass highlights. */}
-              <View style={[StyleSheet.absoluteFill, styles.wash]} />
+              <View {...glassMark('wash')} style={[StyleSheet.absoluteFill, styles.wash]} />
               <View {...glassMark('shine')} style={StyleSheet.absoluteFill} />
             </View>
           ) : solid ? (

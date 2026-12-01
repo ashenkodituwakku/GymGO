@@ -40,7 +40,7 @@ import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { installLiquidGlass, refractionFor } from './liquidGlass';
+import { glassMark, installLiquidGlass, refractionFor } from './liquidGlass';
 import { backgroundImage, color, currentLook, currentTheme, type GlassLayer, glassLevel, glassWash, NO_TOUCH, shadow, solidSurfaces, subscribeGlass, themed } from '@/lib/theme';
 
 /** True when the device draws Apple's real Liquid Glass. */
@@ -151,12 +151,13 @@ function WebGlassControl({ style, clear, children }: { style?: StyleProp<ViewSty
   };
   // Too small to bend (measured inside something hidden): still the plain glass, not a bare box.
   const plain = { dataSet: { glass: 'control' } };
-  const bent = size ? refractionFor(size.width, size.height) : null;
+  const corner = cornerShape(style);
+  const bent = size ? refractionFor(size.width, size.height, cornerRadius(corner)) : null;
   const mark = bent && Object.keys(bent).length > 0 ? bent : plain;
   return (
     <View {...mark} onLayout={onLayout} style={[styles.clip, style, clear && styles.webClear]}>
-      <View style={[NO_TOUCH, StyleSheet.absoluteFill, cornerShape(style), styles.washThin]} />
-      <View style={[NO_TOUCH, StyleSheet.absoluteFill, cornerShape(style), styles.sheen]} />
+      <View {...glassMark('wash')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, styles.washThin]} />
+      <View style={[NO_TOUCH, StyleSheet.absoluteFill, corner, styles.sheen]} />
       {children}
     </View>
   );
@@ -207,6 +208,12 @@ function cornerShape(style: StyleProp<ViewStyle>): ViewStyle {
     borderBottomLeftRadius: flat.borderBottomLeftRadius,
     borderBottomRightRadius: flat.borderBottomRightRadius,
   };
+}
+
+/** One radius for the lens: the surface's own, or its roundest corner (square if it has none). */
+function cornerRadius(shape: ViewStyle): number {
+  const corners = [shape.borderRadius, shape.borderTopLeftRadius, shape.borderTopRightRadius, shape.borderBottomLeftRadius, shape.borderBottomRightRadius];
+  return Math.max(0, ...corners.map((value) => (typeof value === 'number' ? value : 0)));
 }
 
 const dark = () => currentTheme().scheme === 'dark';

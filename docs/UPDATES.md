@@ -9,6 +9,25 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 312 · Liquid Glass in the browser, bent like ybouane/liquidglass
+
+*1 Dec 2026 · the commit "Liquid Glass in the browser: the lens of ybouane/liquidglass"*
+
+You pointed to github.com/ybouane/liquidglass (MIT, by @ybouane): glass drawn with a WebGL shader, with a half-circle bevel at the rim, refraction through a biconvex pane of glass (index 1.5), colour fringes (chromatic aberration) and Fresnel light on the rim. GymGO now uses its optics, and stays fast.
+
+- **How, and why not the library itself:** each frame, the library copies the page into an image (html-to-image) and runs a shader for each piece of glass. Over GymGO's map, which moves all the time, that would mean copying the page continuously. Instead its maths (`lib/glassOptics.ts`) works out an image of the bend once for each glass shape (size and corners) and hands it to the browser's own glass, the SVG filter GymGO already used as a `backdrop-filter`. After that, no script runs per frame. The old bend was two straight ramps; it's now the library's curve.
+- **What changed on screen** (Chrome and Edge): the tab bar, the map's buttons, the place pill and the sidebar bend what's behind them the way the library does, strongest at the rim, with a red-and-blue fringe where the bend is sharpest and a faint light along the top edge. The frost at the default level (about 80%) used to hide the bend completely. Now it thins along the outer edge only (10 points on the tab bar, less on small buttons, 12 on the sidebar), so you see the bent map at the rim. The middle, where the labels and icons are, is as frosted as your Liquid Glass level sets it, so their contrast is unchanged (axe clean on Explore and Home, light and dark).
+- **Kept from before:** Safari and Firefox still get the blur without the bend, and now don't work out any lens images; Reduce Transparency, Increase Contrast and a 0% level are still solid; phones still draw Apple's glass (iOS 26) or the imitation.
+- **Two changes from the library, for small buttons:** the bevel is no deeper than half the button (otherwise a thin pill gets a crease down the middle), and nothing moves more than a third of the button's short side (otherwise a button's edge would show what's beyond the button). The sidebar bends only in an 18-point band and has no pull towards the middle, which on a tall pane would magnify the whole map.
+- **Speed, measured in Chromium:**
+  - Working out a lens takes about 3 ms for the tab bar, under 1 ms for a button and about 5 ms for the sidebar, once per shape. It waits until the page is idle, so a screen draws first and bends a moment later.
+  - While a window is resized, the old lens is stretched and a new one is made when the size settles; at most 64 images are kept.
+  - The fringe costs three bends, so the large, blurred sidebar gets a single bend.
+  - The rim light is a plain image over the glass. Drawn inside the filter, it doubled the filter's cost.
+  - A realistic screen (the tab bar and five buttons over a moving background) holds 60 fps, the same as before, even with software rendering at 2× density.
+  - With 12 tab-bar-sized panes (more than any screen has), the old glass held 60 fps and the new one 20 fps in software rendering.
+- Checked: app tests (768, 12 of them new, for the lens maths) and a typecheck; in the browser, the map screen at 390 and 1280 wide, light and dark, with the sidebar open; a test pattern under each lens (bends inwards at every edge, the middle stays true, colour fringes at the rim); resizing; axe. Credited in CREDITS.md.
+
 ## Update 311 · A design pass with Apple's guidelines
 
 *29 Nov 2026 · `c899197`*

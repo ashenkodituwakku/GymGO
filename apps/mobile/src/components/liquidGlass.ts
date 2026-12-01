@@ -2,20 +2,20 @@
 
 export function installLiquidGlass(): void {}
 
-export function sizeRefraction(_width: number, _height: number): void {}
+export function sizeRefraction(_width: number, _height: number, _radius?: number): void {}
 
 /** Marks a view for the web's glass styles; nothing on phones. */
-export function glassMark(_kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill'): object {
+export function glassMark(_kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash'): object {
   return {};
 }
 
 /** The sidebar's glass pane, for the web; phones draw their own glass. */
-export function panelRefraction(_width: number, _height: number): object {
+export function panelRefraction(_width: number, _height: number, _radius?: number): object {
   return {};
 }
 
 /** A refraction sized to one glass control, for the web; phones draw their own glass. */
-export function refractionFor(_width: number, _height: number): object {
+export function refractionFor(_width: number, _height: number, _radius?: number): object {
   return {};
 }
 

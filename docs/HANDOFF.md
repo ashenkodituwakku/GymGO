@@ -118,6 +118,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Polish after the glass** (1 Dec, Update 313). Explore's browser panel
+  layout now starts at `WIDE = 744` (was 900), so upright iPads and phones
+  on their side get the panels; phone apps keep the sheet (`wide` is
+  web-only). GymPal's button sizes live in lib/gymPalSize.ts (`GYMPAL_*`,
+  `GYMPAL_REACH` = 78 pt); PageScroll's room under a page is
+  `GYMPAL_REACH + 12`. Change the button there, not in GymPal.tsx.
 - **The browser's Liquid Glass bends like ybouane/liquidglass** (1 Dec,
   Update 312). lib/glassOptics.ts ports the library's lens (rounded-rect
   SDF, `bevelHeight` = sqrt(d(2z − d)), biconvex refraction at ior 1.5,

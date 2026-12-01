@@ -127,8 +127,10 @@ const EDGE = GYMPAL_EDGE;
 /** The tab bar's height and widest (app/(tabs)/_layout.tsx). */
 const TAB_BAR = 64;
 const TAB_BAR_MAX = 400;
-/** From this wide, the chat is a panel in the corner rather than a sheet, and the button a pill. */
+/** From this wide, the chat is a panel in the corner rather than a sheet, and the button a pill… */
 const PANEL_FROM = 640;
+/** …if the screen's this tall: on a phone on its side the pill covered a fifth of it, so there it's the round button. */
+const PILL_TALL_FROM = 500;
 
 const TABS = new Set(['/', '/explore', '/saved', '/profile']);
 /** Where the corner is someone else's: no button there, though screens there can still open the chat. */
@@ -140,6 +142,13 @@ const DUMBBELL_AT = '50% 48%';
 /** The keys that open and close it in a browser. */
 const ON_MAC = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 export const GYMPAL_KEYS = ON_MAC ? '⌘ /' : 'Ctrl + /';
+/**
+ * A mouse or trackpad, so most likely a keyboard to press those keys on.
+ * A touch screen alone (a phone, a tablet without one) isn't told them.
+ */
+const POINTER = Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true;
+const OPENS = 'Opens a chat with GymGO’s AI assistant';
+const OPENS_HINT = POINTER ? `${OPENS}. ${GYMPAL_KEYS} opens it too` : OPENS;
 
 /**
  * A message. `waited` marks a question answered only with WAITING, and that
@@ -166,7 +175,7 @@ export function GymPal() {
   const insets = useSafeAreaInsets();
   // How and on which side it waits, and the layout (Appearance).
   const { gymPalSide: side, gymPalLauncher: button, nav, foldOnMap } = useThemeChoice();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const mode = navMode(nav, width, Platform.OS === 'web');
   const sidebarUnfolded = useSidebarUnfolded();
   const { account, billing, openPro, prefs } = useApp();
@@ -424,7 +433,7 @@ export function GymPal() {
   const hidden = HIDDEN.has(pathname) || pathname.startsWith('/card/') || (editingHome && TABS.has(pathname));
 
   // A pill with words on a wide screen; the logo alone on a phone.
-  const pill = width >= PANEL_FROM;
+  const pill = width >= PANEL_FROM && height >= PILL_TALL_FROM;
   const launcher = pill ? { wide: PILL.wide, tall: PILL.tall } : { wide: BUTTON, tall: BUTTON };
   // On a tab, above the tab bar; or, where the screen's wide enough, beside it.
   const besideBar = width >= TAB_BAR_MAX + 2 * (launcher.wide + 2 * EDGE);
@@ -562,7 +571,7 @@ function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom
           accessibilityRole="button"
           accessibilityLabel="Ask GymPal"
           {...LAUNCHER_MARK}
-          accessibilityHint={Platform.OS === 'web' ? `Opens a chat with GymGO’s AI assistant. ${GYMPAL_KEYS} opens it too` : 'Opens a chat with GymGO’s AI assistant'}
+          accessibilityHint={OPENS_HINT}
           style={pill ? styles.pillHit : styles.launcherHit}
         >
           <GymPalMark size={pill ? PILL.mark : BUTTON} />
@@ -572,7 +581,7 @@ function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom
                 Ask GymPal
               </Txt>
               <Txt variant="caption" color={color.labelSecondary} numberOfLines={1}>
-                {Platform.OS === 'web' ? GYMPAL_KEYS : 'AI assistant'}
+                {POINTER ? GYMPAL_KEYS : 'AI assistant'}
               </Txt>
             </View>
           )}
@@ -645,7 +654,7 @@ function EdgeTab({ bottom, side, edge, onOpen }: { bottom: number; side: 'right'
             accessibilityRole="button"
             accessibilityLabel="Ask GymPal"
             {...LAUNCHER_MARK}
-            accessibilityHint={Platform.OS === 'web' ? `Opens a chat with GymGO’s AI assistant. ${GYMPAL_KEYS} opens it too` : 'Opens a chat with GymGO’s AI assistant'}
+            accessibilityHint={OPENS_HINT}
             hitSlop={{ top: 6, bottom: 6, left: right ? 10 : 0, right: right ? 0 : 10 }}
             style={({ pressed }) => [styles.edgeTabHit, right ? styles.edgeTabHitRight : styles.edgeTabHitLeft, pressed && styles.pressed]}
           >

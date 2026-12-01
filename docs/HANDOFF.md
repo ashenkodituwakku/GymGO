@@ -147,7 +147,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
   10,000 sq pt get the light as a `::before` masked by `lightOf`'s image;
   the tab bar's light is in its filter, the sidebar has none. Never put a
   large image (background or mask) on glass: Chrome counts it as Largest
-  Contentful Paint (measured with an export served locally). In bending browsers the frost gradients
+  Contentful Paint (measured with an export served locally). A profile of
+  a cold Explore load (1 Dec, production export, Chromium without a GPU):
+  about 3 s of main-thread work in 6 s, the most module start-up (145 ms),
+  MapLibre compiling its shaders (115 ms), Reanimated's web layout
+  transitions measuring their views (`getComputedStyle` and
+  `getBoundingClientRect`, about 110 ms together; ResultsContent already
+  animates only its first 12 rows) and the lenses 12 ms, in idle time. In bending browsers the frost gradients
   (`WASHES`) move onto that wash, so the rim clears and the middle keeps
   its contrast. `refractionFor`, `panelRefraction` and `sizeRefraction` now
   take a corner radius. `data-glass-refract` is set only once the bar's

@@ -65,7 +65,9 @@ if (KEYS_REVEAL && typeof document !== 'undefined' && !document.getElementById('
   sheet.id = 'gymgo-widget-steps';
   sheet.textContent =
     '[data-home-widget]:not(:has(:focus-visible)) [data-step-on-keys]{opacity:0 !important;pointer-events:none !important;}' +
-    '[data-step-on-keys]{transition:opacity 120ms ease-out;}';
+    '[data-step-on-keys]{transition:opacity 120ms ease-out;}' +
+    // At once with Reduce motion, the system's or Appearance's own (themePrefs.ts marks the page).
+    '@media (prefers-reduced-motion: reduce){[data-step-on-keys]{transition:none;}}html[data-gg-calm] [data-step-on-keys]{transition:none;}';
   document.head.appendChild(sheet);
 }
 /** A mouse or trackpad: the editing bar says how the keyboard moves a widget too. */

@@ -8,8 +8,12 @@
  */
 
 import { useEffect, useState } from 'react';
+import { FINE_POINTER } from './pointer';
 
 export const TAP_AGAIN_MS = 8000;
+
+/** What an armed button says to do: "Tap again", or "Click again" with a mouse or trackpad. */
+export const AGAIN = FINE_POINTER ? 'Click again' : 'Tap again';
 
 function useDisarming<T>(rest: T, ms: number): [T, (value: T) => void] {
   const [value, setValue] = useState<T>(rest);

@@ -110,7 +110,7 @@ import { shareLine, shareText } from '@/lib/actions';
 import { weekAfter, workoutShareText, type WeekAfter } from '@/lib/insights';
 import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 /** Ticks once a second while something on screen counts. */
 function useNow(active: boolean, every = 1000): number {
@@ -798,7 +798,7 @@ export default function TrainScreen() {
           </LiveLine>
           {problem && !token && !LIMITED && <PrimaryButton label="Sign in" tone="quiet" onPress={() => router.push('/sign-in')} />}
           <PrimaryButton
-            label={confirmDiscard ? 'Tap again to discard it' : 'Discard workout'}
+            label={confirmDiscard ? `${AGAIN} to discard it` : 'Discard workout'}
             tone="danger"
             onPress={() => {
               if (!confirmDiscard) return setConfirmDiscard(true);

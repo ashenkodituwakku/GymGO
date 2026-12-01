@@ -51,7 +51,7 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 import { formatWeight, lastTime, setsSummary, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { TYPICAL_KIT, exerciseName, swapFor } from '@/lib/workout';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 export default function ProgrammeScreen() {
   useGlassRedraw();
@@ -329,7 +329,7 @@ function Running({ programme }: { programme: Programme }) {
       )}
 
       <PrimaryButton
-        label={ending ? 'Tap again to end it' : progress.finished ? 'Clear it' : 'End the programme'}
+        label={ending ? `${AGAIN} to end it` : progress.finished ? 'Clear it' : 'End the programme'}
         tone="danger"
         onPress={() => {
           if (!ending) return setEnding(true);

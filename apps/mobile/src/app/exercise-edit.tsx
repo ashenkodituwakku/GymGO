@@ -27,7 +27,7 @@ import { addOwnExercise, changeOwnExercise, deleteOwnExercise, useOwnTraining } 
 import { usePageTitle } from '@/lib/pageTitle';
 import { FIELD_FRAME, color, radius, space, themed } from '@/lib/theme';
 import { EXERCISES, KIT_LABEL, MUSCLES, type Kit } from '@/lib/workout';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 /** The kit to pick from, the usual first. */
 const KIT_ORDER: Kit[] = ['dumbbells', 'barbells', 'bench', 'cable_station', 'squat_rack', 'power_rack', 'smith_machine', 'lat_pulldown', 'leg_press', 'hack_squat', 'lifting_platform', 'treadmill', 'rower', 'assault_bike', 'turf_sled'];
@@ -250,7 +250,7 @@ export default function ExerciseEditScreen() {
           )}
         </LiveLine>
         <PrimaryButton label={saving ? 'Saving…' : existing ? 'Save changes' : billing.isPro ? 'Keep this exercise' : 'Keep this exercise · Pro'} icon="save" disabled={saving} onPress={() => void save()} />
-        {existing && <PrimaryButton label={deleting ? 'Tap again to delete it' : 'Delete this exercise'} icon="trash" tone="danger" onPress={() => void remove()} />}
+        {existing && <PrimaryButton label={deleting ? `${AGAIN} to delete it` : 'Delete this exercise'} icon="trash" tone="danger" onPress={() => void remove()} />}
         {existing && (
           <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
             Once deleted, it won’t appear in the exercise list. Workouts you’ve logged with it keep its name.

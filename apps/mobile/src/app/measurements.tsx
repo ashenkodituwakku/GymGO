@@ -27,7 +27,7 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { unitFor } from '@/lib/training';
-import { useTapAgainOn } from '@/lib/tapAgain';
+import { useTapAgainOn, AGAIN } from '@/lib/tapAgain';
 
 export default function MeasurementsScreen() {
   useGlassRedraw();
@@ -239,11 +239,11 @@ export default function MeasurementsScreen() {
                     setDeleting(null);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={deleting === day.date ? `Tap again to delete ${dateLabel(day.date)}’s measurements` : `Delete ${dateLabel(day.date)}’s measurements`}
+                  accessibilityLabel={deleting === day.date ? `${AGAIN} to delete ${dateLabel(day.date)}’s measurements` : `Delete ${dateLabel(day.date)}’s measurements`}
                   hitSlop={8}
                 >
                   <Txt variant="footnote" color={color.dangerInk} style={face('semibold')}>
-                    {deleting === day.date ? 'Tap again' : 'Delete'}
+                    {deleting === day.date ? AGAIN : 'Delete'}
                   </Txt>
                 </Pressable>
               </View>

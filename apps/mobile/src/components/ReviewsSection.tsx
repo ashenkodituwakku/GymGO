@@ -24,6 +24,7 @@ import { haptic } from '@/lib/haptics';
 import { appleMapsSearchUrl, googleMapsSearchUrl } from '@/lib/present';
 import type { AccountApi } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
+import { TAP } from '@/lib/pointer';
 import { Icon } from './Icon';
 import { PHOSPHOR } from './phosphor';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
@@ -378,7 +379,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
   const written = body.trim().length;
   const missing =
     stars === 0
-      ? 'Tap a star to rate it.'
+      ? `${TAP} a star to rate it.`
       : written < 10
         ? `Write at least 10 characters${written ? ` (${10 - written} to go)` : ''}.`
         : null;
@@ -414,7 +415,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
       <View style={styles.overall}>
         <StarPicker label="Rating" value={stars} onChange={setStars} size={32} clearable={false} />
         <Txt variant="subhead" color={stars ? color.label : color.labelSecondary} style={face('semibold')}>
-          {stars ? STAR_WORDS[stars] : 'Tap to rate'}
+          {stars ? STAR_WORDS[stars] : `${TAP} to rate`}
         </Txt>
       </View>
 

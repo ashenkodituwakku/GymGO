@@ -70,6 +70,7 @@ import { WeatherBadge } from '@/components/Weather';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
+import { TAP } from '@/lib/pointer';
 
 const PEEK = 150;
 
@@ -850,7 +851,7 @@ function MapScreen() {
     ? 'The Sydney gyms are demo data for testing.'
     : city.mapOnly || filters.bbox || outsideCities
       ? `Gyms from OpenStreetMap, mapped by volunteers. Prices, guest hours and equipment are unknown until a gym publishes them, so call first. ${MELBOURNE_ATTRIBUTION}.`
-      : `Real gyms. Tap a fact to see where we read it; anything a gym doesn’t publish is unknown. ${MELBOURNE_ATTRIBUTION}.`;
+      : `Real gyms. ${TAP} a fact to see where we read it; anything a gym doesn’t publish is unknown. ${MELBOURNE_ATTRIBUTION}.`;
 
   // Kept the same between redraws, like every other prop of the results panel: it's memoised, so
   // picking a gym (which redraws this screen) leaves its hundreds of parts alone.

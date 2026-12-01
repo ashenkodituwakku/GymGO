@@ -40,6 +40,7 @@ import { Bone, Skeleton } from '@/components/Skeleton';
 import { LIMITED } from '@/lib/limited';
 import { CITY_LIST } from '@/lib/places';
 import { loadReminders, reminderDays } from '@/lib/reminders';
+import { TAP } from '@/lib/pointer';
 
 /** The real cities built into the app (the invented demo city aside). */
 const BUILT_IN_CITIES = CITY_LIST.filter((city) => !city.demo).length;
@@ -637,7 +638,7 @@ function PackRow() {
           ? 'Checking…'
           : state.failure === 'map'
             ? 'Couldn’t save. The map service didn’t respond, so try again later.'
-            : 'Couldn’t save. Tap to try again.';
+            : `Couldn’t save. ${TAP} to try again.`;
   return (
     <Row
       icon="download"

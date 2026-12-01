@@ -30,7 +30,7 @@ import { againPlan } from '@/lib/again';
 import { useApp } from '@/lib/app-state';
 import { feedExerciseName, feedWhen, firstName, friendWorkoutPlan, likedLine, muscleSplit, recordsFor } from '@/lib/feed';
 import { haptic } from '@/lib/haptics';
-import { useTapAgainOn } from '@/lib/tapAgain';
+import { useTapAgainOn, AGAIN } from '@/lib/tapAgain';
 import { usePageTitle } from '@/lib/pageTitle';
 import { RECORD_WORD, recordSet } from '@/lib/records';
 import { formatWeight, isDoneSet, isTimedSet, setLine, setTags, unitFor, type LoggedSet, type NewRecord, type WeightUnit } from '@/lib/training';
@@ -372,10 +372,10 @@ export default function FeedWorkoutScreen() {
                   <View style={styles.commentActions}>
                     {comment.canDelete && (
                       <SmallLink
-                        label={armed === comment.id ? 'Tap again to delete' : 'Delete'}
+                        label={armed === comment.id ? `${AGAIN} to delete` : 'Delete'}
                         danger={armed === comment.id}
                         onPress={() => void remove(comment)}
-                        spoken={armed === comment.id ? 'Tap again to delete it' : `Delete ${comment.you ? 'your' : `${firstName(comment.person)}’s`} comment`}
+                        spoken={armed === comment.id ? `${AGAIN} to delete it` : `Delete ${comment.you ? 'your' : `${firstName(comment.person)}’s`} comment`}
                       />
                     )}
                     {!comment.you && <SmallLink label="Report" onPress={() => void report(comment)} spoken={`Report ${firstName(comment.person)}’s comment`} />}

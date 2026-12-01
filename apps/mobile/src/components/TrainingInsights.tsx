@@ -22,6 +22,7 @@ import {
 } from '@/lib/insights';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, setCount, streakOf, type TrainingSession } from '@/lib/training';
+import { TAP } from '@/lib/pointer';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
@@ -182,10 +183,10 @@ export function WeekCard({
       )}
       <View
         accessible
-        accessibilityLabel={`In the last ${WEEKS} weeks, you trained on ${daysTrained} day${daysTrained === 1 ? '' : 's'}${goal ? `, and met your goal in ${weeksMet} week${weeksMet === 1 ? '' : 's'}` : ''}. Tap a day to see that workout.`}
+        accessibilityLabel={`In the last ${WEEKS} weeks, you trained on ${daysTrained} day${daysTrained === 1 ? '' : 's'}${goal ? `, and met your goal in ${weeksMet} week${weeksMet === 1 ? '' : 's'}` : ''}. ${TAP} a day to see that workout.`}
       >
         <Txt variant="caption" color={color.labelSecondary}>
-          {`The last ${WEEKS} weeks.${goal ? ' Green dots mark weeks you met your goal.' : ''} Tap a day to see it.`}
+          {`The last ${WEEKS} weeks.${goal ? ' Green dots mark weeks you met your goal.' : ''} ${TAP} a day to see it.`}
         </Txt>
       </View>
     </View>
@@ -215,7 +216,7 @@ export function WeekStrip({
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const count = week.sessions;
   const title = goal ? (count <= goal ? `${count} of ${goal} this week` : `${count} this week, goal ${goal}`) : `${count} workout${count === 1 ? '' : 's'} this week`;
-  const detail = goal && count >= goal ? 'Goal met' : streak > 1 ? `${streak} weeks in a row` : goal ? `${goal - count} to go` : 'Tap to set a weekly goal';
+  const detail = goal && count >= goal ? 'Goal met' : streak > 1 ? `${streak} weeks in a row` : goal ? `${goal - count} to go` : `${TAP} to set a weekly goal`;
   const days = (
     <View style={styles.stripDays}>
       {week.days.map((day) => (

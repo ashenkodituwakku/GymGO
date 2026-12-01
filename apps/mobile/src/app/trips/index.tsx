@@ -24,7 +24,7 @@ import { placeContext, suggestPlaces, suggestWorldCities } from '@/lib/places';
 import { addDays, atPlace, atWorldCity, nowIn, type Whereabouts } from '@/lib/query';
 import { MAX_NIGHTS, todayThere, tripDatesLabel, tripWhen, useTrips } from '@/lib/trips';
 import { color, face, radius, space, themed } from '@/lib/theme';
-import { useTapAgainOn } from '@/lib/tapAgain';
+import { useTapAgainOn, AGAIN } from '@/lib/tapAgain';
 
 /** Furthest ahead a trip can start: a year. */
 const MAX_AHEAD_DAYS = 365;
@@ -135,7 +135,7 @@ export default function TripsScreen() {
               removeTrip(trip.id);
             }}
             accessibilityRole="button"
-            accessibilityLabel={removing === trip.id ? `Tap again to remove the trip to ${trip.placeName}` : `Remove the trip to ${trip.placeName}`}
+            accessibilityLabel={removing === trip.id ? `${AGAIN} to remove the trip to ${trip.placeName}` : `Remove the trip to ${trip.placeName}`}
             hitSlop={8}
             style={({ pressed }) => [removing === trip.id ? styles.confirm : styles.remove, pressed && { opacity: removing === trip.id ? 0.7 : 0.6 }]}
           >

@@ -340,6 +340,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   (`LookOnly`, HomeEditor.tsx), and `focusNextWhenGone` skips anything
   inert. Its arrows are always rendered on the web and hidden by CSS
   until keyboard focus is in the widget (`KEYS_REVEAL`, `data-step-on-keys`).
+  Words for pressing: `AGAIN` (lib/tapAgain.ts) for an armed button and
+  `TAP` / `TAP_LOWER` (lib/pointer.ts) elsewhere say "Click" with a mouse
+  or trackpad and "Tap" otherwise; use them in new copy, not "Tap".
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

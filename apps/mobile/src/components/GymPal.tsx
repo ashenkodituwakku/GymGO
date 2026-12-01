@@ -104,6 +104,7 @@ import { EXERCISES, exerciseById, exerciseName, ownExercises, setMeasure } from 
 import { FOLD_SHIFT, useSidebarUnfolded } from './Sidebar';
 import { LIMITED } from '@/lib/limited';
 import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { FINE_POINTER } from '@/lib/pointer';
 import { BrandFill } from './BrandFill';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
@@ -146,7 +147,7 @@ export const GYMPAL_KEYS = ON_MAC ? '⌘ /' : 'Ctrl + /';
  * A mouse or trackpad, so most likely a keyboard to press those keys on.
  * A touch screen alone (a phone, a tablet without one) isn't told them.
  */
-const POINTER = Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true;
+const POINTER = FINE_POINTER;
 const OPENS = 'Opens a chat with GymGO’s AI assistant';
 const OPENS_HINT = POINTER ? `${OPENS}. ${GYMPAL_KEYS} opens it too` : OPENS;
 

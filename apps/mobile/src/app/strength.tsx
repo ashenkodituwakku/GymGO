@@ -22,6 +22,7 @@ import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { TAP_LOWER } from '@/lib/pointer';
 import {
   BAR,
   FREE_PERCENTS,
@@ -179,7 +180,7 @@ export default function StrengthScreen() {
           </View>
           {pro && (
             <Txt variant="footnote" color={color.labelSecondary}>
-              {`Rounded to the nearest ${formatWeight(STEP[unit], unit)}. Plates are for a ${formatWeight(BAR[unit], unit)} bar${prefs.plates[unit] ? ', from your gym’s plates' : ''}; tap a row for the plate calculator.`}
+              {`Rounded to the nearest ${formatWeight(STEP[unit], unit)}. Plates are for a ${formatWeight(BAR[unit], unit)} bar${prefs.plates[unit] ? ', from your gym’s plates' : ''}; ${TAP_LOWER} a row for the plate calculator.`}
             </Txt>
           )}
         </View>

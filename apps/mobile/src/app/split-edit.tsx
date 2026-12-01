@@ -25,7 +25,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import type { PlanItem } from '@/lib/planEdit';
 import { TEMPLATES } from '@/lib/templates';
 import { color, face, radius, space, themed } from '@/lib/theme';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { Icon, type IconName } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
 
@@ -222,7 +222,7 @@ export default function SplitEditScreen() {
           )}
         </LiveLine>
         <PrimaryButton label={saving ? 'Saving…' : existing ? 'Save changes' : billing.isPro ? 'Keep this split' : 'Keep this split · Pro'} icon="save" disabled={saving} onPress={() => void save()} />
-        {existing && <PrimaryButton label={deleting ? 'Tap again to delete it' : 'Delete this split'} icon="trash" tone="danger" onPress={() => void remove()} />}
+        {existing && <PrimaryButton label={deleting ? `${AGAIN} to delete it` : 'Delete this split'} icon="trash" tone="danger" onPress={() => void remove()} />}
         {existing && (
           <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
             Workouts you’ve done with it stay in your log either way.

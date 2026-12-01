@@ -30,7 +30,7 @@ import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { Avatar } from '@/components/Avatar';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { pickAvatar } from '@/lib/avatar';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 const PROVIDER_NAME: Record<SignInProvider, string> = { google: 'Google', apple: 'Apple' };
 
@@ -301,7 +301,7 @@ export default function AccountScreen() {
       >
         <Line
           icon="trash"
-          title={confirmDelete ? 'Tap again to delete everything' : 'Delete account'}
+          title={confirmDelete ? `${AGAIN} to delete everything` : 'Delete account'}
           destructive
           onPress={async () => {
             if (!confirmDelete) return setConfirmDelete(true);

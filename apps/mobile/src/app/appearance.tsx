@@ -72,6 +72,7 @@ import { layoutFor, type NavLayout } from '@/lib/navLayout';
 import { FREE_MAP_STYLE, MAP_STYLES, mapStyle, mapStyleFor, type MapPalette, type MapStyleId } from '@/lib/mapStyles';
 import { useReducedMotion } from 'react-native-reanimated';
 import { usePageTitle } from '@/lib/pageTitle';
+import { TAP } from '@/lib/pointer';
 import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
 
@@ -854,7 +855,7 @@ export default function AppearanceScreen() {
         </View>
         <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
           {prefs.sounds
-            ? `Tap one to hear a new record in it. It voices check-ins, records, sets and the timers; the cards keep their own sounds${billing.isPro ? '' : '. Arcade comes with GymGO Pro'}.`
+            ? `${TAP} one to hear a new record in it. It voices check-ins, records, sets and the timers; the cards keep their own sounds${billing.isPro ? '' : '. Arcade comes with GymGO Pro'}.`
             : 'Sounds are off. Turn them on in Profile → Settings.'}
         </Txt>
 
@@ -983,7 +984,7 @@ export default function AppearanceScreen() {
 function gymPalHow(button: GymPalButton, side: 'left' | 'right'): string {
   const keys = Platform.OS === 'web' ? ` On a computer, ${GYMPAL_KEYS} also opens it.` : '';
   const off = ' To turn GymPal off completely, go to Profile → Settings.';
-  if (button === 'tab') return `A small tab on the ${side} edge of the screen. Tap it or pull it in.${keys}${off}`;
+  if (button === 'tab') return `A small tab on the ${side} edge of the screen. ${TAP} it or pull it in.${keys}${off}`;
   if (button === 'corner') return `A button in the bottom ${side} corner.${keys}${off}`;
   return `Nothing on screen.${Platform.OS === 'web' ? ` ${GYMPAL_KEYS} opens it` : ` Swipe in from the ${side} edge, near the bottom, to open it`}, or use Profile → Ask GymPal.${off}`;
 }

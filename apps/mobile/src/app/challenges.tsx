@@ -23,7 +23,7 @@ import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, space, themed } from '@/lib/theme';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { MAX_SPOKEN, MaxBadge } from '@/components/MaxBadge';
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -175,7 +175,7 @@ export default function ChallengesScreen() {
         </>
       )}
       {view && mine && (
-        <PrimaryButton label={leaving ? 'Tap again to leave' : mine.finished ? 'Leave (the card goes too)' : 'Leave this month’s challenge'} tone="danger" onPress={() => void leave()} />
+        <PrimaryButton label={leaving ? `${AGAIN} to leave` : mine.finished ? 'Leave (the card goes too)' : 'Leave this month’s challenge'} tone="danger" onPress={() => void leave()} />
       )}
     </PageScroll>
   );

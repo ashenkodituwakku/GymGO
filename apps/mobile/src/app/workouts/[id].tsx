@@ -22,7 +22,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { LIMITED } from '@/lib/limited';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 export default function SavedWorkoutScreen() {
   useGlassRedraw();
@@ -200,7 +200,7 @@ export default function SavedWorkoutScreen() {
               onPress={() => router.push({ pathname: '/gym/[id]', params: { id: saved.gymId! } })}
             />
           )}
-          <PrimaryButton label={confirmDelete ? 'Tap again to delete' : 'Delete workout'} icon="trash" tone="danger" onPress={() => void remove()} />
+          <PrimaryButton label={confirmDelete ? `${AGAIN} to delete` : 'Delete workout'} icon="trash" tone="danger" onPress={() => void remove()} />
           <LiveLine>
             {problem && (
               <Txt variant="footnote" color={color.dangerInk}>

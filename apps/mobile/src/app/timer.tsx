@@ -28,7 +28,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { playSound } from '@/lib/sounds';
 import { color, face, radius, shadow, space, themed, type } from '@/lib/theme';
 import { clockLabel } from '@/lib/training';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 const PHASE_WORD: Record<PhaseKind, string> = { ready: 'GET READY', work: 'WORK', rest: 'REST', done: 'DONE' };
 const KEEP_AWAKE = 'gymgo-timer';
@@ -276,7 +276,7 @@ export default function TimerScreen() {
             )}
             {isOwn && (
               <View style={styles.flex}>
-                <PrimaryButton label={deleting ? 'Tap again to delete' : 'Delete'} tone="danger" icon="trash" onPress={remove} />
+                <PrimaryButton label={deleting ? `${AGAIN} to delete` : 'Delete'} tone="danger" icon="trash" onPress={remove} />
               </View>
             )}
           </View>

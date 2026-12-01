@@ -27,7 +27,7 @@ import { color, space, themed } from '@/lib/theme';
 import { useCollection } from '@/lib/useCollection';
 import { useTrainingLog } from '@/lib/useTraining';
 import { EVERY, compareLine, localDay, spendReports, totals, visitDays, visitPrice, addDays, type Every, type Spend } from '@/lib/visitCost';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 const PERIODS = [
   { value: 30, label: '30 days' },
@@ -163,7 +163,7 @@ function SpendCard({ report, line, onOpenGym }: { report: ReturnType<typeof spen
           />
         )}
         <PrimaryButton
-          label={confirm ? 'Tap again to remove it' : 'Remove'}
+          label={confirm ? `${AGAIN} to remove it` : 'Remove'}
           tone="danger"
           onPress={() => {
             if (!confirm) return setConfirm(true);

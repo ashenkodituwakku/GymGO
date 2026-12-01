@@ -35,9 +35,10 @@ import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { HOME_GROUPS, homeWidget, type HomeWidget, type HomeWidgetId } from '@/lib/homeWidgets';
 import { useBottomClearance } from '@/lib/layout';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { useThemeChoice } from '@/lib/themePrefs';
 import { CHILD_TOUCH, PAGE_COLUMN, color, currentTheme, face, radius, shadow, space, themed } from '@/lib/theme';
+import { FINE_POINTER } from '@/lib/pointer';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { useTabScroll } from './ios';
@@ -71,7 +72,7 @@ if (KEYS_REVEAL && typeof document !== 'undefined' && !document.getElementById('
   document.head.appendChild(sheet);
 }
 /** A mouse or trackpad: the editing bar says how the keyboard moves a widget too. */
-const POINTER = Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true;
+const POINTER = FINE_POINTER;
 
 /** How the others make room, and how the held one settles into its place. */
 const MAKE_ROOM_MS = 200;
@@ -747,7 +748,7 @@ export function WidgetGallery({
             >
               <Icon name="refresh" size={14} color={color.brandOnTint} />
               <Txt variant="subhead" color={color.brandOnTint} style={face('semibold')}>
-                {resetting ? 'Tap again to put Home back' : 'Put Home back as it came'}
+                {resetting ? `${AGAIN} to put Home back` : 'Put Home back as it came'}
               </Txt>
             </Pressable>
           </ScrollView>

@@ -54,7 +54,7 @@ import { ScreenOptions } from '@/components/ScreenOptions';
 import { BodyWeightCard } from '@/components/BodyWeightCard';
 import { RecoveryMap } from '@/components/RecoveryMap';
 import { LIMITED } from '@/lib/limited';
-import { useTapAgain } from '@/lib/tapAgain';
+import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 const nameOf = exerciseName;
 /** "65 kg × 6" on one line: a narrow phone wraps before it, not inside it. */
@@ -583,7 +583,7 @@ function SessionRow({
               style={styles.delete}
             >
               <Txt variant="footnote" color={color.dangerInk} style={face('semibold')}>
-                {confirm ? 'Tap again to delete this workout' : 'Delete'}
+                {confirm ? `${AGAIN} to delete this workout` : 'Delete'}
               </Txt>
             </Pressable>
           </View>

@@ -272,7 +272,7 @@ export function PlaceCard({
           icon="directions"
           label="Go"
           // "Go" fits the button at any text size, as in Maps; said in full to a screen reader.
-          accessibilityLabel={`Directions to ${location.name}`}
+          accessibilityLabel={`Go: directions to ${location.name}`}
           primary
           onPress={location.isDemoData ? demo('There are no directions to a demo gym.') : directions}
         />

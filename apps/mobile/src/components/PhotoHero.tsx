@@ -328,7 +328,7 @@ export function PhotoHero({
       <Pressable
         onPress={load}
         accessibilityRole="button"
-        accessibilityLabel="Try loading the photos again"
+        accessibilityLabel="Try again to load the photos"
         hitSlop={8}
         style={({ pressed }) => [styles.addPill, pressed && { opacity: 0.7 }]}
       >
@@ -340,7 +340,7 @@ export function PhotoHero({
       <Pressable
         onPress={() => void pick()}
         accessibilityRole="button"
-        accessibilityLabel={token ? 'Add a photo of this gym' : 'Sign in to add a photo of this gym'}
+        accessibilityLabel={token ? 'Add one: a photo of this gym' : 'Sign in to add a photo of this gym'}
         hitSlop={8}
         style={({ pressed }) => [styles.addPill, pressed && { opacity: 0.7 }]}
       >

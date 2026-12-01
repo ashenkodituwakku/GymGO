@@ -118,7 +118,11 @@ export default function TemplatesScreen() {
           <Chip
             key={each ?? 'all'}
             label={`${each ?? 'All'} ${TEMPLATES.filter((template) => each === null || template.level === each).length}`}
-            accessibilityLabel={`${each ?? 'All levels'}, ${TEMPLATES.filter((template) => each === null || template.level === each).length} templates`}
+            // Starting with what the chip says ("All 8"), so saying it to Voice Control finds it.
+            accessibilityLabel={(() => {
+              const count = TEMPLATES.filter((template) => each === null || template.level === each).length;
+              return each === null ? `All ${count} templates` : `${each}, ${count} templates`;
+            })()}
             selected={level === each}
             onPress={() => setLevel(each)}
           />

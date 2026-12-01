@@ -12,6 +12,7 @@
 
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { WEB_GROUP } from './kit';
 import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { AppBadge } from '../BrandMark';
 import { Icon, type IconName } from '../Icon';
@@ -77,7 +78,7 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
             Welcome to GymGO
           </Txt>
         </Animated.View>
-        <View style={styles.tagline} accessible accessibilityLabel={words.join(' ')}>
+        <View style={styles.tagline} accessible accessibilityLabel={words.join(' ')} {...WEB_GROUP}>
           {words.map((word, index) => (
             <Animated.View key={word} entering={FadeInDown.duration(560).delay(450 + index * 200).easing(EASE_OUT).reduceMotion(ReduceMotion.System)}>
               <Txt variant="title2" color={index === 2 ? color.brand : color.labelSecondary} style={face('semibold')}>
@@ -146,7 +147,7 @@ export function Statement({ screen, scrollY, calm, width, onPlace }: { screen: n
     <Pinned screen={screen} scrollY={scrollY} calm={calm} length={1.7} overlap={0.45} onPlace={onPlace}>
       {({ progress }) => (
         <View style={styles.statementStage}>
-          <View style={styles.statement} accessible accessibilityLabel={clean.map((item) => item.word).join(' ')}>
+          <View style={styles.statement} accessible accessibilityLabel={clean.map((item) => item.word).join(' ')} {...WEB_GROUP}>
             {clean.map((item, index) => (
               <Word key={index} word={item.word} highlight={item.key} index={index} count={clean.length} progress={progress} size={size} />
             ))}

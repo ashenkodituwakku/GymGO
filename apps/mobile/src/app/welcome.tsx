@@ -42,7 +42,7 @@ import { CollectPart, Finale, Numbers, ReelPart } from '@/components/tour/Collec
 import { FindPart, TrainPart } from '@/components/tour/FindTrain';
 import { ChapterLight } from '@/components/tour/kit';
 import { Opening, Statement } from '@/components/tour/Opening';
-import { PrimaryButton, Txt } from '@/components/ui';
+import { PrimaryButton, Txt, useAnnouncer } from '@/components/ui';
 import { WelcomeSetup } from '@/components/WelcomeSetup';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -50,6 +50,9 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 
 /** A browser's scroll, smoothed: settling in a quarter of a second or so, never overshooting. */
 const SCROLL_SPRING = { damping: 28, stiffness: 240, mass: 0.55, overshootClamping: true };
+
+/** The scrolling tour's name, in a browser: a region you can reach and scroll with the keyboard. */
+const TOUR = 'The tour';
 
 /** The parts in order, by name, for Next and the chapters. */
 const ORDER = ['opening', 'statement', 'find', 'train', 'reel', 'collect', 'numbers'] as const;
@@ -123,8 +126,30 @@ export default function WelcomeScreen() {
     }
   });
 
+  // In a browser, Next keeps focus (it's pressed again and again) and the page moves under it: once it has
+  // settled, a screen reader hears the part it brought in, by its heading.
+  const { say, region } = useAnnouncer();
+  const lastPart = useRef<string | null>(null);
+  const sayPart = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    // The heading most in view once it has moved, unless it's the one last said: a part with no heading of
+    // its own (the statement) leaves the one before nearest. The opening's counts as said.
+    const headings = () => Array.from(document.querySelectorAll<HTMLElement>(`[aria-label="${TOUR}"] [role="heading"]`));
+    if (lastPart.current === null) lastPart.current = headings()[0]?.textContent?.trim() ?? '';
+    setTimeout(() => {
+      const shown = headings()
+        .map((each) => ({ text: each.textContent?.trim() ?? '', box: each.getBoundingClientRect() }))
+        .filter(({ text, box }) => text && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight)
+        .sort((a, b) => Math.abs(a.box.top - window.innerHeight * 0.3) - Math.abs(b.box.top - window.innerHeight * 0.3))[0]?.text;
+      if (!shown || shown === lastPart.current) return;
+      lastPart.current = shown;
+      say(shown);
+    }, calm ? 150 : 800);
+  };
+
   /** On to where the next part has played through (or the end): the scroll there plays it. */
   const goNext = () => {
+    sayPart();
     haptic.select();
     const now = scrollY.value;
     const stops = ORDER.map((name) => places.current[name])
@@ -134,6 +159,7 @@ export default function WelcomeScreen() {
     scroller.current?.scrollTo({ y: Math.min(to, room.value), animated: true });
   };
   const goChapter = (index: number) => {
+    sayPart();
     haptic.select();
     const first = places.current[CHAPTERS[index]!.parts[0]!];
     if (first) scroller.current?.scrollTo({ y: Math.min(first.top + 2, room.value), animated: true });
@@ -183,6 +209,8 @@ export default function WelcomeScreen() {
               measure(contentH, screen);
             }}
             style={styles.scroller}
+            // In a browser, reachable from the keyboard, so the arrow keys and Space scroll it too.
+            {...(Platform.OS === 'web' ? ({ tabIndex: 0, role: 'region', 'aria-label': TOUR } as object) : null)}
           >
             {screen > 0 && (
               <>
@@ -200,6 +228,7 @@ export default function WelcomeScreen() {
 
           <View style={styles.actions}>
             <PrimaryButton label={atEnd ? 'Set up GymGO' : 'Next'} onPress={() => (atEnd ? toSetup() : goNext())} />
+            {region}
           </View>
         </>
       )}

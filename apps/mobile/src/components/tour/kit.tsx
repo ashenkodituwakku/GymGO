@@ -18,6 +18,12 @@ import { currentTheme } from '@/lib/theme';
 /** A browser keeps a stage still itself; a phone moves it with the scroll. */
 export const STICKY = Platform.OS === 'web';
 
+/**
+ * Words drawn word by word or tile by tile, read as one line: in a browser a
+ * named group, as a plain box may not carry a name.
+ */
+export const WEB_GROUP = (Platform.OS === 'web' ? { role: 'group' } : {}) as object;
+
 /** 0 to 1 between `from` and `to`, eased out (quick, then settling). */
 export function eased(value: number, from: number, to: number): number {
   'worklet';

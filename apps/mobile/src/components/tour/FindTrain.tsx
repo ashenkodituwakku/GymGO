@@ -28,11 +28,12 @@ import { color, dropShadow, face, radius, space, themed } from '@/lib/theme';
 export function PartWords({ eyebrow, title, line, enter, wide }: { eyebrow: string; title: string; line: string; enter: SharedValue<number>; wide: boolean }) {
   const style = useAnimatedStyle(() => rise(enter.value, 0, 1, 36));
   return (
-    <Animated.View style={[styles.words, wide && styles.wordsWide, style]} accessible accessibilityLabel={`${title}. ${line}`}>
+    // Read as they're written, the title a heading, so a screen reader can go from part to part.
+    <Animated.View style={[styles.words, wide && styles.wordsWide, style]}>
       <Txt variant="eyebrow" color={color.brand} style={[styles.eyebrow, !wide && styles.center]}>
         {eyebrow}
       </Txt>
-      <Txt variant="largeTitle" fluid style={[styles.title, !wide && styles.center]}>
+      <Txt variant="largeTitle" fluid style={[styles.title, !wide && styles.center]} accessibilityRole="header" level={2}>
         {title}
       </Txt>
       <Txt variant="body" color={color.labelSecondary} style={[styles.line, !wide && styles.center]}>

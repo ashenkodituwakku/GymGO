@@ -18,6 +18,7 @@
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { WEB_GROUP } from './kit';
 import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { RARITIES } from '@gymgo/domain';
@@ -96,7 +97,7 @@ function Shelf({ play, width, tileW, tileH, gap }: { play: Play; width: number; 
   const x = useDerivedValue(() => start + (end - start) * smooth(play.progress.value, 0.06, 0.94));
   const row = useAnimatedStyle(() => ({ opacity: eased(play.progress.value, 0, 0.08), transform: [{ translateX: x.value }] }));
   return (
-    <View style={[styles.shelf, { height: tileH + 40 }]} accessible accessibilityLabel={TILES.map((tile) => `${tile.title}: ${tile.line}`).join(' ')}>
+    <View style={[styles.shelf, { height: tileH + 40 }]} accessible accessibilityLabel={TILES.map((tile) => `${tile.title}: ${tile.line}`).join(' ')} {...WEB_GROUP}>
       <Animated.View style={[styles.row, { width: TILES.length * step, gap }, row]}>
         {TILES.map((tile, index) => (
           <Tile key={tile.title} tile={tile} index={index} x={x} step={step} width={width} tileW={tileW} tileH={tileH} />
@@ -317,7 +318,7 @@ export function Numbers({ screen, scrollY, calm, wide, onPlace }: { screen: numb
         </Txt>
         <View style={[styles.statGrid, wide && styles.statGridWide]}>
           {stats.map((stat) => (
-            <View key={stat.id} style={[styles.stat, wide && styles.statWide]} accessible accessibilityLabel={`${stat.value} ${stat.label}`}>
+            <View key={stat.id} style={[styles.stat, wide && styles.statWide]} accessible accessibilityLabel={`${stat.value} ${stat.label}`} {...WEB_GROUP}>
               {shown ? (
                 <CountUp id={stat.id} value={stat.value} variant="largeTitle" color={color.brand} style={[styles.statFigure, face('bold')]} />
               ) : (
@@ -345,13 +346,13 @@ export function Finale({ screen, scrollY, calm }: { screen: number; scrollY: Sha
   const icons: IconName[] = ['door', 'workout', 'cards'];
   return (
     <View onLayout={(event) => (top.value = event.nativeEvent.layout.y)} style={[styles.finaleWrap, { minHeight: calm ? undefined : screen * 0.9 }]}>
-      <Animated.View style={[styles.finale, style]} accessible accessibilityLabel="Let’s set you up. A few quick questions. Skip any you like.">
+      <Animated.View style={[styles.finale, style]}>
         <View style={styles.trio} aria-hidden>
           {icons.map((icon, index) => (
             <FinaleIcon key={icon} icon={icon} index={index} enter={enter} />
           ))}
         </View>
-        <Txt variant="largeTitle" fluid style={styles.center}>
+        <Txt variant="largeTitle" fluid style={styles.center} accessibilityRole="header" level={2}>
           Let’s set you up
         </Txt>
         <Txt variant="body" color={color.labelSecondary} style={[styles.center, styles.lineNarrow]}>

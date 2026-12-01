@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { focusBack, focusKeyWhenDrawn } from './focusNext';
+import { focusBack, focusKeyWhenDrawn, focusNextWhenGone } from './focusNext';
 
 /** Just enough of an element for focusBack: where it is, its key, and whether it was focused. */
 function element(key: string | null, connected: boolean) {
@@ -92,5 +92,32 @@ describe('focus on something once it is drawn again', () => {
     for (let i = 0; i < 25; i++) nextFrame();
     expect(menu.focused).toBe(0);
     expect(frames).toHaveLength(0); // and gives up, rather than waiting for ever
+  });
+});
+
+describe('focus on to what follows, once something has gone', () => {
+  /** A tab stop after the thing going, inside an inert box or not. */
+  const stop = (label: string, inert: boolean) => ({
+    label,
+    focused: 0,
+    getClientRects: () => [{}],
+    closest: (selector: string) => (inert && selector.includes('[inert]') ? {} : null),
+    focus() {
+      this.focused++;
+    },
+  });
+
+  it('skips what is inert (a widget being edited), to the next stop that takes focus', () => {
+    (globalThis as { requestAnimationFrame?: unknown }).requestAnimationFrame = (run: () => void) => frames.push(run);
+    const inside = stop('Open Progress', true);
+    const next = stop('Take This week off Home', false);
+    const going = { isConnected: true, contains: () => false, compareDocumentPosition: () => 4 };
+    const body = {};
+    (globalThis as { document?: unknown }).document = { body, activeElement: body, querySelectorAll: () => [inside, next] };
+    focusNextWhenGone(going);
+    going.isConnected = false;
+    nextFrame();
+    expect(next.focused).toBe(1);
+    expect(inside.focused).toBe(0);
   });
 });

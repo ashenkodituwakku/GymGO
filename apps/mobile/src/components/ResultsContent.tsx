@@ -5,7 +5,7 @@
  * rather than over the map, so the map is never covered by more than it needs.
  */
 
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -151,11 +151,22 @@ export const ResultsContent = memo(function ResultsContent({
   // leaving it, so a tap on one of them lands before they go.
   const [searching, setSearching] = useState(false);
   const showRecent = searching && !typed && recentPlaces.length > 0 && onPickRecentPlace !== undefined;
+  // With the keyboard, Tab goes from the box to Filters and your account, then into the recent places:
+  // they stay while focus is anywhere in the search row or the list, and go once it's left both. (They
+  // went a beat after the box itself let go, before Tab could reach them.)
+  const searchRow = useRef<ViewInstance>(null);
+  const recentBox = useRef<ViewInstance>(null);
+  const leaveSoon = () =>
+    setTimeout(() => {
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      const inside = Platform.OS === 'web' && [searchRow.current, recentBox.current].some((box) => (box as unknown as HTMLElement | null)?.contains?.(active) === true);
+      if (!inside) setSearching(false);
+    }, 250);
   // In the wide panel: the results scrolled under the search, so a line marks where they're cut.
   const [scrolled, setScrolled] = useState(false);
 
   const search = (
-    <View style={styles.searchRow}>
+    <View ref={searchRow} style={styles.searchRow}>
       <View {...FIELD_FRAME} style={[styles.search, focused && styles.searchFocused]}>
         <Icon name="search" size={16} color={color.labelSecondary} />
         <SearchInput
@@ -170,7 +181,7 @@ export const ResultsContent = memo(function ResultsContent({
           }}
           onBlur={() => {
             setFocused(false);
-            setTimeout(() => setSearching(false), 250);
+            leaveSoon();
           }}
           onSubmitEditing={onSubmitSearch}
           placeholder={narrow ? PLACEHOLDER_SHORT : mapPrompt(home)}
@@ -186,6 +197,7 @@ export const ResultsContent = memo(function ResultsContent({
           haptic.tap();
           onOpenFilters();
         }}
+        onBlur={leaveSoon}
         accessibilityRole="button"
         accessibilityLabel={filterCount ? `Filters, ${filterCount} on` : 'Filters'}
         // 40 points to see, 48 to hit: bigger targets are quicker to reach.
@@ -206,6 +218,7 @@ export const ResultsContent = memo(function ResultsContent({
           haptic.tap();
           onOpenAccount();
         }}
+        onBlur={leaveSoon}
         accessibilityRole="button"
         accessibilityLabel={me ? 'Your account' : LIMITED ? 'Your profile' : 'Sign in'}
         hitSlop={4}
@@ -221,7 +234,7 @@ export const ResultsContent = memo(function ResultsContent({
   );
 
   const recent = showRecent && (
-      <Animated.View entering={FADE_IN} exiting={FADE_OUT} style={styles.suggestions}>
+      <Animated.View ref={recentBox} entering={FADE_IN} exiting={FADE_OUT} style={styles.suggestions}>
         <View style={styles.recentHead}>
           <Txt accessibilityRole="header" level={2} variant="eyebrow" color={color.labelSecondary} style={styles.flexOne}>
             RECENT
@@ -230,7 +243,10 @@ export const ResultsContent = memo(function ResultsContent({
             onPress={() => {
               haptic.tap();
               onClearRecentPlaces?.();
+              // The list goes with the button: back to the search box, where you were.
+              if (Platform.OS === 'web') requestAnimationFrame(() => (searchRef?.current as unknown as { focus?: () => void } | null)?.focus?.());
             }}
+            onBlur={leaveSoon}
             accessibilityRole="button"
             accessibilityLabel="Clear recent places"
             hitSlop={8}
@@ -245,6 +261,7 @@ export const ResultsContent = memo(function ResultsContent({
             key={`${place.countryCode}:${place.placeName}`}
             onPress={() => onPickRecentPlace?.(place)}
             style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: color.fill }]}
+            onBlur={leaveSoon}
             accessibilityRole="button"
             accessibilityLabel={`${place.placeName}, searched before`}
           >

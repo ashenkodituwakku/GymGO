@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 313 · Polish after the glass
 
-*1 Dec 2026 · `ebafce3`, `dfb5d8f`, `8c75c5f`, `f215332`, `ff2c3e9`, `ac07c04`, `0d574d7`, `092d1fa`*
+*1 Dec 2026 · `ebafce3`, `dfb5d8f`, `8c75c5f`, `f215332`, `ff2c3e9`, `ac07c04`, `0d574d7`, `092d1fa`, `0e858ce`*
 
 Polishing went on after Update 312, as you asked.
 

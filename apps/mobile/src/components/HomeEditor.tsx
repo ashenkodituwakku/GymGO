@@ -31,7 +31,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useDialogName } from '@/lib/dialogName';
-import { focusNextWhenGone } from '@/lib/focusNext';
+import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { HOME_GROUPS, homeWidget, type HomeWidget, type HomeWidgetId } from '@/lib/homeWidgets';
 import { useBottomClearance } from '@/lib/layout';
@@ -53,6 +53,24 @@ const PREVIEW = 190;
 const EDGE = 64;
 const FASTEST = 20;
 const MOVED = 12;
+/**
+ * In a browser a widget can't be held and dragged from the keyboard, so its
+ * up and down buttons are always there, kept out of sight until keyboard
+ * focus is in that widget (Tab to its −, and they show). Appearance's Move
+ * widgets with buttons shows them all the time.
+ */
+const KEYS_REVEAL = Platform.OS === 'web';
+if (KEYS_REVEAL && typeof document !== 'undefined' && !document.getElementById('gymgo-widget-steps')) {
+  const sheet = document.createElement('style');
+  sheet.id = 'gymgo-widget-steps';
+  sheet.textContent =
+    '[data-home-widget]:not(:has(:focus-visible)) [data-step-on-keys]{opacity:0 !important;pointer-events:none !important;}' +
+    '[data-step-on-keys]{transition:opacity 120ms ease-out;}';
+  document.head.appendChild(sheet);
+}
+/** A mouse or trackpad: the editing bar says how the keyboard moves a widget too. */
+const POINTER = Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true;
+
 /** How the others make room, and how the held one settles into its place. */
 const MAKE_ROOM_MS = 200;
 const SETTLE_MS = 170;
@@ -123,10 +141,27 @@ function Clipped({ max, fadeTo, children }: { max: number; fadeTo: string; child
   const [tall, setTall] = useState(false);
   return (
     <View style={[styles.clip, { maxHeight: max }]}>
-      <View style={{ pointerEvents: 'none' }} onLayout={(event) => setTall(event.nativeEvent.layout.height > max + 1)}>
-        {children}
-      </View>
+      <LookOnly onLayout={(height) => setTall(height > max + 1)}>{children}</LookOnly>
       {tall && <Fade colour={fadeTo} />}
+    </View>
+  );
+}
+
+/**
+ * A widget's contents while editing: to look at, with its own buttons
+ * waiting till Done. Taps pass through; in a browser it's also `inert`, as
+ * Tab still reached the buttons inside (Enter on "Open Progress" left the
+ * editor) and a screen reader read them out. The widget's own name and its
+ * move and remove buttons stay.
+ */
+function LookOnly({ children, onLayout }: { children: ReactNode; onLayout?: (height: number) => void }) {
+  const box = useRef<ViewInstance>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web') (box.current as unknown as HTMLElement | null)?.setAttribute('inert', '');
+  }, []);
+  return (
+    <View ref={box} style={{ pointerEvents: 'none' }} onLayout={onLayout && ((event) => onLayout(event.nativeEvent.layout.height))}>
+      {children}
     </View>
   );
 }
@@ -443,6 +478,7 @@ function EditItem({
   const framed = widget.bare === true;
   return (
     <Animated.View
+      {...({ dataSet: { homeWidget: '' } } as object)}
       // Making room, as the browser or phone animates it (none at the moment the new order takes over).
       style={[
         styles.item,
@@ -465,6 +501,8 @@ function EditItem({
             <View
               accessible
               accessibilityLabel={`${widget.title}. Hold and drag to move it.`}
+              // In a browser, a named group (a plain box may not carry a name), around contents that wait till Done.
+              {...(Platform.OS === 'web' ? { role: 'group' as const } : null)}
               accessibilityActions={[
                 ...(index > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
                 ...(!last ? [{ name: 'moveDown', label: 'Move down' }] : []),
@@ -483,15 +521,17 @@ function EditItem({
                   {children}
                 </Clipped>
               ) : (
-                <View style={{ pointerEvents: 'none' }}>{children}</View>
+                <LookOnly>{children}</LookOnly>
               )}
             </View>
           </GestureDetector>
           <Pressable
             onPress={(event) => {
               haptic.select();
-              // Focus goes on to the next widget, not with this one (lib/focusNext.ts).
-              focusNextWhenGone((event as unknown as { currentTarget?: unknown }).currentTarget);
+              // Focus goes on to the next widget, not with this one (lib/focusNext.ts): past the whole
+              // widget, as its own move buttons go with it.
+              const button = (event as unknown as { currentTarget?: { closest?: (selector: string) => unknown } }).currentTarget;
+              focusNextWhenGone(button?.closest?.('[data-home-widget]') ?? button);
               onRemove();
             }}
             accessibilityRole="button"
@@ -501,14 +541,17 @@ function EditItem({
           >
             <Icon name="minus" size={13} color="#FFFFFF" weight="bold" />
           </Pressable>
-          {moveButtons && index > 0 && (
+          {(moveButtons || KEYS_REVEAL) && index > 0 && (
             <Pressable
               onPress={() => {
                 haptic.select();
                 onStep(-1);
+                // At the top this button goes: focus moves to Down, not to the page.
+                focusKeyWhenDrawn(`widget-move-${id}-down`);
               }}
               accessibilityRole="button"
               accessibilityLabel={`Move ${widget.title} up`}
+              {...({ dataSet: { focusKey: `widget-move-${id}-up`, ...(moveButtons ? null : { stepOnKeys: '' }) } } as object)}
               style={({ pressed }) => [styles.step, styles.stepUp, pressed && styles.pressed]}
             >
               <View style={styles.turnUp}>
@@ -516,14 +559,17 @@ function EditItem({
               </View>
             </Pressable>
           )}
-          {moveButtons && !last && (
+          {(moveButtons || KEYS_REVEAL) && !last && (
             <Pressable
               onPress={() => {
                 haptic.select();
                 onStep(1);
+                // At the bottom this button goes: focus moves to Up.
+                focusKeyWhenDrawn(`widget-move-${id}-up`);
               }}
               accessibilityRole="button"
               accessibilityLabel={`Move ${widget.title} down`}
+              {...({ dataSet: { focusKey: `widget-move-${id}-down`, ...(moveButtons ? null : { stepOnKeys: '' }) } } as object)}
               style={({ pressed }) => [styles.step, styles.stepDown, pressed && styles.pressed]}
             >
               <View style={styles.turnDown}>
@@ -575,7 +621,7 @@ export function EditBar({ onAdd, onDone }: { onAdd: () => void; onDone: () => vo
           <Icon name="plus" size={18} color={color.brandOnTint} weight="bold" />
         </Pressable>
         <Txt variant="caption" color={color.labelSecondary} style={styles.flex} numberOfLines={2}>
-          Hold a widget to move it. Tap − to remove it.
+          {POINTER ? 'Drag a widget to move it, or Tab to its arrows. − removes it.' : 'Hold a widget to move it. Tap − to remove it.'}
         </Txt>
         <Pressable
           onPress={() => {

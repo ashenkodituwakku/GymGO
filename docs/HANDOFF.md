@@ -336,6 +336,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   links; keep anything new in that layer above the map in the same way.
   The credit keeps clear of GymPal's button by measuring
   `[data-gympal-launcher]` (`placeCredit`, GymMap.web.tsx).
+  Customise Home's widget contents are `inert` on the web while editing
+  (`LookOnly`, HomeEditor.tsx), and `focusNextWhenGone` skips anything
+  inert. Its arrows are always rendered on the web and hidden by CSS
+  until keyboard focus is in the widget (`KEYS_REVEAL`, `data-step-on-keys`).
 - **Motion and type rules** (22 Nov, Update 236). components/motion.tsx:
   every press sinks to `PRESS_SCALE` (0.97; don't pass `scaleTo`), every
   entrance starts at `ENTER_SCALE` (0.97) and transparent, never scale 0

@@ -55,7 +55,7 @@ export function focusNextWhenGone(going: unknown): void {
       !node.contains!(candidate) &&
       (node.compareDocumentPosition!(candidate) & FOLLOWING) !== 0 &&
       candidate.getClientRects().length > 0 &&
-      !candidate.closest('[aria-hidden="true"]'),
+      !candidate.closest('[aria-hidden="true"], [inert]'),
   );
   if (!next) return;
   let frames = 0;

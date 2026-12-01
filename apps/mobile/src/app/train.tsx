@@ -485,6 +485,8 @@ export default function TrainScreen() {
   const [replacing, setReplacing] = useState<number | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const renameOpen = useRef(false);
+  // What Replace exercise put in, for focus to find its menu once the picker closes.
+  const replacedWith = useRef<string | null>(null);
   const { say, region } = useAnnouncer();
   // The latest exercises, so the menu's callbacks stay the same and the cards don't redraw.
   const itemsNow = useRef<ActiveItem[]>([]);
@@ -500,12 +502,19 @@ export default function TrainScreen() {
       haptic.select();
       // A picker open for another exercise would now point at the wrong one.
       setReplacing(null);
+      // In a browser the menu hands focus back to its button as it closes, but a
+      // moved card is drawn again and a removed one is gone: focus goes to the
+      // moved exercise's menu, or to the next one's (the one before, when it
+      // was the last; the menu never removes the only one).
       if (action === 'remove') {
+        const next = items[index + 1] ?? items[index - 1];
         updateSession((current) => ({ ...current, items: removeExercise(current.items, index) }));
+        if (next) focusKeyWhenDrawn(`exercise-menu-${next.exerciseId}`);
         return say(`${name} removed`);
       }
       const moved = moveExercise(items, index, action);
       updateSession((current) => ({ ...current, items: moveExercise(current.items, index, action).items }));
+      focusKeyWhenDrawn(`exercise-menu-${item.exerciseId}`);
       const group = groupOf(items, index);
       say(`${moved.group && group ? `${groupName(group)}, with ${name},` : name} moved to ${moved.at + 1} of ${items.length}`);
     },
@@ -713,11 +722,15 @@ export default function TrainScreen() {
               key={`replacing-${index}`}
               inWorkout={inWorkout}
               replacing={item.exerciseId}
-              onPick={(exercise) => replaceAt(index, exercise)}
+              onPick={(exercise) => {
+                replacedWith.current = exercise.id;
+                replaceAt(index, exercise);
+              }}
               onClose={() => {
                 // Kept or replaced, focus goes back to this exercise's menu, where Replace was chosen.
                 setReplacing(null);
-                focusKeyWhenDrawn(`exercise-menu-${index}`);
+                focusKeyWhenDrawn(`exercise-menu-${replacedWith.current ?? item.exerciseId}`);
+                replacedWith.current = null;
               }}
             />
           ) : (
@@ -1171,7 +1184,7 @@ const ExerciseLog = memo(function ExerciseLog({
           }}
           accessibilityRole="button"
           accessibilityLabel={`More for ${name}`}
-          {...({ dataSet: { focusKey: `exercise-menu-${index}` } } as object)}
+          {...({ dataSet: { focusKey: `exercise-menu-${item.exerciseId}` } } as object)}
           hitSlop={6}
           style={({ pressed }) => [styles.moreButton, pressed && { backgroundColor: color.fill }]}
         >

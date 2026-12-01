@@ -7,8 +7,8 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { COUNTRY_CURRENCY, priceLabel } from '@gymgo/domain';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
@@ -19,6 +19,7 @@ import { Card, ChoiceChip, PrimaryButton, Segmented, TextField, Txt, LiveLine } 
 import { useApp } from '@/lib/app-state';
 import { dateLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
+import { focusNextWhenGone } from '@/lib/focusNext';
 import { usePageTitle } from '@/lib/pageTitle';
 import { spends } from '@/lib/spendStore';
 import { isRealDay, readAmount } from '@/lib/spendInput';
@@ -44,6 +45,12 @@ export default function SpendScreen() {
   const log = useTrainingLog(account.token);
   const [days, setDays] = useState(30);
   const [adding, setAdding] = useState(false);
+  // Added or cancelled, the form goes with the button pressed: in a browser, focus comes back to Add.
+  const addButton = useRef<ViewInstance>(null);
+  const doneAdding = () => {
+    setAdding(false);
+    requestAnimationFrame(() => (addButton.current as unknown as { focus?: () => void } | null)?.focus?.());
+  };
   const today = localDay(new Date().toISOString());
   const reports = useMemo(() => spendReports(list, collection.gyms, log.sessions, today, days), [list, collection.gyms, log.sessions, today, days]);
   const sums = totals(reports);
@@ -98,9 +105,9 @@ export default function SpendScreen() {
       )}
 
       {adding ? (
-        <AddSpend onDone={() => setAdding(false)} />
+        <AddSpend onDone={doneAdding} />
       ) : (
-        <PrimaryButton label={list.length ? 'Add something else you pay' : 'Add what you pay'} icon="plus" tone={list.length ? 'quiet' : 'brand'} onPress={() => setAdding(true)} />
+        <PrimaryButton focusRef={addButton} label={list.length ? 'Add something else you pay' : 'Add what you pay'} icon="plus" tone={list.length ? 'quiet' : 'brand'} onPress={() => setAdding(true)} />
       )}
       <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
         Memberships count for each day they ran. One-off payments count in the period you paid. Visits are the days you checked in or logged a
@@ -149,6 +156,8 @@ function SpendCard({ report, line, onOpenGym }: { report: ReturnType<typeof spen
             tone="quiet"
             onPress={() => {
               haptic.select();
+              // This button goes once it has ended: focus goes on to Remove, not to the page.
+              if (typeof document !== 'undefined') focusNextWhenGone(document.activeElement);
               spends.update((now) => now.map((each) => (each.id === spend.id ? { ...each, endedOn: today } : each)));
             }}
           />
@@ -158,6 +167,8 @@ function SpendCard({ report, line, onOpenGym }: { report: ReturnType<typeof spen
           tone="danger"
           onPress={() => {
             if (!confirm) return setConfirm(true);
+            // Focus goes on to what's next, not with the card (lib/focusNext.ts).
+            if (typeof document !== 'undefined') focusNextWhenGone(document.activeElement);
             spends.update((now) => now.filter((each) => each.id !== spend.id));
           }}
         />

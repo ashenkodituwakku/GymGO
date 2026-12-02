@@ -23,7 +23,7 @@
  */
 
 // Relative, not '@/', so the tests (lib/browserGlass.test.ts) can load it.
-import { LENS, lightOf, lensMap, type LensOptions } from '../lib/glassOptics';
+import { lightOf, lensMap, type LensOptions } from '../lib/glassOptics';
 
 const FILTER_ID = 'gymgo-refract';
 let installed = false;
@@ -122,9 +122,9 @@ function lensSteps(width: number, height: number, image: LensImage, fringe: bool
   const only = (row: number) => ['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'][row] + '  0 0 0 1 0';
   return [
     map,
-    bend(image.scale * (1 - LENS.dispersion), 'bentRed'),
+    bend(image.scale * (1 - FRINGE), 'bentRed'),
     bend(image.scale, 'bentGreen'),
-    bend(image.scale * (1 + LENS.dispersion), 'bentBlue'),
+    bend(image.scale * (1 + FRINGE), 'bentBlue'),
     `<feColorMatrix in="bentRed" type="matrix" values="${only(0)}" result="red"/>`,
     `<feColorMatrix in="bentGreen" type="matrix" values="${only(1)}" result="green"/>`,
     `<feColorMatrix in="bentBlue" type="matrix" values="${only(2)}" result="blue"/>`,
@@ -133,6 +133,13 @@ function lensSteps(width: number, height: number, image: LensImage, fringe: bool
     lit,
   ].join('');
 }
+
+/**
+ * How far the colours part at the rim, as a share of the bend: nearly twice
+ * the library's (LENS.dispersion), so the rainbow edge Apple's glass shows
+ * reads at a glance rather than only up close.
+ */
+const FRINGE = 0.14;
 
 /** Every lens's filter lives in one hidden SVG. */
 let defs: SVGSVGElement | null = null;
@@ -173,7 +180,7 @@ const frost = (top: string, bottom: string, a: number, b: number) =>
 const WASHES = {
   bar: { light: frost('255,255,255', '255,255,255', 0.16, 0.04), dark: frost('58,58,62', '36,36,40', 0.3, 0.2) },
   control: { light: frost('255,255,255', '255,255,255', 0.14, 0.02), dark: frost('62,62,66', '40,40,44', 0.3, 0.2) },
-  panel: { light: frost('255,255,255', '255,255,255', 0.26, 0.16), dark: frost('58,58,62', '36,36,40', 0.34, 0.24) },
+  panel: { light: frost('255,255,255', '255,255,255', 0.32, 0.24), dark: frost('58,58,62', '36,36,40', 0.34, 0.24) },
 };
 
 /**
@@ -210,14 +217,14 @@ const EDGE_CSS = `${EDGE_GLASS} {
   inset: 0;
   border-radius: inherit;
   padding: 1.5px;
-  background: ${EDGE(1, 0.12, 0.8)};
+  background: ${EDGE(1, 0.22, 0.9)};
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 ${EDGE_GLASS.replaceAll('[data-glass', 'html[data-gg-scheme="dark"] [data-glass')} {
-  background: ${EDGE(0.5, 0.05, 0.32)};
+  background: ${EDGE(0.62, 0.1, 0.42)};
 }`;
 
 const CSS = `
@@ -228,7 +235,7 @@ ${EDGE_CSS}
   backdrop-filter: blur(2px) saturate(180%) brightness(1.08);
   box-shadow:
     inset 0 0 10px rgba(255,255,255,0.14),
-    inset 0 -6px 12px -8px rgba(0,0,0,0.06),
+    inset 0 -6px 12px -8px rgba(0,0,0,0.1),
     0 14px 34px rgba(0,0,0,0.14),
     0 2px 8px rgba(0,0,0,0.08);
   outline: 0.5px solid rgba(0,0,0,0.06);
@@ -247,7 +254,7 @@ html[data-glass-refract] [data-glass="bar"] {
   backdrop-filter: blur(2px) saturate(190%) brightness(1.08);
   box-shadow:
     inset 0 0 8px rgba(255,255,255,0.16),
-    inset 0 -5px 10px -7px rgba(0,0,0,0.06),
+    inset 0 -5px 10px -7px rgba(0,0,0,0.1),
     0 8px 24px rgba(0,0,0,0.14),
     0 1px 4px rgba(0,0,0,0.08);
   outline: 0.5px solid rgba(0,0,0,0.06);
@@ -421,16 +428,16 @@ export function installLiquidGlass(): void {
 
 /**
  * The lens of the bar and the controls: bent only in a band along the rim,
- * about a third of the short side deep (6 to 16 points), moving what's
- * behind at most most of that, and true in the middle, as Apple's glass is. It was a dome as deep as half the short side,
+ * a little over a third of the short side deep (6 to 20 points), moving
+ * what's behind at most that far, and true in the middle, as Apple's glass is. It was a dome as deep as half the short side,
  * with a pull towards the middle: a magnifying lens over the whole button,
  * which swelled a pin under the tab bar into a blob and smeared the map
  * under every button into white.
  */
 const RIM_LENS = (short: number): LensOptions => {
-  const bevel = Math.max(6, Math.min(16, Math.round(short * 0.3)));
-  // Moving at most most of the band's depth: further, the rim smeared what it bent past recognising.
-  return { bevel, centre: false, limit: bevel * 0.8 };
+  const bevel = Math.max(6, Math.min(20, Math.round(short * 0.36)));
+  // Moving at most the band's depth: further, the rim smeared what it bent past recognising.
+  return { bevel, centre: false, limit: bevel };
 };
 
 /** The tab bar's size; its lens follows it. */
@@ -557,7 +564,7 @@ function paneLens(kind: 'panel' | 'sheet', width: number, height: number, radius
   const h = Math.round(height / 8) * 8;
   const r = Math.round(radius);
   const key = `${kind}-${w}x${h}r${r}`;
-  lens(key, w, h, r, kind === 'sheet' ? { bevel: 24, centre: false, limit: 28 } : { bevel: 18, centre: false, limit: 24 }, false, kind === 'sheet' ? 18 : 12, false, after);
+  lens(key, w, h, r, kind === 'sheet' ? { bevel: 30, centre: false, limit: 34 } : { bevel: 20, centre: false, limit: 26 }, false, kind === 'sheet' ? 22 : 14, false, after);
   return { dataSet: { glass: kind, refract: key } };
 }
 

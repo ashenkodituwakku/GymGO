@@ -25,11 +25,11 @@
  *    which is always a blur, never glass on glass.
  *
  * How solid each surface is comes from the theme's `glassWash*` colours:
- * by default clear, as Apple's glass is (a control's wash 30% white, a
- * sheet's 68%, a bar's 80%; Android, with no blur under it, more). The
+ * by default clear, as Apple's glass is (a control's wash 20% white, a
+ * sheet's 60%, a bar's 80%; Android, with no blur under it, more). The
  * imitation lays it over its blur; real Liquid Glass, which keeps its own
- * words readable, takes half of it as its tint (`appleTint`): with all of
- * it, Apple's glass was a milky plate that barely showed the map.
+ * words readable, takes under a third of it as its tint (`appleTint`):
+ * with all of it, Apple's glass was a milky plate that barely showed the map.
  *
  * How solid is yours to choose: the Liquid Glass percentage in Appearance
  * (GLASS_DEFAULT in theme.ts) moves all three together, and at 0% every
@@ -65,9 +65,9 @@ const layerOf = (kind: GlassKind): GlassLayer => (kind === 'bar' ? 'bar' : kind 
 const floor = (kind: GlassKind, level?: number): string =>
   level !== undefined ? glassWash(layerOf(kind), level, currentTheme().scheme) : kind === 'bar' ? color.glassWashBar : kind === 'sheet' ? color.glassWashThick : color.glassWashThin;
 
-/** Real Liquid Glass's tint: half the wash, so the glass is clear and bends what's behind, as Apple's own is. */
+/** Real Liquid Glass's tint: 30% of the wash, so the glass is clear and bends what's behind, as Apple's own is, and your level still counts. */
 const appleTint = (kind: GlassKind, level?: number): string =>
-  floor(kind, level).replace(/,\s*([\d.]+)\)$/, (_, alpha: string) => `, ${Math.round(Number(alpha) * 50) / 100})`);
+  floor(kind, level).replace(/,\s*([\d.]+)\)$/, (_, alpha: string) => `, ${Math.round(Number(alpha) * 30) / 100})`);
 
 export function Glass({
   kind = 'control',
@@ -285,13 +285,14 @@ function Backdrop({ thick, wash: colour, level }: { thick: boolean; wash: string
 
 /**
  * The system material under an older iPhone's imitation glass, thinner the
- * glassier you've set it (a sheet a step thicker than a control). It was
- * always the thick material, nearly opaque on its own, so the Liquid Glass
- * level hardly changed anything on an iPhone before iOS 26.
+ * glassier you've set it (a sheet a step thicker than a control): at the
+ * default a control's is thin, a sheet's the regular one. It was always the
+ * thick material, nearly opaque on its own, so the Liquid Glass level hardly
+ * changed anything on an iPhone before iOS 26.
  */
 function iosMaterial(thick: boolean, level: number) {
   const steps = ['systemUltraThinMaterial', 'systemThinMaterial', 'systemMaterial', 'systemThickMaterial'] as const;
-  const at = level >= 90 ? 0 : level >= 65 ? 1 : level >= 35 ? 2 : 3;
+  const at = level >= 80 ? 0 : level >= 50 ? 1 : level >= 25 ? 2 : 3;
   const material = steps[Math.min(3, at + (thick ? 1 : 0))]!;
   return `${material}${dark() ? 'Dark' : 'Light'}` as const;
 }

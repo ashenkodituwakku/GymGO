@@ -18,6 +18,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Chip, LiveLine, PrimaryButton, TextField, Txt } from '@/components/ui';
 import { useGlassRedraw } from '@/components/Redrawn';
+import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { startSession } from '@/lib/activeSession';
 import { api, apiBase, problemText, type BuiltWorkout } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
@@ -85,7 +86,10 @@ export default function AiWorkoutScreen() {
           Describe the workout you want and GymPal will build it for you.
         </Txt>
 
-        {serverless || !signedIn ? (
+        {!serverless && !signedIn && account.state === 'unreachable' ? (
+          // Signed in, with GymGO out of reach: not "Sign in", which you are.
+          <ServerAwayCard />
+        ) : serverless || !signedIn ? (
           <View style={styles.card}>
             <Txt variant="subhead">{serverless ? 'GymPal isn’t available in this version of GymGO.' : 'Sign in to build workouts with GymPal.'}</Txt>
             {!serverless && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}

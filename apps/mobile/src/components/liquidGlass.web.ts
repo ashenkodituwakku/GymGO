@@ -280,6 +280,7 @@ html[data-glass-refract] [data-glass="bar"] {
    Apple's does (and lets go of it more slowly). */
 [data-glass="control"] { transition: filter 260ms ease-out; }
 [data-glass="control"]:active { filter: brightness(1.1) saturate(1.15); transition-duration: 90ms; }
+html[data-gg-calm] [data-glass="control"] { transition: none; }
 @media (prefers-reduced-motion: reduce) { [data-glass="control"] { transition: none; } }
 /* A sheet over the map: blurred more than a button (words sit on it), your
    level setting how much (--gg-glass-blur), bent along its rim, and lifted

@@ -135,7 +135,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   weather note, train.tsx's rest timer). On iOS 26 GlassView's tint is
   `appleTint`, half the wash. Tab names are `color.label`. A browser
   sheet's glass casts its own drop shadow, so SheetBackground drops the
-  floating view's (`shadowInGlass`) under glass in a browser.
+  floating view's (`shadowInGlass`) under glass in a browser. Bars in a
+  browser are Glass.tsx's own `strip` (CSS blur, no expo-blur, whose web
+  view adds its own 55% white); `fade` masks the strip itself (a mask on a
+  view round a blur cuts the blur off) and gives it the thin wash.
+  PlaceCard's header uses it and reaches `GLASS_FADE` past its bottom.
 - **Polish after the glass** (1 Dec, Update 313). Explore's browser panel
   layout now starts at `WIDE = 744` (was 900), so upright iPads and phones
   on their side get the panels; phone apps keep the sheet (`wide` is

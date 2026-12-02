@@ -27,13 +27,13 @@ import {
 import { TIER, accessLine, checkedAgo, gymDistanceLine, ratingShort, sourceLabel, timeLabel } from '@/lib/copy';
 import { openPage, shareGym, shareLine } from '@/lib/actions';
 import { addressLines, callQuestions, depositLine, priceLine } from '@/lib/present';
-import { color, currentLook, face, radius, shadow, space, themed, type } from '@/lib/theme';
+import { color, currentLook, face, NO_TOUCH, radius, shadow, space, themed, type } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
 import { Icon, type IconName } from './Icon';
 import { StateGlyphRow } from './StateGlyphRow';
 import { useApp } from '@/lib/app-state';
 import { LogoBadge, LogoCredit, useGymMark } from './BrandLogo';
-import { Glass } from './Glass';
+import { GLASS_FADE, Glass } from './Glass';
 import { FADE_IN, FADE_OUT, Pressable, Pressy } from './motion';
 import { ActionButton, CloseButton, Fold, FoldGroup, GroupLine, InfoRow, RoundToggle, TIER_COLOUR, Txt, LiveLine } from './ui';
 import { AskGymPal } from './AskGymPal';
@@ -110,7 +110,7 @@ export function PlaceHeader({
 
   return (
     <View style={[styles.headerBar, { paddingTop: topPadding }]}>
-      {scrolled && <Glass kind="bar" style={StyleSheet.absoluteFill} />}
+      {scrolled && <Glass kind="bar" fade style={[NO_TOUCH, StyleSheet.absoluteFill, Platform.OS === 'web' && styles.stripReach]} />}
       {hasLogo ? (
         // The logo and the buttons share the top row, so the name has the full width under them.
         <>
@@ -872,6 +872,8 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: space[4],
     paddingBottom: space[2],
   },
+  // The strip fades out below the name, not under it (in a browser; see Glass's `fade`).
+  stripReach: { bottom: -GLASS_FADE },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingTop: space[1] },
   headerText: { flex: 1, gap: 2 },
   headerTop: { alignItems: 'center', marginBottom: space[2] },

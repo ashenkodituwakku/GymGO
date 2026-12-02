@@ -51,6 +51,9 @@ export const HAS_LIQUID_GLASS =
 
 export type GlassKind = 'control' | 'sheet' | 'bar';
 
+/** How far a fading strip (`fade`) reaches past its bottom, in a browser, fading out over it. */
+export const GLASS_FADE = 16;
+
 /** Your Liquid Glass level, drawing whoever reads it again when it changes (without redrawing the screen). */
 export function useGlassLevel(): number {
   return useSyncExternalStore(subscribeGlass, glassLevel, glassLevel);
@@ -74,6 +77,7 @@ export function Glass({
   interactive = false,
   clear = false,
   level,
+  fade = false,
 }: {
   kind?: GlassKind;
   style?: StyleProp<ViewStyle>;
@@ -86,6 +90,14 @@ export function Glass({
   clear?: boolean;
   /** A Liquid Glass level to draw instead of yours, for a preview while you choose. */
   level?: number;
+  /**
+   * A bar as a scroll edge (iOS 26's), on a glass sheet: in a browser the
+   * strip fades out over its last `GLASS_FADE` points instead of ending in
+   * a line (give it that much room below what it covers), and takes a
+   * button's thin wash, its blur hiding the rows under it, so it doesn't
+   * stand out whiter than the sheet it lies on. Phones draw it as before.
+   */
+  fade?: boolean;
 }) {
   useGlassLevel();
   // A look drawn in solid plates (every look but Standard and Frost), or Liquid
@@ -132,6 +144,18 @@ export function Glass({
       <WebGlassControl style={style} clear={clear} level={level}>
         {children}
       </WebGlassControl>
+    );
+  }
+
+  // A bar in a browser: its own blur, with the mask for `fade` on the same
+  // view (a mask on a view round a blur stops the blur seeing past it).
+  if (Platform.OS === 'web' && kind === 'bar' && !tint) {
+    installLiquidGlass();
+    return (
+      <View {...{ dataSet: fade ? { glass: 'strip', fade: '' } : { glass: 'strip' } }} style={[styles.clip, styles.continuous, style]}>
+        <View style={[NO_TOUCH, StyleSheet.absoluteFill, { backgroundColor: floor(fade ? 'control' : kind, level) }]} />
+        {children}
+      </View>
     );
   }
 

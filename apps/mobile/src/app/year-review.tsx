@@ -55,11 +55,18 @@ export default function YearReviewScreen() {
         <Txt variant="title2" accessibilityRole="header" level={1} style={styles.center}>
           {`${year} in review`}
         </Txt>
+        {/* The log couldn't be loaded: that says nothing about your year, so it doesn't say "No workouts". */}
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {account.token ? `No workouts in ${year} yet. Your year fills in as you train.` : 'Sign in to see your year in review.'}
+          {!account.token ? 'Sign in to see your year in review.' : log.error ?? `No workouts in ${year} yet. Your year fills in as you train.`}
         </Txt>
         <View style={styles.button}>
-          {account.token ? <PrimaryButton label="Start workout" icon="play" onPress={() => router.push('/train')} /> : <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
+          {!account.token ? (
+            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+          ) : log.error ? (
+            <PrimaryButton label="Try again" icon="refresh" tone="quiet" onPress={log.reload} />
+          ) : (
+            <PrimaryButton label="Start workout" icon="play" onPress={() => router.push('/train')} />
+          )}
         </View>
       </PageScroll>
     );

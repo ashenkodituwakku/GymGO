@@ -25,6 +25,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { MAX_SPOKEN, MaxBadge } from '@/components/MaxBadge';
+import { ServerAwayCard } from '@/components/ServerAwayCard';
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -84,10 +85,19 @@ export default function ChallengesScreen() {
     return (
       <PageScroll style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: 'Monthly challenge' }} />
-        <Txt variant="subhead" color={color.labelSecondary}>
-          Sign in to take on a monthly challenge with your friends.
-        </Txt>
-        <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+        {/* Signed in with GymGO out of reach, or still finding out: not "Sign in", which you are. */}
+        {account.state === 'unreachable' ? (
+          <ServerAwayCard />
+        ) : account.state === 'loading' ? (
+          <ListSkeleton rows={2} card={false} label="Loading the monthly challenge" />
+        ) : (
+          <>
+            <Txt variant="subhead" color={color.labelSecondary}>
+              Sign in to take on a monthly challenge with your friends.
+            </Txt>
+            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+          </>
+        )}
       </PageScroll>
     );
   }

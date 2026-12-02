@@ -10,10 +10,10 @@ import { Pressable } from './motion';
 import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type AnimatedRef, type SharedValue } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/lib/haptics';
-import { useBottomClearance, useOverhang } from '@/lib/layout';
+import { TabBarInset, useBottomClearance, useOverhang } from '@/lib/layout';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, radius, shadow, space, themed } from '@/lib/theme';
-import { GLASS_FADE, Glass } from './Glass';
+import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
+import { GLASS_FADE, Glass, useGlassLevel } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { usePageGroundDrawn } from './pageGround';
 import { contrast } from '@/lib/looks';
@@ -94,6 +94,10 @@ function TabScreenInner({
 }) {
   const insets = useSafeAreaInsets();
   const clearance = useBottomClearance();
+  // Something floats at the foot (the tab bar, or a phone's Menu button), not just the screen's edge beside a docked sidebar;
+  // and its scroll edge is drawn again when your Liquid Glass level changes.
+  const tabBar = useContext(TabBarInset) > insets.bottom + 8;
+  useGlassLevel();
   // Past the tab bar, plus any of the tab the phone has laid out below the screen.
   const { measureRef, onLayout, overhang } = useOverhang();
   const bottom = clearance + overhang;
@@ -214,6 +218,9 @@ function TabScreenInner({
           </Txt>
         </View>
       </Animated.View>
+      {/* And at the bottom, behind the floating tab bar (a browser's): the rows passing under it blur and fade
+          away, so its names sit on haze, not on the words of a row (iOS 26's scroll edge). Not on a plate. */}
+      {WEB && tabBar && !solidSurfaces() ? <Glass kind="bar" fade="up" style={[NO_TOUCH, styles.bottomEdge, { height: bottom + GLASS_FADE }]} /> : null}
       {overlay}
     </View>
   );
@@ -467,6 +474,7 @@ const styles = themed(() => StyleSheet.create({
   bar: { position: 'absolute', top: 0, left: 0, right: 0, overflow: Platform.OS === 'web' ? 'visible' : 'hidden' },
   // Its glass reaches past it to fade out (Glass's `fade`), without taking the taps there.
   barFade: { bottom: -GLASS_FADE },
+  bottomEdge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   barTitle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[8] + space[6] },
 
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginBottom: -space[2] },

@@ -261,16 +261,20 @@ html[data-glass-refract] [data-glass="bar"] {
 }
 /* A frosted strip (Glass's \`bar\`): rows of words scroll under it, so a
    sheet's blur and more. With \`fade\`, a scroll edge: it melts away at the
-   bottom (its top stays frosted: rows scroll up under it). The mask is on
-   the blurring view itself: on a view round it, it would cut the blur off
-   from what's behind. */
+   bottom (its top stays frosted: rows scroll up under it), or, behind the
+   tab bar, at the top. The mask is on the blurring view itself: on a view
+   round it, it would cut the blur off from what's behind. */
 [data-glass="strip"] {
   -webkit-backdrop-filter: blur(14px) saturate(180%);
   backdrop-filter: blur(14px) saturate(180%);
 }
-[data-glass="strip"][data-fade] {
+[data-glass="strip"][data-fade="down"] {
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent 100%);
   mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent 100%);
+}
+[data-glass="strip"][data-fade="up"] {
+  -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
 }
 /* A sheet over the map: blurred more than a button (words sit on it), your
    level setting how much (--gg-glass-blur), bent along its rim, and lifted

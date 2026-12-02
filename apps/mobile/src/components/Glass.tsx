@@ -91,13 +91,14 @@ export function Glass({
   /** A Liquid Glass level to draw instead of yours, for a preview while you choose. */
   level?: number;
   /**
-   * A bar as a scroll edge (iOS 26's), on a glass sheet: in a browser the
-   * strip fades out over its last `GLASS_FADE` points instead of ending in
-   * a line (give it that much room below what it covers), and takes a
-   * button's thin wash, its blur hiding the rows under it, so it doesn't
-   * stand out whiter than the sheet it lies on. Phones draw it as before.
+   * A bar as a scroll edge (iOS 26's): in a browser the strip fades out over
+   * its last `GLASS_FADE` points instead of ending in a line (give it that
+   * much room past what it covers), at its bottom, or with `'up'` at its top
+   * (one behind the tab bar), and takes a button's thin wash, its blur
+   * hiding the rows under it, so it doesn't stand out whiter than the glass
+   * or page it lies on. Phones draw it as before.
    */
-  fade?: boolean;
+  fade?: boolean | 'up';
 }) {
   useGlassLevel();
   // A look drawn in solid plates (every look but Standard and Frost), or Liquid
@@ -152,7 +153,7 @@ export function Glass({
   if (Platform.OS === 'web' && kind === 'bar' && !tint) {
     installLiquidGlass();
     return (
-      <View {...{ dataSet: fade ? { glass: 'strip', fade: '' } : { glass: 'strip' } }} style={[styles.clip, styles.continuous, style]}>
+      <View {...{ dataSet: fade ? { glass: 'strip', fade: fade === 'up' ? 'up' : 'down' } : { glass: 'strip' } }} style={[styles.clip, styles.continuous, style]}>
         <View style={[NO_TOUCH, StyleSheet.absoluteFill, { backgroundColor: floor(fade ? 'control' : kind, level) }]} />
         {children}
       </View>

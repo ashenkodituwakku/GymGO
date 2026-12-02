@@ -141,7 +141,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   view round a blur cuts the blur off) and gives it the thin wash.
   PlaceCard's header and ios.tsx's collapsed title bar use it and reach
   `GLASS_FADE` past their bottom (the bar's `overflow` is visible on the
-  web for it; the glass has `NO_TOUCH`). Panes and cards of words take
+  web for it; the glass has `NO_TOUCH`). `fade="up"` fades the other way:
+  TabScreen draws one behind the tab bar (only when `TabBarInset` is more
+  than the screen's edge, so not beside a docked sidebar). Panes and cards of words take
   the thick wash (`kind="sheet"`, the sidebar's `wash` is
   `glassWashThick`); measure grey words over the river (sidebar headings
   were 3.8:1 on the thin wash).

@@ -39,6 +39,8 @@ export default function Saved() {
     [filters, data.records, asOf, data.ratings, account.saved, compare, recents],
   );
   const saved = account.saved.map((id) => byId.get(id)).filter((result) => result !== undefined);
+  // Signed in but GymGO out of reach, with no copy kept on this device: what's saved isn't known.
+  const unknown = !LIMITED && account.state === 'unreachable' && !account.savedKnown;
   // Saved gyms the server says it no longer has: shown so they can be
   // removed, rather than taking a Free space nobody can see.
   const gone = account.saved.filter((id) => !byId.has(id) && data.gone.has(id));
@@ -133,16 +135,23 @@ export default function Saved() {
       {!prefsReady || (account.state === 'loading' && saved.length === 0) ? null : saved.length === 0 && gone.length === 0 ? (
         <View style={styles.empty}>
           <HeroMark icon="saved" />
+          {/* With GymGO out of reach and none on this device, your list is unknown, not empty. */}
           <Txt variant="title2" style={styles.center}>
-            Nothing saved yet
+            {unknown ? 'Couldn’t load your saved gyms' : 'Nothing saved yet'}
           </Txt>
           <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-            Tap Save on any gym and it lands here.{' '}
-            {LIMITED
-              ? 'It’s kept on this device.'
-              : account.state === 'signed_in' || account.state === 'unreachable'
-                ? 'It follows you to your other devices.'
-                : 'Sign in and it follows you to your other devices too.'}
+            {unknown ? (
+              'GymGO can’t be reached right now. Your saved gyms show here again once it’s back, and anything you save meanwhile syncs then.'
+            ) : (
+              <>
+                Tap Save on any gym and it lands here.{' '}
+                {LIMITED
+                  ? 'It’s kept on this device.'
+                  : account.state === 'signed_in' || account.state === 'unreachable'
+                    ? 'It follows you to your other devices.'
+                    : 'Sign in and it follows you to your other devices too.'}
+              </>
+            )}
           </Txt>
           <PrimaryButton
             label="Find a gym"

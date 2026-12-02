@@ -64,6 +64,15 @@ export async function loadSaved(): Promise<string[]> {
   }
 }
 
+/** Whether this device keeps a copy of the list at all (an empty one counts): without one, offline, it isn't known. */
+export async function savedCopyKept(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(SAVED_KEY)) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function storeSaved(ids: string[]) {
   AsyncStorage.setItem(SAVED_KEY, JSON.stringify(ids)).catch(() => undefined);
 }

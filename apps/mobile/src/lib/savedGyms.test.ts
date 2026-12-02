@@ -141,3 +141,16 @@ describe('saved gyms on this device and the account', () => {
     expect(phone.othersWaiting('b')).toBe(false);
   });
 });
+
+describe('whether this device knows the list', () => {
+  it('knows an empty list it keeps, but not one it never had', async () => {
+    const kept = await device([]);
+    expect(await kept.savedCopyKept()).toBe(true);
+    expect(await kept.loadSaved()).toEqual([]);
+    disk = new Map();
+    vi.resetModules();
+    const fresh = await import('./savedGyms');
+    expect(await fresh.savedCopyKept()).toBe(false);
+    expect(await fresh.loadSaved()).toEqual([]); // the same list, but unknown rather than empty
+  });
+});

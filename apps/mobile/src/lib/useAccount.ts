@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, OfflineError, setTokenSource, type Account, type SignInProvider } from './api';
-import { forgetChanges, loadSaved, noteChange, othersWaiting, settleChange, storeSaved, syncSaved } from './savedGyms';
+import { forgetChanges, loadSaved, noteChange, othersWaiting, savedCopyKept, settleChange, storeSaved, syncSaved } from './savedGyms';
 import { ACCOUNT_OPTIONAL } from './accountRule';
 import { LIMITED } from './limited';
 import { loadFace, loadToken, noteSignedIn, signedInBefore, storeFace, storeToken, type Face } from './session';
@@ -21,6 +21,8 @@ export function useAccount() {
   const [state, setState] = useState<AccountState>('loading');
   const [account, setAccount] = useState<Account | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
+  // Whether the list is known: a copy kept on this device, or one this session has set (from the server, or a change here).
+  const [savedKnown, setSavedKnown] = useState(false);
   const savedNow = useRef<string[]>([]);
   const token = useRef<string | null>(null);
   // Every request reads the token from here (lib/api.ts), so none goes without it.
@@ -49,6 +51,7 @@ export function useAccount() {
   const putSaved = useCallback((ids: string[]) => {
     savedNow.current = ids;
     setSaved(ids);
+    setSavedKnown(true);
     storeSaved(ids);
   }, []);
 
@@ -82,9 +85,11 @@ export function useAccount() {
     let cancelled = false;
     (async () => {
       const local = await loadSaved();
+      const kept = await savedCopyKept();
       if (!cancelled) {
         savedNow.current = local;
         setSaved(local);
+        setSavedKnown(kept);
       }
       // The limited version has no accounts: a sign-in kept from the full one waits, untouched, until the
       // full version is back (the website that picks its version, lib/website.ts).
@@ -276,6 +281,8 @@ export function useAccount() {
     /** Set while signed in, and still while the server is away ('unreachable'): you haven't been signed out. */
     token: token.current,
     saved,
+    /** Whether `saved` is known: false when this device keeps no copy and the server hasn't been reached. */
+    savedKnown,
     signIn,
     signUp,
     signInWith,

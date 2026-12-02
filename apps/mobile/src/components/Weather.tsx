@@ -242,7 +242,7 @@ export function WeatherBadge() {
         aria-expanded={open}
         accessibilityLabel={label}
         accessibilityHint={ready ? 'Says whose forecast it is and when it was made' : undefined}
-        style={({ pressed }) => [pressed && styles.pressed]}
+        style={({ pressed }) => [styles.badgeHit, pressed && styles.pressed]}
       >
         <Glass style={styles.badge} interactive>
           {ready ? <WeatherSymbol symbol={ready.read.current.symbol} size={24} /> : <Icon name="thermometer" size={16} color={color.labelSecondary} />}
@@ -272,6 +272,8 @@ const styles = themed(() =>
     disc: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#E4E8F2' },
     badgeWrap: { alignItems: 'flex-end' },
     badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, alignItems: 'center', justifyContent: 'center' },
+    // Round, so the keyboard's focus ring (drawn with the pressable's corners) follows the button.
+    badgeHit: { borderRadius: BADGE / 2 },
     badgeTemp: { fontSize: 12, lineHeight: 14 },
     tip: { position: 'absolute', right: BADGE + space[2], top: 0, width: 220 },
     tipGlass: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.md, gap: 2 },

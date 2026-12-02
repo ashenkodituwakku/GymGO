@@ -214,7 +214,7 @@ function Pane({ style, children }: { style?: StyleProp<ViewStyle>; children: Rea
     return (
       <View style={[styles.pane, style]} onLayout={onLayout}>
         <View {...panelRefraction(size?.width ?? 0, size?.height ?? 0, radius.xl + 4)} style={[StyleSheet.absoluteFill, styles.paneClip]}>
-          {/* As solid as the tab bar (your Liquid Glass level), under the glass's own light. */}
+          {/* As solid as a sheet (your Liquid Glass level): words sit on it. Under the glass's own light. */}
           <View {...glassMark('wash')} style={[StyleSheet.absoluteFill, styles.wash]} />
           <View {...glassMark('panel-shine')} style={StyleSheet.absoluteFill} />
         </View>
@@ -224,7 +224,7 @@ function Pane({ style, children }: { style?: StyleProp<ViewStyle>; children: Rea
   }
   return (
     <View style={[styles.pane, styles.paneShadow, style]}>
-      <Glass kind="control" style={[StyleSheet.absoluteFill, styles.paneClip]} />
+      <Glass kind="sheet" style={[StyleSheet.absoluteFill, styles.paneClip]} />
       {children}
     </View>
   );
@@ -421,13 +421,13 @@ function DockedSidebar({ foldable, open, opening }: { foldable: boolean; open: b
     <Animated.View ref={frame} style={[styles.frame, { top: insets.top + EDGE, left: insets.left + EDGE }, solid ? styles.plate : web ? null : styles.paneShadow, size]}>
       {web ? (
         <Animated.View {...bend} style={[StyleSheet.absoluteFill, styles.clip, corners]}>
-          {/* As solid as the tab bar (your Liquid Glass level), under the glass's own light. */}
+          {/* As solid as a sheet (your Liquid Glass level): words sit on it. Under the glass's own light. */}
           <View {...glassMark('wash')} style={[StyleSheet.absoluteFill, styles.wash]} />
           <View {...glassMark('panel-shine')} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : !solid ? (
         <Animated.View style={[StyleSheet.absoluteFill, styles.clip, corners]}>
-          <Glass kind="control" style={StyleSheet.absoluteFill} />
+          <Glass kind="sheet" style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
 
@@ -626,7 +626,7 @@ const styles = themed(() =>
     paneShadow: {
       boxShadow: HAS_LIQUID_GLASS ? '0 8px 24px rgba(0, 0, 0, 0.08)' : '0 16px 40px rgba(0, 0, 0, 0.16), 0 2px 10px rgba(0, 0, 0, 0.07)',
     },
-    wash: { backgroundColor: color.glassWashThin },
+    wash: { backgroundColor: color.glassWashThick },
     // The list scrolls inside the pane's rounded corners.
     scroller: { borderRadius: radius.xl + 4, overflow: 'hidden' },
     list: { paddingHorizontal: space[2] + 2, paddingTop: space[4], paddingBottom: space[3], gap: space[1] },

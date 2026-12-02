@@ -172,7 +172,7 @@ const frost = (top: string, bottom: string, a: number, b: number) =>
 const WASHES = {
   bar: { light: frost('255,255,255', '255,255,255', 0.16, 0.04), dark: frost('58,58,62', '36,36,40', 0.3, 0.2) },
   control: { light: frost('255,255,255', '255,255,255', 0.14, 0.02), dark: frost('62,62,66', '40,40,44', 0.3, 0.2) },
-  panel: { light: frost('255,255,255', '255,255,255', 0.2, 0.06), dark: frost('58,58,62', '36,36,40', 0.34, 0.24) },
+  panel: { light: frost('255,255,255', '255,255,255', 0.26, 0.16), dark: frost('58,58,62', '36,36,40', 0.34, 0.24) },
 };
 
 /**
@@ -281,8 +281,8 @@ html[data-glass-refract] [data-glass="bar"] {
    read as colour, not as a second, smudged page), its shadow spread wider. */
 [data-glass="panel"] {
   background: ${WASHES.panel.light};
-  -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(1.06);
-  backdrop-filter: blur(12px) saturate(180%) brightness(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(20px) saturate(180%) brightness(1.06);
   box-shadow:
     inset 0 0 26px rgba(255,255,255,0.22),
     0 18px 44px rgba(0,0,0,0.12),
@@ -536,7 +536,7 @@ export function refractionFor(width: number, height: number, radius = Math.min(w
  * of 8 points, so a window being resized doesn't make a lens for every pixel.
  */
 export function panelRefraction(width: number, height: number, radius = 28): object {
-  return paneLens('panel', width, height, radius, 'blur(12px) BEND saturate(180%) brightness(1.06)');
+  return paneLens('panel', width, height, radius, 'blur(20px) BEND saturate(180%) brightness(1.06)');
 }
 
 /**

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 314 · Clearer Liquid Glass, like Apple's
 
-*2 Dec 2026 · `2a32940`, `8be8032`, `3e28488`*
+*2 Dec 2026 · `2a32940`, `8be8032`, `3e28488`, `4be2eed`*
 
 You asked for the Liquid Glass to be far more visible and far clearer, like Apple's own.
 

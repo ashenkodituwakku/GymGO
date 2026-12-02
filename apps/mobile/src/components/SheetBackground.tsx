@@ -54,7 +54,7 @@ function FloatingBackground({ solid }: BottomSheetBackgroundProps & { solid: boo
   const reach = useReach();
   const size = useAnimatedStyle(() => ({ height: reach.get() }));
   return (
-    <Animated.View style={[styles.floating, solid && styles.solidFill, size, { pointerEvents: 'none' }]}>
+    <Animated.View style={[styles.floating, solid && styles.solidFill, !solid && Platform.OS === 'web' && styles.shadowInGlass, size, { pointerEvents: 'none' }]}>
       {!solid && <Glass kind="sheet" style={styles.glass} />}
     </Animated.View>
   );
@@ -200,6 +200,8 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: radius.sheet,
   },
   solidFill: { backgroundColor: color.groupedBackground },
+  // In a browser the glass casts the sheet's shadow itself (liquidGlass.web.ts); two would darken it.
+  shadowInGlass: { boxShadow: 'none' },
   focused: { flex: 1, minHeight: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   clip: {
     overflow: 'hidden',

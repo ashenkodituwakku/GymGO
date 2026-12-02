@@ -63,7 +63,7 @@ function keep(key: string, made: LensImage): LensImage {
 }
 
 /**
- * The CSS that thins a glass's wash along its rim: to 30% at the edge, all
+ * The CSS that thins a glass's wash along its rim: to 15% at the edge, all
  * of it `band` points in, from the four sides at once. Gradients, not an
  * image of the rounded rim: a browser counts a mask image as page content,
  * and the tab bar's became the page's Largest Contentful Paint (820 ms,
@@ -72,7 +72,7 @@ function keep(key: string, made: LensImage): LensImage {
  */
 const rimRule = (glass: string, band: number) => {
   const fade = (to: string) =>
-    `linear-gradient(to ${to}, rgba(0,0,0,0.3) 0, rgba(0,0,0,0.65) ${band / 2}px, #000 ${band}px, #000 calc(100% - ${band}px), rgba(0,0,0,0.65) calc(100% - ${band / 2}px), rgba(0,0,0,0.3) 100%)`;
+    `linear-gradient(to ${to}, rgba(0,0,0,0.15) 0, rgba(0,0,0,0.55) ${band / 2}px, #000 ${band}px, #000 calc(100% - ${band}px), rgba(0,0,0,0.55) calc(100% - ${band / 2}px), rgba(0,0,0,0.15) 100%)`;
   return `html[data-glass-refract] ${glass} > [data-glass="wash"] {
   -webkit-mask-image: ${fade('bottom')}, ${fade('right')};
   mask-image: ${fade('bottom')}, ${fade('right')};
@@ -162,14 +162,17 @@ function whenIdle(work: () => void): void {
 
 /**
  * The frost each kind of glass lays over its blur, in light and dark,
- * scaled by your Liquid Glass level (`--gg-glass-k`).
+ * scaled by your Liquid Glass level (`--gg-glass-k`): a breath of it, a
+ * little more at the top, where the light falls. It was most of the glass:
+ * with the wash under it, a button over the map was nine-tenths white, and
+ * nothing showed through it to bend.
  */
 const frost = (top: string, bottom: string, a: number, b: number) =>
   `linear-gradient(180deg, rgba(${top},calc(${a} * var(--gg-glass-k, 1))) 0%, rgba(${bottom},calc(${b} * var(--gg-glass-k, 1))) 100%)`;
 const WASHES = {
-  bar: { light: frost('255,255,255', '255,255,255', 0.38, 0.2), dark: frost('58,58,62', '36,36,40', 0.52, 0.44) },
-  control: { light: frost('255,255,255', '255,255,255', 0.64, 0.46), dark: frost('62,62,66', '40,40,44', 0.72, 0.62) },
-  panel: { light: frost('255,255,255', '255,255,255', 0.42, 0.26), dark: frost('58,58,62', '36,36,40', 0.54, 0.46) },
+  bar: { light: frost('255,255,255', '255,255,255', 0.16, 0.04), dark: frost('58,58,62', '36,36,40', 0.3, 0.2) },
+  control: { light: frost('255,255,255', '255,255,255', 0.14, 0.02), dark: frost('62,62,66', '40,40,44', 0.3, 0.2) },
+  panel: { light: frost('255,255,255', '255,255,255', 0.2, 0.06), dark: frost('58,58,62', '36,36,40', 0.34, 0.24) },
 };
 
 /**
@@ -186,57 +189,89 @@ const RIM_CSS = (['bar', 'control', 'panel'] as const)
 html[data-glass-refract] ${glass} > [data-glass="wash"] { background-image: ${WASHES[kind].light}; }
 html[data-gg-scheme="dark"][data-glass-refract] ${glass} > [data-glass="wash"] { background-image: ${WASHES[kind].dark}; }`;
   })
-  .concat(rimRule('[data-glass="bar"]', 10))
+  .concat(rimRule('[data-glass="bar"]', 16))
   .join('\n');
 
+/**
+ * The edge Apple's glass is known by: a bright line round the rim where it
+ * catches the light, brightest at the top left, where the light comes from,
+ * and again at the bottom right, where it leaves, and nearly gone along the
+ * sides between. A ring of gradient (cut to the rim by a mask of plain
+ * gradients, not an image, see rimRule), over everything inside, as the
+ * glass's own edge is.
+ */
+const EDGE = (strong: number, faint: number, out: number) =>
+  `linear-gradient(135deg, rgba(255,255,255,${strong}) 0%, rgba(255,255,255,${(strong * 0.4).toFixed(2)}) 20%, rgba(255,255,255,${faint}) 42%, rgba(255,255,255,${faint}) 62%, rgba(255,255,255,${(out * 0.5).toFixed(2)}) 82%, rgba(255,255,255,${out}) 100%)`;
+const EDGE_GLASS = ['bar', 'control', 'panel', 'sheet'].map((kind) => `[data-glass="${kind}"]::after`).join(',\n');
+const EDGE_CSS = `${EDGE_GLASS} {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: ${EDGE(1, 0.12, 0.8)};
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+${EDGE_GLASS.replaceAll('[data-glass', 'html[data-gg-scheme="dark"] [data-glass')} {
+  background: ${EDGE(0.5, 0.05, 0.32)};
+}`;
+
 const CSS = `
+${EDGE_CSS}
 [data-glass="bar"] {
   background: ${WASHES.bar.light};
-  -webkit-backdrop-filter: blur(9px) saturate(190%) brightness(1.05);
-  backdrop-filter: blur(9px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(2px) saturate(180%) brightness(1.08);
+  backdrop-filter: blur(2px) saturate(180%) brightness(1.08);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.95),
-    inset 1px 0 0 rgba(255,255,255,0.5),
-    inset -1px 0 0 rgba(255,255,255,0.35),
-    inset 0 -1px 0 rgba(255,255,255,0.45),
-    inset 0 0 22px rgba(255,255,255,0.3),
-    0 14px 34px rgba(0,0,0,0.16),
+    inset 0 0 10px rgba(255,255,255,0.14),
+    inset 0 -6px 12px -8px rgba(0,0,0,0.06),
+    0 14px 34px rgba(0,0,0,0.14),
     0 2px 8px rgba(0,0,0,0.08);
-  outline: 0.5px solid rgba(0,0,0,0.05);
+  outline: 0.5px solid rgba(0,0,0,0.06);
 }
-/* Blurred first, then bent, so the bend's colour fringes stay sharp. */
+/* Blurred only a little (a blur's radius is its spread: 4 points already
+   made a pin a blob), then bent, so the map shows through, bent sharply at
+   the rim, with its colour fringes. */
 html[data-glass-refract] [data-glass="bar"] {
-  -webkit-backdrop-filter: blur(5px) url(#${FILTER_ID}) saturate(190%) brightness(1.05);
-  backdrop-filter: blur(5px) url(#${FILTER_ID}) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(1.5px) url(#${FILTER_ID}) saturate(180%) brightness(1.08);
+  backdrop-filter: blur(1.5px) url(#${FILTER_ID}) saturate(180%) brightness(1.08);
 }
-/* Frosted enough that a pin passing under a button reads as under it. */
+/* Clear, as Apple's buttons are: blurred just enough that a pin under a button reads as under it, not on it. */
 [data-glass="control"] {
   background: ${WASHES.control.light};
-  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
-  backdrop-filter: blur(14px) saturate(190%) brightness(1.04);
+  -webkit-backdrop-filter: blur(2px) saturate(190%) brightness(1.08);
+  backdrop-filter: blur(2px) saturate(190%) brightness(1.08);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.95),
-    inset 1px 0 0 rgba(255,255,255,0.45),
-    inset -1px 0 0 rgba(255,255,255,0.3),
-    inset 0 -1px 0 rgba(255,255,255,0.4),
-    inset 0 0 16px rgba(255,255,255,0.28),
+    inset 0 0 8px rgba(255,255,255,0.16),
+    inset 0 -5px 10px -7px rgba(0,0,0,0.06),
     0 8px 24px rgba(0,0,0,0.14),
     0 1px 4px rgba(0,0,0,0.08);
-  outline: 0.5px solid rgba(0,0,0,0.05);
+  outline: 0.5px solid rgba(0,0,0,0.06);
+}
+/* A sheet over the map: blurred more than a button (words sit on it), your
+   level setting how much (--gg-glass-blur), bent along its rim, and lifted
+   off the map by a shadow (a pane that clips its glass keeps its own). */
+[data-glass="sheet"] {
+  -webkit-backdrop-filter: blur(var(--gg-glass-blur, 11px)) saturate(180%) brightness(1.05);
+  backdrop-filter: blur(var(--gg-glass-blur, 11px)) saturate(180%) brightness(1.05);
+  box-shadow:
+    inset 0 0 18px rgba(255,255,255,0.12),
+    inset 0 -8px 16px -12px rgba(0,0,0,0.05),
+    0 8px 24px rgba(0,0,0,0.14),
+    0 1px 4px rgba(0,0,0,0.08);
 }
 /* The sidebar: the bar's glass as a tall pane, blurred more (it sits over
    whole cards and pages, not a strip of the map, and what's behind should
    read as colour, not as a second, smudged page), its shadow spread wider. */
 [data-glass="panel"] {
   background: ${WASHES.panel.light};
-  -webkit-backdrop-filter: blur(30px) saturate(180%) brightness(1.04);
-  backdrop-filter: blur(30px) saturate(180%) brightness(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(12px) saturate(180%) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.95),
-    inset 1px 0 0 rgba(255,255,255,0.55),
-    inset -1px 0 0 rgba(255,255,255,0.35),
-    inset 0 -1px 0 rgba(255,255,255,0.45),
-    inset 0 0 30px rgba(255,255,255,0.3),
+    inset 0 0 26px rgba(255,255,255,0.22),
     0 18px 44px rgba(0,0,0,0.12),
     0 2px 10px rgba(0,0,0,0.06);
   outline: 0.5px solid rgba(0,0,0,0.06);
@@ -254,8 +289,8 @@ html[data-glass-refract] [data-glass="bar"] {
 }
 [data-glass="shine"] {
   background:
-    radial-gradient(140% 100% at 12% -30%, rgba(255,255,255,0.7), rgba(255,255,255,0) 52%),
-    radial-gradient(90% 90% at 96% 130%, rgba(255,255,255,0.4), rgba(255,255,255,0) 58%);
+    radial-gradient(140% 100% at 12% -30%, rgba(255,255,255,0.45), rgba(255,255,255,0) 50%),
+    radial-gradient(90% 90% at 96% 130%, rgba(255,255,255,0.28), rgba(255,255,255,0) 56%);
   pointer-events: none;
 }
 [data-glass="lens"] {
@@ -273,11 +308,7 @@ html[data-glass-refract] [data-glass="bar"] {
 html[data-gg-scheme="dark"] [data-glass="bar"] {
   background: ${WASHES.bar.dark};
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.2),
-    inset 1px 0 0 rgba(255,255,255,0.08),
-    inset -1px 0 0 rgba(255,255,255,0.06),
-    inset 0 -1px 0 rgba(255,255,255,0.06),
-    inset 0 0 22px rgba(255,255,255,0.04),
+    inset 0 0 22px rgba(255,255,255,0.06),
     0 14px 34px rgba(0,0,0,0.5),
     0 2px 8px rgba(0,0,0,0.3);
   outline: 0.5px solid rgba(255,255,255,0.08);
@@ -285,10 +316,7 @@ html[data-gg-scheme="dark"] [data-glass="bar"] {
 html[data-gg-scheme="dark"] [data-glass="control"] {
   background: ${WASHES.control.dark};
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.2),
-    inset 1px 0 0 rgba(255,255,255,0.08),
-    inset -1px 0 0 rgba(255,255,255,0.06),
-    inset 0 -1px 0 rgba(255,255,255,0.05),
+    inset 0 0 14px rgba(255,255,255,0.06),
     0 8px 24px rgba(0,0,0,0.45),
     0 1px 4px rgba(0,0,0,0.3);
   outline: 0.5px solid rgba(255,255,255,0.08);
@@ -296,11 +324,7 @@ html[data-gg-scheme="dark"] [data-glass="control"] {
 html[data-gg-scheme="dark"] [data-glass="panel"] {
   background: ${WASHES.panel.dark};
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.2),
-    inset 1px 0 0 rgba(255,255,255,0.09),
-    inset -1px 0 0 rgba(255,255,255,0.06),
-    inset 0 -1px 0 rgba(255,255,255,0.06),
-    inset 0 0 30px rgba(255,255,255,0.04),
+    inset 0 0 30px rgba(255,255,255,0.05),
     0 18px 44px rgba(0,0,0,0.5),
     0 2px 10px rgba(0,0,0,0.3);
   outline: 0.5px solid rgba(255,255,255,0.08);
@@ -312,6 +336,9 @@ html[data-gg-scheme="dark"] [data-glass="panel-shine"] {
 }
 html[data-gg-scheme="dark"] [data-glass="pill"] {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(255,255,255,0.04), 0 1px 3px rgba(0,0,0,0.3);
+}
+html[data-gg-scheme="dark"] [data-glass="sheet"] {
+  box-shadow: inset 0 0 18px rgba(255,255,255,0.05), 0 8px 24px rgba(0,0,0,0.45), 0 1px 4px rgba(0,0,0,0.3);
 }
 html[data-gg-scheme="dark"] [data-glass="shine"] {
   background:
@@ -378,12 +405,26 @@ export function installLiquidGlass(): void {
   });
 }
 
+/**
+ * The lens of the bar and the controls: bent only in a band along the rim,
+ * about a third of the short side deep (6 to 16 points), moving what's
+ * behind at most most of that, and true in the middle, as Apple's glass is. It was a dome as deep as half the short side,
+ * with a pull towards the middle: a magnifying lens over the whole button,
+ * which swelled a pin under the tab bar into a blob and smeared the map
+ * under every button into white.
+ */
+const RIM_LENS = (short: number): LensOptions => {
+  const bevel = Math.max(6, Math.min(16, Math.round(short * 0.3)));
+  // Moving at most most of the band's depth: further, the rim smeared what it bent past recognising.
+  return { bevel, centre: false, limit: bevel * 0.8 };
+};
+
 /** The tab bar's size; its lens follows it. */
 const bar = { width: 400, height: 64, radius: 32, drawn: '', timer: 0 as ReturnType<typeof setTimeout> | 0 };
 function drawBar(): void {
   const key = `${bar.width}x${bar.height}r${bar.radius}`;
   if (bar.drawn === key) return;
-  const image = lensImage(bar.width, bar.height, bar.radius, {});
+  const image = lensImage(bar.width, bar.height, bar.radius, RIM_LENS(bar.height));
   if (!image) return;
   // Its light in the filter: as an image over it, the bar would be the page's largest paint (see lightRule).
   writeFilter(FILTER_ID, bar.width, bar.height, image, true, true);
@@ -415,7 +456,7 @@ export function sizeRefraction(width: number, height: number, radius = height / 
   }, 120);
 }
 
-export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash'): object {
+export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash' | 'sheet'): object {
   return { dataSet: { glass: kind } };
 }
 
@@ -469,7 +510,8 @@ export function refractionFor(width: number, height: number, radius = Math.min(w
   const r = Math.round(Math.min(radius, w / 2, h / 2));
   const key = `${w}x${h}r${r}`;
   // Its light as an image only while it's small (see lightRule): a big glass card could be the page's largest paint.
-  lens(key, w, h, r, {}, true, Math.round(Math.min(10, Math.min(w, h) * 0.22)), w * h < 10_000, 'blur(9px) BEND saturate(190%) brightness(1.04)');
+  const rim = RIM_LENS(Math.min(w, h));
+  lens(key, w, h, r, rim, true, rim.bevel!, w * h < 10_000, 'blur(1.5px) BEND saturate(190%) brightness(1.08)');
   return { dataSet: { glass: 'control', refract: key } };
 }
 
@@ -481,14 +523,28 @@ export function refractionFor(width: number, height: number, radius = Math.min(w
  * of 8 points, so a window being resized doesn't make a lens for every pixel.
  */
 export function panelRefraction(width: number, height: number, radius = 28): object {
-  const plain = { dataSet: { glass: 'panel' } };
+  return paneLens('panel', width, height, radius, 'blur(12px) BEND saturate(180%) brightness(1.06)');
+}
+
+/**
+ * A sheet's glass over the map (Glass.tsx, in a browser): the pane's bend
+ * along its rim, a little deeper, under a sheet's blur. Only once the sheet
+ * has stopped moving (Glass.tsx): a lens is made for one size, and on a
+ * sheet being dragged it would be the wrong one.
+ */
+export function sheetRefraction(width: number, height: number, radius: number): object {
+  return paneLens('sheet', width, height, radius, 'blur(var(--gg-glass-blur, 11px)) BEND saturate(180%) brightness(1.05)');
+}
+
+function paneLens(kind: 'panel' | 'sheet', width: number, height: number, radius: number, after: string): object {
+  const plain = { dataSet: { glass: kind } };
   if (typeof document === 'undefined' || width < 40 || height < 40 || !canRefract()) return plain;
   const w = Math.round(width / 8) * 8;
   const h = Math.round(height / 8) * 8;
   const r = Math.round(radius);
-  const key = `panel-${w}x${h}r${r}`;
-  lens(key, w, h, r, { bevel: 18, centre: false, limit: 24 }, false, 12, false, 'blur(30px) BEND saturate(180%) brightness(1.04)');
-  return { dataSet: { glass: 'panel', refract: key } };
+  const key = `${kind}-${w}x${h}r${r}`;
+  lens(key, w, h, r, kind === 'sheet' ? { bevel: 24, centre: false, limit: 28 } : { bevel: 18, centre: false, limit: 24 }, false, kind === 'sheet' ? 18 : 12, false, after);
+  return { dataSet: { glass: kind, refract: key } };
 }
 
 /**
@@ -499,6 +555,12 @@ export function panelRefraction(width: number, height: number, radius = 28): obj
 export function setGlassLevel(level: number): void {
   if (typeof document === 'undefined') return;
   document.documentElement.style.setProperty('--gg-glass-k', glassK(level).toFixed(3));
+  document.documentElement.style.setProperty('--gg-glass-blur', `${sheetBlur(level)}px`);
+}
+
+/** How much a sheet blurs what's behind at a level: more the clearer its wash (8 points at 0%, 11 at the balance, 14 at the clearest), so its words stay readable. */
+export function sheetBlur(level: number): number {
+  return Math.round(8 + Math.min(100, Math.max(0, level)) * 0.06);
 }
 
 /** How much of the browser glass's frost a level keeps: 1 at the balance (50%), 1.5 at 0%, 0.4 at the clearest. */

@@ -337,8 +337,9 @@ const TabButton = forwardRef<ViewInstance, TabButtonProps>(function TabButton(
       ) : (
         <PIcon name={icon} weight={isFocused ? 'fill' : 'regular'} size={isFocused ? 25 : 24} color={color.label} />
       )}
-      {/* Its name, one word: the tab's spoken name is the same, so this is only for the eye. */}
-      <Txt variant="caption" color={isFocused ? color.label : color.labelSecondary} style={[styles.tabLabel, isFocused && face('semibold')]} numberOfLines={1} aria-hidden>
+      {/* Its name, one word: the tab's spoken name is the same, so this is only for the eye. In the
+          ink, as iOS 26's are: the bar is clear glass now, and grey over the map (water) fell under 4.5:1. */}
+      <Txt variant="caption" color={color.label} style={[styles.tabLabel, isFocused && face('semibold')]} numberOfLines={1} aria-hidden>
         {label}
       </Txt>
     </Pressable>

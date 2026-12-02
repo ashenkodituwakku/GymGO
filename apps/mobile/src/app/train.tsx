@@ -1714,7 +1714,7 @@ function RestBar({ endsAt, total, bottom }: { endsAt: number; total: number; bot
   return (
     // The prop, not a style: inline, a browser drops 'box-none' and the full-width wrap swallowed clicks beside the card.
     <Animated.View entering={REST_IN} exiting={REST_OUT} style={[styles.restWrap, { bottom: bottom + space[3] }]} pointerEvents="box-none">
-      <Glass kind="control" style={styles.rest}>
+      <Glass kind="sheet" style={styles.rest}>
         <View style={[styles.restRow, compact && styles.restRowCompact]}>
           <RestRing endsAt={endsAt} total={total} />
           <View style={styles.flex} accessibilityLiveRegion="polite">

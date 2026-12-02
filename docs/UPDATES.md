@@ -9,6 +9,21 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 314 · Clearer Liquid Glass, like Apple's
+
+*2 Dec 2026 · `PENDING`*
+
+You asked for the Liquid Glass to be far more visible and far clearer, like Apple's own.
+
+- **Clear, not frosted:** at the default (Balanced, 50%) a map button or the tab bar was about nine-tenths white over the map: its wash, a frost over that and a sheen on top. Now a button's wash is 30% white (42% in dark) with only a breath of frost, a sheet's 68% (was 86%) and a bar's 80% (was 88%). The sheen is a third of what it was in a browser, where the new bright edge catches the light instead. Android, which draws no blur behind its glass, stays as it was.
+- **Far less blur:** a browser's blur radius is its spread, so the old 9 to 14 points turned a pin under a button into a blob. Buttons and the tab bar now blur 1.5 to 2 points, so you see the map through them; sheets 11 points at the default (8 at 0%, 14 at 100%), the sidebar 12 (was 30).
+- **Bent at the rim, true in the middle:** the lens was a dome as deep as half the button, magnifying everything under it, which swelled a pin under the tab bar and smeared the map under every button. Now, as Apple's, only a band along the rim bends (a third of the short side, 6 to 16 points, moving what's behind at most 80% of that), and the middle shows the map as it is. Chrome and Edge; Safari and Firefox get the clear glass without the bend.
+- **The bright edge:** a light line round every piece of glass, brightest at the top left and again at the bottom right, nearly gone between, fainter in dark. Plain CSS gradients, no images, so the glass still doesn't count as the page's largest paint (Update 313).
+- **Sheets bend too:** the results sheet on a phone and the results panel on a computer now bend the map along their rim. A lens fits one size, so while a sheet is dragged or settling it's the plain blur, and it bends again a moment (0.18 s) after it stops. Checked by dragging the sheet: plain during the drag, the new size's lens after.
+- **Words stay readable:** small cards of words over the map or a page (the map's notices, the weather note, a workout's rest timer) use a sheet's glass rather than a button's. The tab bar's names are in full ink, as iOS 26's are: grey on the clear bar fell under 4.5:1 over water. The clearest setting keeps a sheet as solid as before (52%), and at the default a sheet's grey words keep 4.7:1 even over the bay (worked out on its colours).
+- **iPhone on iOS 26:** Apple's own glass took GymGO's whole wash as its tint, which turned it into a milky plate. It now takes half, so it stays clear and bends and glints as Apple's own controls do, and your level still counts. Not yet seen on a device.
+- Checked in Chromium at 390 and 1280 points, light and dark, at 50% and 100%, Home with the sidebar, the weather note and Appearance's preview. 777 tests pass.
+
 ## Update 313 · Polish after the glass
 
 *1 Dec 2026 · `ebafce3`, `dfb5d8f`, `8c75c5f`, `f215332`, `ff2c3e9`, `ac07c04`, `0d574d7`, `092d1fa`, `0e858ce`, `dbf6543`, `7040e7e`, `f6688fd`, `fd3acd2`, `535fef3`, `0c853dc`, `70b85b0`, `25022a1`, `7cc698c`, `a107b22`, `78b9696`, `f910a47`, `eaecdaf`, `a94bb2b`, `1f098df`, `02a9dc3`, `de2bf29`, `cc39260`, `204498c`, `ebc0760`, `f58349c`, `9da56be`, `e6d6402`, `d722929`, `7c4f55a`, `2619174`, `6c71a55`, `3b49404`, `357683e`, `92e53e4`, `35d3cb4`, `070b194`, `60fabcd`, `ad790d7`, `bc1e96a`, `acbdb6d`, `fcef998`, `ba10faf`, `01a3a5b`, `ec986df`, `09d79e7`, `7f5804f`, `1ee8b4a`, `1a50ecb`, `04dace4`, `4e13576`, `45801b1`, `aab74cf`, `c709eaf`, `28ac58f`, `fa2a313`, `ac59bc9`, `0023856`, `948fdff`, `7c3e5be`, `bf9daf8`, `166c6a7`, `f502526`, `2b7d3fe`*

@@ -212,7 +212,7 @@ export function WeatherBadge() {
           style={styles.tip}
           pointerEvents="none"
         >
-          <Glass style={styles.tipGlass}>
+          <Glass kind="sheet" style={styles.tipGlass}>
             {ready ? (
               <>
                 <Txt variant="footnote" style={face('semibold')} numberOfLines={1}>

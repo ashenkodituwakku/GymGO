@@ -18,16 +18,18 @@
  *
  * `kind` picks what a surface is for:
  *  - `control`: buttons and pills over the map;
- *  - `sheet`: a sheet's surface, which uses a thicker backdrop in imitation;
+ *  - `sheet`: a sheet's surface, or a card of words over the map or a page,
+ *    with a thicker wash and more blur than a button's, so small grey words
+ *    on it stay readable;
  *  - `bar`: a frosted strip for content scrolling under a pinned header,
  *    which is always a blur, never glass on glass.
  *
- * Every surface is just as solid on every device: by default a control 80%
- * opaque, a sheet 94%, a bar 98% (the theme's `glassWash*` colours). Real
- * Liquid Glass takes that as its tint; the imitation lays it over its blur.
- * Without it, an iPhone before iOS 26 showed its thinnest blur material,
- * which over the map was almost completely clear, while Android and the
- * browser looked solid.
+ * How solid each surface is comes from the theme's `glassWash*` colours:
+ * by default clear, as Apple's glass is (a control's wash 30% white, a
+ * sheet's 68%, a bar's 80%; Android, with no blur under it, more). The
+ * imitation lays it over its blur; real Liquid Glass, which keeps its own
+ * words readable, takes half of it as its tint (`appleTint`): with all of
+ * it, Apple's glass was a milky plate that barely showed the map.
  *
  * How solid is yours to choose: the Liquid Glass percentage in Appearance
  * (GLASS_DEFAULT in theme.ts) moves all three together, and at 0% every
@@ -38,9 +40,9 @@
 
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
-import { glassK, glassMark, installLiquidGlass, refractionFor } from './liquidGlass';
+import { glassK, glassMark, installLiquidGlass, refractionFor, sheetBlur, sheetRefraction } from './liquidGlass';
 import { backgroundImage, color, currentLook, currentTheme, type GlassLayer, glassLevel, glassWash, NO_TOUCH, shadow, solidSurfaces, subscribeGlass, themed } from '@/lib/theme';
 
 /** True when the device draws Apple's real Liquid Glass. */
@@ -59,6 +61,10 @@ const layerOf = (kind: GlassKind): GlassLayer => (kind === 'bar' ? 'bar' : kind 
 /** How solid a surface of each kind is, the same on every device: at your level, or at one being tried. */
 const floor = (kind: GlassKind, level?: number): string =>
   level !== undefined ? glassWash(layerOf(kind), level, currentTheme().scheme) : kind === 'bar' ? color.glassWashBar : kind === 'sheet' ? color.glassWashThick : color.glassWashThin;
+
+/** Real Liquid Glass's tint: half the wash, so the glass is clear and bends what's behind, as Apple's own is. */
+const appleTint = (kind: GlassKind, level?: number): string =>
+  floor(kind, level).replace(/,\s*([\d.]+)\)$/, (_, alpha: string) => `, ${Math.round(Number(alpha) * 50) / 100})`);
 
 export function Glass({
   kind = 'control',
@@ -106,8 +112,8 @@ export function Glass({
       <GlassView
         style={[styles.continuous, style]}
         glassEffectStyle={clear ? 'clear' : 'regular'}
-        // As solid as everywhere else; Apple's glass still bends and glints at the edges.
-        tintColor={tint ?? floor(kind, level)}
+        // Clear, bending and glinting at the edges, with a touch of the wash so the level still counts.
+        tintColor={tint ?? appleTint(kind, level)}
         isInteractive={interactive}
         // GymGO's own light or dark, not the phone's: it was fixed to light,
         // which left pale glass under white text in dark mode.
@@ -126,6 +132,15 @@ export function Glass({
       <WebGlassControl style={style} clear={clear} level={level}>
         {children}
       </WebGlassControl>
+    );
+  }
+
+  // And sheets: their own blur, bent along the rim once they're still.
+  if (Platform.OS === 'web' && kind === 'sheet' && !tint) {
+    return (
+      <WebGlassSheet style={style} level={level}>
+        {children}
+      </WebGlassSheet>
     );
   }
 
@@ -166,7 +181,57 @@ function WebGlassControl({ style, clear, level, children }: { style?: StyleProp<
   return (
     <View ref={node} {...mark} onLayout={onLayout} style={[styles.clip, style, clear && styles.webClear]}>
       <View {...glassMark('wash')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, wash]} />
-      <View style={[NO_TOUCH, StyleSheet.absoluteFill, corner, styles.sheen]} />
+      <View style={[NO_TOUCH, StyleSheet.absoluteFill, corner, level === undefined ? styles.sheenWeb : backgroundImage(sheen(level, WEB_SHEEN))]} />
+      {children}
+    </View>
+  );
+}
+
+/**
+ * A sheet's glass in a browser: a blur (more the clearer your level) under
+ * the sheet's wash, a bright edge, and, in Chrome and Edge, the map bent
+ * along its rim. A lens fits one size, so while the sheet is moving (dragged,
+ * or easing to a stop) it's the plain blur, and it bends again a moment
+ * after it stops.
+ */
+function WebGlassSheet({ style, level, children }: { style?: StyleProp<ViewStyle>; level?: number; children?: ReactNode }) {
+  installLiquidGlass();
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const latest = useRef<{ width: number; height: number } | null>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (settle.current) clearTimeout(settle.current);
+  }, []);
+  const node = useRef<ViewInstance>(null);
+  useLayoutEffect(() => {
+    const element = node.current as unknown as HTMLElement | null;
+    if (level === undefined) element?.style.removeProperty('--gg-glass-blur');
+    else element?.style.setProperty('--gg-glass-blur', `${sheetBlur(level)}px`);
+  }, [level]);
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    const was = latest.current;
+    latest.current = { width, height };
+    if (was && Math.round(was.width) === Math.round(width) && Math.round(was.height) === Math.round(height)) return;
+    if (!was) {
+      setSize({ width, height });
+      return;
+    }
+    // Moving: no lens until it stops.
+    setSize(null);
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      settle.current = null;
+      setSize(latest.current);
+    }, 180);
+  };
+  const corner = cornerShape(style);
+  const mark = size ? sheetRefraction(size.width, size.height, cornerRadius(corner)) : null;
+  const wash = { backgroundColor: floor('sheet', level) };
+  return (
+    <View ref={node} {...(mark && Object.keys(mark).length > 0 ? mark : glassMark('sheet'))} onLayout={onLayout} style={[styles.clip, style]}>
+      <View {...glassMark('wash')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, wash]} />
+      <View style={[NO_TOUCH, StyleSheet.absoluteFill, corner, level === undefined ? styles.sheenWeb : backgroundImage(sheen(level, WEB_SHEEN))]} />
       {children}
     </View>
   );
@@ -230,8 +295,8 @@ const dark = () => currentTheme().scheme === 'dark';
 const shine = (level: number) => 0.55 + 0.9 * (level / 100);
 const a = (value: number) => Math.min(1, value).toFixed(3);
 // Light catches the top edge; on dark glass it's a fainter glint.
-const sheen = (level: number) => {
-  const k = shine(level);
+const sheen = (level: number, strength = 1) => {
+  const k = shine(level) * strength;
   return dark()
     ? `linear-gradient(180deg, rgba(255,255,255,${a(0.16 * k)}) 0%, rgba(255,255,255,${a(0.04 * k)}) 38%, rgba(255,255,255,0) 60%)`
     : `linear-gradient(180deg, rgba(255,255,255,${a(0.55 * k)}) 0%, rgba(255,255,255,${a(0.12 * k)}) 38%, rgba(255,255,255,0) 60%)`;
@@ -243,6 +308,8 @@ const rim = (level: number) => {
     ? `inset 0 1px 1px rgba(255, 255, 255, ${a(0.18 * k)}), inset 0 -1px 1px rgba(0, 0, 0, 0.3)`
     : `inset 0 1px 1px rgba(255, 255, 255, ${a(0.9 * k)}), inset 0 -1px 1px rgba(0, 0, 0, 0.05)`;
 };
+/** A browser's glass has its bright edge (liquidGlass.web.ts) to catch the light, so only a little sheen: all of it whitened the top half of the glass. */
+const WEB_SHEEN = 0.35;
 const SHEEN_ON_TINT = 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 55%)';
 
 const styles = themed(() => StyleSheet.create({
@@ -255,6 +322,7 @@ const styles = themed(() => StyleSheet.create({
   washThin: { backgroundColor: color.glassWashThin },
 
   sheen: backgroundImage(sheen(glassLevel())),
+  sheenWeb: backgroundImage(sheen(glassLevel(), WEB_SHEEN)),
   sheenOnTint: backgroundImage(SHEEN_ON_TINT),
 
   // The rim, and a hairline all round.

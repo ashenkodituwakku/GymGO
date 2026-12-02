@@ -140,10 +140,13 @@ describe('the colours', () => {
 });
 
 describe('Liquid Glass', () => {
-  it('is frosted at 50%, solid at 0% and clearer up to 100%', () => {
-    expect(glassAlpha('thin', 50, 'light', 'ios')).toBe(0.72);
-    expect(glassAlpha('thick', 50, 'dark', 'ios')).toBe(0.88);
-    expect(glassAlpha('bar', 50, 'light', 'web')).toBe(0.88);
+  it('is clear at 50%, as Apple glass is, solid at 0% and clearer up to 100%', () => {
+    expect(glassAlpha('thin', 50, 'light', 'ios')).toBe(0.3);
+    expect(glassAlpha('thick', 50, 'dark', 'ios')).toBe(0.74);
+    expect(glassAlpha('bar', 50, 'light', 'web')).toBe(0.8);
+    // A sheet, with words on it, stays more solid than a button; a bar, with rows scrolling under it, more again.
+    expect(glassAlpha('thick', 50, 'light', 'web')).toBeGreaterThan(glassAlpha('thin', 50, 'light', 'web'));
+    expect(glassAlpha('bar', 50, 'light', 'web')).toBeGreaterThan(glassAlpha('thick', 50, 'light', 'web'));
     for (const layer of ['thin', 'thick', 'bar'] as const) {
       expect(glassAlpha(layer, 0, 'light', 'ios')).toBe(1);
       let last = 1;
@@ -165,9 +168,9 @@ describe('Liquid Glass', () => {
   });
 
   it('changes the glass colours in place, and turns glass off at 0%', () => {
-    expect(color.glassWashThin).toBe('rgba(255, 255, 255, 0.72)');
+    expect(color.glassWashThin).toBe('rgba(255, 255, 255, 0.3)');
     expect(applyTheme('light', FREE_ACCENT, FREE_LOOK, 100)).toBe(true);
-    expect(color.glassWashThin).not.toBe('rgba(255, 255, 255, 0.72)');
+    expect(color.glassWashThin).not.toBe('rgba(255, 255, 255, 0.3)');
     expect(solidSurfaces()).toBe(false);
     applyTheme('light', FREE_ACCENT, FREE_LOOK, 0);
     expect(color.glassWashThin).toBe('rgba(255, 255, 255, 1)');

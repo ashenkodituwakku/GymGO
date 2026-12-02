@@ -362,13 +362,16 @@ const WASH: Record<Scheme, Record<GlassLayer, string>> = {
   dark: { thin: '36, 36, 40', thick: '28, 28, 30', bar: '22, 22, 24' },
 };
 /**
- * How solid each layer is at the default, 50%: frosted, so what passes under
- * a bar, a sheet or a control shows through its blur as soft colour. Android
- * draws no blur behind (Glass.tsx), so there the glass stays as solid as it
- * was: a thin wash with no blur under it is hard to read over the map.
+ * How solid each layer is at the default, 50%: clear, as Apple's Liquid
+ * Glass is, so the map under a control or the tab bar shows through it,
+ * bent at its rim, and through a sheet as soft colour under its blur (a
+ * sheet's words want more behind them than a button's icon). A bar stays
+ * frosted: rows of words scroll under it. Android draws no blur behind
+ * (Glass.tsx), so there the glass stays as solid as it was: a thin wash with
+ * no blur under it is hard to read over the map.
  */
 const WASH_BALANCED: Record<'blur' | 'wash', Record<Scheme, Record<GlassLayer, number>>> = {
-  blur: { light: { thin: 0.72, thick: 0.86, bar: 0.88 }, dark: { thin: 0.74, thick: 0.88, bar: 0.9 } },
+  blur: { light: { thin: 0.3, thick: 0.68, bar: 0.8 }, dark: { thin: 0.42, thick: 0.74, bar: 0.84 } },
   wash: { light: { thin: 0.8, thick: 0.94, bar: 0.98 }, dark: { thin: 0.82, thick: 0.95, bar: 0.98 } },
 };
 /**
@@ -376,7 +379,7 @@ const WASH_BALANCED: Record<'blur' | 'wash', Record<Scheme, Record<GlassLayer, n
  * there the clearest stops sooner: past it, text over the map is hard to read.
  */
 const WASH_CLEAREST: Record<'blur' | 'wash', Record<Scheme, Record<GlassLayer, number>>> = {
-  blur: { light: { thin: 0.28, thick: 0.52, bar: 0.74 }, dark: { thin: 0.34, thick: 0.56, bar: 0.76 } },
+  blur: { light: { thin: 0.14, thick: 0.52, bar: 0.66 }, dark: { thin: 0.24, thick: 0.56, bar: 0.7 } },
   wash: { light: { thin: 0.6, thick: 0.84, bar: 0.9 }, dark: { thin: 0.64, thick: 0.86, bar: 0.92 } },
 };
 

@@ -17,7 +17,7 @@ const RETRY_SLOP = { top: 10, bottom: 10, left: 8, right: 8 };
 export function MapNotice({ top, bottom, left = 0, onRetry }: { top: number; bottom: number; left?: number; onRetry: () => void }) {
   return (
     <View style={[styles.notice, { top, bottom, left }, CHILD_TOUCH]}>
-      <Glass kind="control" style={styles.card}>
+      <Glass kind="sheet" style={styles.card}>
         <Txt variant="subhead" style={[face('semibold'), styles.center]}>
           The map didn’t load
         </Txt>

@@ -118,6 +118,24 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Clearer Liquid Glass** (2 Dec, Update 314). The washes are in
+  theme.ts (`WASH_BALANCED`, `WASH_CLEAREST`: blur thin 0.3, thick 0.68,
+  bar 0.8 at 50% in light; Android's `wash` row unchanged), the browser's
+  frost, blur and rims in components/liquidGlass.web.ts. CSS `blur(n)` is a
+  Gaussian of spread n: keep controls and the tab bar at 1.5 to 2 px or the
+  map smears. Controls and the bar use `RIM_LENS` (bevel a third of the
+  short side, 6 to 16, `centre: false`, limit 0.8 of the bevel): true in
+  the middle, bent at the rim. The bright edge is one `::after` ring per
+  glass kind (`EDGE_CSS`, gradient plus a content-box mask; `::before`
+  stays the controls' lens light). Sheets in a browser are Glass.tsx's
+  `WebGlassSheet` (`data-glass="sheet"`, `sheetRefraction`, blur from
+  `--gg-glass-blur`, set by `setGlassLevel` via `sheetBlur`); it drops its
+  lens while its size changes and takes the new one 180 ms after. Cards of
+  small words over the map or a page use `kind="sheet"` (MapNotice, the
+  weather note, train.tsx's rest timer). On iOS 26 GlassView's tint is
+  `appleTint`, half the wash. Tab names are `color.label`. A browser
+  sheet's glass casts its own drop shadow, so SheetBackground drops the
+  floating view's (`shadowInGlass`) under glass in a browser.
 - **Polish after the glass** (1 Dec, Update 313). Explore's browser panel
   layout now starts at `WIDE = 744` (was 900), so upright iPads and phones
   on their side get the panels; phone apps keep the sheet (`wide` is

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 314 · Clearer Liquid Glass, like Apple's
 
-*2 Dec 2026 · `2a32940`, `8be8032`, `3e28488`, `4be2eed`, `18d0ae6`*
+*2 Dec 2026 · `2a32940`, `8be8032`, `3e28488`, `4be2eed`, `18d0ae6`, `a443808`*
 
 You asked for the Liquid Glass to be far more visible and far clearer, like Apple's own.
 
@@ -26,7 +26,7 @@ You asked for the Liquid Glass to be far more visible and far clearer, like Appl
 - **Ask GymPal's pill is glass:** on a computer or tablet the pill in the corner ("Ask GymPal", Ctrl + /) was the one solid white plate floating among the glass buttons over the map. It's glass now, a sheet's (for its small words), light and dark, and still a plate in a solid look or at 0%.
 - **The sidebar stays readable over the map:** the computer's sidebar took a button's wash, so with the clearer glass its grey headings ("Training", "You") fell to 3.8:1 where the river showed through, measured on the screen. It's a pane of words, so it now takes a sheet's wash (68%), a little more frost, and a 20-point blur (was 30 before Update 314, 12 in its first draft): 4.65:1 at the worst spot beside "You", 5.0:1 or better elsewhere, and the map still shows through as soft colour.
 - **iPhone on iOS 26:** Apple's own glass took GymGO's whole wash as its tint, which turned it into a milky plate. It now takes half, so it stays clear and bends and glints as Apple's own controls do, and your level still counts. Not yet seen on a device.
-- Checked in Chromium at 390 and 1280 points, light and dark, at 50% and 100%, Home with the sidebar, the weather note and Appearance's preview. 777 tests pass.
+- Checked in Chromium at 390 and 1280 points, light and dark, at 50% and 100%, Home with the sidebar, the weather note and Appearance's preview, and in Frost and Liquid. axe finds nothing on 16 screens at 100% (390 light and dark, 1280 light). 779 tests pass (2 new: a sheet's blur and the frost at each level).
 
 ## Update 313 · Polish after the glass
 

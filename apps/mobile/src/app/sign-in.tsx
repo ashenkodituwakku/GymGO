@@ -7,7 +7,7 @@
 
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Platform, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type TextInputInstance } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type TextInputInstance, type ViewInstance } from 'react-native';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { serverOfflineLine } from '@/lib/copy';
@@ -178,8 +178,22 @@ export default function SignInScreen() {
     fail(TOO_YOUNG);
   };
 
+  // In a browser, pressing Sign in (or Create account) from the keyboard: the button turns busy while it
+  // checks, and a busy button lets focus go to the page. After a failure, focus goes to the password to
+  // put right (email and password don't match) or back to the button, if it went nowhere else.
+  const submitButton = useRef<ViewInstance>(null);
+  const refocusAfter = (to: 'password' | 'button') => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body && document.activeElement !== null) return;
+      const target = (to === 'password' ? passwordRef.current : submitButton.current) as unknown as { focus?: () => void } | null;
+      target?.focus?.();
+    });
+  };
+
   const submit = async () => {
     if (!ready || busy) return;
+    let failed: 'password' | 'button' | null = null;
     setBusy(true);
     setError(null);
     try {
@@ -193,11 +207,14 @@ export default function SignInScreen() {
       noteNewAccount(false);
       if (tooYoung(caught)) refuseYoung();
       else {
-        setMismatch(mode === 'sign_in' && caught instanceof ApiError && caught.status === 401);
+        const mismatched = mode === 'sign_in' && caught instanceof ApiError && caught.status === 401;
+        setMismatch(mismatched);
         fail(messageFor(caught));
+        failed = mismatched ? 'password' : 'button';
       }
     } finally {
       setBusy(false);
+      if (failed) refocusAfter(failed);
     }
   };
 
@@ -443,6 +460,7 @@ export default function SignInScreen() {
 
       <Animated.View layout={GLIDE}>
         <PrimaryButton
+          focusRef={submitButton}
           label={succeeded === 'made' ? 'Account created' : succeeded === 'in' ? 'Signed in' : mode === 'create' ? 'Create account' : 'Sign in'}
           icon={succeeded ? 'check' : undefined}
           busy={busy && !succeeded}

@@ -22,7 +22,8 @@
  * `setGlassLevel`.
  */
 
-import { LENS, lightOf, lensMap, type LensOptions } from '@/lib/glassOptics';
+// Relative, not '@/', so the tests (lib/browserGlass.test.ts) can load it.
+import { LENS, lightOf, lensMap, type LensOptions } from '../lib/glassOptics';
 
 const FILTER_ID = 'gymgo-refract';
 let installed = false;

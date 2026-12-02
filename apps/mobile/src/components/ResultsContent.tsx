@@ -408,7 +408,7 @@ export const ResultsContent = memo(function ResultsContent({
           </Txt>
         </View>
         <Txt variant="subhead" color={color.labelSecondary}>
-          {locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters))}
+          {locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters), outcome.counts.confirmed + outcome.counts.needs_confirmation)}
         </Txt>
       </View>
 
@@ -483,7 +483,7 @@ export const ResultsContent = memo(function ResultsContent({
       )}
       {total > 0 && outcome.counts.confirmed === 0 && filterCount > 0 && (
         <View style={styles.explain}>
-          <Txt variant="headline">{EMPTY.results}</Txt>
+          <Txt variant="headline">{outcome.counts.needs_confirmation > 0 ? EMPTY.resultsUnconfirmed : EMPTY.results}</Txt>
           {explainNoMatches(outcome)
             .slice(0, 2)
             .map((line) => (

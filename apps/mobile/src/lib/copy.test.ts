@@ -52,6 +52,15 @@ describe('voice', () => {
     expect(summaryLine(9, 0, 7 * 60, true)).toBe('9 gyms nearby · none confirmed tomorrow at 7\u00a0am');
   });
 
+  it('says how many fit when filters rule some out, as Filters\' button counts them', () => {
+    expect(summaryLine(77, 0, 10 * 60, false, 69)).toBe('69 of 77 gyms fit · none confirmed at 10\u00a0am');
+    expect(summaryLine(77, 2, 10 * 60, false, 69)).toBe('69 of 77 gyms fit · 2 good to go at 10\u00a0am');
+    expect(summaryLine(77, 0, 10 * 60, false, 0)).toBe('77 gyms nearby · none fit your filters');
+    // All of them fit: as before.
+    expect(summaryLine(9, 0, 19 * 60, false, 9)).toBe('9 gyms nearby · none confirmed at 7\u00a0pm');
+    expect(filtersButtonLabel({ confirmed: 0, needs_confirmation: 69 })).toBe('Show 69 gyms · none confirmed');
+  });
+
   it('says what members reported about a gym being there, without "0 members"', () => {
     expect(statusSummaryLine(0, 0)).toBe('Map data can be out of date, and no members have reported yet.');
     expect(statusSummaryLine(0, 1)).toBe('1 member confirmed it’s open in the last 6 months.');

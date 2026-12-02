@@ -107,12 +107,18 @@ export function visitWhen(minuteOfDay: number, tomorrow: boolean): string {
   return `${tomorrow ? 'tomorrow ' : ''}at ${timeLabel(minuteOfDay)}`;
 }
 
-/** The line under the search field. */
-export function summaryLine(total: number, confirmed: number, minuteOfDay: number, tomorrow = false): string {
+/**
+ * The line under the search field. With `fitting` (the gyms your filters
+ * leave, as Filters' button counts them) fewer than all of them, it says
+ * both: the button said "Show 69 gyms" and this line "77 gyms nearby".
+ */
+export function summaryLine(total: number, confirmed: number, minuteOfDay: number, tomorrow = false, fitting = total): string {
   if (total === 0) return 'No gyms here yet';
   const gyms = total === 1 ? '1 gym' : `${total} gyms`;
-  if (confirmed === 0) return `${gyms} nearby · none confirmed ${visitWhen(minuteOfDay, tomorrow)}`;
-  return `${gyms} nearby · ${confirmed} good to go ${visitWhen(minuteOfDay, tomorrow)}`;
+  if (fitting === 0) return `${gyms} nearby · none fit your filters`;
+  const lead = fitting < total ? `${fitting} of ${total} gyms fit` : `${gyms} nearby`;
+  if (confirmed === 0) return `${lead} · none confirmed ${visitWhen(minuteOfDay, tomorrow)}`;
+  return `${lead} · ${confirmed} good to go ${visitWhen(minuteOfDay, tomorrow)}`;
 }
 
 /**
@@ -154,6 +160,8 @@ export const EMPTY = {
   reviews: 'No reviews yet. Be the first.',
   photos: 'No photo supplied',
   results: 'No gyms match all your filters. Try removing one.',
+  /** Filters on and none confirmed, but some could still work (Call first): "no gyms match" sat over a list of them. */
+  resultsUnconfirmed: 'None confirmed for all your filters yet. Call first, or try removing one.',
   /** No filters are on: what's missing is information, not a looser search. */
   unconfirmedLine: 'Gyms don’t always publish everything. Each card shows what to check.',
   /** When looking a typed place up failed (not when it wasn't found). */

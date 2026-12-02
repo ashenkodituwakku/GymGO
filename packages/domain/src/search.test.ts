@@ -99,6 +99,17 @@ describe('result tiers', () => {
     expect(message).toContain('budget of A$30');
   });
 
+  it('calls an over-budget price confirmed only when it is', () => {
+    const fresh = runSearch([gym('pricey', { offers: [offer({ id: 'casual', baseAmountMinor: 4500 })] })]);
+    expect(fresh.results[0]?.limitations.find((l) => l.code === 'over_budget')?.message).toContain('we have confirmed is A$45');
+    // Checked long ago: still the price we know of, and still over budget, but not "confirmed".
+    const old = runSearch([gym('pricey', { offers: [offer({ id: 'casual', baseAmountMinor: 4500, provenance: checked(400) })] })]);
+    const message = old.results[0]?.limitations.find((l) => l.code === 'over_budget')?.message ?? '';
+    expect(old.results[0]?.tier).toBe('ruled_out');
+    expect(message).toContain('A$45 (still to confirm)');
+    expect(message).not.toContain('confirmed');
+  });
+
   it('blames the expiry, not the budget, when the cheap offer has lapsed', () => {
     const outcome = runSearch([
       gym('lapsed', {

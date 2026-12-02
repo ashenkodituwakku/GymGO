@@ -193,10 +193,16 @@ export function evaluateGym(
       // reason, which is the one worth showing.
       const overBudgetTotal = offers.overBudget?.cost.totalNonRefundableMinor ?? null;
       if (overBudgetTotal !== null) {
+        // "Confirmed" only for a price with nothing left to check: one that's
+        // out of date, never dated or disputed is the price we know of, and
+        // its card says "to confirm".
+        const priceSettled = !(offers.overBudget?.reasons ?? []).some((reason) => reason.severity === 'confirm');
         limitations.push({
           code: 'over_budget',
           severity: 'blocking',
-          message: `The cheapest single visit we have confirmed is ${formatMoney(overBudgetTotal)}, above your budget of ${formatMoney(query.budgetMinor)}.`,
+          message: priceSettled
+            ? `The cheapest single visit we have confirmed is ${formatMoney(overBudgetTotal)}, above your budget of ${formatMoney(query.budgetMinor)}.`
+            : `The cheapest single visit we know of is ${formatMoney(overBudgetTotal)} (still to confirm), above your budget of ${formatMoney(query.budgetMinor)}.`,
         });
       } else {
         const blockers = (offers.bestAvailable?.reasons ?? []).filter(

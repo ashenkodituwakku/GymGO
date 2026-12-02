@@ -874,12 +874,35 @@ export function PrimaryButton({
   // A quiet button is tinted with the accent (as an iPhone's secondary buttons are), not a flat grey.
   const fill = tone === 'brand' ? color.brandFill : tone === 'danger' ? color.dangerTint : color.brandTint;
   const ink = tone === 'brand' ? color.onBrand : tone === 'danger' ? color.dangerInk : color.brandOnTint;
+  // In a browser, a button pressed from the keyboard that turns busy (Send, Save) lets focus go to the
+  // page while it can't be pressed. If it's still here when the work is done (it failed, say, or was
+  // only saving), and focus went nowhere else meanwhile, focus comes back to it.
+  const own = useRef<ViewInstance | null>(null);
+  const hadFocus = useRef(false);
+  const setRef = useCallback(
+    (node: ViewInstance | null) => {
+      own.current = node;
+      if (typeof focusRef === 'function') focusRef(node);
+      else if (focusRef) (focusRef as { current: ViewInstance | null }).current = node;
+    },
+    [focusRef],
+  );
+  useEffect(() => {
+    if (busy || !hadFocus.current || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    hadFocus.current = false;
+    const frame = requestAnimationFrame(() => {
+      const node = own.current as unknown as HTMLElement | null;
+      if ((document.activeElement === document.body || document.activeElement === null) && node?.isConnected) node.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [busy]);
   return (
     <Pressy
-      ref={focusRef}
+      ref={setRef}
       disabled={disabled || busy}
       onPress={() => {
         haptic.tap();
+        if (Platform.OS === 'web' && typeof document !== 'undefined') hadFocus.current = document.activeElement === (own.current as unknown as Element | null);
         onPress();
       }}
       accessibilityRole="button"

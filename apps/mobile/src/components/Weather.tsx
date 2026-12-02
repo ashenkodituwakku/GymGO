@@ -24,7 +24,7 @@ import { WEATHER_ART } from '@/lib/weatherArt';
 import { useWeather, type WeatherState } from '@/lib/weather';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
-import { ARRIVE_CURVE, LEAVE_CURVE, Pressable } from './motion';
+import { ARRIVE_CURVE, LEAVE_CURVE, PRESS_SCALE, Pressable } from './motion';
 import { Txt } from './ui';
 
 /**
@@ -275,6 +275,7 @@ const styles = themed(() =>
     badgeTemp: { fontSize: 12, lineHeight: 14 },
     tip: { position: 'absolute', right: BADGE + space[2], top: 0, width: 220 },
     tipGlass: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.md, gap: 2 },
-    pressed: { opacity: 0.7 },
+    // A shrink, not a dim: in a browser a dimmed view round glass cuts it off from the map, and it went flat while pressed.
+    pressed: { transform: [{ scale: PRESS_SCALE }] },
   }),
 );

@@ -276,6 +276,11 @@ html[data-glass-refract] [data-glass="bar"] {
   -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
   mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
 }
+/* Under a finger or a pressed mouse, the glass catches more light, as
+   Apple's does (and lets go of it more slowly). */
+[data-glass="control"] { transition: filter 260ms ease-out; }
+[data-glass="control"]:active { filter: brightness(1.1) saturate(1.15); transition-duration: 90ms; }
+@media (prefers-reduced-motion: reduce) { [data-glass="control"] { transition: none; } }
 /* A sheet over the map: blurred more than a button (words sit on it), your
    level setting how much (--gg-glass-blur), bent along its rim, and lifted
    off the map by a shadow (a pane that clips its glass keeps its own). */

@@ -44,7 +44,7 @@ import { SidebarPro } from './SidebarPro';
 import { Glass, HAS_LIQUID_GLASS, useGlassLevel } from './Glass';
 import { Icon } from './Icon';
 import { glassMark, installLiquidGlass, panelRefraction } from './liquidGlass';
-import { ARRIVE, LEAVE, Pressable, SETTLE, SLIDE } from './motion';
+import { ARRIVE, LEAVE, PRESS_SCALE, Pressable, SETTLE, SLIDE } from './motion';
 import { PageGround } from './pageGround';
 import { PIcon, type PhosphorName } from './PIcon';
 import { useThemeVersion } from './Redrawn';
@@ -508,7 +508,7 @@ export function MenuButton({ bottom, onPress }: { bottom: number; onPress: () =>
         }}
         accessibilityRole="button"
         accessibilityLabel={tab ? `Menu. On ${tab}` : 'Menu'}
-        style={({ pressed }) => [styles.menuShadow, pressed && styles.itemPressed]}
+        style={({ pressed }) => [styles.menuShadow, pressed && styles.menuPressed]}
       >
         <Glass kind="control" style={[StyleSheet.absoluteFill, styles.menuCapsule]} />
         <View style={styles.menuRow}>
@@ -645,6 +645,8 @@ const styles = themed(() =>
     avatarRingOn: { borderWidth: 2, borderColor: color.brand },
     menuDock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
     menuShadow: { height: MENU_BUTTON, borderRadius: MENU_BUTTON / 2, ...shadow.float },
+    // A shrink, not a dim: in a browser a dimmed view round glass cuts it off from what's behind, and it went flat while pressed.
+    menuPressed: { transform: [{ scale: PRESS_SCALE }] },
     menuCapsule: { borderRadius: MENU_BUTTON / 2, overflow: 'hidden' },
     menuRow: { height: MENU_BUTTON, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[5] },
     // Lighter than a sheet's: the page should still show through the glass.

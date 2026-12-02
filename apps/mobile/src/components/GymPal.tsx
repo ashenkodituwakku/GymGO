@@ -103,7 +103,8 @@ import { restLabel, unitFor } from '@/lib/training';
 import { EXERCISES, exerciseById, exerciseName, ownExercises, setMeasure } from '@/lib/workout';
 import { FOLD_SHIFT, useSidebarUnfolded } from './Sidebar';
 import { LIMITED } from '@/lib/limited';
-import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { FIELD_FRAME, NO_TOUCH, color, face, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
+import { Glass, useGlassLevel } from './Glass';
 import { FINE_POINTER } from '@/lib/pointer';
 import { BrandFill } from './BrandFill';
 import { ExerciseTile } from './ExerciseGlyph';
@@ -561,8 +562,14 @@ export function GymPalMark({ size, cheer = 0, still = false }: { size: number; c
 /** Its button in the corner: the logo on a phone, a pill that says "Ask GymPal" on a wide screen. */
 function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom: number; side: 'right' | 'left'; edge: number; onPress: () => void }) {
   const press = usePressScale();
+  // The pill is glass like the other buttons over the map (a sheet's, for the small words on it), or a plate when nothing is glass.
+  useGlassLevel();
+  const glass = pill && !solidSurfaces();
   return (
-    <Animated.View entering={POP_IN} style={[pill ? styles.pill : styles.launcher, side === 'left' ? { bottom, left: edge } : { bottom, right: edge }]}>
+    <Animated.View
+      entering={POP_IN}
+      style={[pill ? styles.pill : styles.launcher, pill && !(glass && Platform.OS === 'web') && styles.pillShadow, side === 'left' ? { bottom, left: edge } : { bottom, right: edge }]}
+    >
       <Animated.View style={press.style}>
         <Pressable
           onPress={() => {
@@ -575,8 +582,9 @@ function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom
           accessibilityLabel="Ask GymPal"
           {...LAUNCHER_MARK}
           accessibilityHint={OPENS_HINT}
-          style={pill ? styles.pillHit : styles.launcherHit}
+          style={pill ? [styles.pillHit, !glass && styles.pillPlate] : styles.launcherHit}
         >
+          {glass && <Glass kind="sheet" style={[NO_TOUCH, StyleSheet.absoluteFill, styles.pillGlass]} />}
           <GymPalMark size={pill ? PILL.mark : BUTTON} />
           {pill && (
             <View style={styles.pillWords}>
@@ -1287,8 +1295,9 @@ const styles = themed(() =>
     // The logo's own corners (26 of its 100), so the shadow follows them.
     launcher: { position: 'absolute', width: BUTTON, height: BUTTON, borderRadius: BUTTON * 0.26, borderCurve: 'continuous', ...shadow.float },
     launcherHit: { width: BUTTON, height: BUTTON, borderRadius: BUTTON * 0.26, overflow: 'hidden' },
-    // A wide screen's: the logo and its name on a plate, round at the ends.
-    pill: { position: 'absolute', height: PILL.tall, minWidth: PILL.wide, borderRadius: PILL.tall / 2, ...shadow.float },
+    // A wide screen's: the logo and its name on glass, round at the ends (a browser's glass casts its own shadow).
+    pill: { position: 'absolute', height: PILL.tall, minWidth: PILL.wide, borderRadius: PILL.tall / 2 },
+    pillShadow: shadow.float,
     pillHit: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1297,10 +1306,10 @@ const styles = themed(() =>
       paddingLeft: (PILL.tall - PILL.mark) / 2,
       paddingRight: space[4] + 2,
       borderRadius: PILL.tall / 2,
-      backgroundColor: color.plateSolid,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: color.separator,
     },
+    pillGlass: { borderRadius: PILL.tall / 2 },
+    // When nothing is glass (a solid look, or Liquid Glass at 0%).
+    pillPlate: { backgroundColor: color.plateSolid, borderWidth: StyleSheet.hairlineWidth, borderColor: color.separator },
     pillWords: { gap: 0 },
     // Flat against the edge, round on the side facing in; the glass of a plate, so it sits quietly on any screen.
     edgeTab: { position: 'absolute', width: TAB.wide, height: TAB.tall, ...shadow.plate },

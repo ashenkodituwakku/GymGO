@@ -32,6 +32,7 @@ import { useOverhang, useScreenBottom, type Measurable } from '@/lib/layout';
 import { GYMPAL_REACH } from '@/lib/gymPalSize';
 import { useThemeChoice } from '@/lib/themePrefs';
 import { ambientGlow, color } from '@/lib/theme';
+import { useClearOfFloaters } from '@/lib/clearOfFloaters';
 import { usePageGroundDrawn } from './pageGround';
 
 /** GymPal's button on a page, however tall it is (lib/gymPalSize.ts), and a little air over it. */
@@ -67,6 +68,7 @@ export const PageScroll = forwardRef(function PageScroll(
     },
     [measureRef, forwarded],
   );
+  useClearOfFloaters(node);
   return (
     <View style={[styles.fill, groundDrawn ? clearOfGround(style) : [style, ambientGlow()]]}>
       <ScrollView

@@ -17,6 +17,7 @@ import { Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { usePageGroundDrawn } from './pageGround';
 import { contrast } from '@/lib/looks';
+import { useClearOfFloaters } from '@/lib/clearOfFloaters';
 import { ScrollMemory, startingY } from './Redrawn';
 import { Toggle } from './Toggle';
 import { Txt } from './ui';
@@ -149,6 +150,7 @@ function TabScreenInner({
     opacity: interpolate(scrollY.value, [0, 280], [1, 0], 'clamp'),
     transform: [{ translateY: interpolate(scrollY.value, [0, 280], [0, -70], 'clamp') }],
   }));
+  useClearOfFloaters(scroller, clearance + space[2] + bottomExtra);
   return (
     <View ref={measureRef} onLayout={onLayout} style={[styles.flex, ambient && styles.ground, ambient]}>
       {glowing && (
@@ -161,7 +163,8 @@ function TabScreenInner({
         // In a browser, what the keyboard moves to is scrolled clear of the frosted bar above and the tab bar below
         // (it came to rest under the tab bar, hidden: Home's Map link, at a phone's width), and of an overlay over the
         // bottom too (Customise Home's editing bar: a widget took focus behind it).
-        style={[styles.screen, clear && styles.clear, Platform.OS === 'web' && ({ scrollPaddingTop: insets.top + BAR, scrollPaddingBottom: clearance + space[2] + bottomExtra } as object)]}
+        // The bottom's depth is measured, GymPal's button included (lib/clearOfFloaters.ts).
+        style={[styles.screen, clear && styles.clear, Platform.OS === 'web' && ({ scrollPaddingTop: insets.top + BAR } as object)]}
         onScroll={onScroll}
         scrollEventThrottle={16}
         scrollEnabled={scrollEnabled}

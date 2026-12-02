@@ -206,9 +206,10 @@ export default function Saved() {
         <>
           <Txt variant="footnote" color={color.labelSecondary}>
             Tick up to {billing.limits.compare} to compare them side by side.
-            {billing.isPro ? '' : ` ${account.saved.length} of ${billing.limits.savedGyms} saved on Free.`}
+            {/* Only once the plan is known: offline it's a guess (Free, in a browser that hasn't seen it), and a Pro member was told "on Free". */}
+            {billing.isPro || !billing.planKnown ? '' : ` ${account.saved.length} of ${billing.limits.savedGyms} saved on Free.`}
           </Txt>
-          {!billing.isPro && account.saved.length >= billing.limits.savedGyms - 2 && (
+          {!billing.isPro && billing.planKnown && account.saved.length >= billing.limits.savedGyms - 2 && (
             <Pressable onPress={() => openPro('saved')} accessibilityRole="button" style={styles.upsell}>
               <Txt variant="subhead" color={color.brand} style={face('semibold')}>
                 Save as many as you like with GymGO Pro ›

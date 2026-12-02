@@ -13,7 +13,7 @@ import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { serverOfflineLine } from '@/lib/copy';
 import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { AuthPerks, AuthShowcase } from '@/components/AuthShowcase';
-import { Aurora } from '@/components/Aurora';
+import { Aurora, auroraInk } from '@/components/Aurora';
 import { EASE_OUT, FADE_IN, FADE_OUT, GLIDE, Pressable } from '@/components/motion';
 import { passwordStrength } from '@/lib/passwordStrength';
 import { emailSuggestion } from '@/lib/emailTypos';
@@ -284,7 +284,8 @@ export default function SignInScreen() {
         <Txt variant="largeTitle" style={!wide && styles.center} accessibilityRole="header">
           {mode === 'create' ? 'Join GymGO' : 'Welcome back'}
         </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={!wide && styles.center}>
+        {/* On the pools of colour, not the panel: the grey a step stronger where they'd take it under 4.5:1. */}
+        <Txt variant="subhead" color={auroraInk()} style={!wide && styles.center}>
           {mode === 'create'
             ? ACCOUNT_OPTIONAL
               ? 'Make a free account to save gyms on every device, write reviews and keep your training log.'
@@ -566,7 +567,7 @@ function PrivacyNote() {
   return (
     <LegalText
       variant="caption"
-      tint={color.labelSecondary}
+      tint={auroraInk()}
       style={styles.small}
       text={`Passwords are kept only as a salted hash, never readable.${social} The [Privacy Policy](privacy) says what GymGO keeps and why.`}
     />

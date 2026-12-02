@@ -20,6 +20,7 @@ import { EASE_IN_OUT, EASE_OUT } from '../motion';
 import { Txt } from '../ui';
 import { Pinned, eased, smooth } from './kit';
 import { color, face, space, themed } from '@/lib/theme';
+import { auroraInk } from '@/components/Aurora';
 
 const TOKENS: Array<{ icon: IconName; angle: number }> = [
   { icon: 'door', angle: -150 },
@@ -81,7 +82,7 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
         <View style={styles.tagline} accessible accessibilityLabel={words.join(' ')} {...WEB_GROUP}>
           {words.map((word, index) => (
             <Animated.View key={word} entering={FadeInDown.duration(560).delay(450 + index * 200).easing(EASE_OUT).reduceMotion(ReduceMotion.System)}>
-              <Txt variant="title2" color={index === 2 ? color.brand : color.labelSecondary} style={face('semibold')}>
+              <Txt variant="title2" color={index === 2 ? color.brand : auroraInk()} style={face('semibold')}>
                 {word}
               </Txt>
             </Animated.View>
@@ -91,11 +92,11 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
       {/* Only where there's room under the words for it. */}
       {!calm && screen >= 620 && (
         <Animated.View style={[styles.hint, hint]} aria-hidden>
-          <Txt variant="footnote" color={color.labelSecondary} style={face('medium')}>
+          <Txt variant="footnote" color={auroraInk()} style={face('medium')}>
             Scroll to explore
           </Txt>
           <Animated.View style={[styles.down, nodding]}>
-            <Icon name="chevron" size={14} color={color.labelSecondary} />
+            <Icon name="chevron" size={14} color={auroraInk()} />
           </Animated.View>
         </Animated.View>
       )}

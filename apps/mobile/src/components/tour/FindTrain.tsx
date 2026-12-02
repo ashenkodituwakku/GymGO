@@ -23,6 +23,7 @@ import { EASE_OUT, useCalm } from '../motion';
 import { TIER_COLOUR, Txt } from '../ui';
 import { Pinned, eased, rise, smooth, type Play } from './kit';
 import { color, dropShadow, face, radius, space, themed } from '@/lib/theme';
+import { auroraInk } from '@/components/Aurora';
 
 /** A part's words: what it is (eyebrow), its headline and a line, rising in as it comes up. */
 export function PartWords({ eyebrow, title, line, enter, wide }: { eyebrow: string; title: string; line: string; enter: SharedValue<number>; wide: boolean }) {
@@ -36,7 +37,7 @@ export function PartWords({ eyebrow, title, line, enter, wide }: { eyebrow: stri
       <Txt variant="largeTitle" fluid style={[styles.title, !wide && styles.center]} accessibilityRole="header" level={2}>
         {title}
       </Txt>
-      <Txt variant="body" color={color.labelSecondary} style={[styles.line, !wide && styles.center]}>
+      <Txt variant="body" color={auroraInk()} style={[styles.line, !wide && styles.center]}>
         {line}
       </Txt>
     </Animated.View>
@@ -141,7 +142,7 @@ function MapScene({ play, width }: { play: Play; width: number }) {
             <Txt variant="headline" style={styles.flex} numberOfLines={1}>
               Lets visitors in
             </Txt>
-            <Txt variant="caption" color={color.labelSecondary}>
+            <Txt variant="caption" color={auroraInk()}>
               A gym near you
             </Txt>
           </View>
@@ -193,7 +194,7 @@ function SheetRow({ progress, at, icon, label, value, good = false }: { progress
   const tone = good ? TIER_COLOUR.confirmed : TIER_COLOUR.needs_confirmation;
   return (
     <Animated.View style={[styles.sheetRow, style]}>
-      <Icon name={icon} size={15} color={color.labelSecondary} />
+      <Icon name={icon} size={15} color={auroraInk()} />
       <Txt variant="subhead" style={styles.flex} numberOfLines={1}>
         {label}
       </Txt>
@@ -275,12 +276,12 @@ function WorkoutScene({ play, width, calm }: { play: Play; width: number; calm: 
       <Animated.View style={[styles.footer, footer]}>
         <RestRing progress={progress} />
         <View style={styles.flex}>
-          <Txt variant="footnote" color={color.labelSecondary}>
+          <Txt variant="footnote" color={auroraInk()}>
             Weight lifted
           </Txt>
           <View style={styles.liftedRow}>
             <CountUp id="tour.lifted" value={lifted} variant="title" style={[face('bold'), styles.tabular]} />
-            <Txt variant="headline" color={color.labelSecondary}>
+            <Txt variant="headline" color={auroraInk()}>
               kg
             </Txt>
           </View>
@@ -319,7 +320,7 @@ function SetRow({ progress, index, weight, reps, at, record }: { progress: Share
           </Svg>
         </Animated.View>
       )}
-      <Txt variant="subhead" color={color.labelSecondary} style={[styles.setNo, face('semibold')]}>
+      <Txt variant="subhead" color={auroraInk()} style={[styles.setNo, face('semibold')]}>
         {String(index + 1)}
       </Txt>
       <Txt variant="body" style={[styles.flex, face('semibold'), styles.tabular]}>
@@ -351,7 +352,7 @@ function RestRing({ progress }: { progress: SharedValue<number> }) {
         <RingDot key={index} index={index} progress={progress} size={size} />
       ))}
       <View style={styles.ringMiddle}>
-        <Txt variant="caption" color={color.labelSecondary}>
+        <Txt variant="caption" color={auroraInk()}>
           Rest
         </Txt>
         <Txt variant="headline" style={styles.tabular}>

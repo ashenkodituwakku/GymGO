@@ -146,7 +146,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   than the screen's edge, so not beside a docked sidebar). Never dim
   (opacity) a view that holds glass, pressed or otherwise: in Chrome it
   cuts the glass's backdrop off and the glass goes flat; shrink it
-  (`PRESS_SCALE`) instead. Glass buttons brighten on `:active` (CSS). Panes and cards of words take
+  (`PRESS_SCALE`) instead. Glass buttons brighten on `:active` (CSS).
+  Grey words straight on Aurora's pools (sign-in, Welcome back, the tour)
+  use `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`. Panes and cards of words take
   the thick wash (`kind="sheet"`, the sidebar's `wash` is
   `glassWashThick`); measure grey words over the river (sidebar headings
   were 3.8:1 on the thin wash).

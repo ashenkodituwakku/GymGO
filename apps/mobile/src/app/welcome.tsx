@@ -33,7 +33,7 @@ import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, interpolate, runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Aurora } from '@/components/Aurora';
+import { Aurora, auroraInk } from '@/components/Aurora';
 import { AppBadge, Wordmark } from '@/components/BrandMark';
 import { Pressable, useCalm } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -248,7 +248,7 @@ function Chapters({ scrollY, ranges, onPick }: { scrollY: SharedValue<number>; r
 }
 
 function Chapter({ label, index, scrollY, ranges, onPick }: { label: string; index: number; scrollY: SharedValue<number>; ranges: SharedValue<number[][]>; onPick: (index: number) => void }) {
-  const muted = color.labelSecondary;
+  const muted = auroraInk();
   const lit = color.label;
   const fill = useAnimatedStyle(() => {
     const range = ranges.value[index];

@@ -15,7 +15,7 @@ import { useMemo, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Aurora } from '@/components/Aurora';
+import { Aurora, auroraInk } from '@/components/Aurora';
 import { Avatar } from '@/components/Avatar';
 import { CountUp } from '@/components/CountUp';
 import { Icon, type IconName } from '@/components/Icon';
@@ -99,7 +99,7 @@ export default function WelcomeBackScreen() {
           ))}
         </View>
         <Animated.View entering={arrive(520)}>
-          <Txt variant="body" color={color.labelSecondary} style={styles.center}>
+          <Txt variant="body" color={auroraInk()} style={styles.center}>
             {ready ? recap.line : 'Loading your workouts…'}
           </Txt>
         </Animated.View>

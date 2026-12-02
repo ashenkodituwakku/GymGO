@@ -33,6 +33,7 @@ import { Pinned, eased, rise, smooth, type Play } from './kit';
 import { COUNTRIES } from '@/lib/country';
 import { CITY_LIST } from '@/lib/places';
 import { color, face, radius, space, themed } from '@/lib/theme';
+import { auroraInk } from '@/components/Aurora';
 import { EXERCISES } from '@/lib/workout';
 
 interface PartProps {
@@ -199,7 +200,7 @@ function PackScene({ play, width }: { play: Play; width: number }) {
                 {String(index + 1)}
               </Txt>
             </View>
-            <Txt variant="caption" color={color.labelSecondary} style={face('medium')}>
+            <Txt variant="caption" color={auroraInk()} style={face('medium')}>
               {tier[0]!.toUpperCase() + tier.slice(1)}
             </Txt>
           </View>
@@ -326,7 +327,7 @@ export function Numbers({ screen, scrollY, calm, wide, onPlace }: { screen: numb
                   0
                 </Txt>
               )}
-              <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
+              <Txt variant="subhead" color={auroraInk()} style={styles.center}>
                 {stat.label}
               </Txt>
             </View>
@@ -355,7 +356,7 @@ export function Finale({ screen, scrollY, calm }: { screen: number; scrollY: Sha
         <Txt variant="largeTitle" fluid style={styles.center} accessibilityRole="header" level={2}>
           Let’s set you up
         </Txt>
-        <Txt variant="body" color={color.labelSecondary} style={[styles.center, styles.lineNarrow]}>
+        <Txt variant="body" color={auroraInk()} style={[styles.center, styles.lineNarrow]}>
           A few quick questions. Skip any you like.
         </Txt>
       </Animated.View>

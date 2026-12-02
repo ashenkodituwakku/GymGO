@@ -14,6 +14,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue,
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_IN_OUT, useCalm } from './motion';
 import { color, currentTheme } from '@/lib/theme';
+import { mix, readable } from '@/lib/looks';
 
 /** Where each pool sits (as shares of the screen), how big (of its longer side), and how it drifts. */
 const POOLS: Array<{ x: number; y: number; size: number; hue: 'brand' | 'sky' | 'rose' | 'mint'; drift: [number, number]; seconds: number; depth: number }> = [
@@ -24,6 +25,33 @@ const POOLS: Array<{ x: number; y: number; size: number; hue: 'brand' | 'sky' | 
 ];
 
 const HUES = { sky: '#4DA3FF', rose: '#FF7AB6', mint: '#3FD0B6' } as const;
+
+/** How strong a pool is at its heart. */
+const strengthOf = (dark: boolean) => (dark ? 0.3 : 0.32);
+
+/**
+ * The grounds words drawn straight on the pools can land on: the page under
+ * each pool at its heart, and under two pools, one at its heart and one
+ * halfway out (they drift, so any pair can meet).
+ */
+function auroraGrounds(): string[] {
+  const dark = currentTheme().scheme === 'dark';
+  const strength = strengthOf(dark);
+  const tints = POOLS.map((pool) => (pool.hue === 'brand' ? color.brand : HUES[pool.hue]));
+  const one = tints.map((tint) => mix(color.groupedBackground, tint, strength));
+  const two = one.flatMap((ground, i) => tints.filter((_, j) => j !== i).map((tint) => mix(ground, tint, strength * 0.45)));
+  return [color.groupedBackground, ...one, ...two];
+}
+
+/**
+ * An ink for words drawn straight on the pools (a page's subtitle and
+ * footnotes, not those on a card), a step darker (lighter in dark) where it
+ * alone would read under 4.5:1 there: the sign-in page's grey subtitle came
+ * to 3.5:1 over the sky-blue pool, measured on the screen.
+ */
+export function auroraInk(ink: string = color.labelSecondary): string {
+  return readable(ink, auroraGrounds(), currentTheme().scheme, 4.6);
+}
 
 export function Aurora({ scroll, span = 1 }: { /** The page's scroll, for the pools to slide with. */ scroll?: SharedValue<number>; /** How far the page scrolls, for `scroll`. */ span?: number }) {
   const { width, height } = useWindowDimensions();
@@ -39,7 +67,7 @@ export function Aurora({ scroll, span = 1 }: { /** The page's scroll, for the po
           top={pool.y * height - (pool.size * longest) / 2}
           size={pool.size * longest}
           tint={pool.hue === 'brand' ? color.brand : HUES[pool.hue]}
-          strength={dark ? 0.3 : 0.32}
+          strength={strengthOf(dark)}
           drift={pool.drift}
           seconds={pool.seconds}
           depth={pool.depth}

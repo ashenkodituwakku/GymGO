@@ -27,6 +27,7 @@ import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountr
 import { haptic } from '@/lib/haptics';
 import { LIMITED } from '@/lib/limited';
 import { FIELD_FRAME, NO_WEB_OUTLINE, color, dropShadow, face, radius, space, themed } from '@/lib/theme';
+import { auroraInk } from '@/components/Aurora';
 import { daysLine, spreadDays } from '@/lib/onboarding';
 import { GOALS, type Goal } from '@/lib/workout';
 
@@ -155,7 +156,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
                 <Choice selected={country === suggestedCountry.code} onPress={() => setCountry(suggestedCountry.code)} big label={suggestedCountry.name} note="Suggested" lead={<Flag code={suggestedCountry.code} size={30} />} />
               )}
               <View {...FIELD_FRAME} style={styles.search}>
-                <Icon name="search" size={16} color={color.labelSecondary} />
+                <Icon name="search" size={16} color={auroraInk()} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
@@ -172,7 +173,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
                   <Choice key={item.code} selected={country === item.code} onPress={() => setCountry(item.code)} label={item.name} lead={<Flag code={item.code} size={22} />} />
                 ))}
                 {query.trim() !== '' && offered.length === 0 && (
-                  <Txt variant="subhead" color={color.labelSecondary}>
+                  <Txt variant="subhead" color={auroraInk()}>
                     No matches.
                   </Txt>
                 )}
@@ -235,13 +236,13 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
                     {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, index) => (
                       <View key={index} style={styles.weekDay}>
                         <View style={[styles.weekDot, spreadDays(days)[index] && styles.weekDotOn]} />
-                        <Txt variant="caption" color={color.labelSecondary}>
+                        <Txt variant="caption" color={auroraInk()}>
                           {letter}
                         </Txt>
                       </View>
                     ))}
                   </View>
-                  <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
+                  <Txt variant="subhead" color={auroraInk()} style={styles.center}>
                     {daysLine(days)}
                   </Txt>
                 </Animated.View>
@@ -309,7 +310,7 @@ function Heading({ title, line }: { title: string; line: string }) {
       <Txt variant="largeTitle" accessibilityRole="header" level={2} style={styles.center}>
         {title}
       </Txt>
-      <Txt variant="body" color={color.labelSecondary} style={styles.center}>
+      <Txt variant="body" color={auroraInk()} style={styles.center}>
         {line}
       </Txt>
     </View>
@@ -336,7 +337,7 @@ function Choice({ selected, onPress, label, note, lead, big = false }: { selecte
           {label}
         </Txt>
         {note && (
-          <Txt variant="footnote" color={color.labelSecondary}>
+          <Txt variant="footnote" color={auroraInk()}>
             {note}
           </Txt>
         )}

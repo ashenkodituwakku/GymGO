@@ -12,8 +12,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { haptic } from '@/lib/haptics';
 import { useBottomClearance, useOverhang } from '@/lib/layout';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, radius, shadow, space, themed } from '@/lib/theme';
-import { Glass } from './Glass';
+import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, radius, shadow, space, themed } from '@/lib/theme';
+import { GLASS_FADE, Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { usePageGroundDrawn } from './pageGround';
 import { contrast } from '@/lib/looks';
@@ -200,7 +200,8 @@ function TabScreenInner({
         <TabScrollContext.Provider value={{ scroller, scrollY, insetTop: insets.top + BAR, insetBottom: bottom }}>{children}</TabScrollContext.Provider>
       </Animated.ScrollView>
       <Animated.View style={[styles.bar, { height: insets.top + BAR }, barStyle, { pointerEvents: barShown ? 'auto' : 'none' }]}>
-        <Glass kind="bar" style={StyleSheet.absoluteFill} />
+        {/* A scroll edge: in a browser it fades out below the bar, so a row passing under isn't cut in two. */}
+        <Glass kind="bar" fade style={[NO_TOUCH, StyleSheet.absoluteFill, Platform.OS === 'web' && styles.barFade]} />
         {/* The large title is the heading; this is the same words, for the eye only. */}
         <View
           style={[styles.barTitle, { paddingTop: insets.top }]}
@@ -463,7 +464,9 @@ const styles = themed(() => StyleSheet.create({
   glow: { position: 'absolute', top: 0, left: 0, right: 0 },
   content: { paddingHorizontal: space[4], gap: space[5], width: '100%', maxWidth: PAGE_COLUMN, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3] },
-  bar: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  bar: { position: 'absolute', top: 0, left: 0, right: 0, overflow: Platform.OS === 'web' ? 'visible' : 'hidden' },
+  // Its glass reaches past it to fade out (Glass's `fade`), without taking the taps there.
+  barFade: { bottom: -GLASS_FADE },
   barTitle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[8] + space[6] },
 
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginBottom: -space[2] },

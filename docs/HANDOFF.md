@@ -139,7 +139,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   browser are Glass.tsx's own `strip` (CSS blur, no expo-blur, whose web
   view adds its own 55% white); `fade` masks the strip itself (a mask on a
   view round a blur cuts the blur off) and gives it the thin wash.
-  PlaceCard's header uses it and reaches `GLASS_FADE` past its bottom.
+  PlaceCard's header and ios.tsx's collapsed title bar use it and reach
+  `GLASS_FADE` past their bottom (the bar's `overflow` is visible on the
+  web for it; the glass has `NO_TOUCH`).
 - **Polish after the glass** (1 Dec, Update 313). Explore's browser panel
   layout now starts at `WIDE = 744` (was 900), so upright iPads and phones
   on their side get the panels; phone apps keep the sheet (`wide` is

@@ -84,7 +84,8 @@ export default function RemindersScreen() {
           A nudge on training days
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          Get a reminder on the days you choose, even when GymGO is closed. Reminders are set on this phone and don’t come from our server.
+          {/* Where reminders can't be set (a browser), the notice below says so: not "set on this phone" as well. */}
+          {`Get a reminder on the days you choose, even when GymGO is closed.${possible ? ' Reminders are set on this phone and don’t come from our server.' : ''}`}
         </Txt>
       </View>
 

@@ -1249,7 +1249,8 @@ function DesktopPanel({
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
     >
       <Animated.View entering={arrives ? FADE_IN : undefined} exiting={arrives ? FADE_OUT : undefined} style={[StyleSheet.absoluteFill, styles.panel, !arrives && fade]}>
-        <Glass kind="sheet" style={StyleSheet.absoluteFill} />
+        {/* With the panel's corners, so its bright edge and its bend follow them (square, the corners cut both off). */}
+        <Glass kind="sheet" style={[StyleSheet.absoluteFill, styles.panelGlass]} />
         {children}
       </Animated.View>
     </Animated.View>
@@ -1572,6 +1573,7 @@ const styles = themed(() => StyleSheet.create({
   pillText: face('medium'),
 
   panelPlace: { position: 'absolute', top: PANEL_GAP },
+  panelGlass: { borderRadius: radius.xl + 4 },
   panel: {
     borderRadius: radius.xl + 4,
     borderCurve: 'continuous',

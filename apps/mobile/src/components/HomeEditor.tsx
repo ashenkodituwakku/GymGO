@@ -610,7 +610,7 @@ export function EditBar({ onAdd, onDone }: { onAdd: () => void; onDone: () => vo
   return (
     <View style={[CHILD_TOUCH, styles.bar, { bottom: clearance + space[2] }]}>
       <View ref={bar} tabIndex={-1} role="toolbar" aria-label="Customising Home" {...({ dataSet: { quietFocus: '' } } as object)}>
-      <Glass style={styles.barGlass}>
+      <Glass kind="sheet" style={styles.barGlass}>
         <Pressable
           onPress={() => {
             haptic.select();

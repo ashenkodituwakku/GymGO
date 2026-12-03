@@ -9,17 +9,31 @@
  *    (Chrome and Edge only; Safari and Firefox get the blur without the bend),
  *    bent by the lens model of ybouane/liquidglass (lib/glassOptics.ts): a
  *    half-circle bevel at the rim, light through a biconvex pane of glass,
- *    colour fringes where it bends most and Fresnel light on the rim;
- *  - highlights with layered inset shadows and a sheen;
- *  - the lift with a brighter layer and a spring, driven by the tab bar.
+ *    colour fringes where it bends most and Fresnel light on the rim. Only
+ *    a band along the rim bends (`RIM_LENS`, the panes' `paneLens`); the
+ *    middle shows what's behind as it is;
+ *  - highlights with a bright edge round every glass (`EDGE_CSS`, brightest
+ *    at the top left and bottom right) and a little sheen;
+ *  - the lift with a brighter layer and a spring, driven by the tab bar, and
+ *    a brighter glass under a finger (`:active`).
  *
- * Views opt in with `glassMark(kind)`, which becomes a data attribute.
- * `panel` is the sidebar's: the tab bar's glass, drawn as a tall floating
- * pane, with a bend only along its rim (`panelRefraction`).
+ * It is clear, as Apple's is: a thin wash (theme.ts) and a blur of 1.5 to 2
+ * points on the tab bar and buttons (a blur's radius is its spread: more,
+ * and a pin under a button is a blob). Glass with words on it blurs more.
  *
- * How solid the bar and controls are follows your Liquid Glass level
- * (theme.ts): their washes are scaled by `--gg-glass-k`, set on the page by
- * `setGlassLevel`.
+ * Views opt in with `glassMark(kind)`, which becomes a data attribute:
+ *  - `bar` the tab bar, `control` a button (Glass.tsx's WebGlassControl);
+ *  - `sheet` a sheet, a panel or a card of words (Glass.tsx's WebGlassSheet),
+ *    blurred by `--gg-glass-blur` and bent along its rim once it's still;
+ *  - `panel` the sidebar's pane, bent along its rim (`panelRefraction`);
+ *  - `strip` a frosted strip behind a pinned header or the tab bar (Glass's
+ *    `bar` kind), which with `data-fade` melts away at one end: iOS 26's
+ *    scroll edge.
+ *
+ * How solid it is follows your Liquid Glass level (theme.ts): the washes,
+ * the frost (scaled by `--gg-glass-k`) and a sheet's blur, set on the page
+ * by `setGlassLevel`. Over a dark map in light mode (`data-gg-map-dark`, set
+ * by GymMap.web) the washes keep more of their white, for the words on them.
  */
 
 // Relative, not '@/', so the tests (lib/browserGlass.test.ts) can load it.

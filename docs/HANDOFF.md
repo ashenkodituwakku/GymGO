@@ -122,7 +122,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
   about gestures say where they work: pressing and holding a gym is the
   iPhone app's `Link.Menu`, never the website. Check narrow phones at 375
   and 320 points: a row of a figure and its word wraps (`flexWrap`), or
-  the word runs out of a half card.
+  the word runs out of a half card. On the limited version, nothing reads
+  as an outage or offers what needs the server: sign-in shows
+  `NoAccountsHere` (app/sign-in.tsx), Explore's pill treats its data as
+  normal (`builtInNormal`), Find a machine says reports come with the full
+  version. What's kept only here says "in this browser" on the web
+  (`Platform.OS === 'web'`), "on this phone" in the app. The browser's bar
+  colour (`theme-color`) follows the top of the page: LimitedBanner.tsx's
+  `useBrowserBarColour`. A gym's distance under 50 m is left out
+  (`gymDistanceLabel`, lib/places.ts).
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

@@ -498,6 +498,15 @@ export function distanceLabel(km: number, country: string): string {
   return km < 10 ? `${km.toFixed(1)}\u00a0km` : `${Math.round(km).toLocaleString('en-AU')}\u00a0km`;
 }
 
+/**
+ * A gym's distance from where you're searching, or null when it's under 50
+ * metres: then the search is at the gym (a gym picked from the search box
+ * moves the search to it), and "0 m" says nothing.
+ */
+export function gymDistanceLabel(km: number, country: string): string | null {
+  return km >= 0.05 ? distanceLabel(km, country) : null;
+}
+
 /** Search radius choices, in your unit (see milesFor), stored as kilometres. */
 export function radiusChoices(country: string): Array<{ km: number; label: string }> {
   if (milesFor(country)) return [1, 2, 3, 5, 10].map((miles) => ({ km: miles * KM_PER_MILE, label: `${miles} mi` }));

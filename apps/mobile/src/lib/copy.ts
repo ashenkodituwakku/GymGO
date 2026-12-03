@@ -13,7 +13,7 @@
 
 import { usesTwentyFourHour, type AccessVerdict, type ResultTier } from '@gymgo/domain';
 import { countryInSentence } from './country';
-import { KM_PER_MILE, distanceLabel, milesFor } from './places';
+import { KM_PER_MILE, distanceLabel, gymDistanceLabel, milesFor } from './places';
 import { THIS_AREA, YOUR_LOCATION } from './query';
 
 export interface TierCopy {
@@ -265,7 +265,7 @@ const FAR_KM = 50;
  * from the middle of a map area far away, it means nothing, so it's left off.
  */
 export function gymDistanceLine(km: number, country: string, placeName: string): string | null {
-  if (km < FAR_KM) return distanceLabel(km, country);
+  if (km < FAR_KM) return gymDistanceLabel(km, country);
   if (placeName === THIS_AREA) return null;
   return `${distanceLabel(km, country)} from ${placeName === YOUR_LOCATION ? 'you' : placeName}`;
 }

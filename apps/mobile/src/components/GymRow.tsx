@@ -8,7 +8,7 @@ import { memo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Pressable } from './motion';
 import type { GymSearchResult } from '@gymgo/domain';
-import { distanceLabel } from '@/lib/places';
+import { gymDistanceLabel } from '@/lib/places';
 import { TIER, accessLine } from '@/lib/copy';
 import { photoUrl } from '@/lib/api';
 import { demoPicture } from '@/lib/gymPicture';
@@ -69,7 +69,7 @@ export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberT
   const illustration = coverUri ? null : demoPicture(location);
   const mark = useGymMark(location);
   const suburb = location.address.suburb || null;
-  const distance = result.distanceKm !== null ? distanceLabel(result.distanceKm, result.record.location.address.countryCode) : null;
+  const distance = result.distanceKm !== null ? gymDistanceLabel(result.distanceKm, result.record.location.address.countryCode) : null;
   const where = [suburb, distance].filter(Boolean).join(' · ');
 
   return (

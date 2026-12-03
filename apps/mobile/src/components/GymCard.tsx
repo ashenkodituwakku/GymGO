@@ -13,7 +13,7 @@ import { Link } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { GymSearchResult } from '@gymgo/domain';
-import { distanceLabel } from '@/lib/places';
+import { gymDistanceLabel } from '@/lib/places';
 import { openDirections, shareGym } from '@/lib/actions';
 import { photoUrl } from '@/lib/api';
 import { demoPicture } from '@/lib/gymPicture';
@@ -46,7 +46,7 @@ export function GymCard({ result, width = 216 }: { result: GymSearchResult; widt
   const press = usePressScale();
   const saved = account.saved.includes(id);
   const comparing = compare.includes(id);
-  const where = [location.address.suburb, result.distanceKm !== null ? distanceLabel(result.distanceKm, result.record.location.address.countryCode) : null]
+  const where = [location.address.suburb, result.distanceKm !== null ? gymDistanceLabel(result.distanceKm, result.record.location.address.countryCode) : null]
     .filter(Boolean)
     .join(' · ');
 

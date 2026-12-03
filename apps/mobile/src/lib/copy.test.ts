@@ -252,6 +252,10 @@ describe('when there are no gyms to show', () => {
     expect(gymDistanceLine(16672, 'US', 'New York')).toBe('10,360\u00a0mi from New York');
     expect(gymDistanceLine(3, 'AU', 'this area')).toBe('3.0\u00a0km');
     expect(gymDistanceLine(654, 'AU', 'this area')).toBeNull();
+    // Under 50 metres the search is at the gym itself (picked from the search box): no "0 m".
+    expect(gymDistanceLine(0, 'AU', 'Fitzy’s Gym')).toBeNull();
+    expect(gymDistanceLine(0.04, 'US', 'your location')).toBeNull();
+    expect(gymDistanceLine(0.05, 'AU', 'Melbourne')).toBe('50\u00a0m');
   });
 });
 

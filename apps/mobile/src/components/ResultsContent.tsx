@@ -12,7 +12,7 @@ import Animated from 'react-native-reanimated';
 import { FADE_IN, FADE_OUT, GLIDE, LIST_MOTION, Pressable } from './motion';
 import { HOURS_LABELS, explainNoMatches, type GymLocation, type HoursNeed, type SearchOutcome } from '@gymgo/domain';
 import { countryInSentence, countryName } from '@/lib/country';
-import { distanceLabel, localBudget, moneyLabel, placeContext, tracksPrices } from '@/lib/places';
+import { gymDistanceLabel, localBudget, moneyLabel, placeContext, tracksPrices } from '@/lib/places';
 import { MATCH, suggestionKey, title, type Suggestion } from '@/lib/suggest';
 import type { RecentPlace } from '@/lib/recentPlaces';
 import { EMPTY, PLACEHOLDER_SHORT, mapPrompt, TIER, lookupLine, searchPrompt, summaryLine, timeLabel, visitWhen } from '@/lib/copy';
@@ -609,7 +609,7 @@ export const ResultsContent = memo(function ResultsContent({
 
 /** A suggestion's two lines: its name, and where it is (and for a gym or town, how far). */
 function suggestionRow(hit: Suggestion, home: string | null): { title: string; detail: string; label: string } {
-  const away = (country: string) => (hit.km >= 0.05 ? distanceLabel(hit.km, country) : null);
+  const away = (country: string) => gymDistanceLabel(hit.km, country);
   switch (hit.kind) {
     case 'place': {
       const demo = hit.place.city === 'sydney-demo';

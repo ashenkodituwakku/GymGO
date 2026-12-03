@@ -298,6 +298,23 @@ describe('relaxations', () => {
     expect(outcome.relaxations.map((relaxation) => relaxation.kind)).toContain('change_time');
   });
 
+  it('keeps its word: taking a suggestion gives the confirmed gyms it counted', () => {
+    const records = [
+      gym('slightly-pricey', { offers: [offer({ baseAmountMinor: 3200 })] }),
+      gym('pricier', { offers: [offer({ id: 'casual-2', baseAmountMinor: 3900 })] }),
+      gym('no-cables', { equipment: [equipment('squat_rack'), equipment('dumbbells', { maxWeightKg: 50 }), equipment('cable_station', { presence: 'no' })] }),
+    ];
+    const outcome = runSearch(records);
+    expect(outcome.counts.confirmed).toBe(0);
+    expect(outcome.relaxations.length).toBeGreaterThan(0);
+    for (const relaxation of outcome.relaxations) {
+      const taken = runSearch(records, { ...REFERENCE_QUERY, ...relaxation.patch });
+      expect(taken.counts.confirmed, relaxation.label).toBe(relaxation.confirmedCount);
+      // And taking it offers nothing more, now there is a confirmed gym.
+      expect(taken.relaxations).toEqual([]);
+    }
+  });
+
   it('offers no relaxations when there is already a confirmed result', () => {
     expect(runSearch([gym('alpha')]).relaxations).toEqual([]);
   });

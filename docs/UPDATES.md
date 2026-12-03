@@ -16,6 +16,7 @@ next number here as part of the update itself.
 Going on polishing, through the limited version as gymgo.site serves it, in Chromium as an iPhone (and as a small one, 320 points wide).
 
 - **Compare's hint:** with nothing to compare, it said that on iPhone you can also press and hold a gym on Home. That menu is the iPhone app's own; on the website, an iPhone's included, pressing and holding does nothing. The sentence now shows in the iPhone app only.
+- **Welcome back, on a smaller iPhone** (375 points wide, the SE): in its half cards, "workouts" ran out past the edge of This week, and "weeks" into the padding of In a row. The word now goes under the figure when both don't fit, and the two cards end level.
 - Checked, nothing to change: about 20 screens, light and dark, and the small phone (nothing wider than the screen, no words over others); every text box is at least 16 points, so Safari doesn't zoom in on it; the haptics switch already says a browser has none.
 
 ## Update 317 · Signing up on an iPhone goes to the welcome tour

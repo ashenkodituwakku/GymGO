@@ -285,10 +285,12 @@ const styles = themed(() =>
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], width: '100%', marginTop: space[2] },
     cardSlot: { width: '100%' },
     half: { width: '48%', flexGrow: 1 },
-    card: { borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, borderWidth: StyleSheet.hairlineWidth, borderColor: color.separator, ...dropShadow(0.08, 20, 6, 3) },
-    cardBody: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },
+    // Fills its slot, so two half cards side by side end level whatever their words.
+    card: { flexGrow: 1, borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, borderWidth: StyleSheet.hairlineWidth, borderColor: color.separator, ...dropShadow(0.08, 20, 6, 3) },
+    cardBody: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },
     badge: { width: 48, height: 48, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-    figureRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+    // Its word goes under the figure when the card is too narrow for both (a half card on a 375-point phone: "workouts" ran out of it).
+    figureRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
     startPill: { paddingHorizontal: space[3], paddingVertical: 7, borderRadius: 999, backgroundColor: color.brandFill },
     actions: { gap: space[2], paddingHorizontal: space[4], paddingTop: space[2], width: '100%', maxWidth: 480, alignSelf: 'center' },
   }),

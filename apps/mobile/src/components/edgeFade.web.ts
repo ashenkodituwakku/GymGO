@@ -4,7 +4,11 @@
  * than as cut off. Only the row's own padding fades at the start, so the
  * first chip shows whole until you scroll.
  *
- * A CSS mask, set once for every row marked with `edgeFade()`.
+ * A CSS mask, set once for every row marked with `edgeFade()`. Only with a
+ * mouse or trackpad: on a phone you swipe the row, a card cut off at the
+ * edge already says there's more, and a mask on a row that scrolls cost
+ * the phone its drawing as the page scrolled (Home's two rails of cards,
+ * on an iPhone, which lagged; Safari draws a masked scroller the slow way).
  */
 
 let installed = false;
@@ -14,7 +18,7 @@ function install(): void {
   installed = true;
   const mask = 'linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 32px), transparent 100%)';
   const style = document.createElement('style');
-  style.textContent = `[data-edge-fade] { -webkit-mask-image: ${mask}; mask-image: ${mask}; }`;
+  style.textContent = `@media (hover: hover) and (pointer: fine) { [data-edge-fade] { -webkit-mask-image: ${mask}; mask-image: ${mask}; } }`;
   document.head.appendChild(style);
 }
 

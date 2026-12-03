@@ -134,8 +134,11 @@ function TabScreenInner({
   // The bar comes in two steps, as iOS's does: first its ground (the page's colour in a browser, glass on
   // a phone) while the large title rises under it, then the compact title, once the large one has gone.
   // Faded in as one, its title was drawn over the large one, which showed through the half-faded ground.
+  // Never before the page has scrolled at all: a title with nothing above it (Saved) starts partly under the bar.
+  const groundFrom = Math.max(0, titleBottom - insets.top - BAR - GROUND_RISE);
+  const groundTo = Math.max(groundFrom + 1, titleBottom - insets.top - BAR - 8);
   const groundStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [titleBottom - insets.top - BAR - GROUND_RISE, titleBottom - insets.top - BAR - 8], [0, 1], 'clamp'),
+    opacity: interpolate(scrollY.value, [groundFrom, groundTo], [0, 1], 'clamp'),
   }));
   const barStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [titleBottom - insets.top - BAR - 8, titleBottom - insets.top - BAR + 12], [0, 1], 'clamp'),
@@ -155,11 +158,11 @@ function TabScreenInner({
   // Home's drawing, measured), even with nothing to show.
   const [barVisible, setBarVisible] = useState(false);
   useAnimatedReaction(
-    () => scrollY.value > titleBottom - insets.top - BAR - GROUND_RISE,
+    () => scrollY.value > groundFrom,
     (visible, before) => {
       if (visible !== before) runOnJS(setBarVisible)(visible);
     },
-    [titleBottom, insets.top],
+    [groundFrom],
   );
   // Only the glass looks have something behind the page (ambientGlow is null
   // in the others, which have grounds of their own: pixels, bevels, tones).

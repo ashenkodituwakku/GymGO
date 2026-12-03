@@ -133,7 +133,8 @@ mobile 550, domain 191 and web 39 tests, all passing.
   tab bar or title in a browser, only fades of `color.groupedBackground`
   (`bottomFade`, `topFade`), and the title's layer only exists while
   `barVisible`. The bar comes in two steps: its ground (`groundStyle`,
-  from `GROUND_RISE` before) and then its compact title (`barStyle`); one
+  from `GROUND_RISE` before, never below a scroll of 0: a title with no
+  eyebrow starts partly under the bar) and then its compact title (`barStyle`); one
   fade for both drew the compact title over the large one. `[data-glass="lift"]` has no backdrop filter. Don't add a
   backdrop blur to anything that scrolls or sits over scrolling content in
   a browser without measuring it. Sideways rows' `edgeFade` mask is only

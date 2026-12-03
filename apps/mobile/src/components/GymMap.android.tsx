@@ -24,7 +24,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import type { BoundingBox, LatLng } from '@gymgo/domain';
 import { mapItems } from '@/lib/cluster';
 import { MapNotice } from './MapNotice';
-import { mapStyleUrl } from '@/lib/mapStyles';
+import { darkMapInLight, mapStyleUrl, setDarkMapShown } from '@/lib/mapStyles';
 import { mapPageHtml, type PageMessage } from './mapPage';
 import { TIER_COLOUR } from './ui';
 import type { GymMapHandle, GymMapProps } from './map-types';
@@ -59,6 +59,12 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   // One page per start, opening where the last one was. Later moves are the page's own.
   // A new map style (Appearance → Map) starts a new page, where you were.
   const styleUrl = mapStyleUrl(mapStyle, currentTheme().scheme);
+  // Deep blue in light mode: the glass over it keeps more of its wash while it's shown (Glass.tsx).
+  const darkUnderLight = darkMapInLight(mapStyle, currentTheme().scheme);
+  useEffect(() => {
+    setDarkMapShown(darkUnderLight);
+    return () => setDarkMapShown(false);
+  }, [darkUnderLight]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const html = useMemo(
     () =>

@@ -44,7 +44,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import { glassK, glassMark, installLiquidGlass, refractionFor, sheetBlur, sheetRefraction } from './liquidGlass';
 import { backgroundImage, color, currentLook, currentTheme, type GlassLayer, glassLevel, glassWash, NO_TOUCH, shadow, solidSurfaces, subscribeGlass, themed } from '@/lib/theme';
-import { darkMapInLight, mapStyle, type MapStyleId } from '@/lib/mapStyles';
+import { darkMapInLight, darkMapShown, mapStyle, subscribeDarkMap, type MapStyleId } from '@/lib/mapStyles';
 import { mix, over, readable } from '@/lib/looks';
 
 /** True when the device draws Apple's real Liquid Glass. */
@@ -64,8 +64,17 @@ export function useGlassLevel(): number {
 const layerOf = (kind: GlassKind): GlassLayer => (kind === 'bar' ? 'bar' : kind === 'sheet' ? 'thick' : 'thin');
 
 /** How solid a surface of each kind is, the same on every device: at your level, or at one being tried. */
-const floor = (kind: GlassKind, level?: number): string =>
-  level !== undefined ? glassWash(layerOf(kind), level, currentTheme().scheme) : kind === 'bar' ? color.glassWashBar : kind === 'sheet' ? color.glassWashThick : color.glassWashThin;
+const floor = (kind: GlassKind, level?: number): string => {
+  const wash = level !== undefined ? glassWash(layerOf(kind), level, currentTheme().scheme) : kind === 'bar' ? color.glassWashBar : kind === 'sheet' ? color.glassWashThick : color.glassWashThin;
+  // Over a dark map in light mode, on a phone, as solid as the browser keeps it there (liquidGlass.web.ts does it with CSS).
+  if (Platform.OS === 'web' || kind === 'bar' || !darkMapShown() || currentTheme().scheme === 'dark') return wash;
+  return atLeast(wash, kind === 'sheet' ? 0.9 : 0.82);
+};
+
+/** A wash colour made at least this solid, keeping its colour. */
+function atLeast(wash: string, alpha: number): string {
+  return wash.replace(/,\s*([\d.]+)\)$/, (whole, now: string) => (Number(now) >= alpha ? whole : `, ${alpha})`));
+}
 
 /**
  * An ink for words on a button's glass over the map ("Search this area"),
@@ -87,6 +96,11 @@ export function inkOnMapGlass(ink: string, map: MapStyleId): string {
 /** Real Liquid Glass's tint: 30% of the wash, so the glass is clear and bends what's behind, as Apple's own is, and your level still counts. */
 const appleTint = (kind: GlassKind, level?: number): string =>
   floor(kind, level).replace(/,\s*([\d.]+)\)$/, (_, alpha: string) => `, ${Math.round(Number(alpha) * 30) / 100})`);
+
+/** Whether a dark map is on screen under light glass, drawing whoever reads it again when that changes. */
+function useDarkMap(): boolean {
+  return useSyncExternalStore(subscribeDarkMap, darkMapShown, darkMapShown);
+}
 
 export function Glass({
   kind = 'control',
@@ -120,6 +134,7 @@ export function Glass({
   fade?: boolean | 'up';
 }) {
   useGlassLevel();
+  useDarkMap();
   // A look drawn in solid plates (every look but Standard and Frost), or Liquid
   // Glass at 0%: no glass at all, just the card colour, the look's shadow
   // and, for a tinted button, its tint.

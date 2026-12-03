@@ -152,7 +152,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   Words in the accent on a map button use `inkOnMapGlass(ink, mapStyle)`
   (Glass.tsx). GymMap.web sets `data-gg-map-dark` on the page while a dark
   map shows in light mode (`darkMapInLight`, Deep blue), and the browser
-  glass's washes get floors for it (liquidGlass.web.ts). Panes and cards of words take
+  glass's washes get floors for it (liquidGlass.web.ts). On phones the
+  maps call `setDarkMapShown` (lib/mapStyles.ts) and Glass.tsx's `floor`
+  raises the wash the same way (`atLeast`). Panes and cards of words take
   the thick wash (`kind="sheet"`, the sidebar's `wash` is
   `glassWashThick`); measure grey words over the river (sidebar headings
   were 3.8:1 on the thin wash).

@@ -112,6 +112,24 @@ export function darkMapInLight(id: MapStyleId, scheme: 'light' | 'dark'): boolea
   return scheme === 'light' && mapStyle(id).appleDark;
 }
 
+/**
+ * Whether a dark map is on screen under light glass, for the glass to read
+ * (Glass.tsx, on phones; the browser uses a CSS attribute, liquidGlass.web.ts).
+ * Set by the map while it's shown; only one map is shown at a time.
+ */
+let darkShown = false;
+const darkListeners = new Set<() => void>();
+export function setDarkMapShown(shown: boolean): void {
+  if (shown === darkShown) return;
+  darkShown = shown;
+  for (const listener of darkListeners) listener();
+}
+export const darkMapShown = (): boolean => darkShown;
+export function subscribeDarkMap(listener: () => void): () => void {
+  darkListeners.add(listener);
+  return () => darkListeners.delete(listener);
+}
+
 export function mapStyleUrl(id: MapStyleId, scheme: 'light' | 'dark'): string {
   const style = mapStyle(id);
   return `${BASE}${scheme === 'dark' ? style.dark : style.light}`;

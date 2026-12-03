@@ -10,7 +10,7 @@
  * blur exactly the line the demo banner exists to draw.
  */
 
-import { mapStyle as appleStyle } from '@/lib/mapStyles';
+import { darkMapInLight, mapStyle as appleStyle, setDarkMapShown } from '@/lib/mapStyles';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, type MapMarker, type Region } from 'react-native-maps';
@@ -127,6 +127,12 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
 ) {
   const map = useRef<MapView>(null);
   const { width } = useWindowDimensions();
+  // Deep blue in light mode: the glass over it keeps more of its wash while it's shown (Glass.tsx).
+  const darkUnderLight = darkMapInLight(mapStyle, currentTheme().scheme);
+  useEffect(() => {
+    setDarkMapShown(darkUnderLight);
+    return () => setDarkMapShown(false);
+  }, [darkUnderLight]);
 
   // The zoom and area on screen, for grouping pins (see lib/cluster.ts).
   const [region, setRegion] = useState<Region>(() => ({ latitude: initialCentre.lat, longitude: initialCentre.lng, latitudeDelta: 0.045, longitudeDelta: 0.045 }));

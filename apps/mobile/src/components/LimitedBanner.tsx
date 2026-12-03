@@ -41,16 +41,17 @@ export function LimitedBanner() {
 /** The top of every screen on the website: the limited version's bar, or the offer of the other version. */
 export function WebsiteBanner() {
   const offer = useOtherVersion();
-  useBrowserBarColour(offer || LIMITED ? ground() : null);
+  useBrowserBarColour(offer || LIMITED ? ground() : color.groupedBackground);
   if (offer) return <SwitchBanner />;
   return LIMITED ? <LimitedBanner /> : null;
 }
 
 /**
  * The browser's own bar above the page (the status bar's strip in Safari on an
- * iPhone, the address bar in Chrome on Android) in the banner's colour while
- * the banner is the top of the page: index.html's grey sat over the lavender
- * banner as a band of its own. Given back as it was when the banner goes.
+ * iPhone, the address bar in Chrome on Android) in the colour of the page's
+ * top: the banner's while it shows (index.html's grey sat over the lavender
+ * banner as a band of its own), else the page's own, in the look and the
+ * light or dark chosen in Appearance (index.html can only follow the phone's).
  */
 function useBrowserBarColour(colour: string | null) {
   useEffect(() => {

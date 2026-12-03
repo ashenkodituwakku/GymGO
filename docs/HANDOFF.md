@@ -132,7 +132,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   mask is worse in Safari. So TabScreen (ios.tsx) draws no blur behind the
   tab bar or title in a browser, only fades of `color.groupedBackground`
   (`bottomFade`, `topFade`), and the title's layer only exists while
-  `barVisible`. `[data-glass="lift"]` has no backdrop filter. Don't add a
+  `barVisible`. The bar comes in two steps: its ground (`groundStyle`,
+  from `GROUND_RISE` before) and then its compact title (`barStyle`); one
+  fade for both drew the compact title over the large one. `[data-glass="lift"]` has no backdrop filter. Don't add a
   backdrop blur to anything that scrolls or sits over scrolling content in
   a browser without measuring it. Sideways rows' `edgeFade` mask is only
   for a fine pointer. On touch screens a sheet's blur rests while the map

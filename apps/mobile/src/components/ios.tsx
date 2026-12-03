@@ -69,6 +69,11 @@ export function TabScreen(props: {
 const BAR = 44;
 /** Where the large title ends, before it's laid out: far enough down that the bar stays hidden. */
 const UNMEASURED = 100000;
+/**
+ * How far the bar's ground fades in before its compact title starts to:
+ * about the large title's line, so the large title rises under it.
+ */
+const GROUND_RISE = 40;
 const WEB = Platform.OS === 'web';
 
 function TabScreenInner({
@@ -126,6 +131,12 @@ function TabScreenInner({
     onEndDrag: (event) => runOnJS(remember)(event.contentOffset.y),
     onMomentumEnd: (event) => runOnJS(remember)(event.contentOffset.y),
   });
+  // The bar comes in two steps, as iOS's does: first its ground (the page's colour in a browser, glass on
+  // a phone) while the large title rises under it, then the compact title, once the large one has gone.
+  // Faded in as one, its title was drawn over the large one, which showed through the half-faded ground.
+  const groundStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [titleBottom - insets.top - BAR - GROUND_RISE, titleBottom - insets.top - BAR - 8], [0, 1], 'clamp'),
+  }));
   const barStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [titleBottom - insets.top - BAR - 8, titleBottom - insets.top - BAR + 12], [0, 1], 'clamp'),
   }));
@@ -139,12 +150,12 @@ function TabScreenInner({
     },
     [titleBottom, insets.top],
   );
-  // From the moment the bar starts to fade in: its glass only exists then. A blur kept under a
+  // From the moment the bar's ground starts to fade in: its glass only exists then. A blur kept under a
   // see-through bar still cost the phone its work on every frame of scrolling (a quarter of
   // Home's drawing, measured), even with nothing to show.
   const [barVisible, setBarVisible] = useState(false);
   useAnimatedReaction(
-    () => scrollY.value > titleBottom - insets.top - BAR - 8,
+    () => scrollY.value > titleBottom - insets.top - BAR - GROUND_RISE,
     (visible, before) => {
       if (visible !== before) runOnJS(setBarVisible)(visible);
     },
@@ -214,19 +225,22 @@ function TabScreenInner({
         </View>
         <TabScrollContext.Provider value={{ scroller, scrollY, insetTop: insets.top + BAR, insetBottom: bottom }}>{children}</TabScrollContext.Provider>
       </Animated.ScrollView>
-      <Animated.View style={[styles.bar, { height: insets.top + BAR }, barStyle, { pointerEvents: barShown ? 'auto' : 'none' }]}>
+      <View style={[styles.bar, { height: insets.top + BAR }, { pointerEvents: barShown ? 'auto' : 'none' }]}>
         {/* A scroll edge. In a browser, the page's colour fading out below the bar, so a row passing under
             isn't cut in two: not a blur, which was re-drawn on every frame of scrolling (a third of what
             was left of Home's drawing, measured) and made an iPhone lag. A phone draws its own blur. */}
-        {barVisible &&
-          (WEB ? (
-            solidSurfaces() ? <Glass kind="bar" style={[NO_TOUCH, StyleSheet.absoluteFill]} /> : <View style={[NO_TOUCH, StyleSheet.absoluteFill, styles.barFade, styles.topFade]} />
-          ) : (
-            <Glass kind="bar" style={[NO_TOUCH, StyleSheet.absoluteFill]} />
-          ))}
+        {barVisible && (
+          <Animated.View style={[NO_TOUCH, StyleSheet.absoluteFill, groundStyle]}>
+            {WEB ? (
+              solidSurfaces() ? <Glass kind="bar" style={[NO_TOUCH, StyleSheet.absoluteFill]} /> : <View style={[NO_TOUCH, StyleSheet.absoluteFill, styles.barFade, styles.topFade]} />
+            ) : (
+              <Glass kind="bar" style={[NO_TOUCH, StyleSheet.absoluteFill]} />
+            )}
+          </Animated.View>
+        )}
         {/* The large title is the heading; this is the same words, for the eye only. */}
-        <View
-          style={[styles.barTitle, { paddingTop: insets.top }]}
+        <Animated.View
+          style={[styles.barTitle, { paddingTop: insets.top }, barStyle]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           aria-hidden
@@ -234,8 +248,8 @@ function TabScreenInner({
           <Txt variant="headline" numberOfLines={1}>
             {title}
           </Txt>
-        </View>
-      </Animated.View>
+        </Animated.View>
+      </View>
       {/* And at the bottom, behind the floating tab bar (a browser's): the rows passing under it fade into
           the page, so its names don't sit on the words of a row. A fade of the page's colour, not a blur:
           a blur there was re-drawn on every frame of scrolling, the most costly thing on Home (a third of its

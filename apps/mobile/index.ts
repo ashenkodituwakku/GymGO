@@ -9,6 +9,8 @@
  * A phone always starts at once: it must have the app ready when it asks.
  */
 
+// First of all: a stand-in where the browser refuses storage, before anything reads it (lib/storageGuard.web.ts).
+import './src/lib/storageGuard';
 import { startFonts } from './src/lib/earlyFonts';
 import { decideWebsite } from './src/lib/website';
 

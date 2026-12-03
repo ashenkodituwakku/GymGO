@@ -135,6 +135,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `EASE_OUT` and the like (functions a browser can't run: linear there);
   `withTiming` can take either. A view with an `entering` animation and
   its own animated opacity or transform splits them over two views.
+  index.ts imports lib/storageGuard first: where the browser refuses
+  localStorage it becomes an in-memory stand-in, so nothing reading it at
+  load can stop the site. GymMap.web catches a map that can't be made (no
+  WebGL) and shows `MapNotice unsupported`.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

@@ -9,7 +9,7 @@
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { tripDates, tripShortlist, type TripDay, type TripPick } from '@gymgo/domain';
 import { MarkImage, useGymMark } from '@/components/BrandLogo';
@@ -63,7 +63,7 @@ export default function TripScreen() {
         {loaded && (
           <>
             <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-              This trip isn’t on this phone anymore. It may have ended or been removed.
+              {`This trip isn’t ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} anymore. It may have ended or been removed.`}
             </Txt>
             <PrimaryButton label="Your trips" onPress={() => router.replace('/trips')} />
           </>
@@ -112,7 +112,7 @@ export default function TripScreen() {
         <Card style={styles.card}>
           <Txt variant="headline">GymGO hasn’t read the map there yet</Txt>
           <Txt variant="subhead" color={color.labelSecondary}>
-            {`Open ${trip.placeName} in Explore and tap Search this area. Gyms it finds are saved on this phone and listed here.`}
+            {`Open ${trip.placeName} in Explore and tap Search this area. Gyms it finds are saved ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} and listed here.`}
           </Txt>
           <PrimaryButton label={`Search ${trip.placeName}`} icon="map" onPress={searchThere} />
         </Card>

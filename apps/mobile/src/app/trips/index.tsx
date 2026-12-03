@@ -6,7 +6,7 @@
 
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type ViewInstance } from 'react-native';
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { HeroMark } from '@/components/HeroMark';
@@ -235,7 +235,7 @@ export default function TripsScreen() {
             onMore={stay < MAX_NIGHTS ? () => setStay(stay + 1) : undefined}
           />
           <Txt variant="footnote" color={color.labelSecondary}>
-            {`${tripDatesLabel({ from, to: addDays(from, stay) })}. Kept on this phone only.`}
+            {`${tripDatesLabel({ from, to: addDays(from, stay) })}. Kept ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only.`}
           </Txt>
           <PrimaryButton label="Add trip" icon="plus" disabled={!where} onPress={save} />
           <PrimaryButton label="Cancel" tone="quiet" onPress={cancelAdding} />

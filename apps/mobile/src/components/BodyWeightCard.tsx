@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { localToday, recentWeighIns, useBodyWeight, weightChange, type WeighIn } from '@/lib/bodyWeight';
 import { haptic } from '@/lib/haptics';
@@ -128,7 +128,7 @@ export function BodyWeightCard({ unit }: { unit: WeightUnit }) {
       <View style={styles.foot}>
         <Icon name="lock" size={12} color={color.labelTertiary} />
         <Txt variant="caption" color={color.labelSecondary} style={styles.flex}>
-          Stored on this phone only. It isn’t sent to GymGO.
+          {`Stored ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only. It isn’t sent to GymGO.`}
         </Txt>
         {todays && (
           <Pressable

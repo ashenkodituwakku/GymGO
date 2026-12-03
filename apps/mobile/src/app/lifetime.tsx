@@ -7,7 +7,7 @@
 
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { BrandFill } from '@/components/BrandFill';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
@@ -238,7 +238,7 @@ export default function LifetimeScreen() {
         )}
       </View>
       <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-        Added up on this phone from the workouts in your log. Weight counts every set with a weight (weight × reps); body-weight sets count as sets and reps only. A workout left running counts as four hours at most.
+        {`Added up ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} from the workouts in your log. Weight counts every set with a weight (weight × reps); body-weight sets count as sets and reps only. A workout left running counts as four hours at most.`}
       </Txt>
 
       <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>

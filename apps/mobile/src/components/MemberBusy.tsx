@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BUSY_LEVELS, type BusyLevel, type GymLocation } from '@gymgo/domain';
 import { api, problemText, type BusySummary } from '@/lib/api';
@@ -60,7 +60,7 @@ export function MemberBusy({ location, account, onSignIn }: { location: GymLocat
     setChecking(true);
     const fix = await currentFix(true, true);
     setChecking(false);
-    if (fix === 'denied') return setNotice('To report how busy it is, allow location once so we can check you’re at the gym. It stays on your phone.');
+    if (fix === 'denied') return setNotice(`To report how busy it is, allow location once so we can check you’re at the gym. It stays on your ${Platform.OS === 'web' ? 'device' : 'phone'}.`);
     if (fix === 'off') return setNotice('To report how busy it is, turn on location in Profile → Settings so we can check you’re at the gym.');
     if (fix === 'unavailable') return setNotice('Couldn’t find your location. Try again in a moment.');
     const where = checkIn(fix, location.position);

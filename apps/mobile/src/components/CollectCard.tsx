@@ -11,7 +11,7 @@
  */
 
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { GymRecord } from '@gymgo/domain';
 import { useApp } from '@/lib/app-state';
@@ -93,7 +93,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
     };
     const fix = anywhere ? null : await currentFix(true, again);
     await pause(MIN_SCAN_MS - (Date.now() - started));
-    if (fix === 'denied') return stop('To collect this card, allow location once so we can check you’re at the gym. It stays on your phone.');
+    if (fix === 'denied') return stop(`To collect this card, allow location once so we can check you’re at the gym. It stays on your ${Platform.OS === 'web' ? 'device' : 'phone'}.`);
     if (fix === 'off') return stop('To collect this card, turn on location in Profile → Settings so we can check you’re at the gym.');
     if (fix === 'unavailable') return stop('Couldn’t find your location. Move near a window or outside and try again.');
     setScan('checking');

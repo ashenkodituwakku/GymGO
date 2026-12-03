@@ -267,6 +267,9 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   // them): say so over the blank map, rather than leave it empty, with a way
   // to try again. The pins and the list work regardless.
   const [failed, setFailed] = useState(false);
+  // No WebGL to draw with: Safari's Lockdown Mode turns it off, a browser can have graphics switched off, and a
+  // phone short of memory can refuse it. MapLibre then throws as the map is made, which took Explore down with it.
+  const [unsupported, setUnsupported] = useState(false);
   const retry = useRef<() => void>(() => {});
 
   useImperativeHandle(ref, () => ({
@@ -288,17 +291,24 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   useEffect(() => {
     const container = host.current as unknown as HTMLElement | null;
     if (!container) return;
-    const instance = new maplibregl.Map({
-      container,
-      style: shownStyle.current,
-      center: [initialCentre.lng, initialCentre.lat],
-      zoom: 13.2,
-      attributionControl: false,
-      // Its size watched here instead (below), so a hidden map isn't drawn again.
-      trackResize: false,
-      // Its name when the keyboard reaches it ("Map" alone), with how the keys move it (MapLibre's own keys).
-      locale: { 'Map.Title': 'Map of gyms. Arrow keys move it; plus and minus zoom in and out.' },
-    });
+    let instance: maplibregl.Map;
+    try {
+      instance = new maplibregl.Map({
+        container,
+        style: shownStyle.current,
+        center: [initialCentre.lng, initialCentre.lat],
+        zoom: 13.2,
+        attributionControl: false,
+        // Its size watched here instead (below), so a hidden map isn't drawn again.
+        trackResize: false,
+        // Its name when the keyboard reaches it ("Map" alone), with how the keys move it (MapLibre's own keys).
+        locale: { 'Map.Title': 'Map of gyms. Arrow keys move it; plus and minus zoom in and out.' },
+      });
+    } catch {
+      // No map, then; Explore carries on with its list and cards (every use of the map checks it's there).
+      setUnsupported(true);
+      return;
+    }
     // The tile licence requires the credit to stay visible, so it sits just
     // above the sheet's edge (see the padding effect), where Apple Maps puts
     // its own "Legal" link.
@@ -501,7 +511,11 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   return (
     <View style={styles.fill}>
       <View ref={host} style={styles.host} />
-      {failed && <MapNotice top={topInset} bottom={bottomInset} left={leftInset} onRetry={() => retry.current()} />}
+      {unsupported ? (
+        <MapNotice top={topInset} bottom={bottomInset} left={leftInset} unsupported />
+      ) : (
+        failed && <MapNotice top={topInset} bottom={bottomInset} left={leftInset} onRetry={() => retry.current()} />
+      )}
     </View>
   );
 });

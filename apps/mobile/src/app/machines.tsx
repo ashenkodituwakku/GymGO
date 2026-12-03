@@ -24,6 +24,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { Card, Chip, NoPhoto, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { api } from '@/lib/api';
+import { LIMITED } from '@/lib/limited';
 import { useApp } from '@/lib/app-state';
 import { demoPicture } from '@/lib/gymPicture';
 import { haptic } from '@/lib/haptics';
@@ -190,7 +191,10 @@ export default function MachinesScreen() {
             </Txt>
             {reports.state === 'offline' && (
               <Txt variant="footnote" color={color.maybeInk}>
-                Couldn’t reach GymGO for members’ reports, so this is only what gyms’ records say.
+                {/* The limited version has no members' reports at all (lib/limited.ts): not an outage. */}
+                {LIMITED
+                  ? 'Members’ reports come with the full version, so this is only what gyms’ records say.'
+                  : 'Couldn’t reach GymGO for members’ reports, so this is only what gyms’ records say.'}
               </Txt>
             )}
           </View>
@@ -198,8 +202,8 @@ export default function MachinesScreen() {
             <View style={styles.empty}>
               <HeroMark icon="search" size={52} />
               <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-                No nearby gyms are known to have this. Try a wider area or fewer machines. If your gym has it, mark it on the gym’s page to
-                help others.
+                {/* Marking a machine is a member's report: not on the limited version's gym pages. */}
+                {`No nearby gyms are known to have this. Try a wider area or fewer machines.${LIMITED ? '' : ' If your gym has it, mark it on the gym’s page to help others.'}`}
               </Txt>
             </View>
           ) : (
@@ -215,8 +219,7 @@ export default function MachinesScreen() {
             </Card>
           )}
           <Txt variant="footnote" color={color.labelSecondary}>
-            Gyms that list the machine as unavailable are left out. Member reports count when more say yes than no. Machines can move or
-            break, so check before you go.
+            {`Gyms that list the machine as unavailable are left out.${LIMITED ? '' : ' Member reports count when more say yes than no.'} Machines can move or break, so check before you go.`}
           </Txt>
         </>
       )}

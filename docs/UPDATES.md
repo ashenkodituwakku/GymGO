@@ -21,7 +21,7 @@ You said that signing up on an iPhone, when it asks to save the password, skippe
 
 ## Update 316 · A faster Home on iPhone
 
-*3 Dec 2026 · `8354d13`, `959005b`, `7443874`, `801bf29`, `255a6fa`, `9d23b7f`*
+*3 Dec 2026 · `8354d13`, `959005b`, `7443874`, `801bf29`, `255a6fa`, `9d23b7f`, `68842ba`*
 
 You said GymGO was laggy on your iPhone, Home most of all. Measured in Chromium as an iPhone 13 (its screen and size) while scrolling Home, the work of drawing each frame, not the app's own code (which kept up at 60 frames a second even with the processor slowed four times):
 

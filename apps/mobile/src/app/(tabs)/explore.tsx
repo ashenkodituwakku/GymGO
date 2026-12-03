@@ -974,8 +974,11 @@ function MapScreen() {
   );
 
   const pillPlace = filters.placeName === THIS_AREA ? 'This area' : filters.placeName === YOUR_LOCATION ? 'Near you' : filters.placeName;
+  // The limited version's gyms are its own, built in, with no server to be away from (its banner says what it
+  // carries): shown as normal, not as an offline copy with a red dot, which read as the site being down.
+  const builtInNormal = LIMITED && data.status === 'offline';
   // Anything but GymGO's own gyms as normal: demo, offline, map data or a Pro place.
-  const pillNotable = Boolean(locked || showingDemo || filters.bbox || outsideCities || data.status !== 'live');
+  const pillNotable = Boolean(locked || showingDemo || filters.bbox || outsideCities || (data.status !== 'live' && !builtInNormal));
   const statusPill = (
     <Glass style={styles.pill}>
       {/* GymGO's own gyms, as normal, are just the place you searched, as the list says ("live" read like live crowds); a dot marks anything else. */}
@@ -989,7 +992,7 @@ function MapScreen() {
           ? 'Sydney · demo gyms'
           : filters.bbox || outsideCities
             ? `${pillPlace} · map data`
-            : data.status === 'live'
+            : data.status === 'live' || builtInNormal
             ? pillPlace || city.name
             : data.status === 'offline'
               ? `${city.name} · offline copy`

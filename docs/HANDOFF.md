@@ -130,7 +130,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   (`Platform.OS === 'web'`), "on this phone" in the app. The browser's bar
   colour (`theme-color`) follows the top of the page: LimitedBanner.tsx's
   `useBrowserBarColour`. A gym's distance under 50 m is left out
-  (`gymDistanceLabel`, lib/places.ts).
+  (`gymDistanceLabel`, lib/places.ts). Entering and exiting animations
+  take `ARRIVE_CURVE`/`LEAVE_CURVE`/`MOVE_CURVE` (motion.tsx), never
+  `EASE_OUT` and the like (functions a browser can't run: linear there);
+  `withTiming` can take either. A view with an `entering` animation and
+  its own animated opacity or transform splits them over two views.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

@@ -153,6 +153,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `GLIDE`/`FADE_OUT` directly. Profile the shipped
   build, not Metro: `expo export --platform web --no-minify` with
   `EXPO_PUBLIC_API_URL=http://127.0.0.1:4000` (the server allows that origin).
+  Opening the site cold is mostly V8 compiling functions on first call
+  (about 8,600; trace `V8.CompileCode` + `V8.ParseFunction`), not the
+  built-in data (a tenth); a smaller start means running less code at
+  launch. Explore's card: adding a recent is already a transition, and the
+  card's second half mounts a moment after (`PlaceCard` state), on purpose.
 - **Polish after the clearer glass** (3 Dec, Update 315). Grey words
   straight on Aurora's pools (sign-in, Welcome back, the tour) use
   `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`.

@@ -275,20 +275,17 @@ html[data-glass-refract] [data-glass="bar"] {
 }
 /* A frosted strip (Glass's \`bar\`): rows of words scroll under it, so a
    sheet's blur and more. With \`fade\`, a scroll edge: it melts away at the
-   bottom (its top stays frosted: rows scroll up under it), or, behind the
-   tab bar, at the top. The mask is on the blurring view itself: on a view
-   round it, it would cut the blur off from what's behind. */
+   bottom (its top stays frosted: rows scroll up under it). The mask is on
+   the blurring view itself: on a view round it, it would cut the blur off
+   from what's behind. Only while it's shown (ios.tsx): a blur costs its
+   work on every frame of scrolling, seen or not. */
 [data-glass="strip"] {
   -webkit-backdrop-filter: blur(14px) saturate(180%);
   backdrop-filter: blur(14px) saturate(180%);
 }
-[data-glass="strip"][data-fade="down"] {
+[data-glass="strip"][data-fade] {
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent 100%);
   mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent 100%);
-}
-[data-glass="strip"][data-fade="up"] {
-  -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
-  mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
 }
 /* A dark map under light glass (Deep blue in light mode, set by GymMap.web
    while it's shown): the glass over it keeps enough of its light wash for
@@ -350,10 +347,10 @@ html[data-gg-calm] [data-glass="control"] { transition: none; }
   background: rgba(118,118,128,0.15);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -1px 1px rgba(0,0,0,0.04);
 }
+/* No backdrop filter: the lift is there, see-through, all the time, and a
+   filter on it cost the phone its work on every frame whether you saw it or not. */
 [data-glass="lift"] {
   background: radial-gradient(120% 120% at 30% 0%, rgba(255,255,255,0.85), rgba(255,255,255,0.45) 60%);
-  -webkit-backdrop-filter: saturate(170%) brightness(1.08);
-  backdrop-filter: saturate(170%) brightness(1.08);
   box-shadow: inset 0 1px 1px #fff, inset 0 0 14px rgba(255,255,255,0.7), 0 8px 22px rgba(0,0,0,0.16);
 }
 

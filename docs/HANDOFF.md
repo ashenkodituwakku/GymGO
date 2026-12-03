@@ -118,6 +118,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **A faster Home on iPhone** (3 Dec, Update 316). Measure drawing cost,
+  not main-thread frames (those stay at 60 even when scrolling lags): a
+  trace of `DirectRenderer::DrawFrame` while scrolling, Chromium as an
+  iPhone 13. Live blurs over scrolling content are the cost; a blur with a
+  mask is worse in Safari. So TabScreen (ios.tsx) draws no blur behind the
+  tab bar or title in a browser, only fades of `color.groupedBackground`
+  (`bottomFade`, `topFade`), and the title's layer only exists while
+  `barVisible`. `[data-glass="lift"]` has no backdrop filter. Don't add a
+  backdrop blur to anything that scrolls or sits over scrolling content in
+  a browser without measuring it.
 - **Polish after the clearer glass** (3 Dec, Update 315). Grey words
   straight on Aurora's pools (sign-in, Welcome back, the tour) use
   `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`.

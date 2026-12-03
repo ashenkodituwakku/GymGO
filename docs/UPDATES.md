@@ -9,6 +9,19 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 316 · A faster Home on iPhone
+
+*3 Dec 2026 · `PENDING`*
+
+You said GymGO was laggy on your iPhone, Home most of all. Measured in Chromium as an iPhone 13 (its screen and size) while scrolling Home, the work of drawing each frame, not the app's own code (which kept up at 60 frames a second even with the processor slowed four times):
+
+- **The blurs were three quarters of it:** about 810 ms of drawing in the test, against about 220 ms with no blurs at all. Safari on an iPhone is slower still with a blur that also fades out (a mask), which two of them did.
+- **Behind the tab bar, a fade instead of a blur:** Update 314's scroll edge behind the tab bar was a blurred, fading strip re-drawn on every frame you scroll, the costliest thing on Home (about 300 ms of the 810). It is now a fade of the page's own colour, solid under the bar and gone just above it, which costs nothing to scroll.
+- **The title bar's blur, only when it shows, and none in a browser:** the strip behind the small title that appears as you scroll was kept, blurred, while the bar was see-through, costing about 100 ms with nothing to show, and about 200 ms once shown. It now exists only once the bar starts to appear, and in a browser it's the page's colour fading out below the title, as at the foot. On a phone app it's the phone's own blur, which iOS draws on its graphics chip.
+- **The tab bar's lens, without a filter while you're not touching it:** the brighter layer that lifts the tab under your finger is there, see-through, all the time, and it had a filter of what's behind on it. Not any more (its own light does the brightening).
+- **What's left:** the tab bar's own glass (its blur, about 200 ms of what's left), which is the glass itself. Scrolling Home now takes about 440 ms of drawing in the same test, nearly half what it was. The gym card's header keeps its frosted strip (it lies on a glass sheet, and only shows on a card).
+- Checked: Home and Profile, light and dark, the title and the tab bar each over the page's colour with rows fading out above the bar; 782 tests pass. Not yet seen on an iPhone.
+
 ## Update 315 · Polish after the clearer glass
 
 *3 Dec 2026 · `3db1fb2`, `488c128`, `3a68376`, `bf7978e`, `5ed6a19`*

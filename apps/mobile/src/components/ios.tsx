@@ -139,6 +139,17 @@ function TabScreenInner({
     },
     [titleBottom, insets.top],
   );
+  // From the moment the bar starts to fade in: its glass only exists then. A blur kept under a
+  // see-through bar still cost the phone its work on every frame of scrolling (a quarter of
+  // Home's drawing, measured), even with nothing to show.
+  const [barVisible, setBarVisible] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.value > titleBottom - insets.top - BAR - 8,
+    (visible, before) => {
+      if (visible !== before) runOnJS(setBarVisible)(visible);
+    },
+    [titleBottom, insets.top],
+  );
   // Only the glass looks have something behind the page (ambientGlow is null
   // in the others, which have grounds of their own: pixels, bevels, tones).
   // In Standard, behind every tab, a glow that stays put, as strong as your
@@ -204,8 +215,15 @@ function TabScreenInner({
         <TabScrollContext.Provider value={{ scroller, scrollY, insetTop: insets.top + BAR, insetBottom: bottom }}>{children}</TabScrollContext.Provider>
       </Animated.ScrollView>
       <Animated.View style={[styles.bar, { height: insets.top + BAR }, barStyle, { pointerEvents: barShown ? 'auto' : 'none' }]}>
-        {/* A scroll edge: in a browser it fades out below the bar, so a row passing under isn't cut in two. */}
-        <Glass kind="bar" fade style={[NO_TOUCH, StyleSheet.absoluteFill, Platform.OS === 'web' && styles.barFade]} />
+        {/* A scroll edge. In a browser, the page's colour fading out below the bar, so a row passing under
+            isn't cut in two: not a blur, which was re-drawn on every frame of scrolling (a third of what
+            was left of Home's drawing, measured) and made an iPhone lag. A phone draws its own blur. */}
+        {barVisible &&
+          (WEB ? (
+            solidSurfaces() ? <Glass kind="bar" style={[NO_TOUCH, StyleSheet.absoluteFill]} /> : <View style={[NO_TOUCH, StyleSheet.absoluteFill, styles.barFade, styles.topFade]} />
+          ) : (
+            <Glass kind="bar" style={[NO_TOUCH, StyleSheet.absoluteFill]} />
+          ))}
         {/* The large title is the heading; this is the same words, for the eye only. */}
         <View
           style={[styles.barTitle, { paddingTop: insets.top }]}
@@ -218,9 +236,11 @@ function TabScreenInner({
           </Txt>
         </View>
       </Animated.View>
-      {/* And at the bottom, behind the floating tab bar (a browser's): the rows passing under it blur and fade
-          away, so its names sit on haze, not on the words of a row (iOS 26's scroll edge). Not on a plate. */}
-      {WEB && tabBar && !solidSurfaces() ? <Glass kind="bar" fade="up" style={[NO_TOUCH, styles.bottomEdge, { height: bottom + GLASS_FADE }]} /> : null}
+      {/* And at the bottom, behind the floating tab bar (a browser's): the rows passing under it fade into
+          the page, so its names don't sit on the words of a row. A fade of the page's colour, not a blur:
+          a blur there was re-drawn on every frame of scrolling, the most costly thing on Home (a third of its
+          drawing, measured), and on an iPhone it made scrolling lag. Not on a plate. */}
+      {WEB && tabBar && !solidSurfaces() ? <View style={[NO_TOUCH, styles.bottomEdge, styles.bottomFade, { height: bottom + GLASS_FADE }]} /> : null}
       {overlay}
     </View>
   );
@@ -475,6 +495,10 @@ const styles = themed(() => StyleSheet.create({
   // Its glass reaches past it to fade out (Glass's `fade`), without taking the taps there.
   barFade: { bottom: -GLASS_FADE },
   bottomEdge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  // The page's colour, solid under the tab bar (whose top is GLASS_FADE and the bar's 8-point gap below this's top), gone above it.
+  bottomFade: backgroundImage(`linear-gradient(0deg, ${color.groupedBackground} 0%, ${color.groupedBackground} calc(100% - ${GLASS_FADE + 8}px), transparent 100%)`),
+  // The page's colour behind the title, fading out over the last few points below the bar.
+  topFade: backgroundImage(`linear-gradient(180deg, ${color.groupedBackground} 0%, ${color.groupedBackground} calc(100% - ${GLASS_FADE}px), transparent 100%)`),
   barTitle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[8] + space[6] },
 
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginBottom: -space[2] },

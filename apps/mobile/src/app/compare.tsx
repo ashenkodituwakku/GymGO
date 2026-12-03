@@ -302,7 +302,8 @@ export default function Compare() {
       >
         <View onLayout={(event) => (headAt.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height)}>
           <Txt variant="footnote" color={color.labelSecondary}>
-            For a visit {visitWhen(filters.visitMinuteOfDay, visitIsLater(filters))}. The cheapest confirmed price is in bold.
+            {/* Only when there's a bold price to point at: none is bold while no price is confirmed. */}
+            {`For a visit ${visitWhen(filters.visitMinuteOfDay, visitIsLater(filters))}.${prices.some((price) => price !== null) ? ' The cheapest confirmed price is in bold.' : ''}`}
           </Txt>
         </View>
         {fits ? (

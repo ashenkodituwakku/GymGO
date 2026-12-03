@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 317 · Signing up on an iPhone goes to the welcome tour
 
-*3 Dec 2026 · `PENDING`*
+*3 Dec 2026 · `3c63b0e`*
 
 You said that signing up on an iPhone, when it asks to save the password, skipped the welcome tour.
 

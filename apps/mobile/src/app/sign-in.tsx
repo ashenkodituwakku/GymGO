@@ -57,11 +57,11 @@ function messageFor(error: unknown): string {
  * here says so, rather than offering a form with no server behind it.
  */
 export default function SignInScreen() {
+  useGlassRedraw();
   return LIMITED ? <NoAccountsHere /> : <SignInForm />;
 }
 
 function NoAccountsHere() {
-  useGlassRedraw();
   usePageTitle('Accounts');
   const router = useRouter();
   return (

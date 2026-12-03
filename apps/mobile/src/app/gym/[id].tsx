@@ -338,7 +338,7 @@ function ShareButton({ record }: { record: GymRecord }) {
       label={said === 'copied' ? 'Copied, ready to paste' : said === 'failed' ? 'Sharing isn’t available here' : 'Share'}
       onPress={() =>
         void shareGym(record).then((outcome) => {
-          if (outcome !== 'shared') setSaid(outcome);
+          if (outcome === 'copied' || outcome === 'failed') setSaid(outcome);
         })
       }
     />

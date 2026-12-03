@@ -16,10 +16,12 @@ export async function shareGym(record: GymRecord): Promise<ShareOutcome> {
   const link = website ?? googleMapsSearchUrl(record);
   try {
     await Share.share(
-      Platform.OS === 'ios' ? { message: `${name}, ${where}`, url: link } : { message: `${name}, ${where}\n${link}`, title: name },
+      // The link on its own where it can be (an iPhone, and a browser's share sheet): Messages shows it as a link, with its preview.
+      Platform.OS === 'ios' || Platform.OS === 'web' ? { message: `${name}, ${where}`, url: link, title: name } : { message: `${name}, ${where}\n${link}`, title: name },
     );
     return 'shared';
-  } catch {
+  } catch (error) {
+    if (cancelled(error)) return 'cancelled';
     // A browser with no share sheet (most on a computer): copied, to paste anywhere.
     return (await copyOnWeb(`${name}, ${where}\n${link}`)) ? 'copied' : 'failed';
   }
@@ -83,8 +85,16 @@ export async function openDirections(record: GymRecord): Promise<boolean> {
   }
 }
 
-/** What sharing did: handed to a share sheet, copied for pasting, or neither. */
-export type ShareOutcome = 'shared' | 'copied' | 'failed';
+/** What sharing did: handed to a share sheet, closed without sharing, copied for pasting, or neither. */
+export type ShareOutcome = 'shared' | 'cancelled' | 'copied' | 'failed';
+
+/**
+ * A browser's share sheet closed without sharing (Safari on an iPhone): not a
+ * failure to copy round. It was taken for one, and said "Copied" each time.
+ */
+function cancelled(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === 'AbortError';
+}
 
 /**
  * Copies text in a browser: the clipboard API where the page may use it,
@@ -124,7 +134,8 @@ export async function shareText(message: string, title: string): Promise<ShareOu
   try {
     await Share.share(Platform.OS === 'ios' ? { message } : { message, title });
     return 'shared';
-  } catch {
+  } catch (error) {
+    if (cancelled(error)) return 'cancelled';
     return (await copyOnWeb(message)) ? 'copied' : 'failed';
   }
 }

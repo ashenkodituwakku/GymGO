@@ -144,7 +144,7 @@ export default function FriendsScreen() {
         </Txt>
         <Pressy
           disabled={!view}
-          onPress={() => view && void shareText(`Add me on GymGO: my friend code is ${view.code}`, 'My GymGO friend code').then((outcome) => setSent(outcome === 'shared' ? null : outcome))}
+          onPress={() => view && void shareText(`Add me on GymGO: my friend code is ${view.code}`, 'My GymGO friend code').then((outcome) => setSent(outcome === 'copied' || outcome === 'failed' ? outcome : null))}
           accessibilityRole="button"
           accessibilityLabel="Send your code to a friend"
           style={styles.send}

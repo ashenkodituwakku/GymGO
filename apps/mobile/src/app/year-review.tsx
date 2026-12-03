@@ -15,7 +15,7 @@ import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon, type IconName } from '@/components/Icon';
-import { EASE_OUT, Pressable } from '@/components/motion';
+import { ARRIVE_CURVE, Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -31,7 +31,7 @@ import { fromKg, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { yearReview, yearShareText } from '@/lib/yearReview';
 
-const arrive = (index: number) => FadeInDown.duration(460).delay(Math.min(index, 6) * 80).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+const arrive = (index: number) => FadeInDown.duration(460).delay(Math.min(index, 6) * 80).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
 export default function YearReviewScreen() {
   useGlassRedraw();

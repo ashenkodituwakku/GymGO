@@ -13,7 +13,7 @@ import Animated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, w
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppBadge } from './BrandMark';
 import { Icon, type IconName } from './Icon';
-import { EASE_IN_OUT, EASE_OUT, useCalm } from './motion';
+import { ARRIVE_CURVE, EASE_IN_OUT, useCalm } from './motion';
 import { SAMPLE_CARDS, SampleCard } from './SampleCard';
 import { Txt } from './ui';
 import { color, face, radius, space, themed } from '@/lib/theme';
@@ -51,7 +51,7 @@ export function AuthShowcase({ mode }: { mode: 'sign_in' | 'create' }) {
       </Txt>
       <View style={styles.things}>
         {THINGS.map((thing, index) => (
-          <Animated.View key={thing.title} entering={FadeInDown.duration(480).delay(200 + index * 140).easing(EASE_OUT).reduceMotion(ReduceMotion.System)} style={styles.thing}>
+          <Animated.View key={thing.title} entering={FadeInDown.duration(480).delay(200 + index * 140).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={styles.thing}>
             <View style={styles.thingIcon}>
               <Icon name={thing.icon} size={20} color="#FFFFFF" />
             </View>
@@ -106,7 +106,7 @@ export function AuthPerks() {
   return (
     <View style={styles.perks} accessible accessibilityLabel="Free with an account. Save gyms, log workouts and collect cards.">
       {perks.map((perk, index) => (
-        <Animated.View key={perk.label} entering={FadeInDown.duration(420).delay(120 + index * 110).easing(EASE_OUT).reduceMotion(ReduceMotion.System)} style={styles.perk}>
+        <Animated.View key={perk.label} entering={FadeInDown.duration(420).delay(120 + index * 110).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={styles.perk}>
           <Icon name={perk.icon} size={13} color={color.brand} />
           <Txt variant="caption" color={color.label} style={face('semibold')}>
             {perk.label}

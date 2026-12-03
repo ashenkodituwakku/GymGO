@@ -16,7 +16,7 @@ import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon, type IconName } from '@/components/Icon';
 import { MonthGrid } from '@/components/MonthGrid';
-import { EASE_OUT, FADE_IN, GLIDE, Pressable } from '@/components/motion';
+import { ARRIVE_CURVE, FADE_IN, GLIDE, Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -35,7 +35,7 @@ import { useTrainingLog } from '@/lib/useTraining';
 
 /** Months shown at first, and added each time you ask for earlier ones. */
 const STEP = 6;
-const arrive = (index: number) => FadeInDown.duration(420).delay(Math.min(index, 3) * 70).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+const arrive = (index: number) => FadeInDown.duration(420).delay(Math.min(index, 3) * 70).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
 export default function CalendarScreen() {
   useGlassRedraw();

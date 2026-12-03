@@ -20,7 +20,7 @@ import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions 
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
-import { EASE_OUT, Pressable } from './motion';
+import { ARRIVE_CURVE, Pressable } from './motion';
 import { PrimaryButton, Txt, useSaidWhenStill } from './ui';
 import { useApp } from '@/lib/app-state';
 import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
@@ -108,7 +108,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
   const matchesSaid = useSaidWhenStill(query.trim() ? (offered.length ? `${offered.length} countr${offered.length === 1 ? 'y' : 'ies'}` : 'No matches.') : null);
   const dot = Math.min(44, Math.floor((Math.min(width, 520) - space[6] * 2 - 6 * space[2]) / 7));
 
-  const enter = (forward ? FadeInRight : FadeInLeft).duration(320).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+  const enter = (forward ? FadeInRight : FadeInLeft).duration(320).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
   return (
     <View style={styles.wrap}>

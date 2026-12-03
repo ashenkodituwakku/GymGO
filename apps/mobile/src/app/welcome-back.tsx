@@ -19,7 +19,7 @@ import { Aurora, auroraInk } from '@/components/Aurora';
 import { Avatar } from '@/components/Avatar';
 import { CountUp } from '@/components/CountUp';
 import { Icon, type IconName } from '@/components/Icon';
-import { EASE_OUT, Pressable } from '@/components/motion';
+import { ARRIVE_CURVE, Pressable } from '@/components/motion';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -40,7 +40,7 @@ import { useTrainingLog } from '@/lib/useTraining';
 import { recapOf } from '@/lib/welcomeBack';
 
 /** Each piece's arrival: down into place, a beat after the one before. */
-const arrive = (delay: number) => FadeInDown.duration(560).delay(delay).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+const arrive = (delay: number) => FadeInDown.duration(560).delay(delay).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
 export default function WelcomeBackScreen() {
   useGlassRedraw();

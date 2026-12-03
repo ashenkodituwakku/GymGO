@@ -14,7 +14,7 @@ import { serverOfflineLine } from '@/lib/copy';
 import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { AuthPerks, AuthShowcase } from '@/components/AuthShowcase';
 import { Aurora, auroraInk } from '@/components/Aurora';
-import { EASE_OUT, FADE_IN, FADE_OUT, GLIDE, Pressable } from '@/components/motion';
+import { ARRIVE_CURVE, EASE_OUT, FADE_IN, FADE_OUT, GLIDE, Pressable } from '@/components/motion';
 import { passwordStrength } from '@/lib/passwordStrength';
 import { emailSuggestion } from '@/lib/emailTypos';
 import { AppBadge } from '@/components/BrandMark';
@@ -317,7 +317,7 @@ function SignInForm() {
       <ScreenOptions options={{ title: '' }} />
       {wide && <AuthShowcase mode={mode} />}
       <View style={[styles.column, wide && styles.columnWide]}>
-      <Animated.View entering={FadeInDown.duration(520).easing(EASE_OUT).reduceMotion(ReduceMotion.System)} style={[styles.hero, wide && styles.heroWide]}>
+      <Animated.View entering={FadeInDown.duration(520).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={[styles.hero, wide && styles.heroWide]}>
         {/* The panel beside a wide form shows the logo already. */}
         {!wide && (
           <View style={styles.badge}>

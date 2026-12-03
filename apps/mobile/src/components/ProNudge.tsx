@@ -26,7 +26,7 @@ import { useThemeChoice } from '@/lib/themePrefs';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { BrandFill } from './BrandFill';
 import { Icon } from './Icon';
-import { EASE_OUT, Pressable } from './motion';
+import { ARRIVE_CURVE, Pressable } from './motion';
 import { useThemeVersion } from './Redrawn';
 import { Txt } from './ui';
 
@@ -92,7 +92,7 @@ export function ProNudge() {
   return (
     <View pointerEvents="box-none" style={[styles.layer, place, { left: left + space[3], right: insets.right + space[3] }]}>
       <Animated.View
-        entering={(atFoot ? FadeInDown : FadeInUp).duration(380).easing(EASE_OUT).reduceMotion(ReduceMotion.System)}
+        entering={(atFoot ? FadeInDown : FadeInUp).duration(380).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)}
         exiting={(atFoot ? FadeOutDown : FadeOutUp).duration(240).reduceMotion(ReduceMotion.System)}
         style={styles.card}
         accessibilityLiveRegion="polite"

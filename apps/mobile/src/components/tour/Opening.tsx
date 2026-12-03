@@ -16,7 +16,7 @@ import { WEB_GROUP } from './kit';
 import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { AppBadge } from '../BrandMark';
 import { Icon, type IconName } from '../Icon';
-import { EASE_IN_OUT, EASE_OUT } from '../motion';
+import { ARRIVE_CURVE, EASE_IN_OUT, EASE_OUT } from '../motion';
 import { Txt } from '../ui';
 import { Pinned, eased, smooth } from './kit';
 import { color, face, space, themed } from '@/lib/theme';
@@ -60,7 +60,7 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
     if (!calm) nod.value = withDelay(1600, withRepeat(withSequence(withTiming(7, { duration: 650, easing: EASE_OUT }), withTiming(0, { duration: 650 })), -1));
   }, [calm, nod]);
   const nodding = useAnimatedStyle(() => ({ transform: [{ translateY: nod.value }] }));
-  const arrive = FadeInDown.duration(700).easing(EASE_OUT).reduceMotion(ReduceMotion.System);
+  const arrive = FadeInDown.duration(700).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
   const words = ['Find a gym.', 'Train.', 'Collect it.'];
 
   return (
@@ -69,19 +69,23 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
         {TOKENS.map((token, index) => (
           <Token key={token.icon} icon={token.icon} angle={token.angle} orbit={orbit} index={index} progress={progress} calm={calm} />
         ))}
-        <Animated.View entering={arrive} style={[styles.badge, badge]}>
-          <AppBadge size={big ? 120 : 96} />
+        {/* Its arrival and its scroll-driven grow and fade on two views, as each token's: on one, the arrival
+            could overwrite the other's opacity and scale (Reanimated warned as much). */}
+        <Animated.View entering={arrive}>
+          <Animated.View style={[styles.badge, badge]}>
+            <AppBadge size={big ? 120 : 96} />
+          </Animated.View>
         </Animated.View>
       </View>
       <Animated.View style={[styles.words, title]}>
-        <Animated.View entering={FadeInDown.duration(700).delay(150).easing(EASE_OUT).reduceMotion(ReduceMotion.System)}>
+        <Animated.View entering={FadeInDown.duration(700).delay(150).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)}>
           <Txt variant="largeTitle" style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.08) }]} accessibilityRole="header" level={2}>
             Welcome to GymGO
           </Txt>
         </Animated.View>
         <View style={styles.tagline} accessible accessibilityLabel={words.join(' ')} {...WEB_GROUP}>
           {words.map((word, index) => (
-            <Animated.View key={word} entering={FadeInDown.duration(560).delay(450 + index * 200).easing(EASE_OUT).reduceMotion(ReduceMotion.System)}>
+            <Animated.View key={word} entering={FadeInDown.duration(560).delay(450 + index * 200).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)}>
               <Txt variant="title2" color={index === 2 ? color.brand : auroraInk()} style={face('semibold')}>
                 {word}
               </Txt>
@@ -122,7 +126,7 @@ function Token({ icon, angle, orbit, index, progress, calm }: { icon: IconName; 
     };
   });
   return (
-    <Animated.View entering={FadeInDown.duration(600).delay(250 + index * 120).easing(EASE_OUT).reduceMotion(ReduceMotion.System)} style={styles.tokenSlot}>
+    <Animated.View entering={FadeInDown.duration(600).delay(250 + index * 120).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={styles.tokenSlot}>
       <Animated.View style={[styles.token, style]}>
         <Icon name={icon} size={24} color={color.brand} />
       </Animated.View>

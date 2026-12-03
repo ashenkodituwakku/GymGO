@@ -276,6 +276,14 @@ html[data-glass-refract] [data-glass="bar"] {
   -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
   mask-image: linear-gradient(0deg, #000 calc(100% - 16px), transparent 100%);
 }
+/* A dark map under light glass (Deep blue in light mode, set by GymMap.web
+   while it's shown): the glass over it keeps enough of its light wash for
+   its dark words and the accent's icons. At Deep blue's colours a button's
+   clear wash left them at 1.5 to 2.5:1. */
+html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="control"] > [data-glass="wash"] { background-color: rgba(248,248,251,0.82) !important; }
+html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="bar"] > [data-glass="wash"] { background-color: rgba(248,248,251,0.86) !important; }
+html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="sheet"] > [data-glass="wash"],
+html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="panel"] > [data-glass="wash"] { background-color: rgba(248,248,251,0.9) !important; }
 /* Under a finger or a pressed mouse, the glass catches more light, as
    Apple's does (and lets go of it more slowly). */
 [data-glass="control"] { transition: filter 260ms ease-out; }

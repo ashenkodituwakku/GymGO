@@ -103,6 +103,15 @@ export function mapStyleFor(id: MapStyleId, isPro: boolean): MapStyleId {
 }
 
 /** The OpenFreeMap style to load, in light or dark mode. */
+/**
+ * A dark map under light glass: Deep blue in light mode. The glass over the
+ * map is clear enough to show it, so there it needs more of its light wash
+ * for its dark words and the accent's icons to stay readable (liquidGlass.web.ts).
+ */
+export function darkMapInLight(id: MapStyleId, scheme: 'light' | 'dark'): boolean {
+  return scheme === 'light' && mapStyle(id).appleDark;
+}
+
 export function mapStyleUrl(id: MapStyleId, scheme: 'light' | 'dark'): string {
   const style = mapStyle(id);
   return `${BASE}${scheme === 'dark' ? style.dark : style.light}`;

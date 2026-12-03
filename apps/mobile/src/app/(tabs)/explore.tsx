@@ -44,7 +44,7 @@ import { QUICK_BUDGET, SORTS, THIS_AREA, YOUR_LOCATION, applyRelaxation, atPlace
 import { checkTimeZoneSupport } from '@/lib/selfcheck';
 import { CHILD_TOUCH, NO_TOUCH, color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { FiltersContent } from '@/components/FiltersContent';
-import { Glass } from '@/components/Glass';
+import { Glass, inkOnMapGlass } from '@/components/Glass';
 import { FOLD_SHIFT, useSidebarInset, useSidebarOpening, useSidebarUnfolded } from '@/components/Sidebar';
 import { mapStyleFor } from '@/lib/mapStyles';
 import { useThemeChoice } from '@/lib/themePrefs';
@@ -570,6 +570,8 @@ function MapScreen() {
     wasSearching.current = searching;
   }, [searching, focusWhenLost]);
 
+  // The accent, a step darker where the map behind the clear glass would take it under 4.5:1 (water, a dark map).
+  const areaInk = inkOnMapGlass(color.brand, mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown));
   const areaButton = (offerArea || searching || lookupWaiting) && !selectedId && (
     <Animated.View entering={DROP_IN} exiting={FADE_OUT}>
       {/* The shadow outside the glass: an older iPhone's glass clips its own. */}
@@ -585,8 +587,8 @@ function MapScreen() {
             aria-busy={searching}
             style={styles.areaHit}
           >
-            {searching ? <ActivityIndicator size="small" color={color.brand} /> : <Icon name="search" size={15} color={color.brand} />}
-            <Txt variant="subhead" color={color.brand} style={face('semibold')}>
+            {searching ? <ActivityIndicator size="small" color={areaInk} /> : <Icon name="search" size={15} color={areaInk} />}
+            <Txt variant="subhead" color={areaInk} style={face('semibold')}>
               {searching ? 'Searching the map…' : 'Search this area'}
             </Txt>
           </Pressable>

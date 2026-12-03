@@ -28,7 +28,7 @@ import { motionReducedHere } from '@/lib/themePrefs';
 
 export type { GymMapHandle, MapPin } from './map-types';
 
-import { mapStyleUrl } from '@/lib/mapStyles';
+import { darkMapInLight, mapStyleUrl } from '@/lib/mapStyles';
 
 /** A dumbbell, drawn as plain rounded shapes so the preview needs no icon font. */
 const DUMBBELL = (size: string) =>
@@ -244,6 +244,13 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   // The style to draw (Appearance → Map), light or dark: a new choice is loaded into the map in place.
   const styleUrl = mapStyleUrl(mapStyle, currentTheme().scheme);
   const shownStyle = useRef(styleUrl);
+  // While a dark map shows in light mode, the glass over it keeps more of its wash (liquidGlass.web.ts).
+  const darkUnderLight = darkMapInLight(mapStyle, currentTheme().scheme);
+  useEffect(() => {
+    if (!darkUnderLight || typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-gg-map-dark', '');
+    return () => document.documentElement.removeAttribute('data-gg-map-dark');
+  }, [darkUnderLight]);
   const host = useRef<ViewInstance>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef(new Map<string, { marker: maplibregl.Marker; signature: string }>());

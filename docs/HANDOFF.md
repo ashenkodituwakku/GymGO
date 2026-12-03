@@ -148,7 +148,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   cuts the glass's backdrop off and the glass goes flat; shrink it
   (`PRESS_SCALE`) instead. Glass buttons brighten on `:active` (CSS).
   Grey words straight on Aurora's pools (sign-in, Welcome back, the tour)
-  use `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`. Panes and cards of words take
+  use `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`.
+  Words in the accent on a map button use `inkOnMapGlass(ink, mapStyle)`
+  (Glass.tsx). GymMap.web sets `data-gg-map-dark` on the page while a dark
+  map shows in light mode (`darkMapInLight`, Deep blue), and the browser
+  glass's washes get floors for it (liquidGlass.web.ts). Panes and cards of words take
   the thick wash (`kind="sheet"`, the sidebar's `wash` is
   `glassWashThick`); measure grey words over the river (sidebar headings
   were 3.8:1 on the thin wash).

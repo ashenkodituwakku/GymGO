@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FREE_MAP_STYLE, MAP_STYLES, isMapStyle, mapStyleFor, mapStyleUrl } from './mapStyles';
+import { FREE_MAP_STYLE, MAP_STYLES, darkMapInLight, isMapStyle, mapStyleFor, mapStyleUrl } from './mapStyles';
 
 describe('map styles', () => {
   it('loads the standard map as before, light and dark', () => {
@@ -26,5 +26,13 @@ describe('map styles', () => {
     expect(isMapStyle('muted')).toBe(true);
     expect(isMapStyle('satellite')).toBe(false);
     expect(isMapStyle(undefined)).toBe(false);
+  });
+});
+
+describe('a dark map under light glass', () => {
+  it('is only Deep blue, and only in light mode', () => {
+    expect(darkMapInLight('deep', 'light')).toBe(true);
+    expect(darkMapInLight('deep', 'dark')).toBe(false);
+    for (const id of ['standard', 'muted', 'classic'] as const) expect(darkMapInLight(id, 'light')).toBe(false);
   });
 });

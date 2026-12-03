@@ -44,6 +44,8 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import { glassK, glassMark, installLiquidGlass, refractionFor, sheetBlur, sheetRefraction } from './liquidGlass';
 import { backgroundImage, color, currentLook, currentTheme, type GlassLayer, glassLevel, glassWash, NO_TOUCH, shadow, solidSurfaces, subscribeGlass, themed } from '@/lib/theme';
+import { darkMapInLight, mapStyle, type MapStyleId } from '@/lib/mapStyles';
+import { mix, over, readable } from '@/lib/looks';
 
 /** True when the device draws Apple's real Liquid Glass. */
 export const HAS_LIQUID_GLASS =
@@ -64,6 +66,23 @@ const layerOf = (kind: GlassKind): GlassLayer => (kind === 'bar' ? 'bar' : kind 
 /** How solid a surface of each kind is, the same on every device: at your level, or at one being tried. */
 const floor = (kind: GlassKind, level?: number): string =>
   level !== undefined ? glassWash(layerOf(kind), level, currentTheme().scheme) : kind === 'bar' ? color.glassWashBar : kind === 'sheet' ? color.glassWashThick : color.glassWashThin;
+
+/**
+ * An ink for words on a button's glass over the map ("Search this area"),
+ * readable over every colour of the map you're on: the accent on clear glass
+ * over the bay came to 3.6:1. Each of the map's colours (its land, water,
+ * parks and roads, a little brighter, as the glass's filter makes them)
+ * under the button's wash, or the wash a dark map keeps (liquidGlass.web.ts).
+ * In dark mode the dark map's colours; Deep blue's are its own either way.
+ */
+export function inkOnMapGlass(ink: string, map: MapStyleId): string {
+  const scheme = currentTheme().scheme;
+  const style = mapStyle(map);
+  const colours = scheme === 'dark' && !style.appleDark ? ['#17171A', '#1C1C1F', '#37373C'] : Object.values(style.preview);
+  const wash = darkMapInLight(map, scheme) ? 'rgba(248, 248, 251, 0.82)' : color.glassWashThin;
+  const grounds = colours.map((ground) => over(mix(ground, '#FFFFFF', 0.06), wash));
+  return readable(ink, grounds, scheme, 4.6);
+}
 
 /** Real Liquid Glass's tint: 30% of the wash, so the glass is clear and bends what's behind, as Apple's own is, and your level still counts. */
 const appleTint = (kind: GlassKind, level?: number): string =>

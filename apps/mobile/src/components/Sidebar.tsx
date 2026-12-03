@@ -427,7 +427,8 @@ function DockedSidebar({ foldable, open, opening }: { foldable: boolean; open: b
         </Animated.View>
       ) : !solid ? (
         <Animated.View style={[StyleSheet.absoluteFill, styles.clip, corners]}>
-          <Glass kind="sheet" style={StyleSheet.absoluteFill} />
+          {/* The corners it rests at, so the glass's rim (Apple's on iOS 26) follows them rather than being cut off square. */}
+          <Glass kind="sheet" style={[StyleSheet.absoluteFill, { borderRadius: open ? paneRadius : capsuleRadius }]} />
         </Animated.View>
       ) : null}
 

@@ -18,6 +18,7 @@ import type { RecentPlace } from '@/lib/recentPlaces';
 import { EMPTY, PLACEHOLDER_SHORT, mapPrompt, TIER, lookupLine, searchPrompt, summaryLine, timeLabel, visitWhen } from '@/lib/copy';
 import type { Lookup } from '@/lib/app-state';
 import { QUICK_BUDGET, SORTS, activeFilterCount, nearLabel, visitIsLater, type Filters } from '@/lib/query';
+import { FINE_POINTER } from '@/lib/pointer';
 import { FIELD_FRAME, NO_WEB_OUTLINE, color, concentric, face, radius, shadow, space, themed } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
 import { MarkImage, useGymMark } from './BrandLogo';
@@ -37,6 +38,16 @@ import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 
 /** How many result rows animate as the list changes: about a screenful. */
 const ANIMATED_ROWS = 12;
+/**
+ * Rows that fade out and glide when the list changes: not in a browser on a
+ * touch screen, where they only fade in. There Reanimated measures a row
+ * with either on every redraw of the list (a forced layout of the page each,
+ * a dozen at a time), a stall on a phone's first visit to Explore and each
+ * time the list changed (measured). The group round them too: it measured
+ * itself again as each row's fade ended (the end of every row's fade
+ * reaches it).
+ */
+const ROW_MOTION = Platform.OS !== 'web' || FINE_POINTER;
 
 /** A critically-damped spring: rows glide to their new place, no bounce. */
 // Rows gliding when the list re-sorts: the app's one GLIDE (components/motion.tsx).
@@ -514,7 +525,7 @@ export const ResultsContent = memo(function ResultsContent({
         { key: 'misses', title: TIER.ruled_out.label, list: outcome.results.filter((result) => result.tier === 'ruled_out') },
       ].map((group) =>
         group.list.length === 0 ? null : (
-          <Animated.View key={group.key} style={styles.group} entering={FADE_IN} exiting={FADE_OUT} layout={GLIDE}>
+          <Animated.View key={group.key} style={styles.group} entering={FADE_IN} exiting={ROW_MOTION ? FADE_OUT : undefined} layout={ROW_MOTION ? GLIDE : undefined}>
             {group.title && (
               <View style={styles.groupHeader}>
                 <Txt variant="headline" color={TIER_COLOUR.ruled_out.ink}>
@@ -532,8 +543,8 @@ export const ResultsContent = memo(function ResultsContent({
                   key={result.record.location.id}
                   // A screenful fades and glides; animating every row of a long list at once drops frames on a phone.
                   entering={index < ANIMATED_ROWS ? FADE_IN : undefined}
-                  exiting={index < ANIMATED_ROWS ? FADE_OUT : undefined}
-                  layout={index < ANIMATED_ROWS ? GLIDE : undefined}
+                  exiting={ROW_MOTION && index < ANIMATED_ROWS ? FADE_OUT : undefined}
+                  layout={ROW_MOTION && index < ANIMATED_ROWS ? GLIDE : undefined}
                 >
                   {index > 0 && <View style={styles.rowDivider} />}
                   <GymRow

@@ -9,6 +9,15 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 318 · Polish: gymgo.site as an iPhone sees it
+
+*3 Dec 2026*
+
+Going on polishing, through the limited version as gymgo.site serves it, in Chromium as an iPhone (and as a small one, 320 points wide).
+
+- **Compare's hint:** with nothing to compare, it said that on iPhone you can also press and hold a gym on Home. That menu is the iPhone app's own; on the website, an iPhone's included, pressing and holding does nothing. The sentence now shows in the iPhone app only.
+- Checked, nothing to change: about 20 screens, light and dark, and the small phone (nothing wider than the screen, no words over others); every text box is at least 16 points, so Safari doesn't zoom in on it; the haptics switch already says a browser has none.
+
 ## Update 317 · Signing up on an iPhone goes to the welcome tour
 
 *3 Dec 2026 · `3c63b0e`*

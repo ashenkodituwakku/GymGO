@@ -90,7 +90,8 @@ export default function Compare() {
               : 'Select gyms from your saved list, or tap Compare on a gym’s page.'
             : only
               ? `${only} is selected. Select another in Saved, or tap Compare on another gym’s page.`
-              : 'Select gyms in Saved, or tap Compare on a gym’s page. On iPhone, you can also press and hold a gym on Home.'}
+              : // Pressing and holding a gym is the iPhone app's own menu (GymCard's Link.Menu): not on the website, an iPhone's included.
+                `Select gyms in Saved, or tap Compare on a gym’s page.${Platform.OS === 'ios' ? ' On iPhone, you can also press and hold a gym on Home.' : ''}`}
         </Txt>
         {pickable.length > 0 && (
           <View style={styles.pickList}>

@@ -6,12 +6,15 @@
  * behind it, catches light at its edges and, when `interactive`, flexes
  * under a finger, exactly as system controls do.
  *
+ * In a browser, the browser's own glass (liquidGlass.web.ts): a light blur
+ * that bends the map along the rim (Chrome and Edge), with a bright edge:
+ * WebGlassControl for buttons, WebGlassSheet for sheets, a strip for bars.
+ *
  * Everywhere else there is no real glass, so this builds the closest honest
  * imitation from parts:
- *  - a backdrop: the system blur material on older iPhones, the browser's
- *    backdrop blur in the web preview, and a bright wash on Android, where a
- *    live blur over a map costs frames and the map view often can't be
- *    sampled anyway;
+ *  - a backdrop: the system blur material on older iPhones, and a bright
+ *    wash on Android, where a live blur over a map costs frames and the map
+ *    view often can't be sampled anyway;
  *  - an optional tint, for prominent buttons;
  *  - a sheen, light falling from the top edge;
  *  - a specular rim, the bright hairline edge that makes glass read as glass.
@@ -22,7 +25,11 @@
  *    with a thicker wash and more blur than a button's, so small grey words
  *    on it stay readable;
  *  - `bar`: a frosted strip for content scrolling under a pinned header,
- *    which is always a blur, never glass on glass.
+ *    which is always a blur, never glass on glass (with `fade`, in a
+ *    browser, it melts away at one end: a scroll edge).
+ *
+ * While a dark map shows in light mode (Deep blue), buttons and sheets keep
+ * more of their white wash, for the words on them (`floor`).
  *
  * How solid each surface is comes from the theme's `glassWash*` colours:
  * by default clear, as Apple's glass is (a control's wash 20% white, a

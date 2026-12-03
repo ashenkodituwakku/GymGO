@@ -9,6 +9,16 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 317 · Signing up on an iPhone goes to the welcome tour
+
+*3 Dec 2026 · `PENDING`*
+
+You said that signing up on an iPhone, when it asks to save the password, skipped the welcome tour.
+
+- **Why:** the sign-in screen moves you on in two ways: its own step, half a second after the account is made, which takes a new account to the tour; and a check that you're signed in, for arriving already signed in. Each went once per screen. But the screen is drawn as a sheet once you're signed in, and if it was drawn again (an iPhone can do that as it changes, and asking to save the password came at that very moment), the new screen saw you signed in and moved you on at once, using up "a new account was made"; then the first screen's own step moved you on again, to Welcome back, over the tour. Apple and Google sign-in had the same race, and noted a new account only after the server answered.
+- **Now:** a sign-in started on the screen (a new account, a password, Apple or Google) is the only thing that moves you on, once, whichever screen is showing; the check that you're signed in waits while one is under way (lib/signInFlow.ts, 2 new tests).
+- Checked in Chromium as an iPhone 13, on the local test server with a throwaway account: a new account goes to the tour and stays there; signing in again goes to Welcome back; a wrong password stays on sign-in; opening sign-in while signed in leaves it at once. The prompt itself can only be seen on an iPhone: not yet tried there.
+
 ## Update 316 · A faster Home on iPhone
 
 *3 Dec 2026 · `8354d13`*

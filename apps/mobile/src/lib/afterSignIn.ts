@@ -20,6 +20,7 @@ export function rememberWanted(path: string | null | undefined): void {
 
 let fresh = false;
 
+
 /** An account was just made here (or not, after all): the welcome tour shows once you're in. */
 export function noteNewAccount(made = true): void {
   fresh = made;

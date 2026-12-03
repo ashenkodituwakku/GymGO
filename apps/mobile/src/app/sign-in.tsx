@@ -32,6 +32,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { LegalText } from '@/components/LegalText';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { noteNewAccount, takeNewAccount, takeWanted } from '@/lib/afterSignIn';
+import { endSignIn, signInUnderWay, startSignIn } from '@/lib/signInFlow';
 import { ACCOUNT_OPTIONAL } from '@/lib/accountRule';
 
 type Mode = 'sign_in' | 'create';
@@ -126,9 +127,13 @@ export default function SignInScreen() {
   // Once only: signing in here and the account noticing it both land here.
   const closed = useRef(false);
   // `fresh`: you've just signed in here (not arrived already signed in), so Welcome back says hello first.
-  const done = useCallback((fresh = false) => {
+  // `ours`: the sign-in this screen started is taking you on. Anything else (the check below that you're
+  // signed in) waits while one is under way, even one a screen drawn before this started (afterSignIn.ts).
+  const done = useCallback((fresh = false, ours = false) => {
     if (closed.current) return;
+    if (!ours && signInUnderWay()) return;
     closed.current = true;
+    endSignIn();
     haptic.success();
     // A link opened before signing in (a gym a friend sent) goes there now.
     const next = takeWanted();
@@ -196,14 +201,16 @@ export default function SignInScreen() {
     let failed: 'password' | 'button' | null = null;
     setBusy(true);
     setError(null);
+    startSignIn();
     try {
       if (mode === 'create') {
         noteNewAccount();
         await account.signUp(name.trim(), email.trim(), password, birthMonth ?? '');
       } else await account.signIn(email.trim(), password);
       setSucceeded(mode === 'create' ? 'made' : 'in');
-      setTimeout(() => done(true), calm ? 0 : 450);
+      setTimeout(() => done(true, true), calm ? 0 : 450);
     } catch (caught) {
+      endSignIn();
       noteNewAccount(false);
       if (tooYoung(caught)) refuseYoung();
       else {
@@ -223,11 +230,13 @@ export default function SignInScreen() {
     if (!pendingSocial || !birthMonth || !agreed || busy) return;
     setBusy(true);
     setError(null);
+    startSignIn();
     try {
       noteNewAccount();
       await account.signInWith(pendingSocial.provider, pendingSocial.idToken, pendingSocial.nonce, pendingSocial.name, birthMonth);
-      done();
+      done(false, true);
     } catch (caught) {
+      endSignIn();
       noteNewAccount(false);
       if (tooYoung(caught)) refuseYoung();
       else fail(messageFor(caught));
@@ -239,10 +248,12 @@ export default function SignInScreen() {
   const withProvider: TokenHandler = async (provider, idToken, nonce, providedName) => {
     setBusy(true);
     setError(null);
+    startSignIn();
     try {
       if (await account.signInWith(provider, idToken, nonce, providedName)) noteNewAccount();
-      done(true);
+      done(true, true);
     } catch (caught) {
+      endSignIn();
       if (caught instanceof ApiError && (caught.code === 'age_needed' || caught.code === 'terms_needed')) {
         // A new account: ask the age question and for the terms first, then finish with the same sign-in.
         if (locked) fail(TOO_YOUNG);

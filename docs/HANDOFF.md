@@ -118,6 +118,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
+  sign-in screen's `done(fresh, ours)`: only the sign-in it started
+  (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a
+  module, so a screen drawn again keeps it); call `startSignIn()` before
+  any new way of signing in and `endSignIn()` when it fails. The screen
+  becomes a sheet once you're signed in (app/_layout.tsx), which is when
+  it could be drawn again.
 - **A faster Home on iPhone** (3 Dec, Update 316). Measure drawing cost,
   not main-thread frames (those stay at 60 even when scrolling lags): a
   trace of `DirectRenderer::DrawFrame` while scrolling, Chromium as an

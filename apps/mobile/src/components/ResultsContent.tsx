@@ -9,7 +9,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { FADE_IN, FADE_OUT, GLIDE, Pressable } from './motion';
+import { FADE_IN, FADE_OUT, GLIDE, LIST_MOTION, Pressable } from './motion';
 import { HOURS_LABELS, explainNoMatches, type GymLocation, type HoursNeed, type SearchOutcome } from '@gymgo/domain';
 import { countryInSentence, countryName } from '@/lib/country';
 import { distanceLabel, localBudget, moneyLabel, placeContext, tracksPrices } from '@/lib/places';
@@ -18,7 +18,6 @@ import type { RecentPlace } from '@/lib/recentPlaces';
 import { EMPTY, PLACEHOLDER_SHORT, mapPrompt, TIER, lookupLine, searchPrompt, summaryLine, timeLabel, visitWhen } from '@/lib/copy';
 import type { Lookup } from '@/lib/app-state';
 import { QUICK_BUDGET, SORTS, activeFilterCount, nearLabel, visitIsLater, type Filters } from '@/lib/query';
-import { FINE_POINTER } from '@/lib/pointer';
 import { FIELD_FRAME, NO_WEB_OUTLINE, color, concentric, face, radius, shadow, space, themed } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
 import { MarkImage, useGymMark } from './BrandLogo';
@@ -38,16 +37,8 @@ import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 
 /** How many result rows animate as the list changes: about a screenful. */
 const ANIMATED_ROWS = 12;
-/**
- * Rows that fade out and glide when the list changes: not in a browser on a
- * touch screen, where they only fade in. There Reanimated measures a row
- * with either on every redraw of the list (a forced layout of the page each,
- * a dozen at a time), a stall on a phone's first visit to Explore and each
- * time the list changed (measured). The group round them too: it measured
- * itself again as each row's fade ended (the end of every row's fade
- * reaches it).
- */
-const ROW_MOTION = Platform.OS !== 'web' || FINE_POINTER;
+/** Rows (and their group) glide and fade out only where that's cheap (motion.tsx's LIST_MOTION). */
+const ROW_MOTION = LIST_MOTION;
 
 /** A critically-damped spring: rows glide to their new place, no bounce. */
 // Rows gliding when the list re-sorts: the app's one GLIDE (components/motion.tsx).

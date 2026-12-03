@@ -13,7 +13,7 @@ import { color, currentTheme, dropShadow, face, HIT, radius, shadow, space, them
 import { BrandFill } from './BrandFill';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
-import { FADE_IN, FADE_OUT, FADE_OUT_MS, GLIDE, Pressable, Pressy, SETTLE, usePop, usePressScale } from './motion';
+import { FADE_IN, FADE_OUT, FADE_OUT_MS, LIST_GLIDE, Pressable, Pressy, SETTLE, usePop, usePressScale } from './motion';
 
 // --- Text -------------------------------------------------------------------
 
@@ -369,7 +369,7 @@ const InGroup = createContext(false);
 export function FoldGroup({ children }: { children: ReactNode }) {
   return (
     <InGroup.Provider value>
-      <Animated.View style={styles.foldGroup} layout={GLIDE}>
+      <Animated.View style={styles.foldGroup} layout={LIST_GLIDE}>
         {/* Pulled up a hairline, so the first row's line is hidden under the card's edge. */}
         <View style={styles.foldGroupInner}>{children}</View>
       </Animated.View>
@@ -435,7 +435,7 @@ export function Fold({
   const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
   const grouped = useContext(InGroup);
   return (
-    <Animated.View style={grouped ? styles.foldInGroup : styles.fold} layout={GLIDE}>
+    <Animated.View style={grouped ? styles.foldInGroup : styles.fold} layout={LIST_GLIDE}>
       <GroupLine />
       <Pressable
         onPress={() => {

@@ -10,7 +10,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { GymRow } from '@/components/GymRow';
-import { FADE_OUT, GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
+import { LIST_FADE_OUT, LIST_GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
 import Animated from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { HeroMark } from '@/components/HeroMark';
@@ -222,7 +222,7 @@ export default function Saved() {
               const id = result.record.location.id;
               const on = compare.includes(id);
               return (
-                <Animated.View key={id} exiting={FADE_OUT} layout={GLIDE}>
+                <Animated.View key={id} exiting={LIST_FADE_OUT} layout={LIST_GLIDE}>
                   {index > 0 && <View style={styles.divider} />}
                   <View style={styles.row}>
                     <View style={styles.flex}>
@@ -259,7 +259,7 @@ export default function Saved() {
           {gone.length > 0 && (
             <View style={styles.list}>
               {gone.map((id, index) => (
-                <Animated.View key={id} exiting={FADE_OUT} layout={GLIDE}>
+                <Animated.View key={id} exiting={LIST_FADE_OUT} layout={LIST_GLIDE}>
                   {index > 0 && <View style={styles.goneDivider} />}
                   <View style={styles.goneRow}>
                     <Icon name="info" size={22} color={color.labelTertiary} />

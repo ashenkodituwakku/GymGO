@@ -143,7 +143,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   ResizeObserver that skips zero sizes and the size already drawn).
   Redrawn.tsx keeps its own `arriving` animation rather than calling
   `getAnimations()` (a whole-page style recalculation). `runSearch` passes
-  `suggest` (domain search) only when a filter is on. Profile the shipped
+  `suggest` (domain search) only when a filter is on. Reanimated on the web
+  measures every view with `exiting` or `layout` on each redraw (a forced
+  layout each), so lists and folds use motion.tsx's `LIST_GLIDE` and
+  `LIST_FADE_OUT` (off in a browser on a touch screen, `LIST_MOTION`), not
+  `GLIDE`/`FADE_OUT` directly. Profile the shipped
   build, not Metro: `expo export --platform web --no-minify` with
   `EXPO_PUBLIC_API_URL=http://127.0.0.1:4000` (the server allows that origin).
 - **Polish after the clearer glass** (3 Dec, Update 315). Grey words

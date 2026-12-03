@@ -26,6 +26,7 @@
  */
 
 import { clearOf } from '@/lib/looks';
+import { FINE_POINTER } from '@/lib/pointer';
 import { motionReducedHere, useThemeChoice } from '@/lib/themePrefs';
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ForwardedRef, type ReactNode, type Ref } from 'react';
 import {
@@ -188,6 +189,20 @@ export const GLIDE = (CURVES ? LinearTransition.springify().damping(damp(1, 380,
 export const FADE_IN = FadeIn.duration(CURVES ? 240 : 220).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 export const FADE_OUT_MS = CURVES ? 160 : 150;
 export const FADE_OUT = FadeOut.duration(FADE_OUT_MS).easing(LEAVE_CURVE).reduceMotion(ReduceMotion.System);
+
+/**
+ * Whether lists glide and fade out as they change (rows, folds). Not in a
+ * browser on a touch screen: there Reanimated measures every view with a
+ * glide or a fade-out on each redraw (a forced layout of the page each), and
+ * a filter tapped on Explore took three times the work for it (measured on
+ * the website as built, as an iPhone). There they only fade in, or just
+ * appear. Phone apps and computers keep them.
+ */
+export const LIST_MOTION = Platform.OS !== 'web' || FINE_POINTER;
+/** GLIDE for a list's rows and folds, where LIST_MOTION is on. */
+export const LIST_GLIDE = LIST_MOTION ? GLIDE : undefined;
+/** FADE_OUT for a list's rows, where LIST_MOTION is on. */
+export const LIST_FADE_OUT = LIST_MOTION ? FADE_OUT : undefined;
 
 /*
  * Entrances are springs on the phone. In the browser they're timed instead:

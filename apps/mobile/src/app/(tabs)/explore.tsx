@@ -70,6 +70,7 @@ import { WeatherBadge } from '@/components/Weather';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
+import { releaseKeyboard } from '@/lib/keyboardHold';
 import { TAP } from '@/lib/pointer';
 
 const PEEK = 150;
@@ -843,7 +844,11 @@ function MapScreen() {
         wantFull.current = sheetIndex.current !== 2;
         mainSheet.current?.snapToIndex(2);
       }
-      setTimeout(() => focusQuietly(searchInput.current), 350);
+      setTimeout(() => {
+        focusQuietly(searchInput.current);
+        // Home's tap held an iPhone's keyboard up on a stand-in until now (lib/keyboardHold.ts).
+        releaseKeyboard();
+      }, 350);
     }
   }, [exploreRequest, openGym, locate, wide]);
 

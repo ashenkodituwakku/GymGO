@@ -42,6 +42,7 @@ import { useCollection } from '@/lib/useCollection';
 import { collectionStats } from '@/lib/collection';
 import { useApp } from '@/lib/app-state';
 import { lookupLine, noGymsLine, searchPrompt, visitWhen } from '@/lib/copy';
+import { holdKeyboard } from '@/lib/keyboardHold';
 import { countryInSentence, countryName } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
 import { PLACES, activeCities, cityNear, cityPlace, localBudget, moneyLabel, tracksPrices, worldCitiesIn, type AppPlace, type City, type WorldCity } from '@/lib/places';
@@ -735,7 +736,14 @@ export default function Home() {
     >
       {/* The search, a workout under way and the gym you're at: always first, whatever else Home has (resting while you edit). */}
       <View style={[styles.group, roomy && styles.groupRoomy, editing && styles.resting]}>
-      <SearchButton placeholder={prefsReady ? searchPrompt(prefs.country) : 'Search'} onPress={() => explore({ focusSearch: true })} />
+      <SearchButton
+        placeholder={prefsReady ? searchPrompt(prefs.country) : 'Search'}
+        onPress={() => {
+          // So an iPhone's keyboard comes up with the tap: Explore's box takes over from the stand-in (lib/keyboardHold.ts).
+          holdKeyboard();
+          explore({ focusSearch: true });
+        }}
+      />
       {shortcutsFirst && !editing && shortcutsView}
       </View>
 

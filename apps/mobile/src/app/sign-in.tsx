@@ -34,6 +34,8 @@ import { ScreenOptions } from '@/components/ScreenOptions';
 import { noteNewAccount, takeNewAccount, takeWanted } from '@/lib/afterSignIn';
 import { endSignIn, signInUnderWay, startSignIn } from '@/lib/signInFlow';
 import { ACCOUNT_OPTIONAL } from '@/lib/accountRule';
+import { LIMITED } from '@/lib/limited';
+import { HeroMark } from '@/components/HeroMark';
 
 type Mode = 'sign_in' | 'create';
 
@@ -50,7 +52,37 @@ function messageFor(error: unknown): string {
   return UNEXPECTED;
 }
 
+/**
+ * The limited version has no accounts (lib/limited.ts): a link that lands
+ * here says so, rather than offering a form with no server behind it.
+ */
 export default function SignInScreen() {
+  return LIMITED ? <NoAccountsHere /> : <SignInForm />;
+}
+
+function NoAccountsHere() {
+  useGlassRedraw();
+  usePageTitle('Accounts');
+  const router = useRouter();
+  return (
+    <PageScroll style={styles.limitedPage} contentContainerStyle={styles.limitedContent}>
+      <ScreenOptions options={{ title: '' }} />
+      <HeroMark icon="lock" />
+      <Txt variant="title2" accessibilityRole="header" level={1} style={styles.limitedCenter}>
+        Accounts come with the full version
+      </Txt>
+      <Txt variant="subhead" color={color.labelSecondary} style={styles.limitedCenter}>
+        This is GymGO’s limited version, with no accounts. What you keep here, like saved gyms and trips, stays in this browser. Accounts,
+        reviews and your training log on every device come with the full version.
+      </Txt>
+      <View style={styles.limitedButton}>
+        <PrimaryButton label="Back to GymGO" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      </View>
+    </PageScroll>
+  );
+}
+
+function SignInForm() {
   useGlassRedraw();
   const params = useLocalSearchParams<{ mode?: string }>();
   const { account } = useApp();
@@ -707,6 +739,11 @@ function AuthField({
 
 const styles = themed(() =>
   StyleSheet.create({
+    // The limited version's note in the form's place (NoAccountsHere).
+    limitedPage: { flex: 1, backgroundColor: color.groupedBackground },
+    limitedContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[4], padding: space[4], width: '100%', maxWidth: 560, alignSelf: 'center' },
+    limitedCenter: { textAlign: 'center' },
+    limitedButton: { alignSelf: 'stretch' },
     page: { flex: 1, backgroundColor: color.groupedBackground },
     scroll: { flex: 1, backgroundColor: 'transparent' },
     // The form, on frosted glass over the pools of colour.

@@ -379,6 +379,8 @@ export function runSearch(
     ratingsByGymId: data.ratings,
     query: toQuery(filters),
     asOf,
+    // What to loosen only when a filter is on, as only then are they shown (ResultsContent).
+    suggest: activeFilterCount(filters) > 0,
   });
 }
 

@@ -336,6 +336,8 @@ export function placeContext(place: AppPlace): string {
 export function nearestCity(point: LatLng, cities: City[] = activeCities()): { city: City; km: number } {
   let best = { city: cities[0]!, km: Infinity };
   for (const city of cities) {
+    // A degree of latitude is over 111 km: a city further than the best by that alone can't be nearer.
+    if (Math.abs(point.lat - city.centre.lat) * 111 > best.km) continue;
     const km = haversineKm(point, city.centre);
     if (km < best.km) best = { city, km };
   }

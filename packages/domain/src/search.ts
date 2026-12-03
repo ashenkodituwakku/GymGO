@@ -130,6 +130,13 @@ export interface SearchInput {
   query: SearchQuery;
   asOf?: Date;
   policy?: FreshnessPolicy;
+  /**
+   * Whether to work out what to loosen when nothing is confirmed (as it is),
+   * which runs the search again for each suggestion. True unless said:
+   * the app asks only when it will show them (a filter is on), as every
+   * search it ran without one did those searches for nothing.
+   */
+  suggest?: boolean;
 }
 
 function dedupeReasons(reasons: AccessReason[]): AccessReason[] {
@@ -377,7 +384,7 @@ export function search(input: SearchInput): SearchOutcome {
   for (const result of results) counts[result.tier] += 1;
 
   const relaxations =
-    counts.confirmed === 0
+    counts.confirmed === 0 && (input.suggest ?? true)
       ? suggestRelaxations({ records, reviewsByGymId, ratingsByGymId: input.ratingsByGymId, query, asOf, policy })
       : [];
 

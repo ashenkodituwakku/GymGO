@@ -139,6 +139,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
   moves (GymMap.web sets `data-gg-map-moving`, cleared on `moveend` or 0.7
   s after the last `move`) or while the sheet moves (WebGlassSheet's
   `data-moving`); its `hold` layer (`color.groupedBackground`) shows then.
+  GymMap.web resizes the map itself (`trackResize: false`, a
+  ResizeObserver that skips zero sizes and the size already drawn).
+  Redrawn.tsx keeps its own `arriving` animation rather than calling
+  `getAnimations()` (a whole-page style recalculation). `runSearch` passes
+  `suggest` (domain search) only when a filter is on. Profile the shipped
+  build, not Metro: `expo export --platform web --no-minify` with
+  `EXPO_PUBLIC_API_URL=http://127.0.0.1:4000` (the server allows that origin).
 - **Polish after the clearer glass** (3 Dec, Update 315). Grey words
   straight on Aurora's pools (sign-in, Welcome back, the tour) use
   `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`.

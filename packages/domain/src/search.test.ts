@@ -315,6 +315,12 @@ describe('relaxations', () => {
     }
   });
 
+  it('works out no relaxations when not asked to', () => {
+    const outcome = search({ records: [gym('slightly-pricey', { offers: [offer({ baseAmountMinor: 3200 })] })], reviewsByGymId: {}, query: REFERENCE_QUERY, asOf: NOW, suggest: false });
+    expect(outcome.counts.confirmed).toBe(0);
+    expect(outcome.relaxations).toEqual([]);
+  });
+
   it('offers no relaxations when there is already a confirmed result', () => {
     expect(runSearch([gym('alpha')]).relaxations).toEqual([]);
   });

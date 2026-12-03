@@ -294,6 +294,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       center: [initialCentre.lng, initialCentre.lat],
       zoom: 13.2,
       attributionControl: false,
+      // Its size watched here instead (below), so a hidden map isn't drawn again.
+      trackResize: false,
       // Its name when the keyboard reaches it ("Map" alone), with how the keys move it (MapLibre's own keys).
       locale: { 'Map.Title': 'Map of gyms. Arrow keys move it; plus and minus zoom in and out.' },
     });
@@ -311,6 +313,20 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     // A wider or narrower window: GymPal's button may have moved, and the credit with it. And each
     // time the map comes to rest, as GymPal's button pops in after the map does (a few measurements).
     instance.on('resize', () => placeCredit(instance, creditAt.current));
+    // Resized when its box is: not to nothing when Explore is hidden behind another tab (it was, and then
+    // drawn again in full on the way back, a stall of a third of a second on a phone switching tabs), and
+    // not again when it's back at the size it was.
+    let drawnAt = `${container.clientWidth}x${container.clientHeight}`;
+    const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width < 1 || height < 1) return;
+      const now = `${width}x${height}`;
+      if (now === drawnAt) return;
+      drawnAt = now;
+      instance.resize();
+    });
+    sized?.observe(container);
     instance.on('idle', () => placeCredit(instance, creditAt.current));
     // Handled here, so MapLibre doesn't log every missing tile as an error.
     // The style never coming, or every tile so far failing, is a failed map;
@@ -377,6 +393,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     if (__DEV__) (globalThis as { __gymgoMap?: maplibregl.Map }).__gymgoMap = instance;
     return () => {
       settled();
+      sized?.disconnect();
       instance.remove();
     };
     // The map is created once; props update it through the effects below.

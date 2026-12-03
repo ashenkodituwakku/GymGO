@@ -122,14 +122,18 @@ function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focuse
   const ref = useRef<ViewInstance>(null);
   /** Set while the screen waits dimmed under a page opened over it. */
   const dimmed = useRef<Animation | null>(null);
+  /** The arrival this started, to stop if another starts: not asked of the page (getAnimations made the browser work out every style on it, at each tab switched to). */
+  const arriving = useRef<Animation | null>(null);
 
   const play = useCallback((motion: Motion) => {
     const element = ref.current as unknown as HTMLElement | null;
     if (!element || typeof element.animate !== 'function') return;
-    for (const running of element.getAnimations()) running.cancel();
+    arriving.current?.cancel();
+    arriving.current = null;
+    dimmed.current?.cancel();
     dimmed.current = null;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || motionReducedHere()) return;
-    element.animate(
+    arriving.current = element.animate(
       [
         { opacity: motion.opacity, transform: `translateY(${motion.y}px)` },
         { opacity: 1, transform: 'translateY(0)' },

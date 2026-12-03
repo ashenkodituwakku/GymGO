@@ -135,6 +135,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     '[data-acronym]{font-variant-caps:all-small-caps;font-synthesis:small-caps;letter-spacing:0.03em}' +
     // Narrow columns break long words with a hyphen (Txt's `hyphens`; the page says it's in English).
     '[data-hyphens]{-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:6 3 3}' +
+    // On a touch screen, holding a button, tab or switch is a press, as in an app: not a text selection over its
+    // name (Safari's handles and magnifier) or the browser's own menu. Links keep the browser's preview.
+    '@media (hover:none) and (pointer:coarse){[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}' +
     ':not(input):not(textarea):focus-visible{outline:none}' +
     // Not round a container that only holds focus for what's in it (a sheet as it opens: components/SheetBackground.tsx).
     ':not(input):not(textarea):not([data-quiet-focus]):focus-visible::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:10;' +

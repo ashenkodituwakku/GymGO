@@ -49,16 +49,32 @@ export function openPage(url: string): void {
   });
 }
 
-export async function openDirections(record: GymRecord): Promise<boolean> {
-  const { name, position, isDemoData } = record.location;
-  if (isDemoData) return false;
+/** A browser on an iPhone or iPad (an iPad's says it's a Mac, but one with a touch screen). */
+function appleTouchBrowser(): boolean {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined') return false;
+  const agent = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && (navigator.maxTouchPoints ?? 0) > 1);
+}
+
+/**
+ * Directions to a place in the device's own maps: Apple Maps on an iPhone or
+ * iPad, the website's there too (Safari hands its links to the Maps app), the
+ * system's maps app on Android, Google Maps in any other browser.
+ */
+export function directionsUrl(name: string, position: { lat: number; lng: number }): string {
   const { lat, lng } = position;
   const label = encodeURIComponent(name);
-  const url = Platform.select({
-    ios: `https://maps.apple.com/?daddr=${lat},${lng}&q=${label}`,
+  if (Platform.OS === 'ios' || appleTouchBrowser()) return `https://maps.apple.com/?daddr=${lat},${lng}&q=${label}`;
+  return Platform.select({
     android: `geo:${lat},${lng}?q=${lat},${lng}(${label})`,
     default: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
   });
+}
+
+export async function openDirections(record: GymRecord): Promise<boolean> {
+  const { name, position, isDemoData } = record.location;
+  if (isDemoData) return false;
+  const url = directionsUrl(name, position);
   try {
     await Linking.openURL(url);
     return true;

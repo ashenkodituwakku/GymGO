@@ -25,7 +25,7 @@ import {
   type Tri,
 } from '@gymgo/domain';
 import { TIER, accessLine, checkedAgo, gymDistanceLine, ratingShort, sourceLabel, timeLabel } from '@/lib/copy';
-import { openPage, shareGym, shareLine } from '@/lib/actions';
+import { directionsUrl, openPage, shareGym, shareLine } from '@/lib/actions';
 import { addressLines, callQuestions, depositLine, priceLine } from '@/lib/present';
 import { color, currentLook, face, NO_TOUCH, radius, shadow, space, themed, type } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
@@ -239,17 +239,9 @@ export function PlaceCard({
   // opening a map to nowhere or dialling a stranger.
   const demo = (what: string) => () => setNotice(`This is a demo listing. ${what}`);
 
-  // Real listings hand off to the platform: Apple Maps on iPhone, the
-  // system's maps app on Android, the dialler, and an in-app browser.
-  const { lat, lng } = location.position;
+  // Real listings hand off to the platform: the device's own maps (directionsUrl), the dialler, and an in-app browser.
   const directions = () => {
-    const label = encodeURIComponent(location.name);
-    const url = Platform.select({
-      ios: `https://maps.apple.com/?daddr=${lat},${lng}&q=${label}`,
-      android: `geo:${lat},${lng}?q=${lat},${lng}(${label})`,
-      default: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
-    });
-    void Linking.openURL(url).catch(() => setNotice("Couldn’t open a maps app on this device."));
+    void Linking.openURL(directionsUrl(location.name, location.position)).catch(() => setNotice("Couldn’t open a maps app on this device."));
   };
   const call = () => {
     if (!location.phone) return setNotice('No phone number on record for this gym.');

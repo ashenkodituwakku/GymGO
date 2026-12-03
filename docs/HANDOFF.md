@@ -118,6 +118,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Polish after the clearer glass** (3 Dec, Update 315). Grey words
+  straight on Aurora's pools (sign-in, Welcome back, the tour) use
+  `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`.
+  `summaryLine` takes the gyms that fit (`fitting`) so Explore's line
+  agrees with Filters' button; `EMPTY.resultsUnconfirmed` is the box's
+  words when some could still work. Search's over-budget reason says
+  "confirmed" only for an offer with no `confirm` reasons (domain
+  search.ts). Explore's "loosen a filter" offer needs a confirmed gym to
+  appear, so it never shows with today's data; search.test.ts checks that
+  taking any suggestion gives the confirmed count it promised.
 - **Clearer Liquid Glass** (2 Dec, Update 314). The washes are in
   theme.ts (`WASH_BALANCED`, `WASH_CLEAREST`: blur thin 0.2, thick 0.6,
   bar 0.8 at 50% in light; Android's thin 0.72), the browser's
@@ -147,8 +157,6 @@ mobile 550, domain 191 and web 39 tests, all passing.
   (opacity) a view that holds glass, pressed or otherwise: in Chrome it
   cuts the glass's backdrop off and the glass goes flat; shrink it
   (`PRESS_SCALE`) instead. Glass buttons brighten on `:active` (CSS).
-  Grey words straight on Aurora's pools (sign-in, Welcome back, the tour)
-  use `auroraInk()` (components/Aurora.tsx), not `color.labelSecondary`.
   Words in the accent on a map button use `inkOnMapGlass(ink, mapStyle)`
   (Glass.tsx). GymMap.web sets `data-gg-map-dark` on the page while a dark
   map shows in light mode (`darkMapInLight`, Deep blue), and the browser

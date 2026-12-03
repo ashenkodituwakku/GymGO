@@ -41,8 +41,25 @@ export function LimitedBanner() {
 /** The top of every screen on the website: the limited version's bar, or the offer of the other version. */
 export function WebsiteBanner() {
   const offer = useOtherVersion();
+  useBrowserBarColour(offer || LIMITED ? ground() : null);
   if (offer) return <SwitchBanner />;
   return LIMITED ? <LimitedBanner /> : null;
+}
+
+/**
+ * The browser's own bar above the page (the status bar's strip in Safari on an
+ * iPhone, the address bar in Chrome on Android) in the banner's colour while
+ * the banner is the top of the page: index.html's grey sat over the lavender
+ * banner as a band of its own. Given back as it was when the banner goes.
+ */
+function useBrowserBarColour(colour: string | null) {
+  useEffect(() => {
+    if (colour === null || typeof document === 'undefined') return;
+    const tags = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const before = tags.map((tag) => tag.content);
+    for (const tag of tags) tag.content = colour;
+    return () => tags.forEach((tag, index) => (tag.content = before[index] ?? tag.content));
+  }, [colour]);
 }
 
 /** Asked again when you come back to the tab, and every five minutes while it's in view. */

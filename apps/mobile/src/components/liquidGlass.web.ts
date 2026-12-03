@@ -295,6 +295,19 @@ html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="control"] > [da
 html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="bar"] > [data-glass="wash"] { background-color: rgba(248,248,251,0.86) !important; }
 html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="sheet"] > [data-glass="wash"],
 html[data-gg-map-dark]:not([data-gg-scheme="dark"]) [data-glass="panel"] > [data-glass="wash"] { background-color: rgba(248,248,251,0.9) !important; }
+/* On a touch screen, a sheet's blur rests while the map under it or the
+   sheet itself moves (GymMap.web marks the page while the map moves; a
+   sheet being dragged marks itself), and the page's colour takes its place:
+   a blur over a moving map is drawn again on every frame, and on an iPhone
+   it was half of all the drawing while panning (measured). Your eye is on
+   the map then; once it stops, the glass is clear again. */
+[data-glass="hold"] { opacity: 0; transition: opacity 180ms ease-out; }
+@media (hover: none), (pointer: coarse) {
+  html[data-gg-map-moving] [data-glass="sheet"],
+  [data-glass="sheet"][data-moving] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html[data-gg-map-moving] [data-glass="sheet"] > [data-glass="hold"],
+  [data-glass="sheet"][data-moving] > [data-glass="hold"] { opacity: 0.88; transition-duration: 60ms; }
+}
 /* Under a finger or a pressed mouse, the glass catches more light, as
    Apple's does (and lets go of it more slowly). */
 [data-glass="control"] { transition: filter 260ms ease-out; }
@@ -506,7 +519,7 @@ export function sizeRefraction(width: number, height: number, radius = height / 
   }, 120);
 }
 
-export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash' | 'sheet'): object {
+export function glassMark(kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash' | 'sheet' | 'hold'): object {
   return { dataSet: { glass: kind } };
 }
 

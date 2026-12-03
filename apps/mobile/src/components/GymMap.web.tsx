@@ -350,6 +350,20 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       setView({ zoom: instance.getZoom() + 1, box: { north: bounds.getNorth(), south: bounds.getSouth(), west: bounds.getWest(), east: bounds.getEast() } });
     };
     instance.on('load', noteView);
+    // While it moves, the page says so: on a touch screen the sheets over it rest their blur (liquidGlass.web.ts).
+    // And once it has been still a moment, even if its end was missed, so the glass can't stay without it.
+    const page = typeof document === 'undefined' ? null : document.documentElement;
+    let still: ReturnType<typeof setTimeout> | undefined;
+    const settled = () => {
+      clearTimeout(still);
+      page?.removeAttribute('data-gg-map-moving');
+    };
+    instance.on('move', () => {
+      page?.setAttribute('data-gg-map-moving', '');
+      clearTimeout(still);
+      still = setTimeout(settled, 700);
+    });
+    instance.on('moveend', settled);
     instance.on('moveend', () => {
       noteView();
       flight.current = null;
@@ -361,7 +375,10 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     });
     map.current = instance;
     if (__DEV__) (globalThis as { __gymgoMap?: maplibregl.Map }).__gymgoMap = instance;
-    return () => instance.remove();
+    return () => {
+      settled();
+      instance.remove();
+    };
     // The map is created once; props update it through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

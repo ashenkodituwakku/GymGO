@@ -5,7 +5,7 @@ export function installLiquidGlass(): void {}
 export function sizeRefraction(_width: number, _height: number, _radius?: number): void {}
 
 /** Marks a view for the web's glass styles; nothing on phones. */
-export function glassMark(_kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash' | 'sheet'): object {
+export function glassMark(_kind: 'bar' | 'shine' | 'lens' | 'lift' | 'panel-shine' | 'pill' | 'wash' | 'sheet' | 'hold'): object {
   return {};
 }
 

@@ -262,6 +262,8 @@ function WebGlassControl({ style, clear, level, children }: { style?: StyleProp<
 function WebGlassSheet({ style, level, children }: { style?: StyleProp<ViewStyle>; level?: number; children?: ReactNode }) {
   installLiquidGlass();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  // Being dragged or easing to a stop: on a touch screen its blur rests meanwhile (liquidGlass.web.ts).
+  const [moving, setMoving] = useState(false);
   const latest = useRef<{ width: number; height: number } | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -284,18 +286,22 @@ function WebGlassSheet({ style, level, children }: { style?: StyleProp<ViewStyle
     }
     // Moving: no lens until it stops.
     setSize(null);
+    setMoving(true);
     if (settle.current) clearTimeout(settle.current);
     settle.current = setTimeout(() => {
       settle.current = null;
       setSize(latest.current);
+      setMoving(false);
     }, 180);
   };
   const corner = cornerShape(style);
   const mark = size ? sheetRefraction(size.width, size.height, cornerRadius(corner)) : null;
   const wash = { backgroundColor: floor('sheet', level) };
   return (
-    <View ref={node} {...(mark && Object.keys(mark).length > 0 ? mark : glassMark('sheet'))} onLayout={onLayout} style={[styles.clip, style]}>
+    <View ref={node} {...(mark && Object.keys(mark).length > 0 ? mark : { dataSet: moving ? { glass: 'sheet', moving: '' } : { glass: 'sheet' } })} onLayout={onLayout} style={[styles.clip, style]}>
       <View {...glassMark('wash')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, wash]} />
+      {/* The page's colour, shown in place of the blur while it or the map moves, on a touch screen. */}
+      <View {...glassMark('hold')} style={[NO_TOUCH, StyleSheet.absoluteFill, corner, styles.hold]} />
       <View style={[NO_TOUCH, StyleSheet.absoluteFill, corner, level === undefined ? styles.sheenWeb : backgroundImage(sheen(level, WEB_SHEEN))]} />
       {children}
     </View>
@@ -386,6 +392,7 @@ const styles = themed(() => StyleSheet.create({
 
   webClear: { opacity: 0.96 },
   washThin: { backgroundColor: color.glassWashThin },
+  hold: { backgroundColor: color.groupedBackground },
 
   sheen: backgroundImage(sheen(glassLevel())),
   sheenWeb: backgroundImage(sheen(glassLevel(), WEB_SHEEN)),

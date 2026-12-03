@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 316 · A faster Home on iPhone
 
-*3 Dec 2026 · `PENDING`*
+*3 Dec 2026 · `8354d13`*
 
 You said GymGO was laggy on your iPhone, Home most of all. Measured in Chromium as an iPhone 13 (its screen and size) while scrolling Home, the work of drawing each frame, not the app's own code (which kept up at 60 frames a second even with the processor slowed four times):
 

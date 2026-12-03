@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Polish: gymgo.site as an iPhone sees it** (3 Dec, Update 318). Hints
+  about gestures say where they work: pressing and holding a gym is the
+  iPhone app's `Link.Menu`, never the website. Check narrow phones at 375
+  and 320 points: a row of a figure and its word wraps (`flexWrap`), or
+  the word runs out of a half card.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

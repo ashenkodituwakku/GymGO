@@ -44,7 +44,7 @@ import {
 } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { downloadTrainingCsv } from '@/lib/exportData';
-import { exerciseName } from '@/lib/workout';
+import { addsWeight, exerciseName } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
 import { loadReminders } from '@/lib/reminders';
 import { PageScroll } from '@/components/PageScroll';
@@ -544,7 +544,7 @@ function SessionRow({
                   {nameOf(logged.exerciseId)}
                 </Txt>
                 <Txt variant="footnote" color={color.labelSecondary}>
-                  {setsSummary(logged.sets, session.unit)}
+                  {setsSummary(logged.sets, session.unit, addsWeight(logged.exerciseId))}
                 </Txt>
               </View>
             </View>

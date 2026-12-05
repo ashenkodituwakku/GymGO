@@ -278,20 +278,7 @@ export default function Profile() {
           }
           toggle={{ value: prefs.sounds, onChange: (value) => setPref('sounds', value) }}
         />
-        <Row
-          icon="flame"
-          tile={TILE.orange}
-          title="RPE on sets"
-          subtitle={prefs.rpe ? 'Rate each set from 6 to 10 by reps left in the tank' : 'Off'}
-          toggle={{ value: prefs.rpe, onChange: (value) => setPref('rpe', value) }}
-        />
-        <Row
-          icon="history"
-          tile={TILE.indigo}
-          title="Last time from the same workout"
-          subtitle={prefs.sameWorkoutPrevious ? 'A saved workout shows its own last numbers first' : 'Last time you did each exercise, in any workout'}
-          toggle={{ value: prefs.sameWorkoutPrevious, onChange: (value) => setPref('sameWorkoutPrevious', value) }}
-        />
+        <Row icon="workout" tile={TILE.green} title="Workouts" subtitle="Rest timer, RPE and more" onPress={() => router.push('/workout-settings')} />
         <Row
           icon="locate"
           tile={TILE.blue}

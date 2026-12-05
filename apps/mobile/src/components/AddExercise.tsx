@@ -22,7 +22,7 @@ import { firstInList, searchList, useSearchListKeys } from '@/lib/searchListKeys
 import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { useApp } from '@/lib/app-state';
 import { useOwnTraining } from '@/lib/ownTraining';
-import { EXERCISES, exerciseName, ownExercises, type Exercise } from '@/lib/workout';
+import { EXERCISES, addsWeight, exerciseName, ownExercises, type Exercise } from '@/lib/workout';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
@@ -198,7 +198,7 @@ export function ExercisePicker({
           </Txt>
           <View {...searchList(LIST)}>
             {lately.map((item, index) =>
-              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit)} · ${new Date(item.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`),
+              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id))} · ${new Date(item.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`),
             )}
           </View>
         </>

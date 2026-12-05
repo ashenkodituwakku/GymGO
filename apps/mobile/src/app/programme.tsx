@@ -50,7 +50,7 @@ import { groupOf, groupName } from '@/lib/supersets';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { formatWeight, lastTime, setsSummary, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
-import { TYPICAL_KIT, exerciseName, swapFor } from '@/lib/workout';
+import { TYPICAL_KIT, addsWeight, exerciseName, swapFor } from '@/lib/workout';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 export default function ProgrammeScreen() {
@@ -345,9 +345,9 @@ function Running({ programme }: { programme: Programme }) {
     const last = lastTime(log.sessions, exerciseId);
     if (billing.isPro) {
       const target = programmeTarget(last, reps, unit, progress.easier);
-      if (target) return `Next: ${target.weight !== null ? `${formatWeight(target.weight, unit)} × ` : ''}${target.reps}. ${target.why}`;
+      if (target) return `Next: ${target.weight !== null ? `${addsWeight(exerciseId) ? '+' : ''}${formatWeight(target.weight, unit)} × ` : ''}${target.reps}. ${target.why}`;
     }
-    return last ? `Last time: ${setsSummary(last.sets, last.unit)}` : 'First time. Start light.';
+    return last ? `Last time: ${setsSummary(last.sets, last.unit, addsWeight(exerciseId))}` : 'First time. Start light.';
   }
 }
 

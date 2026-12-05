@@ -639,6 +639,28 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Ten workout features** (5 Dec, Update 319). lib/exerciseNames.ts:
+  `OTHER_NAMES` (same move; search and import) and `SEARCH_WORDS` (search
+  only); exerciseLibrary `matchesQuery` adds them, `KIT_TYPED` words for
+  the kit an exercise uses and `singular` plurals; importLog builds
+  `OTHER_NAME_IDS` (a name two moves share is dropped). Prefs (app-state):
+  `restDefault` (cleanRestDefault in training.ts; null = each exercise's
+  own), `autoRest`, `keepAwake`, `countIn` (all on unless false) and `bar`
+  (cleanBar per unit; `barFor(unit, prefs.bar)`). app/workout-settings.tsx
+  (registered in _layout, Profile's Workouts row replaced the RPE and
+  same-workout rows). train.tsx: `restAfterTick` skips with autoRest off,
+  `restNow` (Start rest beside the gym tag, hidden while resting),
+  `addExercise` uses restDefault except for cardio, `{prefs.keepAwake &&
+  <StayAwake />}`, ExerciseLog takes `countIn` and `bar`; `startWatch`
+  sets `since` COUNT_IN_MS ahead and Stopwatch shows the count while
+  `now < since`; stopping in the count-in ticks nothing. Summary asks
+  `api.feedItem` for `sharing` and offers Hide from friends
+  (api.hideTraining). progress/[exercise].tsx: `recordsIn` from
+  recordHistory(…, Infinity). plates.tsx: BARS 20/15/10 kg, 45/35/25 lb,
+  Other typed. workout.ts `addsWeight` (nothing, or only power_rack or
+  bench, in every option) replaces the two copies of the body-weight check
+  (train.tsx, session-edit.tsx) and drives the "+" in setsSummary, setLine,
+  previousSet, Aim and the feed page's SetTable.
 - **Import on phones, kit filter** (29 Nov, Update 309). New dependency
   `expo-document-picker` ~58.0.5 (installed with `npx expo install`).
   app/import.tsx `chooseCsvOnPhone` dynamically imports it and

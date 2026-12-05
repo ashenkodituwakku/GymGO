@@ -41,7 +41,7 @@ import {
 import { useOwnTraining } from '@/lib/ownTraining';
 import { useTrainingLog } from '@/lib/useTraining';
 import { alternativesFor, kitText } from '@/lib/exerciseLibrary';
-import { KIT_LABEL, exerciseName, muscleLabel, exerciseById, paceMetres, setMeasure, tracksDistance } from '@/lib/workout';
+import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, paceMetres, setMeasure, tracksDistance } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
 import { MuscleFigures } from '@/components/MuscleFigures';
 import { PageScroll } from '@/components/PageScroll';
@@ -86,7 +86,14 @@ export default function ExerciseProgressScreen() {
   const shownMetric = [...EXERCISE_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
   const reps = useMemo(() => repRecords(log.sessions, exerciseId), [log.sessions, exerciseId]);
   // Each record it's broken, newest first (lib/records.ts).
-  const moments = useMemo(() => recordHistory(log.sessions, exerciseId), [log.sessions, exerciseId]);
+  // Every record, for the trophies on Every time; the latest ten for Record history.
+  const allMoments = useMemo(() => recordHistory(log.sessions, exerciseId, Number.POSITIVE_INFINITY), [log.sessions, exerciseId]);
+  const moments = allMoments.slice(0, 10);
+  const recordsIn = useMemo(() => {
+    const kinds = new Map<string, string[]>();
+    for (const moment of allMoments) kinds.set(moment.sessionId, [...(kinds.get(moment.sessionId) ?? []), RECORD_WORD[moment.kind]]);
+    return kinds;
+  }, [allMoments]);
   /** A big weight with its thousands marked, in your unit: "4,250 kg". */
   const tonnage = (kg: number) => `${Math.round(fromKg(kg, unit)).toLocaleString()}\u00a0${unit}`;
   /** A weight from a record, in your unit, to a tenth. */
@@ -386,14 +393,16 @@ export default function ExerciseProgressScreen() {
           ))}
         {done.map((session, index) => {
           const logged = session.exercises.find((item) => item.exerciseId === exerciseId)!;
-          const summary = setsSummary(logged.sets, session.unit);
+          const summary = setsSummary(logged.sets, session.unit, addsWeight(exerciseId));
+          // A trophy where it set a record, as Record history counts them.
+          const records = recordsIn.get(session.id) ?? [];
           // Which workout it was in, and a tap to open it (app/feed/[id].tsx).
           return (
             <Pressable
               key={session.id}
               onPress={() => router.push({ pathname: '/feed/[id]', params: { id: session.id } })}
               accessibilityRole="link"
-              accessibilityLabel={`${dayLabel(session.finishedAt)}, ${session.name}: ${summary}. Open the workout`}
+              accessibilityLabel={`${dayLabel(session.finishedAt)}, ${session.name}: ${summary}.${records.length ? ` ${records.join(', ')}.` : ''} Open the workout`}
               style={({ pressed }) => [styles.row, index > 0 && styles.rowLine, pressed && { backgroundColor: color.fill }]}
             >
               <Txt variant="footnote" color={color.labelSecondary} style={styles.date}>
@@ -405,6 +414,16 @@ export default function ExerciseProgressScreen() {
                   {session.name}
                 </Txt>
               </View>
+              {records.length > 0 && (
+                <View style={styles.trophies} aria-hidden>
+                  <Icon name="trophy" size={13} color={color.maybeInk} />
+                  {records.length > 1 && (
+                    <Txt variant="footnote" color={color.maybeInk} style={face('semibold')}>
+                      {records.length}
+                    </Txt>
+                  )}
+                </View>
+              )}
               <Icon name="chevron" size={13} color={color.labelTertiary} />
             </Pressable>
           );
@@ -498,6 +517,7 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
   date: { width: 80 },
+  trophies: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   momentHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   repCount: { width: 76 },
   note: { marginHorizontal: space[4] },

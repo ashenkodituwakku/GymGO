@@ -6,6 +6,10 @@ import {
   draftToLogged,
   durationLabel,
   restLabel,
+  barFor,
+  cleanBar,
+  cleanRestDefault,
+  setLine,
   spokenClock,
   e1rmSeries,
   formatWeight,
@@ -116,6 +120,10 @@ describe('last time and next time', () => {
     expect(lastTime(history, 'squat')).toBeNull();
     expect(setsSummary([{ weight: 60, reps: 10 }, { weight: 62.5, reps: 8 }], 'kg')).toBe('60\u00a0kg × 10 · 62.5\u00a0kg × 8');
     expect(setsSummary([{ weight: null, reps: 12 }], 'kg')).toBe('12 reps');
+    // On a body-weight move, a weight is what was added.
+    expect(setsSummary([{ weight: 10, reps: 8 }, { weight: 10, reps: 7 }], 'kg', true)).toBe('+10\u00a0kg × 8, 7');
+    expect(setLine({ weight: 20, reps: 5 }, 'lb', true)).toBe('+20\u00a0lb × 5');
+    expect(setLine({ weight: 20, reps: 5 }, 'lb')).toBe('20\u00a0lb × 5');
     expect(setsSummary([{ weight: null, reps: 8 }, { weight: null, reps: 8 }], 'kg')).toBe('8, 8 reps');
     expect(setsSummary([{ weight: null, reps: 1 }], 'kg')).toBe('1 rep');
     expect(setsSummary([{ weight: 20, reps: 8 }, { weight: null, reps: 12 }], 'kg')).toBe('20\u00a0kg × 8 · 12 reps');
@@ -173,6 +181,27 @@ describe('an untyped set', () => {
 });
 
 describe('plates', () => {
+  it('keeps a bar you chose, within what a bar weighs, else the standard one', () => {
+    expect(cleanBar(15, 'kg')).toBe(15);
+    expect(cleanBar(7.3, 'kg')).toBe(7.25);
+    expect(cleanBar(0, 'kg')).toBeNull();
+    expect(cleanBar(60, 'kg')).toBeNull();
+    expect(cleanBar(100, 'lb')).toBe(100);
+    expect(cleanBar('20', 'kg')).toBeNull();
+    expect(barFor('kg')).toBe(20);
+    expect(barFor('lb', { kg: 15 })).toBe(45);
+    expect(barFor('kg', { kg: 15 })).toBe(15);
+    expect(plateLoad(60, 'kg', barFor('kg', { kg: 10 }))).toMatchObject({ bar: 10, perSide: [25], total: 60 });
+  });
+
+  it('keeps a default rest of whole seconds up to 10 minutes, else each exercise’s own', () => {
+    expect(cleanRestDefault(90)).toBe(90);
+    expect(cleanRestDefault(0)).toBe(0);
+    expect(cleanRestDefault(601)).toBeNull();
+    expect(cleanRestDefault(45.5)).toBeNull();
+    expect(cleanRestDefault(null)).toBeNull();
+  });
+
   it('loads a bar per side, heaviest first', () => {
     expect(plateLoad(100, 'kg')).toEqual({ bar: 20, perSide: [25, 15], total: 100, short: 0 });
     expect(plateLoad(225, 'lb')).toEqual({ bar: 45, perSide: [45, 45], total: 225, short: 0 });

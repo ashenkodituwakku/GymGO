@@ -13,14 +13,14 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { Input, Segmented, Txt, LiveLine } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
-import { BAR, PLATES, PLATE_CHOICES, formatWeight, parseWeight, plateLoad, unitFor, warmUpSets, type WeightUnit, tidyWeight } from '@/lib/training';
+import { BAR, PLATES, PLATE_CHOICES, barFor, cleanBar, formatWeight, parseWeight, plateLoad, unitFor, warmUpSets, type WeightUnit, tidyWeight } from '@/lib/training';
 import { usePageTitle } from '@/lib/pageTitle';
 import { PageScroll } from '@/components/PageScroll';
 import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
 
-/** The bars most gyms have: a men's Olympic bar, and the lighter women's bar. */
-const BARS: Record<WeightUnit, number[]> = { kg: [20, 15], lb: [45, 35] };
+/** The bars most gyms have: a men's Olympic bar, the lighter women's bar, and a technique bar. Other takes any. */
+const BARS: Record<WeightUnit, number[]> = { kg: [20, 15, 10], lb: [45, 35, 25] };
 
 export default function PlatesScreen() {
   useGlassRedraw();
@@ -31,8 +31,30 @@ export default function PlatesScreen() {
   const [picked, setPicked] = useState<WeightUnit | null>(params.unit === 'kg' || params.unit === 'lb' ? params.unit : null);
   const unit = picked ?? unitFor(prefs.country);
   const [text, setText] = useState(params.weight ?? '');
-  const [pickedBar, setBar] = useState<number | null>(null);
-  const bar = pickedBar ?? BAR[unit];
+  // Your bar, kept per unit (and used for the warm-ups in a workout): one of the usual three, or Other, typed.
+  const bar = barFor(unit, prefs.bar);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const other = otherOpen || !BARS[unit].includes(bar);
+  const [barText, setBarText] = useState(BARS[unit].includes(bar) ? '' : String(bar));
+  const saveBar = (value: number) => {
+    const { [unit]: _dropped, ...others } = prefs.bar;
+    setPref('bar', value === BAR[unit] ? others : { ...prefs.bar, [unit]: value });
+  };
+  const pickBar = (value: number | 'other') => {
+    if (value === 'other') {
+      setOtherOpen(true);
+      setBarText(BARS[unit].includes(bar) ? '' : String(bar));
+      return;
+    }
+    setOtherOpen(false);
+    saveBar(value);
+  };
+  const typeBar = (text: string) => {
+    setBarText(text);
+    const value = cleanBar(parseWeight(text.replace(',', '.')), unit);
+    if (value !== null) saveBar(value);
+  };
+  const barTyped = barText.trim() === '' ? null : cleanBar(parseWeight(barText.replace(',', '.')), unit);
   // As typed: "100 kg" or "225lb" (converted to the unit shown) read too.
   const weight = parseWeight(tidyWeight(text, unit));
   // Your gym's plates with Pro, else the usual set.
@@ -53,7 +75,9 @@ export default function PlatesScreen() {
 
   const switchUnit = (next: WeightUnit) => {
     setPicked(next);
-    setBar(null);
+    setOtherOpen(false);
+    const nextBar = barFor(next, prefs.bar);
+    setBarText(BARS[next].includes(nextBar) ? '' : String(nextBar));
   };
 
   return (
@@ -92,9 +116,35 @@ export default function PlatesScreen() {
           Bar
         </Txt>
         <View style={styles.flex}>
-          <Segmented options={BARS[unit].map((value) => ({ value, label: formatWeight(value, unit) }))} value={bar} onChange={setBar} />
+          <Segmented<number | 'other'>
+            options={[...BARS[unit].map((value) => ({ value, label: formatWeight(value, unit) })), { value: 'other', label: 'Other' }]}
+            value={other ? 'other' : bar}
+            onChange={pickBar}
+          />
         </View>
       </View>
+      {other && (
+        <View style={styles.row}>
+          <Input
+            value={barText}
+            onChangeText={typeBar}
+            // Leaving it shows the bar kept: what was typed, tidied, or the last good one.
+            onBlur={() => {
+              if (barText.trim()) setBarText(String(bar));
+            }}
+            placeholder={unit === 'kg' ? '7.5' : '15'}
+            placeholderTextColor={color.labelTertiary}
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+            autoFocus={otherOpen}
+            style={styles.input}
+            accessibilityLabel={`Your bar’s weight in ${unit}`}
+          />
+          <Txt variant="footnote" color={barText.trim() && barTyped === null ? color.maybeInk : color.labelSecondary} style={styles.flex}>
+            {barText.trim() && barTyped === null ? `Type a bar of up to ${unit === 'kg' ? '50 kg' : '110 lb'}.` : `Your bar’s weight. Kept for next time, and for warm-ups in a workout.`}
+          </Txt>
+        </View>
+      )}
 
       <LiveLine>
         {weight === undefined && (

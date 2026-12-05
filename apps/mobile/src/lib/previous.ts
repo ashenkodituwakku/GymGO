@@ -22,7 +22,7 @@ export interface PreviousSet {
   /** A set by the clock: its time as a clock ("1:30"); by the tape, its metres ("40"). */
   time?: string;
   distance?: string;
-  /** "95 × 5", "12 reps", "1:30", "24 × 40 m". */
+  /** "95 × 5", "12 reps", "+10 × 8" (added to body weight), "1:30", "24 × 40 m". */
   label: string;
 }
 
@@ -31,6 +31,8 @@ export function previousSet(
   sets: ReadonlyArray<{ kind?: SetKind }>,
   at: number,
   unit: WeightUnit,
+  /** A body-weight move: its weight was added to you, so it reads "+10 × 8". */
+  added = false,
 ): PreviousSet | null {
   const here = sets[at];
   if (!last || !here) return null;
@@ -56,6 +58,6 @@ export function previousSet(
   return {
     weight: weight === null ? '' : String(weight),
     reps: String(then.reps),
-    label: weight === null ? `${then.reps} reps` : `${weight} × ${then.reps}`,
+    label: weight === null ? `${then.reps} reps` : `${added ? '+' : ''}${weight} × ${then.reps}`,
   };
 }

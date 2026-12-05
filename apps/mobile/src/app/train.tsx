@@ -51,7 +51,7 @@ import { celebrationFor } from '@/lib/celebrations';
 import { alpha } from '@/lib/looks';
 import { LOOKS, color, currentLook, face, radius, shadow, space, themed, type } from '@/lib/theme';
 import {
-  BAR,
+  barFor,
   PLATES,
   bestSoFar,
   clockLabel,
@@ -100,7 +100,7 @@ import { libraryDetails, libraryTitle, startSavedWorkout } from '@/lib/savedWork
 import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpdate';
 import { canMove, moveExercise, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
 import { useTrainingLog } from '@/lib/useTraining';
-import { TYPICAL_KIT, exerciseName, knownKit, paceMetres, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
+import { TYPICAL_KIT, addsWeight, exerciseName, knownKit, paceMetres, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
 import { groupName, groupOf, linkWithNext, nextUp, restAfter, unlink, type GroupInfo } from '@/lib/supersets';
 import { GroupControls, groupTag, joinableNext } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
@@ -135,6 +135,8 @@ const planLow = (reps: string) => {
 };
 /** Rests to pick from mid-workout: none, or 30 seconds to 5 minutes. */
 const REST_CHOICES = [0, 30, 45, 60, 90, 120, 180, 240, 300];
+/** A hold's count-in before its stopwatch starts (Workout settings → Count in timed holds). */
+const COUNT_IN_MS = 3000;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 /** The workout the empty Workout screen offers: a template's next day, or your last again. */
@@ -398,14 +400,28 @@ export default function TrainScreen() {
     [],
   );
   // After a set is ticked: its own rest, or, in a superset or circuit, the group's once the round is done.
+  // With Start rest after each set off (Workout settings), none starts: Start rest at the top starts one.
+  const autoRest = prefs.autoRest;
   const restAfterTick = useCallback(
-    (index: number, at: number) =>
+    (index: number, at: number) => {
+      if (!autoRest) return;
       updateSession((current) => {
         const seconds = restAfter(current.items, index, at);
         return seconds > 0 ? { ...current, restEndsAt: Date.now() + seconds * 1000, restTotal: seconds } : current;
-      }),
-    [],
+      });
+    },
+    [autoRest],
   );
+  // Start rest at the top of the workout: a rest now, as long as the next exercise's (else your default, else 1½ minutes).
+  const restDefault = prefs.restDefault;
+  const restNow = useCallback(() => {
+    haptic.select();
+    updateSession((current) => {
+      const next = current.items[nextUp(current.items)];
+      const seconds = (next?.restSeconds || restDefault) || 90;
+      return { ...current, restEndsAt: Date.now() + seconds * 1000, restTotal: seconds };
+    });
+  }, [restDefault]);
   // A training programme's workout in one of its easier weeks.
   const programme = useProgramme();
   const easierWeek = Boolean(
@@ -455,8 +471,10 @@ export default function TrainScreen() {
   const inWorkout = useMemo(() => session?.items.map((item) => item.exerciseId) ?? [], [session?.items]);
   // What you've done lately, at the top of the exercise picker.
   const recent = useMemo(() => recentExercises(log.sessions, inWorkout), [log.sessions, inWorkout]);
+  // Its rest is your default for exercises you add (Workout settings), else its own; a cardio finisher has none.
   const addExercise = useCallback((exercise: Exercise) => {
-    const plan = addedPlan(exercise);
+    const suggested = addedPlan(exercise);
+    const plan = restDefault === null || exercise.cardio ? suggested : { ...suggested, restSeconds: restDefault };
     updateSession((current) => ({
       ...current,
       items: [
@@ -470,7 +488,7 @@ export default function TrainScreen() {
         },
       ],
     }));
-  }, []);
+  }, [restDefault]);
   const unitNow = session?.unit ?? 'kg';
   const openPlates = useCallback(
     (weight: string | null) => router.push({ pathname: '/plates', params: { weight: weight ?? '', unit: unitNow } }),
@@ -630,7 +648,7 @@ export default function TrainScreen() {
   return (
     <View ref={page.measureRef} onLayout={page.onLayout} style={styles.page}>
       <ScreenOptions options={{ title: '' }} />
-      <StayAwake />
+      {prefs.keepAwake && <StayAwake />}
       <PageScroll
         style={styles.page}
         contentContainerStyle={styles.content}
@@ -680,19 +698,30 @@ export default function TrainScreen() {
             {named.plan ? `${named.plan} · ` : ''}
             <Elapsed since={session.startedAt} /> so far{liftedSoFar > 0 ? ` · ${Math.round(liftedSoFar).toLocaleString('en')}\u00a0${session.unit}` : ''} · {ticked} of {planned} sets
           </Txt>
-          {/* Where you're training: tap to tag the gym, or change it. */}
-          <Pressy
-            onPress={() => router.push({ pathname: '/gym-tag', params: { session: 'active' } })}
-            accessibilityRole="button"
-            accessibilityLabel={session.gymName ? `At ${session.gymName}. Change the gym` : 'Tag the gym you’re at'}
-            style={[styles.gymTag, !session.gymName && styles.gymTagEmpty]}
-          >
-            <Icon name="pin" size={14} color={session.gymName ? color.brand : color.labelSecondary} />
-            <Txt variant="footnote" color={session.gymName ? color.label : color.labelSecondary} numberOfLines={1} style={[styles.gymTagText, face('semibold')]}>
-              {session.gymName ?? 'Tag your gym'}
-            </Txt>
-            <Icon name="chevron" size={11} color={color.labelTertiary} />
-          </Pressy>
+          <View style={styles.tagRow}>
+            {/* Where you're training: tap to tag the gym, or change it. */}
+            <Pressy
+              onPress={() => router.push({ pathname: '/gym-tag', params: { session: 'active' } })}
+              accessibilityRole="button"
+              accessibilityLabel={session.gymName ? `At ${session.gymName}. Change the gym` : 'Tag the gym you’re at'}
+              style={[styles.gymTag, !session.gymName && styles.gymTagEmpty]}
+            >
+              <Icon name="pin" size={14} color={session.gymName ? color.brand : color.labelSecondary} />
+              <Txt variant="footnote" color={session.gymName ? color.label : color.labelSecondary} numberOfLines={1} style={[styles.gymTagText, face('semibold')]}>
+                {session.gymName ?? 'Tag your gym'}
+              </Txt>
+              <Icon name="chevron" size={11} color={color.labelTertiary} />
+            </Pressy>
+            {/* A rest whenever you want one: between exercises, or every time with Start rest after each set off. */}
+            {restEndsAt === null && (
+              <Pressy onPress={restNow} accessibilityRole="button" accessibilityLabel="Start a rest now" style={[styles.gymTag, styles.gymTagEmpty, styles.restNow]}>
+                <Icon name="timer" size={14} color={color.labelSecondary} />
+                <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')}>
+                  Start rest
+                </Txt>
+              </Pressy>
+            )}
+          </View>
           <SetsBar done={ticked} planned={planned} />
           {/* The saved workout's notes, as you wrote them (components/PlanNote.tsx). */}
           {session.note ? <PlanNote note={session.note} style={styles.planNote} /> : null}
@@ -745,7 +774,9 @@ export default function TrainScreen() {
               onPro={showPro}
               onWarmUpPro={showWarmUpPro}
               rpeOn={prefs.rpe}
+              countIn={prefs.countIn}
               plates={billing.isPro ? (prefs.plates[session.unit] ?? null) : null}
+              bar={barFor(session.unit, prefs.bar)}
               onPlates={openPlates}
               onHowTo={openHowTo}
               onChange={changeSets}
@@ -859,7 +890,9 @@ const ExerciseLog = memo(function ExerciseLog({
   onPro,
   onWarmUpPro,
   rpeOn,
+  countIn,
   plates,
+  bar,
   onPlates,
   onHowTo,
   onChange,
@@ -885,10 +918,14 @@ const ExerciseLog = memo(function ExerciseLog({
   onPro: () => void;
   /** Warm-up sets are Pro's, as on the plate calculator. */
   onWarmUpPro: () => void;
-  /** Each set asks how hard it was (Profile → Settings → RPE on sets). */
+  /** Each set asks how hard it was (Profile → Workouts → RPE on sets). */
   rpeOn: boolean;
+  /** A hold's stopwatch counts 3, 2, 1 first (Workout settings). */
+  countIn: boolean;
   /** Your gym's plates (Pro), for the warm-ups; null for the standard set. */
   plates: number[] | null;
+  /** The bar you load (the plate calculator's Bar), for a barbell's warm-ups. */
+  bar: number;
   onPlates: (weight: string | null) => void;
   onHowTo: (exerciseId: string) => void;
   onChange: (index: number, sets: ActiveItem['sets']) => void;
@@ -918,7 +955,7 @@ const ExerciseLog = memo(function ExerciseLog({
   const name = exercise?.name ?? exerciseName(item.exerciseId);
   const measure = measureOfItem(item);
   const timed = measure !== 'reps';
-  const bodyWeight = exercise ? exercise.needs.some((option) => option.length === 0) && !exercise.needs.some((option) => option.length > 0) : false;
+  const bodyWeight = addsWeight(item.exerciseId);
   const barbell = exercise ? exercise.needs.some((option) => option.includes('barbells')) : false;
   // Warm-ups: a barbell's ramp from the empty bar, or a shorter one for dumbbells or a machine.
   const warmKit = warmUpKit(exercise);
@@ -1019,11 +1056,11 @@ const ExerciseLog = memo(function ExerciseLog({
     const typed = item.sets.find((set) => set.kind !== 'warmup' && set.weight.trim())?.weight;
     const working = typed ? parseWeight(typed) : weightGuess;
     if (typeof working !== 'number' || !(working > 0)) {
-      return setHint(warmKit === 'barbell' ? `Type your working weight first (over the ${formatWeight(BAR[unit], unit)} bar): the warm-ups build up to it.` : 'Type your working weight first: the warm-ups build up to it.');
+      return setHint(warmKit === 'barbell' ? `Type your working weight first (over the ${formatWeight(bar, unit)} bar): the warm-ups build up to it.` : 'Type your working weight first: the warm-ups build up to it.');
     }
-    const ramp = warmKit === 'barbell' ? warmUpSets(working, unit, BAR[unit], plates ?? PLATES[unit]) : stepWarmUps(working, unit, warmKit);
+    const ramp = warmKit === 'barbell' ? warmUpSets(working, unit, bar, plates ?? PLATES[unit]) : stepWarmUps(working, unit, warmKit);
     if (ramp.length === 0) {
-      return setHint(warmKit === 'barbell' ? `Type your working weight first (over the ${formatWeight(BAR[unit], unit)} bar): the warm-ups build up to it.` : 'At this weight, your first set is warm-up enough.');
+      return setHint(warmKit === 'barbell' ? `Type your working weight first (over the ${formatWeight(bar, unit)} bar): the warm-ups build up to it.` : 'At this weight, your first set is warm-up enough.');
     }
     setHint(null);
     // The sets move down: an RPE row open under one would end up under another.
@@ -1045,7 +1082,7 @@ const ExerciseLog = memo(function ExerciseLog({
       if (parseWeight(weight) === undefined) return setHint(`That weight doesn’t read as a number of ${unit}.`);
       const patch: Partial<ActiveItem['sets'][number]> = { done: true, weight, reps: '' };
       // Ticked while its stopwatch runs: the stopwatch stops, and its time goes in.
-      const watched = !timedAs && watch?.at === at ? clockLabel(Math.max(1, Math.floor((Date.now() - watch.since) / 1000))) : undefined;
+      const watched = !timedAs && watch?.at === at && Date.now() >= watch.since ? clockLabel(Math.max(1, Math.floor((Date.now() - watch.since) / 1000))) : undefined;
       if (watch?.at === at) setWatch(null);
       // Timed by the stopwatch: how long it was is said, as the box it was in has gone.
       const clocked = timedAs ?? watched;
@@ -1100,16 +1137,19 @@ const ExerciseLog = memo(function ExerciseLog({
   };
 
   // The stopwatch: tap to start it on a set; tap again to stop, which puts its time in and ticks the set.
+  // With the count-in on (Workout settings), it starts after 3, 2, 1, to get into position.
   const startWatch = (at: number) => {
     haptic.select();
     setHint(null);
-    setWatch({ at, since: Date.now() });
-    say(`Stopwatch started: ${name}, ${tags[at]!.spoken}`);
+    setWatch({ at, since: Date.now() + (countIn ? COUNT_IN_MS : 0) });
+    say(countIn ? `Stopwatch starts in 3 seconds: ${name}, ${tags[at]!.spoken}` : `Stopwatch started: ${name}, ${tags[at]!.spoken}`);
   };
   const stopWatch = () => {
     if (!watch) return;
-    const seconds = Math.max(1, Math.floor((Date.now() - watch.since) / 1000));
     setWatch(null);
+    // Stopped while still counting in: nothing was timed, so nothing is ticked.
+    if (Date.now() < watch.since) return say('Stopwatch stopped before it started');
+    const seconds = Math.max(1, Math.floor((Date.now() - watch.since) / 1000));
     tick(watch.at, clockLabel(seconds));
   };
 
@@ -1220,14 +1260,14 @@ const ExerciseLog = memo(function ExerciseLog({
         <View style={styles.guides}>
           <Txt variant="footnote" color={color.labelSecondary}>
             {last
-              ? `${last.sameWorkout ? 'Last time in this workout' : 'Last time'} (${shortDate(last.date)}): ${setsSummary(last.sets, last.unit)}`
+              ? `${last.sameWorkout ? 'Last time in this workout' : 'Last time'} (${shortDate(last.date)}): ${setsSummary(last.sets, last.unit, bodyWeight)}`
               : `First time logging this one.${exercise?.cue ? ` ${exercise.cue}` : ''}`}
           </Txt>
           {target ? (
-            <View style={styles.target} accessible accessibilityLabel={`Next target: ${target.weight !== null ? formatWeight(target.weight, unit) + ' for ' : ''}${target.reps} reps. ${target.why}`}>
+            <View style={styles.target} accessible accessibilityLabel={`Next target: ${target.weight !== null ? `${bodyWeight ? 'body weight plus ' : ''}${formatWeight(target.weight, unit)} for ` : ''}${target.reps} reps. ${target.why}`}>
               <Icon name="target" size={14} color={color.goodInk} />
               <Txt variant="footnote" color={color.goodInk} style={[styles.flex, face('medium')]}>
-                Aim: {target.weight !== null ? `${formatWeight(target.weight, unit)} × ` : ''}
+                Aim: {target.weight !== null ? `${bodyWeight ? '+' : ''}${formatWeight(target.weight, unit)} × ` : ''}
                 {target.reps}. {target.why}
               </Txt>
             </View>
@@ -1454,7 +1494,7 @@ const ExerciseLog = memo(function ExerciseLog({
             </>
           )}
           {(() => {
-            const previous = !rpeColumn ? previousSet(last, item.sets, at, unit) : null;
+            const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight) : null;
             // A hold's Previous is a time, a carry's a distance; last time's reps don't go in their boxes.
             if (!previous || distanceToo || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.flex} />;
             // Tap to copy last time's set in, while the set's still to do.
@@ -1462,7 +1502,7 @@ const ExerciseLog = memo(function ExerciseLog({
               ? measure === 'time'
                 ? { time: previous.time }
                 : { weight: previous.weight, distance: previous.distance }
-              : { weight: bodyWeight ? '' : previous.weight, reps: previous.reps };
+              : { weight: previous.weight, reps: previous.reps };
             return (
               <Pressable
                 onPress={set.done ? undefined : () => setAt(at, copy)}
@@ -1619,7 +1659,7 @@ function Tick({ done }: { done: boolean }) {
 
 // --- Time ------------------------------------------------------------------------
 
-/** The screen stays on while this workout is open, so it isn't locked between sets. */
+/** The screen stays on while this workout is open, so it isn't locked between sets (unless switched off in Workout settings). */
 function StayAwake() {
   useKeepAwake('gymgo-workout', { suppressDeactivateWarnings: true });
   return null;
@@ -1639,13 +1679,25 @@ function Elapsed({ since }: { since: string }) {
  */
 function Stopwatch({ since, label, target = null, onReached }: { since: number; label: string; target?: number | null; onReached?: () => void }) {
   const now = useNow(true, 250);
-  const seconds = Math.floor((now - since) / 1000);
+  // Counting in (Workout settings): 3, 2, 1, each with a beep, then it starts with a buzz.
+  const countingIn = now < since ? Math.ceil((since - now) / 1000) : null;
+  const counted = useRef<number | null>(null);
+  useEffect(() => {
+    if (countingIn === counted.current) return;
+    counted.current = countingIn;
+    if (countingIn !== null) playSound('timer-count');
+    else if (since > Date.now() - 1000) {
+      haptic.tap();
+      playSound('timer-go');
+    }
+  }, [countingIn, since]);
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
   const left = target && target > 0 ? target - seconds : null;
   const over = left !== null && left <= 0;
   // Each cue once: the last three seconds, then the target.
   const cued = useRef<number | null>(null);
   useEffect(() => {
-    if (left === null || cued.current === left) return;
+    if (countingIn !== null || left === null || cued.current === left) return;
     if (left > 0 && left <= 3) {
       cued.current = left;
       playSound('timer-count');
@@ -1655,17 +1707,17 @@ function Stopwatch({ since, label, target = null, onReached }: { since: number; 
       playSound('timer-go');
       onReached?.();
     }
-  }, [left, onReached]);
-  const shown = left === null ? clockLabel(seconds) : over ? `+${clockLabel(-left)}` : clockLabel(left);
+  }, [left, onReached, countingIn]);
+  const shown = countingIn !== null ? String(countingIn) : left === null ? clockLabel(seconds) : over ? `+${clockLabel(-left)}` : clockLabel(left);
   // A timer, read with how long so far ("42 seconds"), not "zero forty-two"; it doesn't speak each second.
-  const spoken = left === null ? spokenClock(seconds) : over ? `target reached, ${spokenClock(seconds)} in all` : `${spokenClock(left)} to go`;
+  const spoken = countingIn !== null ? `starts in ${countingIn}` : left === null ? spokenClock(seconds) : over ? `target reached, ${spokenClock(seconds)} in all` : `${spokenClock(left)} to go`;
   return (
     <View style={[styles.input, styles.watching]} accessible role="timer" accessibilityLabel={`${label}, ${spoken}`}>
-      <Txt variant="body" color={over ? color.goodInk : color.brand} style={[face('semibold'), styles.watchText]} aria-hidden>
+      <Txt variant="body" color={countingIn !== null ? color.labelSecondary : over ? color.goodInk : color.brand} style={[face('semibold'), styles.watchText]} aria-hidden>
         {shown}
       </Txt>
       {/* How far to the target, as a line along the box's foot. */}
-      {target ? <View style={[styles.watchBar, { width: `${Math.min(100, (seconds / target) * 100)}%`, backgroundColor: over ? color.good : color.brand }]} /> : null}
+      {target && countingIn === null ? <View style={[styles.watchBar, { width: `${Math.min(100, (seconds / target) * 100)}%`, backgroundColor: over ? color.good : color.brand }]} /> : null}
     </View>
   );
 }
@@ -1837,6 +1889,36 @@ function Summary({
       setShared('Couldn’t update it. Try again.');
     }
   };
+  // While you share your workouts with friends (Feed), this one can be kept to yourself; asked as the summary opens.
+  const [visibility, setVisibility] = useState<{ hidden: boolean; state: 'idle' | 'saving' } | null>(null);
+  useEffect(() => {
+    const token = account.token;
+    if (!token) return;
+    let live = true;
+    api
+      .feedItem(token, session.id)
+      .then(({ item, sharing }) => {
+        if (live && sharing) setVisibility({ hidden: item.hidden === true, state: 'idle' });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [session.id, account.token]);
+  const toggleHidden = async () => {
+    const token = account.token;
+    if (!visibility || visibility.state !== 'idle' || !token) return;
+    const hidden = !visibility.hidden;
+    setVisibility({ hidden: visibility.hidden, state: 'saving' });
+    try {
+      await api.hideTraining(token, session.id, hidden);
+      haptic.select();
+      setVisibility({ hidden, state: 'idle' });
+    } catch {
+      setVisibility({ hidden: visibility.hidden, state: 'idle' });
+      setShared(hidden ? 'Couldn’t hide it. Try again.' : 'Couldn’t show it again. Try again.');
+    }
+  };
   const celebration = celebrationFor(prefs.celebration, billing.isPro);
   // Worked out as the summary opens: the log taking in this workout afterwards doesn't change what it said.
   const [weekNow] = useState(week);
@@ -1938,7 +2020,7 @@ function Summary({
                     {exerciseName(logged.exerciseId)}
                   </Txt>
                   <Txt variant="footnote" color={color.labelSecondary}>
-                    {setsSummary(logged.sets, unit)}
+                    {setsSummary(logged.sets, unit, addsWeight(logged.exerciseId))}
                   </Txt>
                   {/* A rower's split or a treadmill's pace, from its quickest set. */}
                   {(() => {
@@ -2010,6 +2092,19 @@ function Summary({
                     line: routine.state === 'done' ? undefined : routine.line,
                     go: () => void updateRoutine(),
                     busy: routine.state !== 'idle',
+                  },
+                ]
+              : []),
+            // Shared with friends, unless kept to yourself (the workout's page has the same switch).
+            ...(visibility
+              ? [
+                  {
+                    id: 'hide',
+                    icon: (visibility.hidden ? 'eye' : 'eyeOff') as IconName,
+                    title: visibility.state === 'saving' ? (visibility.hidden ? 'Showing it…' : 'Hiding it…') : visibility.hidden ? 'Show to friends' : 'Hide from friends',
+                    line: visibility.state === 'saving' ? undefined : visibility.hidden ? 'Only you can see this workout' : 'Your friends see it in their feed',
+                    go: () => void toggleHidden(),
+                    busy: visibility.state === 'saving',
                   },
                 ]
               : []),
@@ -2153,9 +2248,11 @@ const styles = themed(() => StyleSheet.create({
   renameButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   titleInput: { color: color.label, paddingVertical: 2, paddingHorizontal: space[2], marginHorizontal: -space[2], borderRadius: radius.md, backgroundColor: color.fill },
   // The gym you're at, as a small chip under the title.
-  gymTag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, maxWidth: '100%', marginTop: space[2], marginBottom: space[1], paddingHorizontal: space[3], minHeight: 32, borderRadius: radius.pill, backgroundColor: color.brandTint },
+  gymTag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, maxWidth: '100%', flexShrink: 1, marginTop: space[2], marginBottom: space[1], paddingHorizontal: space[3], minHeight: 32, borderRadius: radius.pill, backgroundColor: color.brandTint },
   gymTagEmpty: { backgroundColor: color.fill },
   gymTagText: { flexShrink: 1 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] },
+  restNow: { flexShrink: 0 },
   center: { textAlign: 'center' },
   flex: { flex: 1 },
   noWorkout: { flexGrow: 1, justifyContent: 'center', paddingVertical: space[8], gap: space[5] },

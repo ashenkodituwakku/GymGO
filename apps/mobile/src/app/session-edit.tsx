@@ -37,7 +37,7 @@ import { checkEdits, clockText, draftsOf, minutesOf, whenFor, type EditedExercis
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { setTags, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
-import { exerciseName, exerciseById, setMeasure, tracksDistance } from '@/lib/workout';
+import { addsWeight, exerciseName, setMeasure, tracksDistance } from '@/lib/workout';
 
 interface Draft {
   name: string;
@@ -51,11 +51,8 @@ interface Draft {
 
 type SetAt = { exercise: number; set: number };
 
-/** Body-weight only: its weight column is weight added (a vest, a belt), blank for none. */
-const bodyWeightOnly = (exerciseId: string) => {
-  const exercise = exerciseById(exerciseId);
-  return exercise ? exercise.needs.some((option) => option.length === 0) && !exercise.needs.some((option) => option.length > 0) : false;
-};
+/** Body-weight only (lib/workout.ts addsWeight): its weight column is weight added (a vest, a belt), blank for none. */
+const bodyWeightOnly = addsWeight;
 
 export default function SessionEditScreen() {
   useGlassRedraw();

@@ -9,6 +9,31 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 319 · Ten more workout features: Workout settings, Start rest, count-in, other names and more
+
+*5 Dec 2026 · the commit "Workout settings, Start rest, count-in, search by other names, bar weights, Hide from friends, +10 kg"*
+
+You asked for more Hevy features, at least ten. Ten, in GymGO's own look:
+
+1. **Search by other names.** The exercise library, Add an exercise and the builder find a move by names it also goes by: "RDL" is Romanian deadlift, "military press" Standing overhead press, "star jumps" Jumping jacks, "skullcrusher" Skull crusher, "press-up" Push-up (lib/exerciseNames.ts: 58 moves). Typing the kit finds every move that uses it ("db" or "dumbbell" finds Arnold press and Hammer curl too; "cable" finds Face pull), and plurals count ("curls", "crunches"). An imported file's names match by them too ("Romanian Deadlift (Barbell)", "Farmers Walk"), but a name two moves share ("French press") stays a guess, and words that only suggest a move ("running", "rowing machine") never match an import, since a run in another app may have been outdoors.
+2. **Workout settings** (Profile → Workouts, new page app/workout-settings.tsx): the workout switches together. RPE on sets and Last time from the same workout moved here from Profile, beside the four new ones below.
+3. **Rest for exercises you add:** each exercise's own (1½ min for big lifts, 1 min for smaller moves), no rest, or 30 s to 5 min. An exercise added to a workout, or put in an empty one, takes it; a cardio finisher keeps none.
+4. **Start rest after each set,** on unless switched off. Off, ticking a set starts no rest.
+5. **Start rest** under the workout's name: a rest any time, as long as the next exercise's (else your default, else 1½ min). It hides while a rest runs.
+6. **Count in timed holds,** on unless switched off: a hold's stopwatch shows 3, 2, 1 (a beep each, grey), then starts with a buzz. Stopping it during the count-in ticks nothing ("Stopwatch stopped before it started").
+7. **Keep the screen on,** on unless switched off: the workout screen keeps the phone awake only while it's on.
+8. **Trophies on Every time.** On an exercise's page, each workout that set a record for it has a trophy (with a count when it set more than one), and a screen reader hears which ("Heaviest yet").
+9. **Other bars on the plate calculator:** 20, 15 or 10 kg (45, 35 or 25 lb), or Other, typed (up to 50 kg or 110 lb). It's kept for next time, per unit, and used for a barbell's warm-ups in a workout and on the strength page.
+10. **Hide from friends as you finish.** While you share your workouts, the finish screen offers Hide from friends (then Show to friends), the same switch as the workout's page.
+
+And weighted body-weight moves read as weight added: "+10 kg × 8" in Last time, Previous (which now copies the added weight in, where it used to copy only the reps), the aim, summaries, the exercise's page and a workout's page. A body-weight move is now one done with nothing, or only something to hang from or push off (a pull-up's bar, a bench dip's bench), so pull-ups and chin-ups get the ADDED column too (lib/workout.ts addsWeight).
+
+- Checked:
+  - domain 208, server 448 and app 795 tests (new: other names and kit words in search, import matches, bars, default rest, added weight, addsWeight), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser at 390 light and 1280 dark (scratchpad batch319.mjs): each search above; Profile's Workouts row opening Workout settings; 2 min chosen and auto rest off kept in prefs; no rest after a tick, Start rest starting one and hiding; the count-in reading "starts in 3", stopped early ticking nothing, then timing; Skull crusher added with a 2 min rest; "+12.5 × 8" in Previous, copied in; the finish screen's Hide from friends hiding it on the server; the trophy on the record workout; a 7.5 kg bar making 60 kg with 25 + 1.25 a side, kept, and back to 20. Its test workouts were deleted and sharing turned back off.
+- GymPal's guide (apps/server/src/gymPalGuide.ts) said RPE on sets is under Profile → Settings; that one path now says Profile → Workouts. Nothing else in GymPal changed.
+- Not checked: on a phone (the beeps, the buzz and the screen staying on or locking).
+
 ## Update 318 · Polish: gymgo.site as an iPhone sees it
 
 *3 Dec 2026 · `186bd72`, `dc0d8de`, `86a5ff2`, `dbcf7e2`, `d345fe7`, `e6df675`, `855eae0`, `800cfe7`, `aef4f23`, `431e1cf`, `70cceaf`, `13f2dd9`, `afc3caf`, `5881c42`, `8cc2682`, `da8f6ed`, `e30e925`, `2ffcc5a`, `ed05e27`, `f7c67b2`*

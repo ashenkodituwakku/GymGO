@@ -11,7 +11,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type TextInputInstance, type ViewInstance } from 'react-native';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
@@ -27,6 +27,7 @@ import { ExerciseTile } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
 import { Chip, Input, PrimaryButton, Txt, useAnnouncer } from './ui';
+import { formatDate } from '@/lib/dates';
 
 export function AddExercise({
   inWorkout,
@@ -93,9 +94,11 @@ export function ExercisePicker({
   // Yours first, then GymGO's; read again when yours change.
   const own = useOwnTraining();
   const pool = useMemo(() => [...ownExercises(), ...EXERCISES].filter((exercise) => fitsKit(exercise, kit)), [own, kit]);
+  // The list a moment behind the search box, so a letter shows as it's typed and the list is drawn after.
+  const listQuery = useDeferredValue(query);
   const found = useMemo(
-    () => (replacing ? replacementsFor(query, inWorkout, replacing, 8, pool) : addableExercises(query, inWorkout, 8, pool)),
-    [query, inWorkout, replacing, pool],
+    () => (replacing ? replacementsFor(listQuery, inWorkout, replacing, 8, pool) : addableExercises(listQuery, inWorkout, 8, pool)),
+    [listQuery, inWorkout, replacing, pool],
   );
   const oldName = replacing ? exerciseName(replacing) : null;
   // In a browser, the list changes as you type or pick a kit, which a screen reader didn't mention: once
@@ -198,7 +201,7 @@ export function ExercisePicker({
           </Txt>
           <View {...searchList(LIST)}>
             {lately.map((item, index) =>
-              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id))} · ${new Date(item.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`),
+              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id))} · ${formatDate(item.date, { day: 'numeric', month: 'short' })}`),
             )}
           </View>
         </>

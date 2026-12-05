@@ -18,7 +18,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ListSkeleton } from '@/components/Skeleton';
 import { Card, PrimaryButton, TextField, Txt, LiveLine } from '@/components/ui';
-import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
+import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { ApiError, api, failureText, type SavedWorkout } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { askToDiscard } from '@/lib/askToDiscard';
@@ -44,7 +44,8 @@ export default function WorkoutEditScreen() {
   const router = useRouter();
   const { account, billing, openPro, prefs } = useApp();
   const token = account.token;
-  const active = useActiveSessionGlance();
+  // The workout going, by name: drawn again when it starts or ends, not with each set ticked.
+  const activeName = useActiveSessionName();
   // Redraws with your exercises as they arrive, so their names show.
   useOwnTraining();
   const [saved, setSaved] = useState<SavedWorkout | null | 'missing'>(null);
@@ -127,7 +128,7 @@ export default function WorkoutEditScreen() {
   };
 
   const start = () => {
-    if (active) return router.push('/train');
+    if (activeName !== null) return router.push('/train');
     const items = checked();
     if (!items) return;
     haptic.success();
@@ -206,10 +207,10 @@ export default function WorkoutEditScreen() {
             </Txt>
           )}
         </LiveLine>
-        <PrimaryButton label={active ? 'Back to your workout' : 'Start workout'} icon="play" disabled={draft.items.length === 0} onPress={start} />
-        {active && (
+        <PrimaryButton label={activeName !== null ? 'Back to your workout' : 'Start workout'} icon="play" disabled={draft.items.length === 0} onPress={start} />
+        {activeName !== null && (
           <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
-            {`${active.name} is in progress. Finish or discard it before starting this one.`}
+            {`${activeName} is in progress. Finish or discard it before starting this one.`}
           </Txt>
         )}
         <PrimaryButton

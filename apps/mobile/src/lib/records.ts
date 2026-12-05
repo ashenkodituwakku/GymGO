@@ -6,7 +6,7 @@
  */
 
 import { byFinish } from '@gymgo/domain';
-import { isTimedSet, oneRepMax, recordsBroken, setLine, toKg, workingSets, type LoggedSet, type NewRecord, type TrainingSession } from './training';
+import { isTimedSet, oneRepMax, recordsTimeline, setLine, toKg, workingSets, type LoggedSet, type NewRecord, type TrainingSession } from './training';
 
 export const RECORD_WORD: Record<NewRecord['kind'], string> = {
   heaviest: 'Heaviest yet',
@@ -69,10 +69,11 @@ export function recordHistory(sessions: readonly TrainingSession[], exerciseId: 
     .filter((session) => session.exercises.some((logged) => logged.exerciseId === exerciseId))
     .map((session) => ({ ...session, exercises: session.exercises.filter((logged) => logged.exerciseId === exerciseId) }))
     .sort(byFinish);
+  // In one pass (recordsTimeline): each workout against the ones before it read them all again.
+  const timeline = recordsTimeline(ordered);
   const moments: RecordMoment[] = [];
-  for (let at = 1; at < ordered.length; at += 1) {
-    const session = ordered[at]!;
-    for (const record of recordsBroken(session, ordered.slice(0, at))) {
+  for (const session of ordered) {
+    for (const record of timeline.get(session.id) ?? []) {
       moments.push({ sessionId: session.id, name: session.name, date: session.finishedAt, kind: record.kind, line: recordLine(session, record) });
     }
   }

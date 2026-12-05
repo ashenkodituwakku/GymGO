@@ -11,8 +11,8 @@ import { useProgramme } from '@/lib/programmeStore';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown, ReduceMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown, ReduceMotion, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ARRIVE_CURVE, EASE_OUT, FADE_IN, LEAVE_CURVE, POP_IN, Pressable, Pressy, useFillBar, usePop } from '@/components/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/Glass';
@@ -95,7 +95,7 @@ import {
 import { PageScroll } from '@/components/PageScroll';
 import { SessionNote } from '@/components/SessionNote';
 import { ProgressRing } from '@/components/ProgressRing';
-import { useOverhang } from '@/lib/layout';
+import { useOverhang, type Measurable } from '@/lib/layout';
 import { libraryDetails, libraryTitle, startSavedWorkout } from '@/lib/savedWorkouts';
 import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpdate';
 import { canMove, moveExercise, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
@@ -111,6 +111,7 @@ import { weekAfter, workoutShareText, type WeekAfter } from '@/lib/insights';
 import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
+import { formatDate } from '@/lib/dates';
 
 /** Ticks once a second while something on screen counts. */
 function useNow(active: boolean, every = 1000): number {
@@ -135,9 +136,11 @@ const planLow = (reps: string) => {
 };
 /** Rests to pick from mid-workout: none, or 30 seconds to 5 minutes. */
 const REST_CHOICES = [0, 30, 45, 60, 90, 120, 180, 240, 300];
+/** Reps the exercise you're on goes through, as you reach it and after each set, before it holds still. */
+const CUE_REPS = 3;
 /** A hold's count-in before its stopwatch starts (Workout settings → Count in timed holds). */
 const COUNT_IN_MS = 3000;
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const shortDate = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
 
 /** The workout the empty Workout screen offers: a template's next day, or your last again. */
 interface NextUp {
@@ -373,6 +376,38 @@ export default function TrainScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const page = useOverhang();
+  // Scrolling to the next exercise: each card's view, and how far down the page is scrolled.
+  const scroller = useRef<ScrollViewInstance | null>(null);
+  const cards = useRef(new Map<number, Measurable | null>());
+  const scrolledY = useRef(0);
+  const cardRefFns = useRef(new Map<number, (node: unknown) => void>());
+  const cardRef = (index: number) => {
+    let keep = cardRefFns.current.get(index);
+    if (!keep) {
+      keep = (node: unknown) => void cards.current.set(index, node as Measurable | null);
+      cardRefFns.current.set(index, keep);
+    }
+    return keep;
+  };
+  const calm = useReducedMotion();
+  const bringIntoView = useRef<(index: number) => void>(() => undefined);
+  bringIntoView.current = (index: number) => {
+    if (!prefs.scrollNext) return;
+    // A moment after the tick, so you see it land first. Measured then, as cards above may have grown; left
+    // alone when its top is already in the top half of the view.
+    setTimeout(() => {
+      const card = cards.current.get(index);
+      const view = scroller.current as unknown as Measurable | null;
+      if (!card?.measureInWindow || !view?.measureInWindow) return;
+      view.measureInWindow((_x, viewTop, _w, viewHeight) =>
+        card.measureInWindow((_cx, cardTop) => {
+          const below = cardTop - viewTop;
+          if (below >= 8 && below <= viewHeight * 0.5) return;
+          scroller.current?.scrollTo({ y: Math.max(0, scrolledY.current + below - space[3]), animated: !calm });
+        }),
+      );
+    }, 450);
+  };
   const [done, setDone] = useState<{ session: TrainingSession; records: NewRecord[]; compared: Compared | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -394,11 +429,17 @@ export default function TrainScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restEndsAt]);
   // Stable across renders, so a card only redraws when its own sets change.
-  const changeSets = useCallback(
-    (index: number, sets: ActiveItem['sets']) =>
-      updateSession((current) => ({ ...current, items: current.items.map((other, at) => (at === index ? { ...other, sets } : other)) })),
-    [],
-  );
+  // A set ticked can bring the next exercise into view (Workout settings → Scroll to the next exercise).
+  const changeSets = useCallback((index: number, sets: ActiveItem['sets']) => {
+    let next = -1;
+    updateSession((current) => {
+      const items = current.items.map((other, at) => (at === index ? { ...other, sets } : other));
+      const before = current.items[index]?.sets.filter((set) => set.done).length ?? 0;
+      if (sets.filter((set) => set.done).length > before) next = nextUp(items);
+      return { ...current, items };
+    });
+    if (next >= 0 && next !== index) bringIntoView.current(next);
+  }, []);
   // After a set is ticked: its own rest, or, in a superset or circuit, the group's once the round is done.
   // With Start rest after each set off (Workout settings), none starts: Start rest at the top starts one.
   const autoRest = prefs.autoRest;
@@ -468,7 +509,11 @@ export default function TrainScreen() {
     [available],
   );
   // Adding one mid-workout: it joins the end, planned as the builder would plan it.
-  const inWorkout = useMemo(() => session?.items.map((item) => item.exerciseId) ?? [], [session?.items]);
+  // Kept by the exercises in it, not the sets: with each number typed it was new, and Recent below read the whole log again.
+  const idsKey = session?.items.map((item) => item.exerciseId).join('|') ?? '';
+  const inWorkout = useMemo(() => (idsKey ? idsKey.split('|') : []), [idsKey]);
+  // Your records before this workout, worked out once for every card (each read the whole log for its own).
+  const recordsBefore = useMemo(() => personalRecords(log.sessions), [log.sessions]);
   // What you've done lately, at the top of the exercise picker.
   const recent = useMemo(() => recentExercises(log.sessions, inWorkout), [log.sessions, inWorkout]);
   // Its rest is your default for exercises you add (Workout settings), else its own; a cardio finisher has none.
@@ -650,10 +695,12 @@ export default function TrainScreen() {
       <ScreenOptions options={{ title: '' }} />
       {prefs.keepAwake && <StayAwake />}
       <PageScroll
+        ref={scroller}
         style={styles.page}
         contentContainerStyle={styles.content}
         // Room for the rest timer, so it never covers the last set.
         extraBottom={restEndsAt !== null ? 90 : 0}
+        onScroll={(event) => void (scrolledY.current = event.nativeEvent.contentOffset.y)}
       >
         <View style={styles.intro}>
           {renaming !== null ? (
@@ -745,10 +792,11 @@ export default function TrainScreen() {
           </View>
         )}
 
-        {session.items.map((item, index) =>
-          replacing === index ? (
+        {session.items.map((item, index) => (
+          // Each card in a view that says where it starts, for Scroll to the next exercise.
+          <View key={`${item.exerciseId}-${index}`} ref={cardRef(index)}>
+          {replacing === index ? (
             <ExercisePicker
-              key={`replacing-${index}`}
               inWorkout={inWorkout}
               replacing={item.exerciseId}
               onPick={(exercise) => {
@@ -764,11 +812,11 @@ export default function TrainScreen() {
             />
           ) : (
             <ExerciseLog
-              key={`${item.exerciseId}-${index}`}
               index={index}
               item={item}
               unit={session.unit}
               history={log.sessions}
+              before={recordsBefore.get(item.exerciseId)}
               workoutId={prefs.sameWorkoutPrevious ? session.workoutId : null}
               isPro={billing.isPro}
               onPro={showPro}
@@ -792,8 +840,9 @@ export default function TrainScreen() {
               onMenu={openMenu}
               current={index === upNextIndex}
             />
-          ),
-        )}
+          )}
+          </View>
+        ))}
         {region}
         {menuFor !== null && session.items[menuFor] && (
           <ChoiceSheet
@@ -885,6 +934,7 @@ const ExerciseLog = memo(function ExerciseLog({
   item,
   unit,
   history,
+  before,
   workoutId,
   isPro,
   onPro,
@@ -912,6 +962,8 @@ const ExerciseLog = memo(function ExerciseLog({
   item: ActiveItem;
   unit: WeightUnit;
   history: TrainingSession[];
+  /** Your records for it from before this workout (worked out once by the screen), to mark a set that beats them. */
+  before: ReturnType<ReturnType<typeof personalRecords>['get']>;
   /** The saved workout this one started from, for last time's numbers in it (null: any workout). */
   workoutId: string | null;
   isPro: boolean;
@@ -961,8 +1013,6 @@ const ExerciseLog = memo(function ExerciseLog({
   const warmKit = warmUpKit(exercise);
   // Last time in this saved workout first, when that's what you've asked for (Profile).
   const last = useMemo(() => lastTime(history, item.exerciseId, workoutId), [history, item.exerciseId, workoutId]);
-  // Your records from before this workout, to mark a set that beats them as you tick it.
-  const before = useMemo(() => personalRecords(history).get(item.exerciseId), [history, item.exerciseId]);
   const bests = useMemo(() => bestSoFar(item.sets, unit, before, measure), [item.sets, unit, before, measure]);
   const target: Target | null = useMemo(() => (isPro && !timed ? programmeTarget(last, item.reps, unit, easier) : null), [isPro, timed, last, item.reps, unit, easier]);
   const [hint, setHint] = useState<string | null>(null);
@@ -1134,6 +1184,26 @@ const ExerciseLog = memo(function ExerciseLog({
     onRest(index, at);
     // With RPE on, the set asks how hard it was (not a warm-up: it's meant to be easy).
     if (rpeOn && !timed && set.kind !== 'warmup') setRating(at);
+    return true;
+  };
+
+  // Return (a keyboard's Enter, Android's Next) goes through a set as you'd write it: weight, then reps,
+  // then ticks it and goes on to the next set still to do. An iPhone's number pad has no Return key.
+  const fields = useRef(new Map<string, { focus?: () => void } | null>());
+  const fieldRefs = useRef(new Map<string, (node: unknown) => void>());
+  const fieldRef = (key: string) => {
+    let keep = fieldRefs.current.get(key);
+    if (!keep) {
+      keep = (node: unknown) => void fields.current.set(key, node as { focus?: () => void } | null);
+      fieldRefs.current.set(key, keep);
+    }
+    return keep;
+  };
+  const repsDone = (at: number) => {
+    const next = item.sets.findIndex((each, i) => i > at && !each.done);
+    if (tick(at) !== true || next < 0) return;
+    // On a body-weight move the weight's usually blank: straight to the reps.
+    requestAnimationFrame(() => fields.current.get(`${bodyWeight ? 'reps' : 'weight'}-${next}`)?.focus?.());
   };
 
   // The stopwatch: tap to start it on a set; tap again to stop, which puts its time in and ticks the set.
@@ -1167,7 +1237,16 @@ const ExerciseLog = memo(function ExerciseLog({
           hitSlop={4}
           style={({ pressed }) => pressed && { opacity: 0.7 }}
         >
-          <ExerciseTile exerciseId={item.exerciseId} size={52} done={item.sets.length > 0 && item.sets.every((set) => set.done)} moving={current} />
+          {/* The exercise you're on goes through 3 reps as you reach it and after each set ticked, then holds still:
+              on a loop it drew its picture again every frame for the whole workout. */}
+          <ExerciseTile
+            key={current ? `on-${item.sets.filter((set) => set.done).length}` : 'off'}
+            exerciseId={item.exerciseId}
+            size={52}
+            done={item.sets.length > 0 && item.sets.every((set) => set.done)}
+            moving={current}
+            reps={CUE_REPS}
+          />
         </Pressable>
         {/* The name gets the card's full width; Swap and Plates sit on the line under it. */}
         <View style={styles.flex}>
@@ -1457,8 +1536,12 @@ const ExerciseLog = memo(function ExerciseLog({
           {!timed && (
             <>
               <Input
+                ref={fieldRef(`weight-${at}`)}
                 value={set.weight}
                 onChangeText={(weight) => setAt(at, { weight })}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => fields.current.get(`reps-${at}`)?.focus?.()}
                 // Leaving the box tidies what was typed: "62.5 kg" → "62.5", "135 lb" in a kg workout → its kg.
                 onBlur={() => {
                   const tidy = tidyWeight(set.weight, unit);
@@ -1477,8 +1560,11 @@ const ExerciseLog = memo(function ExerciseLog({
                 ×
               </Txt>
               <Input
+                ref={fieldRef(`reps-${at}`)}
                 value={set.reps}
                 onChangeText={(reps) => setAt(at, { reps })}
+                returnKeyType="done"
+                onSubmitEditing={() => repsDone(at)}
                 onBlur={() => {
                   const tidy = tidyReps(set.reps);
                   if (tidy !== set.reps) setAt(at, { reps: tidy });

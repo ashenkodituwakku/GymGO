@@ -29,11 +29,12 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { unitFor, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
+import { formatDate } from '@/lib/dates';
 
 /** Matches listed before "Show all". */
 const SHOWN = 8;
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** The phone's file picker, for a CSV; its text, or null when nothing was chosen. Throws when this build hasn't the picker. */
 async function chooseCsvOnPhone(): Promise<string | null> {

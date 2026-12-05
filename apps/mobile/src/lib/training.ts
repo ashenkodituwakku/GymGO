@@ -38,6 +38,7 @@ export {
   oneRepMax,
   personalRecords,
   recordsBroken,
+  recordsTimeline,
   setCount,
   secondsLabel,
   toKg,
@@ -52,6 +53,7 @@ export {
   type TrainingSession,
   type WeightUnit,
 } from '@gymgo/domain';
+import { formatDate } from './dates';
 
 /** Pounds where gyms load in pounds (the US and the two others that don't use metric); kilograms everywhere else. */
 export function unitFor(country: string | null | undefined): WeightUnit {
@@ -580,7 +582,7 @@ export function sessionsByDay(sessions: TrainingSession[], now: Date = new Date(
           ? 'Today'
           : key === yesterday
             ? 'Yesterday'
-            : finished.toLocaleDateString(undefined, {
+            : formatDate(finished, {
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',

@@ -639,6 +639,28 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Less lag, Return, scroll to next** (5 Dec, Update 320). Measuring:
+  scratchpad perfcheck.mjs (long tasks and event timing per screen;
+  `seed` adds 220 "Perf seed" workouts, `clean` removes them), profile.mjs
+  (CDP CPU profile, self time by function; run Metro with `--no-dev` for
+  names) and trace.mjs (main-thread time by kind). Fixes: train.tsx tile
+  `key={current ? on-<sets done> : off}` with `reps={CUE_REPS}` (3), the
+  exercise page's `reps={6}`; activeSession `useActiveSessionName` (Home,
+  Progress, programme, templates, workout-edit, welcome-back) and Home's
+  `ResumeBanner` on the glance; train `idsKey`/`inWorkout` and
+  `recordsBefore` passed to ExerciseLog as `before`; domain lifting.ts
+  `addToRecords`, `beaten`, `recordsTimeline` (recordsBroken unchanged in
+  result), used by insights (recordsByWorkout takes a timeline, recordsEver,
+  weekRecap), monthReport, yearReview and records.ts recordHistory;
+  lib/dates.ts `formatDate` keyed by locale, options and the Jan/Jul UTC
+  offsets; Every time `EVERY_TIME_ROWS` 20; `useDeferredValue` in
+  exercises.tsx and ExercisePicker; clearOfFloaters at 250 ms. Features:
+  ExerciseLog `fieldRef`/`repsDone` (tick returns true when it ticks),
+  returnKeyType next/done; TrainScreen `bringIntoView` after changeSets
+  sees a new tick and `nextUp` names another card (cards wrapped in a View
+  with `cardRef`, measured with measureInWindow at scroll time, since a
+  browser's onLayout misses moves); prefs `scrollNext`; savedWorkouts
+  libraryDetails adds `minutesLabel(planMinutes(...))`.
 - **Ten workout features** (5 Dec, Update 319). lib/exerciseNames.ts:
   `OTHER_NAMES` (same move; search and import) and `SEARCH_WORDS` (search
   only); exerciseLibrary `matchesQuery` adds them, `KIT_TYPED` words for

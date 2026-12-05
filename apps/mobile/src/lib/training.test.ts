@@ -21,6 +21,7 @@ import {
   personalRecords,
   plateLoad,
   recordsBroken,
+  recordsTimeline,
   repRange,
   sessionsByDay,
   sessionsThisWeek,
@@ -105,6 +106,22 @@ describe('strength', () => {
     expect(recordsBroken(moreReps, [first, better])).toEqual([{ exerciseId: 'squat', kind: 'e1rm' }]);
     const same = session('2026-09-22T10:00:00Z', { squat: [[100, 5]] });
     expect(recordsBroken(same, [first, better, moreReps])).toEqual([]);
+  });
+
+  it('finds every workout’s records in one pass, as recordsBroken does one at a time', () => {
+    // A made-up log with ups, downs, body-weight sets and an exercise that comes and goes.
+    const log = Array.from({ length: 40 }, (_, n) =>
+      session(new Date(Date.UTC(2026, 0, 1 + n * 3, 10)).toISOString(), {
+        squat: [[60 + ((n * 7) % 23), 5 + (n % 4)]],
+        bench: [[40 + ((n * 5) % 17), 8 - (n % 3)]],
+        ...(n % 5 === 0 ? { 'push-up': [[null, 10 + (n % 7)]] } : {}),
+      } as Record<string, Array<[number | null, number]>>),
+    );
+    const shuffled = [...log].reverse();
+    const timeline = recordsTimeline(shuffled);
+    expect(timeline.size).toBe(40);
+    log.forEach((item, at) => expect(timeline.get(item.id), item.finishedAt).toEqual(recordsBroken(item, log.slice(0, at))));
+    expect([...timeline.values()].some((records) => records.length > 0)).toBe(true);
   });
 });
 

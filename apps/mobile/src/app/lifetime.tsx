@@ -30,9 +30,10 @@ import { color, radius, shadow, space, themed } from '@/lib/theme';
 import { fromKg, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { exerciseName } from '@/lib/workout';
+import { formatDate } from '@/lib/dates';
 
-const monthYear = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-const dayMonth = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const monthYear = (iso: string) => formatDate(iso, { month: 'long', year: 'numeric' });
+const dayMonth = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 
 export default function LifetimeScreen() {

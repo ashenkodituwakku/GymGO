@@ -27,13 +27,14 @@ import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
 import { Txt } from './ui';
+import { formatDate } from '@/lib/dates';
 
 const WEEKS = 12;
 const GOAL_MIN = WEEKLY_GOALS[0];
 const GOAL_MAX = WEEKLY_GOALS[WEEKLY_GOALS.length - 1] ?? 7;
 const ROW_LABELS = ['M', '', 'W', '', 'F', '', 'S'];
 /** "Wednesday 14 October", for a calendar day. */
-const longDay = (date: number) => new Date(date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+const longDay = (date: number) => formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** This week against your goal, and the last twelve weeks, a square a day. */
 export function WeekCard({

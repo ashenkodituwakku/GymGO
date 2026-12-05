@@ -9,6 +9,45 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 320 · Less lag in a workout and on long logs, a bug sweep, and three more workout features
+
+*5 Dec 2026 · the commit "Less lag in a workout and on long logs; Return moves through a set; scroll to the next exercise; time on My workouts"*
+
+You asked for more Hevy features, and for the app to be optimised, with bugs and lag fixed. Measured first, on the website's production build in Chromium at 390 points with a 227-workout log and the processor slowed 4 times (about a mid-range phone), then each cause fixed and measured again:
+
+| | Before | After |
+|---|---|---|
+| Ticking a set (until it answers) | 344 ms | 176 ms |
+| Typing in a set, each key | 152 ms | 112 ms |
+| Resting, nothing touched (time busy in 3 s) | 64 ms, and a layout every frame | 0 ms, 3 layouts |
+| Opening Progress (longest freeze) | 2.0 s | 1.0 s |
+| Opening an exercise's page (longest freeze) | 1.8 s | 1.1 s |
+| Opening a workout of 8 exercises (longest freeze) | 1.8 s | 1.3 s |
+
+What was slow, and what changed:
+
+- **The exercise you're on moved forever.** Its picture went through its rep on a loop for the whole workout, redrawing its shapes every frame (rests included), and an exercise's page did the same. Now it goes through 3 reps as you reach the exercise and again after each set you tick there, then holds still (6 on an exercise's page). Idle, the workout screen went from a layout every frame to none.
+- **Home redrew under the workout.** Home stays open beneath it and drew all its cards again with every set ticked, to update "N sets done" on Back to your workout. That banner is its own piece now; the rest of Home, and Progress, My workouts' builder, Templates, the programme and Welcome back, only redraw when a workout starts, ends or is renamed (lib/activeSession.ts `useActiveSessionName`).
+- **The workout read the whole log on every key.** Recent in Add an exercise was worked out again with each number typed, and each exercise card worked out every record in the log for itself. Both are worked out once now.
+- **Records were counted the slow way.** Milestones, the history's trophies, a month's and a year's records and an exercise's Record history each went through the whole log again for every workout. One pass now (`recordsTimeline` in the domain package), tested to give exactly what counting one workout at a time gave.
+- **Dates were written the slow way.** Each date set up its own formatter (about 60 times slower than keeping one); a long log's lists wrote hundreds. lib/dates.ts keeps one for each way of writing a date, and a new one when the phone changes time zone, so a date never shows in the zone you flew out of.
+- **Every time drew every session.** An exercise's page drew a row for each time you'd done it; now the latest 20, then **Show older**.
+- **Searching waited for the list.** The exercise library and Add an exercise now show each letter as you type it and draw the list just after.
+- **A page laid itself out early.** In a browser, each page measured where the floating buttons are as it opened, making the browser lay out the whole new page in the middle of opening it; it now measures just after.
+
+The bug sweep: 52 screens at 390 light, 320 light and 1280 dark, with the long log, for page errors, console errors, failed requests, "NaN", "undefined", "Invalid Date", "null" or "[object Object]" on screen, and anything wider than the window: none found. The time-zone slip above was the one bug, found by a test while making dates quicker, and fixed before it shipped.
+
+And three more workout features:
+
+1. **Return moves through a set.** A keyboard's Enter (or Android's Next) goes from the weight to the reps, then ticks the set (blank boxes count as their grey numbers, as a tick does) and goes on to the next set still to do, straight to the reps on a body-weight move. If the set can't be ticked, it says why and stays. An iPhone's number pad has no Return key.
+2. **Scroll to the next exercise** (Workout settings, on unless switched off): after an exercise's last set, or between the exercises of a superset, the page brings the next one up under the header, a moment after the tick, unless its top is already in the top half of the screen. With Reduce Motion it jumps rather than glides.
+3. **How long a saved workout takes, in My workouts:** "6 exercises · about 40 min", as its page already worked it out (40 s a set, its rests, 90 s between exercises).
+
+- Checked:
+  - domain 208, server 448 and app 798 tests (new: the one-pass records against one at a time, dates as toLocaleDateString writes them and across time zones, the time on My workouts), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser: the measurements above (scratchpad perfcheck.mjs, profile.mjs and trace.mjs); Enter from weight to reps to the next set (scratchpad b320.mjs), the page scrolling 593 px to bring Barbell row up after the bench's last set and staying put with the setting off, and the times on My workouts; Update 319's own checks again (batch319.mjs).
+- Not checked: on a phone. The headless browser here draws in software, so its paint times are slower than a phone's; the JavaScript and layout savings above carry over, the exact numbers won't.
+
 ## Update 319 · Ten more workout features: Workout settings, Start rest, count-in, other names and more
 
 *5 Dec 2026 · the commit "Workout settings, Start rest, count-in, search by other names, bar weights, Hide from friends, +10 kg"*

@@ -79,6 +79,13 @@ export default function WorkoutSettingsScreen() {
           subtitle={prefs.countIn ? '3, 2, 1 before the stopwatch starts, to get into position' : 'The stopwatch starts as you tap it'}
           toggle={{ value: prefs.countIn, onChange: (value) => setPref('countIn', value) }}
         />
+        <Row
+          icon="list"
+          tile={TILE.teal}
+          title="Scroll to the next exercise"
+          subtitle={prefs.scrollNext ? 'After its last set, and between the exercises of a superset' : 'The page stays where it is'}
+          toggle={{ value: prefs.scrollNext, onChange: (value) => setPref('scrollNext', value) }}
+        />
       </Group>
 
       <Group header="Screen">

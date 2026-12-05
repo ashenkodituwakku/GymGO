@@ -18,7 +18,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Card, Chip, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
-import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
+import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -39,7 +39,8 @@ export default function TemplatesScreen() {
   const own = useOwnTraining();
   const mine = useMemo(() => own.splits.map(templateOfSplit), [own.splits]);
   const log = useTrainingLog(account.token);
-  const active = useActiveSessionGlance();
+  // The workout going, by name: drawn again when it starts or ends, not with each set ticked.
+  const activeName = useActiveSessionName();
   const programme = useProgramme();
   const [level, setLevel] = useState<WorkoutTemplate['level'] | null>(null);
   const shown = TEMPLATES.filter((template) => level === null || template.level === level);
@@ -57,9 +58,9 @@ export default function TemplatesScreen() {
       <Txt variant="subhead" color={color.labelSecondary}>
         Popular training plans, ready to start. Each one rotates through its days.
       </Txt>
-      {active && (
+      {activeName !== null && (
         <Card style={styles.busy}>
-          <Txt variant="headline">{`${active.name} is still going`}</Txt>
+          <Txt variant="headline">{`${activeName} is still going`}</Txt>
           <Txt variant="footnote" color={color.labelSecondary}>
             Finish it or discard it before starting another.
           </Txt>
@@ -90,7 +91,7 @@ export default function TemplatesScreen() {
           template={template}
           next={nextTemplateDay(template, log.sessions)}
           logged={log.status === 'ready' ? (log.sessions[0]?.id ?? '') : null}
-          disabled={Boolean(active)}
+          disabled={activeName !== null}
           onStart={(index) => start(template, index)}
           onChange={() => (billing.isPro ? router.push({ pathname: '/split-edit', params: { id: template.id.slice('own-'.length) } }) : openPro('splits'))}
         />
@@ -135,7 +136,7 @@ export default function TemplatesScreen() {
           next={nextTemplateDay(template, log.sessions)}
           // Which workout is newest in your log: a new one means you've trained since a pick.
           logged={log.status === 'ready' ? (log.sessions[0]?.id ?? '') : null}
-          disabled={Boolean(active)}
+          disabled={activeName !== null}
           onStart={(index) => start(template, index)}
         />
       ))}

@@ -47,11 +47,15 @@ import { MuscleFigures } from '@/components/MuscleFigures';
 import { PageScroll } from '@/components/PageScroll';
 import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { formatDate } from '@/lib/dates';
+
+/** Sessions listed under Every time before Show older. */
+const EVERY_TIME_ROWS = 20;
 
 /** "25 Sep", with the year only when it isn't this one. */
 const dayLabel = (iso: string) => {
   const date = new Date(iso);
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+  return formatDate(date, { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 };
 
 export default function ExerciseProgressScreen() {
@@ -98,7 +102,9 @@ export default function ExerciseProgressScreen() {
   const tonnage = (kg: number) => `${Math.round(fromKg(kg, unit)).toLocaleString()}\u00a0${unit}`;
   /** A weight from a record, in your unit, to a tenth. */
   const weightOf = (kg: number) => formatWeight(Number(fromKg(kg, unit).toFixed(1)), unit);
-  const done = log.sessions.filter((session) => session.exercises.some((item) => item.exerciseId === exerciseId));
+  const done = useMemo(() => log.sessions.filter((session) => session.exercises.some((item) => item.exerciseId === exerciseId)), [log.sessions, exerciseId]);
+  // Every time, the latest first, 20 at a time: a long log drew a row for each of its sessions as the page opened.
+  const [everyShown, setEveryShown] = useState(EVERY_TIME_ROWS);
   // Over the whole log: sets, reps, weight lifted, and when you last did it.
   const totals = useMemo(() => exerciseTotals(log.sessions, exerciseId), [log.sessions, exerciseId]);
   // A rower's best split, or a treadmill's or bike's best pace, over every session.
@@ -136,7 +142,8 @@ export default function ExerciseProgressScreen() {
               {exercise.own ? 'Your own exercise' : `How to do it · ${exercise.cardio ? 'Conditioning' : exercise.compound ? 'Compound' : 'Isolation'}`}
             </Txt>
             <View style={styles.how}>
-              <ExerciseTile exerciseId={exercise.id} size={96} moving />
+              {/* A few reps, then still: on a loop it drew the picture again every frame while the page was open. */}
+              <ExerciseTile exerciseId={exercise.id} size={96} moving reps={6} />
               <Txt variant="headline" style={styles.flex}>
                 {exercise.cue || (exercise.own ? 'Say how to do it when you change it.' : '')}
               </Txt>
@@ -391,7 +398,7 @@ export default function ExerciseProgressScreen() {
               {log.error ?? 'Not logged yet.'}
             </Txt>
           ))}
-        {done.map((session, index) => {
+        {done.slice(0, everyShown).map((session, index) => {
           const logged = session.exercises.find((item) => item.exerciseId === exerciseId)!;
           const summary = setsSummary(logged.sets, session.unit, addsWeight(exerciseId));
           // A trophy where it set a record, as Record history counts them.
@@ -429,6 +436,9 @@ export default function ExerciseProgressScreen() {
           );
         })}
       </View>
+      {done.length > everyShown && (
+        <PrimaryButton label={`Show older (${done.length - everyShown})`} icon="history" tone="quiet" onPress={() => setEveryShown((shown) => shown + EVERY_TIME_ROWS)} />
+      )}
 
       {swaps.length > 0 && (
         <>

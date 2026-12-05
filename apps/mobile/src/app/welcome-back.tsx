@@ -24,7 +24,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { PrimaryButton, Txt } from '@/components/ui';
-import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
+import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { useApp } from '@/lib/app-state';
 import { collectionStats } from '@/lib/collection';
 import { haptic } from '@/lib/haptics';
@@ -60,7 +60,7 @@ export default function WelcomeBackScreen() {
   );
   // Up next: your training programme's next day first, else the next day of the plan you follow (as Home works it out).
   const programme = useProgramme();
-  const active = useActiveSessionGlance();
+  const active = useActiveSessionName() !== null;
   const upcoming = useMemo((): { caption: string; title: string; name: string; items: TemplateItem[] } | null => {
     if (active) return null;
     const progress = programme ? programmeProgress(programme, log.sessions, new Date()) : null;

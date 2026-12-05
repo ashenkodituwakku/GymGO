@@ -112,6 +112,8 @@ export interface Prefs {
   keepAwake: boolean;
   /** A hold's stopwatch counts 3, 2, 1 before it starts, to get into position; on unless switched off. */
   countIn: boolean;
+  /** After a set's ticked, the workout scrolls to what's next when that's another exercise (its last set, a superset's round); on unless switched off. */
+  scrollNext: boolean;
 }
 
 const RECENTS_KEY = 'gymgo.recents.v1';
@@ -225,7 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [compare, setCompare] = useState<string[]>([]);
   const compareLoaded = useRef(false);
   const [exploreRequest, setExploreRequest] = useState<ExploreRequest | null>(null);
-  const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true });
+  const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true, scrollNext: true });
   const [prefsReady, setPrefsReady] = useState(false);
   // Arcade with Pro, Marimba without: a lapsed Pro hears Marimba again, the pick kept for when it's back.
   useEffect(() => setSoundPack(soundPackFor(prefs.soundPack, billing.isPro)), [prefs.soundPack, billing.isPro]);
@@ -256,7 +258,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const lbBar = cleanBar(value.bar?.lb, 'lb');
       const bar = { ...(kgBar !== null ? { kg: kgBar } : {}), ...(lbBar !== null ? { lb: lbBar } : {}) };
       // The limited website shows real gyms only, whatever was kept (lib/limited.ts).
-      const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false };
+      const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false, scrollNext: value.scrollNext !== false };
       setHapticsEnabled(next.haptics);
       setSoundsEnabled(next.sounds);
       setLocationAllowed(next.location);

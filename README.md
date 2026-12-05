@@ -697,7 +697,13 @@ workouts go to your log.
 - **Workout settings** (Profile → **Workouts**): the rest for exercises
   you add (each exercise's own, or none, or 30 s to 5 min), **Start rest
   after each set**, **RPE on sets**, **Last time from the same workout**,
-  **Count in timed holds** and **Keep the screen on**. Kept on this device.
+  **Count in timed holds**, **Scroll to the next exercise** (after an
+  exercise's last set, and between a superset's exercises, the page brings
+  the next one up) and **Keep the screen on**. Kept on this device.
+- **Return moves through a set** (a keyboard's Enter, Android's Next):
+  weight, then reps, then it ticks the set and goes on to the next one
+  still to do (straight to the reps on a body-weight move). An iPhone's
+  number pad has no Return key.
 - **RPE** (Profile → Workouts → **RPE on sets**, off until you switch it
   on): a ticked set asks how hard it was, 6 to 10 in half steps, each
   said in reps you had left (10 is nothing left, 8 is two more). It shows
@@ -754,7 +760,8 @@ workouts go to your log.
   for more reps has beaten (100 kg × 5 makes 95 kg × 3 no record). Its
   tiles also count every set, rep and kilogram you've done of it and say
   when you last did it, each line of **Every time** names the workout and
-  opens it (a trophy marks the ones that set a record), and **Record history** lists each record it's broken, newest
+  opens it (a trophy marks the ones that set a record; the latest 20, then
+  **Show older**), and **Record history** lists each record it's broken, newest
   first, with the set and the workout. The finish screen shows the
   **muscles worked**, as a workout's own page does. Only against your own earlier sessions: the first
   time you log something is a starting point, not a record. A broken record
@@ -1153,7 +1160,8 @@ start in one tap. Saved workouts stay, and can still be started, if Pro
 ends. Sort them into **folders** of your own (the folder button beside a
 workout, or Move to folder on its page): folders are listed A to Z, fold
 away, and can be renamed or removed (the workouts stay). Moving and
-renaming work on Free too, since they're tidying. Each says how often
+renaming work on Free too, since they're tidying. Each says roughly how
+long it takes ("6 exercises · about 40 min", as its page works it out), how often
 you've done it and when last ("Done 3 times, last on 24 Nov"). **Duplicate** (Pro) makes
 a copy ("Push (copy)") in the same folder to change into a variation.
 Finish a saved workout differently (an exercise added or skipped, more or

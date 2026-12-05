@@ -9,7 +9,7 @@
  */
 
 import { exerciseName, MUSCLES, type Muscle, exerciseById } from './workout';
-import { recordsBroken, setCount, volumeKg, workingSets, type NewRecord, type TrainingSession } from './training';
+import { recordsTimeline, setCount, volumeKg, workingSets, type NewRecord, type TrainingSession } from './training';
 
 /** "2026-10": the month a moment falls in, on this device's calendar. */
 export function monthKeyOf(iso: string): string {
@@ -104,11 +104,10 @@ export function monthReport(sessions: readonly TrainingSession[], month: string)
   const these = inMonth(ordered, month);
   const previous = inMonth(ordered, shiftMonth(month, -1));
 
+  // Each workout's records, from one pass through the log (it read the whole log again for each workout).
+  const timeline = recordsTimeline(ordered);
   const records: MonthReport['records'] = [];
-  for (const session of these) {
-    const earlier = ordered.filter((other) => other.finishedAt < session.finishedAt);
-    for (const record of recordsBroken(session, earlier)) records.push({ ...record, date: session.finishedAt });
-  }
+  for (const session of these) for (const record of timeline.get(session.id) ?? []) records.push({ ...record, date: session.finishedAt });
 
   const byExercise = new Map<string, number>();
   for (const session of these) for (const logged of session.exercises) byExercise.set(logged.exerciseId, (byExercise.get(logged.exerciseId) ?? 0) + workingSets(logged.sets).length);

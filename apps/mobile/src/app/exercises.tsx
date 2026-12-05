@@ -7,7 +7,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -36,11 +36,14 @@ export default function ExercisesScreen() {
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<Muscle | null>(null);
   const [kit, setKit] = useState<KitFilter>('any');
-  const browsing = query.trim() === '' && muscle === null && kit === 'any';
+  // The list follows the search a moment behind it, so each letter shows as you type it and the list
+  // (up to 96 moves with their pictures) is drawn after, not before, the key appears.
+  const listQuery = useDeferredValue(query);
+  const browsing = listQuery.trim() === '' && muscle === null && kit === 'any';
   // Yours: listed at the top while browsing, found among GymGO's by a search or filter.
   const ownState = useOwnTraining();
   const mine = useMemo(() => ownExercises(), [ownState]);
-  const groups = useMemo(() => libraryGroups({ query, muscle, kit }, browsing ? EXERCISES : [...mine, ...EXERCISES]), [query, muscle, kit, browsing, mine]);
+  const groups = useMemo(() => libraryGroups({ query: listQuery, muscle, kit }, browsing ? EXERCISES : [...mine, ...EXERCISES]), [listQuery, muscle, kit, browsing, mine]);
   const count = groups.reduce((sum, group) => sum + group.exercises.length, 0);
   // In a browser, the count under the filters changed without a screen reader hearing it: once you pause
   // after searching or choosing a muscle or kit, it's read out.

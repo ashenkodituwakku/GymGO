@@ -22,7 +22,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Card, Chip, PrimaryButton, Segmented, Txt } from '@/components/ui';
-import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
+import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { LIMITED } from '@/lib/limited';
@@ -182,7 +182,8 @@ function Running({ programme }: { programme: Programme }) {
   const router = useRouter();
   const { account, billing, openPro, prefs } = useApp();
   const log = useTrainingLog(account.token);
-  const active = useActiveSessionGlance();
+  // The workout going, by name: drawn again when it starts or ends, not with each set ticked.
+  const activeName = useActiveSessionName();
   const unit = unitFor(prefs.country);
   const progress = useMemo(() => programmeProgress(programme, log.sessions, new Date()), [programme, log.sessions]);
   const next = nextProgrammeDay(programme, log.sessions);
@@ -197,7 +198,7 @@ function Running({ programme }: { programme: Programme }) {
 
   const start = () => {
     haptic.success();
-    if (!active) startSession({ name: programmeDayName(programme, day), workoutId: null, gymId: null, gymName: null, unit, items });
+    if (activeName === null) startSession({ name: programmeDayName(programme, day), workoutId: null, gymId: null, gymName: null, unit, items });
     router.push('/train');
   };
   // Swap: the next exercise along for the same muscle at a typical gym, kept for the rest of the programme.
@@ -306,10 +307,10 @@ function Running({ programme }: { programme: Programme }) {
           <Txt variant="footnote" color={color.labelSecondary}>
             {progressionRule(unit)}
           </Txt>
-          <PrimaryButton label={active ? 'Back to your workout' : `Start ${day.name}`} icon="play" onPress={start} />
-          {active && (
+          <PrimaryButton label={activeName !== null ? 'Back to your workout' : `Start ${day.name}`} icon="play" onPress={start} />
+          {activeName !== null && (
             <Txt variant="footnote" color={color.labelSecondary}>
-              {`${active.name} is in progress. Finish it before starting this one.`}
+              {`${activeName} is in progress. Finish it before starting this one.`}
             </Txt>
           )}
         </Card>

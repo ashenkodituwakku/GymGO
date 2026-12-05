@@ -9,6 +9,16 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 323 · Profile's search bar, tidier, without the purple border
+
+*5 Dec 2026 · the commit "Profile's search bar in iOS's style, no focus ring inside it"*
+
+You asked for the search bar to look better, without the annoying purple border.
+
+- **The border:** the shared text field drew a 2-point ring in the accent colour round itself when focused, which inside the rounded bar was a square purple box. The field can now leave its ring off (`focusRing={false}` on components/ui.tsx `Input`), and the search bar does: focus shows as the bar lifting instead (the page's card colour and a soft shadow) and the magnifier darkening. Windows' High Contrast still rings the whole bar in its highlight colour.
+- **The look, as iOS draws a search field:** a softer rounded rectangle (40 points tall, not a pill), "Search" as its placeholder, a small grey disc with a white cross to clear it (the search stays focused), and **Cancel** beside it while you search, which clears it and puts the keyboard away. A tap anywhere on the bar, not only on its words, starts typing.
+- Checked: app 805 tests, typecheck, lint and the empty-text scan; in a browser at 390, light and dark (scratchpad searchlook.mjs, settingsearch.mjs): no outline on the focused field, Cancel shown while searching and gone after, the clear button keeping focus, a tap on the bar's edge focusing it, and the search's results, switches and Appearance links as before.
+
 ## Update 322 · Search in Profile, the settings hub
 
 *5 Dec 2026 · the commit "Search settings in Profile"*

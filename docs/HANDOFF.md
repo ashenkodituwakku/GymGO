@@ -639,6 +639,14 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Search bar look** (5 Dec, Update 323). components/ui.tsx `Input`
+  takes `focusRing` (default true; false leaves webFocusRing's outline
+  off for a field whose frame shows focus). SettingsSearch.tsx: a
+  Pressable frame (accessible and focusable false, FIELD_FRAME) that
+  focuses the input, `fieldOn` (plate colour + shadow.plate) while
+  focused, the clear disc, and Cancel (FADE_IN/FADE_OUT) while focused or
+  holding text. Other search pills (the exercise library, Add an
+  exercise) still show the ring; switch them the same way if wanted.
 - **Search settings** (5 Dec, Update 322). lib/settingsSearch.ts:
   `SETTINGS` (id, title, where, words, icon, tile key, go = route /
   action / toggle, needs) and `searchSettings(query, context)`; a new row

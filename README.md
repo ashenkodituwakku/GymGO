@@ -1302,7 +1302,9 @@ npx pnpm@10 --filter @gymgo/server make-admin you@example.com
 GymPal (called Verity for a day, 28 November 2026) waits as a
 button in the bottom corner of every signed-in screen (above the tab bar on
 the tabs; on a computer, a pill that says **Ask GymPal**; not during a
-workout, on the welcome tour or on screens that open as sheets). Its logo
+workout, on the welcome tour or on screens that open as sheets, and on a
+phone's Explore not while a gym's card is open, where it sat on the card's
+Share button). Its logo
 is a speech bubble holding a dumbbell. Tap it and a chat opens; on a
 computer, **Ctrl + /** (⌘ / on a Mac) opens and closes it from anywhere, and
 Esc closes it. Appearance → **GymPal's button** puts it on the left, on the

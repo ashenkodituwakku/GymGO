@@ -9,6 +9,24 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 321 · The map on a phone: easier to tap, and a gym's card no longer hidden
+
+*5 Dec 2026 · the commit "Map on a phone: 44-point pins, card actions first, GymPal out of the card's way"*
+
+You asked for the bugs and glitches when using the map on a phone to be fixed. Tested on the website in Chromium as an iPhone 13, an iPhone SE and a Pixel 7, with touch: tapping pins, bubbles and the empty map, a drag that ends on a pin, two pins tapped quickly, a double tap, a row of the list, other tabs and back. Pins opened the right gym's card, the same pin kept it open, the empty map closed it, a drag never opened one, quick taps ended on the last pin, and the map kept its place across tabs. What was wrong:
+
+- **A tap just off a pin missed it.** On the website a pin took taps only on its 28-point dot (the Android app's map page already took 44). A finger a little off landed on the map instead, which closed the open card or did nothing: the map "not responding". Every dot and bubble now takes taps across at least 44 points, as Apple asks; they look and sit exactly as before. Checked: a tap 18 points right of a pin's middle opens it.
+- **A small phone hid the card's buttons.** Explore's card opens at a little over half the screen, and the row of Go, Call, Website, Save and Share came after the photos: on an iPhone SE it was cut off behind the tab bar, and under a gym's 180-point photo even a larger iPhone showed only its top. On a phone the row now comes straight after the gym's name, as Apple Maps orders a place, then the photos. The panel on a computer and the gym's own page are as they were.
+- **GymPal's button sat on Share.** On a phone it waits above the tab bar, where an open card's Share button is. It now steps away while a gym's card is open on Explore and comes back when the card closes; on other tabs it shows as usual (lib/gymPalBus.ts `tuckGymPal`).
+- **The map's "moving" mark was set on every frame.** While the map moves, the website marks the page so the sheet's blur can rest; it set that mark again on each frame of a pan, making the browser look over the page's styles each time. Once per move now.
+
+Not changed: the phone app's iPhone map (Apple's, through react-native-maps) already ignores a map tap that came from a pin, and keeps a short beat for a pin's press that arrives second. Its card and GymPal changes above apply there too.
+
+- Checked:
+  - domain 208, server 448 and app 798 tests, typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in Chromium as an iPhone 13, an iPhone SE and a Pixel 7, with touch (scratchpad maptouch.mjs, maptouch2.mjs, offtap.mjs): each step above, the card's Save and Share uncovered on all three, and GymPal back when the card closes, on Saved and on Home.
+- Not checked: on a phone. Headless Chromium here has no graphics chip, so its map frames are drawn in software and copied back each frame (1.7 s of a card's opening at 4x); a phone draws them on its graphics chip, so those timings say nothing about a phone's lag.
+
 ## Update 320 · Less lag in a workout and on long logs, a bug sweep, and three more workout features
 
 *5 Dec 2026 · the commit "Less lag in a workout and on long logs; Return moves through a set; scroll to the next exercise; time on My workouts"*

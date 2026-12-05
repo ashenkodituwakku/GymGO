@@ -72,6 +72,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
 import { releaseKeyboard } from '@/lib/keyboardHold';
 import { TAP } from '@/lib/pointer';
+import { tuckGymPal } from '@/lib/gymPalBus';
 
 const PEEK = 150;
 
@@ -675,6 +676,13 @@ function MapScreen() {
     }
   }, [wide, selectedId]);
 
+  // On a phone, a gym's card fills the bottom of the screen, and GymPal's corner button sat on its Share
+  // button: tucked away while a card is open, back when it closes (only here: another tab shows it).
+  useEffect(() => {
+    tuckGymPal('/explore', !wide && selectedId !== null);
+  }, [wide, selectedId]);
+  useEffect(() => () => tuckGymPal('/explore', false), []);
+
   const panelWas = useRef(panel);
   useEffect(() => {
     const was = panelWas.current;
@@ -914,6 +922,8 @@ function MapScreen() {
       <PlaceCard
         key={selected.record.location.id}
         staged
+        // On a phone, the sheet opens a little over halfway: Go and Call first, then the photos.
+        actionsFirst={inSheet}
         result={selected}
         visitMinute={filters.visitMinuteOfDay}
         visitDate={filters.visitDate}

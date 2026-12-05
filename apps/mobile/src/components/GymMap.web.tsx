@@ -81,7 +81,10 @@ function pinElement(fill: string, selected: boolean, label: string, gymId: strin
   // map's corner and moves it with a transform. Set to relative, every pin was
   // laid out below the one before it, so each sat further off its gym (28 px
   // more per pin) and slid across the map as it zoomed.
-  wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;cursor:pointer;';
+  // A dot takes taps across a full 44 points round its 28, as on Android's map page (even padding keeps it centred
+  // on its gym): on a phone's browser a tap just off the dot hit the map instead, which closed the open card.
+  // The picked teardrop stands on its tip, so it gets none.
+  wrap.style.cssText = `display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:${selected ? 0 : 8}px;cursor:pointer;`;
   if (selected) {
     // One smooth teardrop (no seam where a pointer meets a disc), lit from above, with its shadow on the ground under the tip.
     const id = `gg${Math.random().toString(36).slice(2, 8)}`;
@@ -120,7 +123,8 @@ function bubbleElement(fill: string, count: number): HTMLElement {
   wrap.className = 'gg-pin';
   wrap.setAttribute('aria-label', `${count} gyms here. Zoom in`);
   wrap.tabIndex = -1;
-  wrap.style.cssText = 'display:flex;background:none;border:0;padding:0;cursor:pointer;';
+  // At least 44 points to tap, like a pin.
+  wrap.style.cssText = `display:flex;background:none;border:0;padding:${Math.max(0, (44 - size) / 2)}px;cursor:pointer;`;
   const face = document.createElement('div');
   face.className = 'gg-face';
   face.style.cssText =
@@ -385,7 +389,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       page?.removeAttribute('data-gg-map-moving');
     };
     instance.on('move', () => {
-      page?.setAttribute('data-gg-map-moving', '');
+      // Once per move, not on each of its frames: setting it again had the browser look over the page's styles each time.
+      if (page && !page.hasAttribute('data-gg-map-moving')) page.setAttribute('data-gg-map-moving', '');
       clearTimeout(still);
       still = setTimeout(settled, 700);
     });

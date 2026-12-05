@@ -639,6 +639,18 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **The map on a phone** (5 Dec, Update 321). GymMap.web.tsx
+  pinElement pads a dot 8 px (none for the picked teardrop, which is
+  anchored at its tip) and bubbleElement to 44 px, matching mapPage.ts;
+  the `move` handler sets data-gg-map-moving only when it isn't set.
+  PlaceCard `actionsFirst` (Explore's placeCard(true), the phone sheet)
+  renders the actions before `photos`. lib/gymPalBus.ts `tuckGymPal(path,
+  on)` and `useGymPalTucked(path)` (a Set of paths; GymPal.tsx adds it to
+  `hidden` for its pathname); explore.tsx tucks '/explore' while
+  `!wide && selectedId` and untucks on unmount. Touch tests: scratchpad
+  maptouch.mjs (device, scheme), maptouch2.mjs, offtap.mjs, with CDP
+  Input.dispatchTouchEvent; pins under the sheet are skipped by checking
+  elementFromPoint at their centre.
 - **Less lag, Return, scroll to next** (5 Dec, Update 320). Measuring:
   scratchpad perfcheck.mjs (long tasks and event timing per screen;
   `seed` adds 220 "Perf seed" workouts, `clean` removes them), profile.mjs

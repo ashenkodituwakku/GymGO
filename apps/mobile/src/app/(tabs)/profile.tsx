@@ -11,7 +11,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { Platform, StyleSheet, View } from 'react-native';
 import { AppBadge, Wordmark } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
-import { Pressy } from '@/components/motion';
+import { FADE_IN, Pressy } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { OrDivider, SocialButtons, useAnySocial, type TokenHandler } from '@/components/SocialSignIn';
@@ -41,7 +41,8 @@ import { LIMITED } from '@/lib/limited';
 import { CITY_LIST } from '@/lib/places';
 import { loadReminders, reminderDays } from '@/lib/reminders';
 import { TAP } from '@/lib/pointer';
-import { SettingsSearchField } from '@/components/SettingsSearch';
+import { SearchField } from '@/components/SearchField';
+import Animated from 'react-native-reanimated';
 import { searchSettings, type SettingEntry, type SettingSwitch } from '@/lib/settingsSearch';
 
 /** The real cities built into the app (the invented demo city aside). */
@@ -207,11 +208,14 @@ export default function Profile() {
 
   return (
     <TabScreen title="Profile" glow>
-      <SettingsSearchField value={query} onChange={setQuery} />
+      <SearchField value={query} onChange={setQuery} placeholder="Search" accessibilityLabel="Search settings and tools" cancel />
+      {/* The results and Profile's groups fade into each other's place, as the search starts and ends. */}
       {searching ? (
-        results
+        <Animated.View key="results" entering={FADE_IN} style={styles.swap}>
+          {results}
+        </Animated.View>
       ) : (
-        <>
+        <Animated.View key="groups" entering={FADE_IN} style={styles.swap}>
         {me ? (
           <Pressy
             onPress={() => router.push('/account')}
@@ -451,7 +455,7 @@ export default function Profile() {
             The truthful gym finder
           </Txt>
         </View>
-        </>
+        </Animated.View>
       )}
     </TabScreen>
   );
@@ -704,6 +708,8 @@ function PackRow() {
 }
 
 const styles = themed(() => StyleSheet.create({
+  // The groups (or the results) in one view, spaced as the page spaces its blocks (components/ios.tsx TabScreen).
+  swap: { gap: space[5] },
   settings: { paddingHorizontal: space[4], paddingBottom: space[4] },
   flex: { flex: 1 },
   center: { textAlign: 'center' },

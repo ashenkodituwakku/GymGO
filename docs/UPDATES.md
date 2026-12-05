@@ -9,6 +9,17 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 324 · Every search field the same, with smoother motion
+
+*5 Dec 2026 · the commit "One search field everywhere, with smoother motion"*
+
+You asked for the exercise library's search and Add an exercise to match Profile's, and for the animations to be smoother and sleeker.
+
+- **One search field** (components/SearchField.tsx) now serves Profile, the exercise library, the picker that adds or replaces an exercise in a workout, Your country, tagging a gym on a workout, and the icon search when you make your own exercise. Each lifts when focused (the card colour and a soft shadow) with no purple ring or border, and has the grey disc to clear it; Profile and the exercise library have Cancel. Explore's capsule search lifts the same way in place of its purple border. components/SettingsSearch.tsx is gone.
+- **Smoother motion:** the lift fades in over 220 ms and out over 180 ms; Cancel slides in as its room opens, so the field narrows over a third of a second rather than jumping in one frame, and widens back the same way; the clear disc scales in and out; Profile's results and groups fade as they swap. One easing curve throughout (quick to start, gentle to rest), on the UI thread on a phone. With Reduce Motion on (the phone's or Appearance's), it all changes at once.
+- **Kept:** in the picker the down arrow still moves into the list, and Escape with nothing typed still closes it; elsewhere Escape clears what's typed. Explore's own behaviour (recent searches, Filters) is unchanged.
+- Checked: domain 208, server 448 and app 805 tests, typecheck, lint, the empty-text scan, and the Android and iOS bundles; in a browser at 390, light and dark (scratchpad searchmotion.mjs, settingsearch.mjs): no outline, border or accent ring on any focused search, the lift at full strength, Cancel narrowing the field over 15 frames in steps of at most 13 px and widening it back, the clear disc, Escape, the picker's arrow and Escape, and Profile's results, switches and Appearance links as before.
+
 ## Update 323 · Profile's search bar, tidier, without the purple border
 
 *5 Dec 2026 · the commit "Profile's search bar in iOS's style, no focus ring inside it"*

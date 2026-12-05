@@ -26,6 +26,7 @@ import { GymRowsSkeleton } from './Skeleton';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { Icon } from './Icon';
+import { FieldLift } from './SearchField';
 import { Chip, PrimaryButton, TIER_COLOUR, Txt, LiveLine, useAnnouncer } from './ui';
 import { AdSlot } from './AdSlot';
 import { Avatar } from './Avatar';
@@ -183,15 +184,15 @@ export const ResultsContent = memo(function ResultsContent({
 
   const search = (
     <View ref={searchRow} style={styles.searchRow}>
-      <View {...FIELD_FRAME} style={[styles.search, focused && styles.searchFocused]}>
-        <Icon name="search" size={16} color={color.labelSecondary} />
+      <View {...FIELD_FRAME} style={styles.search}>
+        <FieldLift on={focused} round={radius.pill} />
+        <Icon name="search" size={16} color={focused ? color.label : color.labelSecondary} />
         <SearchInput
           ref={searchRef as never}
           value={query}
           onChangeText={onQueryChange}
           onFocus={() => {
-            // In a browser, where the keyboard can land here, show it; phones draw no ring.
-            if (Platform.OS === 'web') setFocused(true);
+            setFocused(true);
             setSearching(true);
             onSearchFocus();
           }}
@@ -706,11 +707,10 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: color.fill,
     ...shadow.rim,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
   },
-  searchFocused: { borderColor: color.brand },
   input: {
+    // Positioned, so in a browser it draws over the lift (an absolute layer draws over plain ones).
+    position: 'relative',
     flex: 1,
     minWidth: 0,
     fontSize: 17,
@@ -719,8 +719,8 @@ const styles = themed(() => StyleSheet.create({
     paddingVertical: 0,
     height: 40,
     backgroundColor: 'transparent',
-    // The whole field shows focus (its accent border), so the browser draws
-    // no box of its own around the text as you type.
+    // The whole field shows focus (it lifts), so the browser draws no box
+    // of its own around the text as you type.
     ...NO_WEB_OUTLINE,
   },
   avatar: {

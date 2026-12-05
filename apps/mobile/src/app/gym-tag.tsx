@@ -17,7 +17,8 @@ import { Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
-import { Input, LiveLine, Txt, useSaidWhenStill } from '@/components/ui';
+import { SearchField } from '@/components/SearchField';
+import { LiveLine, Txt, useSaidWhenStill } from '@/components/ui';
 import { updateSession, useActiveSession } from '@/lib/activeSession';
 import { api, problemText } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
@@ -145,7 +146,7 @@ export default function GymTagScreen() {
   return (
     <PageScroll style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ScreenOptions options={{ title: 'Which gym?' }} />
-      <Input value={query} onChangeText={setQuery} placeholder="Search gyms" autoCorrect={false} accessibilityLabel="Search gyms by name or suburb" style={styles.search} />
+      <SearchField value={query} onChange={setQuery} placeholder="Search gyms" accessibilityLabel="Search gyms by name or suburb" />
       {foundSaid}
       <LiveLine>
         {problem && (
@@ -225,7 +226,6 @@ const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
     content: { padding: space[4], gap: space[3], paddingBottom: space[8] * 2, width: '100%', maxWidth: 560, alignSelf: 'center' },
-    search: { height: 44, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 17 },
     section: { gap: space[2] },
     sectionTitle: { marginLeft: space[4] },
     group: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },

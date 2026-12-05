@@ -639,14 +639,31 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **One search field** (5 Dec, Update 324). components/SearchField.tsx
+  (forwardRef to the TextInput): value, onChange, placeholder, label,
+  autoFocus, `cancel` (Cancel beside it while focused or holding text),
+  `onKey` (web keys first; return true when handled, else Escape clears).
+  `FieldLift` ({ on, round }) is the focus lift: an absolute first child
+  (plate colour + shadow.plate) whose opacity Reanimated fades (220 in,
+  180 out, bezier 0.2/0/0/1); the field has no border so it covers it
+  exactly, and the input is `position: 'relative'` so a browser draws it
+  over the lift (an absolute layer otherwise paints over unpositioned
+  ones, which greyed the typed text). Cancel's room animates width
+  (0 → its measured width) while Cancel slides and fades; the clear disc
+  uses ZoomIn/ZoomOut; all with useCalm() and ReduceMotion.System. Used by
+  profile.tsx (results/groups swapped under FADE_IN by key), exercises.tsx,
+  AddExercise.tsx (ArrowDown into LIST, Escape with nothing typed closes),
+  country.tsx, gym-tag.tsx and exercise-edit.tsx; ResultsContent.tsx uses
+  FieldLift with radius.pill in place of `searchFocused`, and now sets
+  `focused` on phones too. SettingsSearch.tsx is deleted (Update 322 and
+  323 entries below still name it).
 - **Search bar look** (5 Dec, Update 323). components/ui.tsx `Input`
   takes `focusRing` (default true; false leaves webFocusRing's outline
   off for a field whose frame shows focus). SettingsSearch.tsx: a
   Pressable frame (accessible and focusable false, FIELD_FRAME) that
   focuses the input, `fieldOn` (plate colour + shadow.plate) while
   focused, the clear disc, and Cancel (FADE_IN/FADE_OUT) while focused or
-  holding text. Other search pills (the exercise library, Add an
-  exercise) still show the ring; switch them the same way if wanted.
+  holding text. The other search fields followed in Update 324.
 - **Search settings** (5 Dec, Update 322). lib/settingsSearch.ts:
   `SETTINGS` (id, title, where, words, icon, tile key, go = route /
   action / toggle, needs) and `searchSettings(query, context)`; a new row

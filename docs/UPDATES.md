@@ -9,6 +9,22 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 322 · Search in Profile, the settings hub
+
+*5 Dec 2026 · the commit "Search settings in Profile"*
+
+You asked for a search on the settings hub. Profile now opens with **Search settings**, as iPhone Settings does:
+
+- **What it finds:** every row on Profile (your training tools, your gyms, friends, the settings, About and Legal) and the settings one level down: Workout settings' seven, each part of Appearance (Light or dark, Dark mode, Layout, Text size, Reduce motion, Look, Corners, Liquid Glass, Accent colour, Map style, Celebrations, Sound pack, Clock, GymPal's button), your account (name, email, picture, password, Download my data, Delete account, Sign out), Reminders, GymGO Pro and more: 74 in all (lib/settingsSearch.ts).
+- **How it matches:** by name, by where it lives ("appearance" lists Appearance and everything in it) and by the words people use: "dark mode", "vibration" (Haptics), "1RM" (1-rep max), "font" (Text size), "log out" (Sign out), "street view" (Google content), "countdown" (Count in timed holds). Every word typed has to match; case, accents and apostrophes don't matter. A name that starts with what's typed comes first.
+- **What a result does:** a switch (Haptics, Sounds, Location, GymPal, Google content, Demo mode, and Workout settings' switches) shows as a switch, to flip right there; How we check facts and Where the data comes from open under their result; anything else opens its page. An Appearance result opens Appearance scrolled to that part, its heading just under the top bar. Each result says where it lives ("Profile › Appearance").
+- **Only what's there for you:** results follow what Profile shows: no account settings when signed out, no Reminders in a browser, Moderation only for moderators, Manage subscription only with one to manage, nothing that needs the server on the limited website.
+- Typed, the results take the place of Profile's groups; the × or, with a keyboard, Escape clears it and brings them back. With nothing matching: "Nothing matches “…”. Try another word, like “dark”, “rest” or “password”."
+- Checked:
+  - domain 208, server 448 and app 805 tests (new: ranking, other words, what's offered to whom, every result's page exists, Appearance's parts), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser at 390 light and 1280 dark (scratchpad settingsearch.mjs): "dark" listing Dark mode then Light or dark; Haptics flipped from "vibration" and kept; How we check facts opening in the results; nothing found for "zebra crossing"; Escape clearing and the groups back; "accent" and "text size" opening Appearance with Accent and Text 76 to 79 points from the top.
+- Not checked: on a phone.
+
 ## Update 321 · The map on a phone: easier to tap, and a gym's card no longer hidden
 
 *5 Dec 2026 · the commit "Map on a phone: 44-point pins, card actions first, GymPal out of the card's way"*

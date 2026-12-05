@@ -12,8 +12,10 @@
  * Reduce motion, which keeps GymGO still without changing the phone.
  */
 
-import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import type { Measurable } from '@/lib/layout';
 import { BrandFill } from '@/components/BrandFill';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { loadAllLookFonts } from '@/lib/lookFonts';
@@ -248,9 +250,41 @@ export default function AppearanceScreen() {
     setThemeChoice({ accent });
   };
 
+  // Opened at one part of the page (Profile's search: "accent", "text size"): each part's heading is measured
+  // once it's drawn, and the page scrolls to it.
+  const params = useLocalSearchParams<{ section?: string }>();
+  const scroller = useRef<ScrollViewInstance | null>(null);
+  const scrolledY = useRef(0);
+  const heads = useRef(new Map<string, Measurable | null>());
+  const headFns = useRef(new Map<string, (node: unknown) => void>());
+  const headRef = (id: string) => {
+    let keep = headFns.current.get(id);
+    if (!keep) {
+      keep = (node: unknown) => void heads.current.set(id, node as Measurable | null);
+      headFns.current.set(id, keep);
+    }
+    return keep;
+  };
+  const stillMotion = useReducedMotion();
+  const section = typeof params.section === 'string' ? params.section : null;
+  useEffect(() => {
+    if (!section || section === 'mode') return;
+    const timer = setTimeout(() => {
+      const head = heads.current.get(section);
+      const view = scroller.current as unknown as Measurable | null;
+      if (!head?.measureInWindow || !view?.measureInWindow) return;
+      view.measureInWindow((_x, viewTop) =>
+        head.measureInWindow((_hx, headTop) => scroller.current?.scrollTo({ y: Math.max(0, scrolledY.current + headTop - viewTop - space[3]), animated: !stillMotion })),
+      );
+    }, 300);
+    return () => clearTimeout(timer);
+    // Once, as the page arrives with its part named.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section]);
+
   return (
     <View style={styles.flex}>
-      <PageScroll style={styles.page} contentContainerStyle={styles.content}>
+      <PageScroll ref={scroller} onScroll={(event) => void (scrolledY.current = event.nativeEvent.contentOffset.y)} style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: 'Appearance' }} />
 
         <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.headCaps]}>
@@ -290,9 +324,11 @@ export default function AppearanceScreen() {
           Automatic matches your phone’s light or dark setting.
         </Txt>
 
-        <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.sectionGap, styles.headCaps]}>
-          Dark mode
-        </Txt>
+        <View ref={headRef('dark')}>
+          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.sectionGap, styles.headCaps]}>
+            Dark mode
+          </Txt>
+        </View>
         <View style={styles.modes} accessibilityRole="radiogroup">
           {DARK_STYLES.map((style) => {
             const on = choice.dark === style.id;
@@ -326,7 +362,7 @@ export default function AppearanceScreen() {
         </Txt>
 
         {/* How you get around: the floating tab bar or a sidebar menu, automatic until chosen (lib/navLayout.ts). */}
-        <View style={styles.accentHead}>
+        <View ref={headRef('layout')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Layout
           </Txt>
@@ -403,7 +439,7 @@ export default function AppearanceScreen() {
           </Pressable>
         )}
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('text')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Text
           </Txt>
@@ -465,7 +501,7 @@ export default function AppearanceScreen() {
           Adds to your phone’s text size setting. Free for everyone.
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('motion')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Motion
           </Txt>
@@ -512,7 +548,7 @@ export default function AppearanceScreen() {
             : 'Reduces motion in GymGO only, including celebrations.'}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('look')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Look
           </Txt>
@@ -546,7 +582,7 @@ export default function AppearanceScreen() {
           {LOOKS[lookInUse].blurb}.{LOOKS[lookInUse].scheme === 'dark' ? ` ${LOOKS[lookInUse].name} is always dark, whatever the mode above.` : ''} Evidence colours keep their meaning in every look.
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('corners')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Corners
           </Txt>
@@ -593,7 +629,7 @@ export default function AppearanceScreen() {
             : `${CORNER_STYLES.find((style) => style.id === cornersInUse)!.blurb}, on cards, buttons and sheets. Round buttons and pills stay round.`}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('glass')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Liquid Glass
           </Txt>
@@ -637,7 +673,7 @@ export default function AppearanceScreen() {
               : `How glassy GymGO is: the controls, sheets and bars over the map, and the cards on every page, with ${LOOKS[lookInUse].backdrop ? 'the page’s colours showing' : 'your accent glowing'} through from behind. 0% makes it all solid; 100% is the clearest that keeps text readable.`}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('accent')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Accent
           </Txt>
@@ -722,7 +758,7 @@ export default function AppearanceScreen() {
             : 'Indigo is free. Other accents and styles come with GymGO Pro. Dark mode is free.'}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('map')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Map
           </Txt>
@@ -765,7 +801,7 @@ export default function AppearanceScreen() {
           {mapNote(mapStyleInUse, scheme, billing.isPro)}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('celebrations')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Celebrations
           </Txt>
@@ -811,7 +847,7 @@ export default function AppearanceScreen() {
           {`${CELEBRATIONS.find((item) => item.id === celebrationInUse)!.blurb}. Plays on the workout summary when you set a record or meet your weekly goal${billing.isPro ? '' : '. Fireworks, stars and emoji come with GymGO Pro'}. Off when Reduce Motion is on.`}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('sounds')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Sounds
           </Txt>
@@ -859,7 +895,7 @@ export default function AppearanceScreen() {
             : 'Sounds are off. Turn them on in Profile → Settings.'}
         </Txt>
 
-        <View style={styles.accentHead}>
+        <View ref={headRef('clock')} style={styles.accentHead}>
           <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
             Clock
           </Txt>
@@ -901,7 +937,7 @@ export default function AppearanceScreen() {
 
         {prefs.gymPal && (
           <>
-            <View style={styles.accentHead}>
+            <View ref={headRef('gympal')} style={styles.accentHead}>
               <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
                 GymPal’s button
               </Txt>

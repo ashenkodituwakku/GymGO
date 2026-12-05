@@ -346,7 +346,12 @@ your accent glows behind them.
   **Account**: profile picture, name, email, password, Apple and Google,
   your data, sign out, delete), Training (Progress, My workouts, Plate calculator, 1-rep max, Interval timer), Pro, your
   gyms, Settings (Country, **Appearance**, Haptics, **Sounds**, **Location**,
-  **GymPal**, Demo mode), and where GymGO's facts come from.
+  **GymPal**, Demo mode), and where GymGO's facts come from. **Search
+  settings** at the top finds any of it, and the settings a level down
+  (each part of Appearance, Workout settings, your account), by name or
+  the words people use ("dark mode", "vibration", "1RM", "log out"): a
+  switch can be flipped right there in the results, and anything else
+  opens where it lives (Appearance at its part).
 - **Appearance**: Automatic (follows your phone), Light or Dark, for
   everyone, and dark in **Black** (true black, the default) or **Dim** (a
   soft blue-grey, easier in a lit room; the Standard look's, as the other

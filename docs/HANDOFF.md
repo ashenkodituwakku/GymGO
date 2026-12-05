@@ -639,6 +639,17 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Search settings** (5 Dec, Update 322). lib/settingsSearch.ts:
+  `SETTINGS` (id, title, where, words, icon, tile key, go = route /
+  action / toggle, needs) and `searchSettings(query, context)`; a new row
+  on Profile or a sub-page needs an entry here (the test checks each
+  route's screen exists). Profile (`query`, `found`, `switchOn`, `flip`,
+  `choose`, `results`) renders results in place of the groups;
+  `explainer(key)` is shared by the About rows and their results.
+  appearance.tsx takes `?section=` (mode, dark, layout, text, motion,
+  look, corners, glass, accent, map, celebrations, sounds, clock, gympal):
+  each heading's view has `headRef(id)`, measured with measureInWindow
+  300 ms after arrival and scrolled to.
 - **The map on a phone** (5 Dec, Update 321). GymMap.web.tsx
   pinElement pads a dot 8 px (none for the picked teardrop, which is
   anchored at its tip) and bubbleElement to 44 px, matching mapPage.ts;

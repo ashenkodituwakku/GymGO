@@ -28,6 +28,7 @@ import { withoutKnown } from '@gymgo/osm';
 import { MELBOURNE_ATTRIBUTION } from '@gymgo/melbourne-data';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ApiError, api, problemText } from '@/lib/api';
+import { needsSignIn } from '@/lib/apiErrors';
 import { EMPTY, locatedNotice, placeWords } from '@/lib/copy';
 import { openingPlace } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
@@ -402,7 +403,9 @@ function MapScreen() {
       if (latestFilters.current.centre !== from) return;
       if (orGym) return openGymRef.current(orGym);
       haptic.warn();
-      setNotice(problemText(error, EMPTY.outOfArea));
+      // A guest on the website, which lets one in: the server's place finder answers only to an account. Where to get
+      // one, and what works without it, rather than its bare "Sign in first."
+      setNotice(needsSignIn(error) ? 'Finding places anywhere needs an account: sign in on Profile. Without one, search the cities built in.' : problemText(error, EMPTY.outOfArea));
       focusWhenLost(() => searchInput.current);
     }
   }, [rememberPlace, focusResults, focusWhenLost]);
@@ -552,7 +555,8 @@ function MapScreen() {
           setFilters((current) => inArea(current, box, THIS_AREA, { timezone: current.timezone, countryCode }));
           setNotice(null);
         } else {
-          setNotice(problemText(error, 'Couldn’t search this area. Try again.'));
+          // A guest on the website: the map search answers only to an account (as Finding places anywhere does).
+          setNotice(needsSignIn(error) ? 'Searching the map needs an account: sign in on Profile. Without one, search the cities built in.' : problemText(error, 'Couldn’t search this area. Try again.'));
         }
       } finally {
         areaAsking.current = false;

@@ -87,6 +87,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { startSession } from '@/lib/activeSession';
 import { ApiError, OfflineError, api, apiBase, problemText, type BuiltWorkout, type ChatTurn, type GymPalAction } from '@/lib/api';
+import { needsSignIn } from '@/lib/apiErrors';
 import { useApp } from '@/lib/app-state';
 import { onGymPalRequest, useGymPalTucked } from '@/lib/gymPalBus';
 import { GYMPAL_BUTTON, GYMPAL_EDGE, GYMPAL_PILL, GYMPAL_TAB } from '@/lib/gymPalSize';
@@ -160,7 +161,8 @@ const OPENS_HINT = POINTER ? `${OPENS}. ${GYMPAL_KEYS} opens it too` : OPENS;
  */
 type Line = ChatTurn & { id: number; waited?: boolean; about?: string; refused?: boolean; action?: GymPalAction };
 /** Whether GymPal can answer here: not asked yet, yes, not set up (no server, or no key on it), or the server can't be reached. */
-type State = 'unknown' | 'on' | 'off' | 'away';
+/** `guest`: a guest on the website, which lets one in; GymPal is there, but the server answers only to an account. */
+type State = 'unknown' | 'on' | 'off' | 'away' | 'guest';
 /** What a screen told GymPal: its name for the person, and the lines sent. */
 type Topic = { label: string; text: string };
 /** A built workout's card: saving it, saved (and where), or neither yet. */
@@ -187,7 +189,8 @@ export function GymPal() {
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<{ text: string; toPro?: boolean } | null>(null);
+  // `toSignIn`: refused for want of a sign-in (a guest on the website), where trying again can't help; Sign in can.
+  const [problem, setProblem] = useState<{ text: string; toPro?: boolean; toSignIn?: boolean } | null>(null);
   const [state, setState] = useState<State>('unknown');
   // Where chats go, as the server says (an older server doesn't: OpenRouter, as it was then).
   const [service, setService] = useState('OpenRouter');
@@ -214,7 +217,9 @@ export function GymPal() {
         if (status.service) setService(status.service);
         setActions(status.actions === true);
       } catch (error) {
-        next = error instanceof OfflineError ? 'away' : 'off';
+        // A guest: a question then says to sign in ("Sign in to chat with GymPal"), not GymPal's apology for not being
+        // set up, and the status says so, not "Being set up".
+        next = error instanceof OfflineError ? 'away' : needsSignIn(error) ? 'guest' : 'off';
       }
     }
     setState(next);
@@ -285,7 +290,7 @@ export function GymPal() {
         if (error instanceof ApiError && error.code === 'pro_required') setUseLog(false);
         setProblem(
           error instanceof ApiError && error.status === 401
-            ? { text: 'Sign in to chat with GymPal.' }
+            ? { text: 'Sign in to chat with GymPal.', toSignIn: true }
             : { text: problemText(error, 'GymPal couldn’t answer. Try again.'), toPro: error instanceof ApiError && (error.code === 'gympal_limit' || error.code === 'pro_required') },
         );
       }
@@ -493,6 +498,10 @@ export function GymPal() {
           onPro={() => {
             close();
             openPro('gympal');
+          }}
+          onSignIn={() => {
+            close();
+            router.push('/sign-in');
           }}
           onStart={startWorkout}
           onSave={(lineId, workout) => void saveWorkout(lineId, workout)}
@@ -723,6 +732,7 @@ function Chat({
   onSend,
   onSuggest,
   onRetry,
+  onSignIn,
   onForget,
   onStartOver,
   onPro,
@@ -739,7 +749,7 @@ function Chat({
   draft: string;
   setDraft: (text: string) => void;
   pending: boolean;
-  problem: { text: string; toPro?: boolean } | null;
+  problem: { text: string; toPro?: boolean; toSignIn?: boolean } | null;
   state: State;
   /** The AI service chats go to, as the server says. */
   service: string;
@@ -755,6 +765,8 @@ function Chat({
   onSend: () => void;
   onSuggest: (question: string) => void;
   onRetry: () => void;
+  /** Refused for want of a sign-in: to the sign-in screen. */
+  onSignIn: () => void;
   onForget: () => void;
   onStartOver: () => void;
   onPro: () => void;
@@ -777,7 +789,7 @@ function Chat({
   const canSend = draft.trim().length > 0 && !pending;
   // A lift as it opens, and one with each answer.
   const answers = lines.filter((line) => line.role === 'assistant').length;
-  const status = state === 'off' ? 'Being set up' : state === 'away' ? 'Can’t reach GymGO' : state === 'on' ? 'Online' : 'Connecting';
+  const status = state === 'off' ? 'Being set up' : state === 'away' ? 'Can’t reach GymGO' : state === 'guest' ? 'Sign in to chat' : state === 'on' ? 'Online' : 'Connecting';
 
   // A browser: Enter sends, Shift+Enter starts a new line.
   const onKeyPress = (event: TextInputKeyPressEvent) => {
@@ -840,7 +852,7 @@ function Chat({
                     GymPal
                   </Txt>
                   <View style={styles.statusRow}>
-                    <View style={[styles.statusDot, state === 'on' ? styles.dotOn : state === 'off' ? styles.dotWait : styles.dotAway]} />
+                    <View style={[styles.statusDot, state === 'on' ? styles.dotOn : state === 'off' || state === 'guest' ? styles.dotWait : styles.dotAway]} />
                     <Txt variant="caption" color={color.onBrand} style={styles.headSoft} numberOfLines={1}>
                       {plan ? `${status} · ${plan}` : status}
                     </Txt>
@@ -964,6 +976,12 @@ function Chat({
                           See Pro
                         </Txt>
                       </Pressable>
+                    ) : problem.toSignIn ? (
+                      <Pressable onPress={onSignIn} accessibilityRole="button" style={styles.textButton} hitSlop={8}>
+                        <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+                          Sign in
+                        </Txt>
+                      </Pressable>
                     ) : (
                       state !== 'off' && (
                         <Pressable onPress={onRetry} accessibilityRole="button" style={styles.textButton} hitSlop={8}>
@@ -1042,7 +1060,7 @@ function Chat({
             {/* What GymPal is and where chats go: words to read, so secondary grey. */}
             <Txt variant="caption" color={color.labelSecondary} style={styles.small} acronyms>
               {/* The AI service named only once something is sent there. */}
-              {state === 'off'
+              {state === 'off' || state === 'guest'
                 ? 'GymPal is AI and can be wrong; a gym’s own page has its facts. Not medical advice.'
                 : `GymPal is AI and can be wrong; a gym’s own page has its facts. Chats go to ${service}, ${service.includes(' or ') ? 'AI services' : 'an AI service'}, so leave out personal details. Not medical advice.`}
             </Txt>

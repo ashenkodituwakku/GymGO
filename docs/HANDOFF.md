@@ -159,6 +159,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   Under a finger in a browser, `Pressable` and `Pressy` show a press 80 ms
   late and drop it if the finger moves 8 points (`useTouchPress`), so a
   scroll starting on a row doesn't light it; keep new pressables on those.
+  A slider's value while dragged lives in its own part (Appearance's
+  `GlassChooser`, `useShownHue`), never the page's state: a long page
+  drawn per step stalled. A tab out of sight keeps its Liquid Glass level
+  until shown (`useGlassLevel`, `ScreenShownContext` from `HeldWhileAway`).
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

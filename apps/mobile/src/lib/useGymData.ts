@@ -48,6 +48,8 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
   const [covers, setCovers] = useState<Record<string, string>>({});
   /** What members typically paid for a visit, by gym, for lists. */
   const [memberPrices, setMemberPrices] = useState<Record<string, { typicalMinor: number; count: number }>>({});
+  /** Whether `memberPrices` has come from the server: until then, a gym with none has no reports known, not none. */
+  const [memberPricesRead, setMemberPricesRead] = useState(false);
   /** Each gym's rating from its published reviews, for lists, cards and sorting. */
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
   /** Whether `ratings` has come from the server: until then (offline, or the limited version, which has no reviews)
@@ -123,7 +125,10 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
   const refreshMemberPrices = useCallback(() => {
     api
       .typicalPrices()
-      .then((result) => setMemberPrices(result.typical))
+      .then((result) => {
+        setMemberPrices(result.typical);
+        setMemberPricesRead(true);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -243,7 +248,7 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
   // One object while nothing in it changes, so what's built on it (the app's
   // shared state, callbacks that use it) doesn't change on every render.
   return useMemo(
-    () => ({ records, listed, gone, status, covers, memberPrices, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym }),
-    [records, listed, gone, status, covers, memberPrices, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym],
+    () => ({ records, listed, gone, status, covers, memberPrices, memberPricesRead, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym }),
+    [records, listed, gone, status, covers, memberPrices, memberPricesRead, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym],
   );
 }

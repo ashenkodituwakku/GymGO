@@ -155,7 +155,8 @@ export default function Compare() {
           ? {
               text: `~${moneyLabel(Math.round(members.typicalMinor / 100) * 100, result.record.location.address.countryCode)} (${members.count} member${members.count === 1 ? '' : 's'})`,
             }
-          : { text: 'No reports', ink: color.labelSecondary };
+          : // Unknown, not none, until members' prices have been read (the limited version has none to read).
+            { text: data.memberPricesRead ? 'No reports' : 'Unknown', ink: color.labelSecondary };
       }),
     },
     {

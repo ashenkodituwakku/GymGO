@@ -30,6 +30,8 @@ import { PlanSummary } from '@/components/PlanSummary';
 import { BuildingBar } from '@/components/BuildingBar';
 import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
 import { ApiError, api } from '@/lib/api';
+import { needsSignIn } from '@/lib/apiErrors';
+import { LIMITED } from '@/lib/limited';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
@@ -83,12 +85,18 @@ export default function WorkoutScreen() {
   const token = account.state === 'signed_in' ? account.token : null;
 
   const [tallies, setTallies] = useState<KitTally[]>([]);
+  // Whether members' reports were read: until they are, none reported isn't known (the limited version has none to
+  // read; a guest on the website is refused them).
+  const [reports, setReports] = useState<Reports>('waiting');
   useEffect(() => {
     if (!record || record.location.isDemoData) return;
     api
       .equipment(record.location.id, token)
-      .then((result) => setTallies(result.items))
-      .catch(() => undefined);
+      .then((result) => {
+        setTallies(result.items);
+        setReports('read');
+      })
+      .catch((error: unknown) => setReports(!token && needsSignIn(error) ? 'sign-in' : 'unread'));
   }, [record, token]);
 
   const kit = useMemo(() => knownKit(record, tallies), [record, tallies]);
@@ -322,7 +330,7 @@ export default function WorkoutScreen() {
               />
             </>
           )}
-          <KitNote mode={effectiveMode} has={kit.has} gymName={gymName} />
+          <KitNote mode={effectiveMode} has={kit.has} gymName={gymName} reports={reports} />
         </View>
 
         {building ? (
@@ -533,7 +541,10 @@ function ActionPill({ label, icon, onPress, disabled = false }: { label: string;
   );
 }
 
-function KitNote({ mode, has, gymName }: { mode: KitMode; has: Kit[]; gymName: string | null }) {
+/** Members' reports of a gym's kit: being asked for, read, refused for want of a sign-in, or not read. */
+type Reports = 'waiting' | 'read' | 'sign-in' | 'unread';
+
+function KitNote({ mode, has, gymName, reports }: { mode: KitMode; has: Kit[]; gymName: string | null; reports: Reports }) {
   if (!gymName) {
     return (
       <Txt variant="footnote" color={color.labelSecondary}>
@@ -556,7 +567,18 @@ function KitNote({ mode, has, gymName }: { mode: KitMode; has: Kit[]; gymName: s
       <Txt variant="footnote" color={color.maybeInk}>
         {has.length
           ? `${gymName} has only ${has.length} machine${has.length === 1 ? '' : 's'} confirmed, so this plan assumes a typical gym.`
-          : `${gymName} hasn’t listed its equipment and no members have reported it yet. This plan assumes a typical gym.`}{' '}
+          : // "No members have reported it" only once their reports have been read: unknown is not none.
+            `${gymName} hasn’t listed its equipment${
+              reports === 'read'
+                ? ' and no members have reported it yet'
+                : LIMITED
+                  ? ', and members’ reports come with the full version'
+                  : reports === 'sign-in'
+                    ? ', and members’ reports need an account'
+                    : reports === 'unread'
+                      ? ', and members’ reports didn’t load'
+                      : ''
+            }. This plan assumes a typical gym.`}{' '}
         Anything not confirmed is marked “?”. Check when you get there.
       </Txt>
     </View>

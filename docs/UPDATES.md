@@ -9,6 +9,125 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 324 · Every search field the same, with smoother motion
+
+*5 Dec 2026 · the commit "One search field everywhere, with smoother motion"*
+
+You asked for the exercise library's search and Add an exercise to match Profile's, and for the animations to be smoother and sleeker.
+
+- **One search field** (components/SearchField.tsx) now serves Profile, the exercise library, the picker that adds or replaces an exercise in a workout, Your country, tagging a gym on a workout, and the icon search when you make your own exercise. Each lifts when focused (the card colour and a soft shadow) with no purple ring or border, and has the grey disc to clear it; Profile and the exercise library have Cancel. Explore's capsule search lifts the same way in place of its purple border. components/SettingsSearch.tsx is gone.
+- **Smoother motion:** the lift fades in over 220 ms and out over 180 ms; Cancel slides in as its room opens, so the field narrows over a third of a second rather than jumping in one frame, and widens back the same way; the clear disc scales in and out; Profile's results and groups fade as they swap. One easing curve throughout (quick to start, gentle to rest), on the UI thread on a phone. With Reduce Motion on (the phone's or Appearance's), it all changes at once.
+- **Kept:** in the picker the down arrow still moves into the list, and Escape with nothing typed still closes it; elsewhere Escape clears what's typed. Explore's own behaviour (recent searches, Filters) is unchanged.
+- Checked: domain 208, server 448 and app 805 tests, typecheck, lint, the empty-text scan, and the Android and iOS bundles; in a browser at 390, light and dark (scratchpad searchmotion.mjs, settingsearch.mjs): no outline, border or accent ring on any focused search, the lift at full strength, Cancel narrowing the field over 15 frames in steps of at most 13 px and widening it back, the clear disc, Escape, the picker's arrow and Escape, and Profile's results, switches and Appearance links as before.
+
+## Update 323 · Profile's search bar, tidier, without the purple border
+
+*5 Dec 2026 · the commit "Profile's search bar in iOS's style, no focus ring inside it"*
+
+You asked for the search bar to look better, without the annoying purple border.
+
+- **The border:** the shared text field drew a 2-point ring in the accent colour round itself when focused, which inside the rounded bar was a square purple box. The field can now leave its ring off (`focusRing={false}` on components/ui.tsx `Input`), and the search bar does: focus shows as the bar lifting instead (the page's card colour and a soft shadow) and the magnifier darkening. Windows' High Contrast still rings the whole bar in its highlight colour.
+- **The look, as iOS draws a search field:** a softer rounded rectangle (40 points tall, not a pill), "Search" as its placeholder, a small grey disc with a white cross to clear it (the search stays focused), and **Cancel** beside it while you search, which clears it and puts the keyboard away. A tap anywhere on the bar, not only on its words, starts typing.
+- Checked: app 805 tests, typecheck, lint and the empty-text scan; in a browser at 390, light and dark (scratchpad searchlook.mjs, settingsearch.mjs): no outline on the focused field, Cancel shown while searching and gone after, the clear button keeping focus, a tap on the bar's edge focusing it, and the search's results, switches and Appearance links as before.
+
+## Update 322 · Search in Profile, the settings hub
+
+*5 Dec 2026 · the commit "Search settings in Profile"*
+
+You asked for a search on the settings hub. Profile now opens with **Search settings**, as iPhone Settings does:
+
+- **What it finds:** every row on Profile (your training tools, your gyms, friends, the settings, About and Legal) and the settings one level down: Workout settings' seven, each part of Appearance (Light or dark, Dark mode, Layout, Text size, Reduce motion, Look, Corners, Liquid Glass, Accent colour, Map style, Celebrations, Sound pack, Clock, GymPal's button), your account (name, email, picture, password, Download my data, Delete account, Sign out), Reminders, GymGO Pro and more: 74 in all (lib/settingsSearch.ts).
+- **How it matches:** by name, by where it lives ("appearance" lists Appearance and everything in it) and by the words people use: "dark mode", "vibration" (Haptics), "1RM" (1-rep max), "font" (Text size), "log out" (Sign out), "street view" (Google content), "countdown" (Count in timed holds). Every word typed has to match; case, accents and apostrophes don't matter. A name that starts with what's typed comes first.
+- **What a result does:** a switch (Haptics, Sounds, Location, GymPal, Google content, Demo mode, and Workout settings' switches) shows as a switch, to flip right there; How we check facts and Where the data comes from open under their result; anything else opens its page. An Appearance result opens Appearance scrolled to that part, its heading just under the top bar. Each result says where it lives ("Profile › Appearance").
+- **Only what's there for you:** results follow what Profile shows: no account settings when signed out, no Reminders in a browser, Moderation only for moderators, Manage subscription only with one to manage, nothing that needs the server on the limited website.
+- Typed, the results take the place of Profile's groups; the × or, with a keyboard, Escape clears it and brings them back. With nothing matching: "Nothing matches “…”. Try another word, like “dark”, “rest” or “password”."
+- Checked:
+  - domain 208, server 448 and app 805 tests (new: ranking, other words, what's offered to whom, every result's page exists, Appearance's parts), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser at 390 light and 1280 dark (scratchpad settingsearch.mjs): "dark" listing Dark mode then Light or dark; Haptics flipped from "vibration" and kept; How we check facts opening in the results; nothing found for "zebra crossing"; Escape clearing and the groups back; "accent" and "text size" opening Appearance with Accent and Text 76 to 79 points from the top.
+- Not checked: on a phone.
+
+## Update 321 · The map on a phone: easier to tap, and a gym's card no longer hidden
+
+*5 Dec 2026 · the commit "Map on a phone: 44-point pins, card actions first, GymPal out of the card's way"*
+
+You asked for the bugs and glitches when using the map on a phone to be fixed. Tested on the website in Chromium as an iPhone 13, an iPhone SE and a Pixel 7, with touch: tapping pins, bubbles and the empty map, a drag that ends on a pin, two pins tapped quickly, a double tap, a row of the list, other tabs and back. Pins opened the right gym's card, the same pin kept it open, the empty map closed it, a drag never opened one, quick taps ended on the last pin, and the map kept its place across tabs. What was wrong:
+
+- **A tap just off a pin missed it.** On the website a pin took taps only on its 28-point dot (the Android app's map page already took 44). A finger a little off landed on the map instead, which closed the open card or did nothing: the map "not responding". Every dot and bubble now takes taps across at least 44 points, as Apple asks; they look and sit exactly as before. Checked: a tap 18 points right of a pin's middle opens it.
+- **A small phone hid the card's buttons.** Explore's card opens at a little over half the screen, and the row of Go, Call, Website, Save and Share came after the photos: on an iPhone SE it was cut off behind the tab bar, and under a gym's 180-point photo even a larger iPhone showed only its top. On a phone the row now comes straight after the gym's name, as Apple Maps orders a place, then the photos. The panel on a computer and the gym's own page are as they were.
+- **GymPal's button sat on Share.** On a phone it waits above the tab bar, where an open card's Share button is. It now steps away while a gym's card is open on Explore and comes back when the card closes; on other tabs it shows as usual (lib/gymPalBus.ts `tuckGymPal`).
+- **The map's "moving" mark was set on every frame.** While the map moves, the website marks the page so the sheet's blur can rest; it set that mark again on each frame of a pan, making the browser look over the page's styles each time. Once per move now.
+
+Not changed: the phone app's iPhone map (Apple's, through react-native-maps) already ignores a map tap that came from a pin, and keeps a short beat for a pin's press that arrives second. Its card and GymPal changes above apply there too.
+
+- Checked:
+  - domain 208, server 448 and app 798 tests, typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in Chromium as an iPhone 13, an iPhone SE and a Pixel 7, with touch (scratchpad maptouch.mjs, maptouch2.mjs, offtap.mjs): each step above, the card's Save and Share uncovered on all three, and GymPal back when the card closes, on Saved and on Home.
+- Not checked: on a phone. Headless Chromium here has no graphics chip, so its map frames are drawn in software and copied back each frame (1.7 s of a card's opening at 4x); a phone draws them on its graphics chip, so those timings say nothing about a phone's lag.
+
+## Update 320 · Less lag in a workout and on long logs, a bug sweep, and three more workout features
+
+*5 Dec 2026 · the commit "Less lag in a workout and on long logs; Return moves through a set; scroll to the next exercise; time on My workouts"*
+
+You asked for more Hevy features, and for the app to be optimised, with bugs and lag fixed. Measured first, on the website's production build in Chromium at 390 points with a 227-workout log and the processor slowed 4 times (about a mid-range phone), then each cause fixed and measured again:
+
+| | Before | After |
+|---|---|---|
+| Ticking a set (until it answers) | 344 ms | 176 ms |
+| Typing in a set, each key | 152 ms | 112 ms |
+| Resting, nothing touched (time busy in 3 s) | 64 ms, and a layout every frame | 0 ms, 3 layouts |
+| Opening Progress (longest freeze) | 2.0 s | 1.0 s |
+| Opening an exercise's page (longest freeze) | 1.8 s | 1.1 s |
+| Opening a workout of 8 exercises (longest freeze) | 1.8 s | 1.3 s |
+
+What was slow, and what changed:
+
+- **The exercise you're on moved forever.** Its picture went through its rep on a loop for the whole workout, redrawing its shapes every frame (rests included), and an exercise's page did the same. Now it goes through 3 reps as you reach the exercise and again after each set you tick there, then holds still (6 on an exercise's page). Idle, the workout screen went from a layout every frame to none.
+- **Home redrew under the workout.** Home stays open beneath it and drew all its cards again with every set ticked, to update "N sets done" on Back to your workout. That banner is its own piece now; the rest of Home, and Progress, My workouts' builder, Templates, the programme and Welcome back, only redraw when a workout starts, ends or is renamed (lib/activeSession.ts `useActiveSessionName`).
+- **The workout read the whole log on every key.** Recent in Add an exercise was worked out again with each number typed, and each exercise card worked out every record in the log for itself. Both are worked out once now.
+- **Records were counted the slow way.** Milestones, the history's trophies, a month's and a year's records and an exercise's Record history each went through the whole log again for every workout. One pass now (`recordsTimeline` in the domain package), tested to give exactly what counting one workout at a time gave.
+- **Dates were written the slow way.** Each date set up its own formatter (about 60 times slower than keeping one); a long log's lists wrote hundreds. lib/dates.ts keeps one for each way of writing a date, and a new one when the phone changes time zone, so a date never shows in the zone you flew out of.
+- **Every time drew every session.** An exercise's page drew a row for each time you'd done it; now the latest 20, then **Show older**.
+- **Searching waited for the list.** The exercise library and Add an exercise now show each letter as you type it and draw the list just after.
+- **A page laid itself out early.** In a browser, each page measured where the floating buttons are as it opened, making the browser lay out the whole new page in the middle of opening it; it now measures just after.
+
+The bug sweep: 52 screens at 390 light, 320 light and 1280 dark, with the long log, for page errors, console errors, failed requests, "NaN", "undefined", "Invalid Date", "null" or "[object Object]" on screen, and anything wider than the window: none found. The time-zone slip above was the one bug, found by a test while making dates quicker, and fixed before it shipped.
+
+And three more workout features:
+
+1. **Return moves through a set.** A keyboard's Enter (or Android's Next) goes from the weight to the reps, then ticks the set (blank boxes count as their grey numbers, as a tick does) and goes on to the next set still to do, straight to the reps on a body-weight move. If the set can't be ticked, it says why and stays. An iPhone's number pad has no Return key.
+2. **Scroll to the next exercise** (Workout settings, on unless switched off): after an exercise's last set, or between the exercises of a superset, the page brings the next one up under the header, a moment after the tick, unless its top is already in the top half of the screen. With Reduce Motion it jumps rather than glides.
+3. **How long a saved workout takes, in My workouts:** "6 exercises · about 40 min", as its page already worked it out (40 s a set, its rests, 90 s between exercises).
+
+- Checked:
+  - domain 208, server 448 and app 798 tests (new: the one-pass records against one at a time, dates as toLocaleDateString writes them and across time zones, the time on My workouts), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser: the measurements above (scratchpad perfcheck.mjs, profile.mjs and trace.mjs); Enter from weight to reps to the next set (scratchpad b320.mjs), the page scrolling 593 px to bring Barbell row up after the bench's last set and staying put with the setting off, and the times on My workouts; Update 319's own checks again (batch319.mjs).
+- Not checked: on a phone. The headless browser here draws in software, so its paint times are slower than a phone's; the JavaScript and layout savings above carry over, the exact numbers won't.
+
+## Update 319 · Ten more workout features: Workout settings, Start rest, count-in, other names and more
+
+*5 Dec 2026 · the commit "Workout settings, Start rest, count-in, search by other names, bar weights, Hide from friends, +10 kg"*
+
+You asked for more Hevy features, at least ten. Ten, in GymGO's own look:
+
+1. **Search by other names.** The exercise library, Add an exercise and the builder find a move by names it also goes by: "RDL" is Romanian deadlift, "military press" Standing overhead press, "star jumps" Jumping jacks, "skullcrusher" Skull crusher, "press-up" Push-up (lib/exerciseNames.ts: 58 moves). Typing the kit finds every move that uses it ("db" or "dumbbell" finds Arnold press and Hammer curl too; "cable" finds Face pull), and plurals count ("curls", "crunches"). An imported file's names match by them too ("Romanian Deadlift (Barbell)", "Farmers Walk"), but a name two moves share ("French press") stays a guess, and words that only suggest a move ("running", "rowing machine") never match an import, since a run in another app may have been outdoors.
+2. **Workout settings** (Profile → Workouts, new page app/workout-settings.tsx): the workout switches together. RPE on sets and Last time from the same workout moved here from Profile, beside the four new ones below.
+3. **Rest for exercises you add:** each exercise's own (1½ min for big lifts, 1 min for smaller moves), no rest, or 30 s to 5 min. An exercise added to a workout, or put in an empty one, takes it; a cardio finisher keeps none.
+4. **Start rest after each set,** on unless switched off. Off, ticking a set starts no rest.
+5. **Start rest** under the workout's name: a rest any time, as long as the next exercise's (else your default, else 1½ min). It hides while a rest runs.
+6. **Count in timed holds,** on unless switched off: a hold's stopwatch shows 3, 2, 1 (a beep each, grey), then starts with a buzz. Stopping it during the count-in ticks nothing ("Stopwatch stopped before it started").
+7. **Keep the screen on,** on unless switched off: the workout screen keeps the phone awake only while it's on.
+8. **Trophies on Every time.** On an exercise's page, each workout that set a record for it has a trophy (with a count when it set more than one), and a screen reader hears which ("Heaviest yet").
+9. **Other bars on the plate calculator:** 20, 15 or 10 kg (45, 35 or 25 lb), or Other, typed (up to 50 kg or 110 lb). It's kept for next time, per unit, and used for a barbell's warm-ups in a workout and on the strength page.
+10. **Hide from friends as you finish.** While you share your workouts, the finish screen offers Hide from friends (then Show to friends), the same switch as the workout's page.
+
+And weighted body-weight moves read as weight added: "+10 kg × 8" in Last time, Previous (which now copies the added weight in, where it used to copy only the reps), the aim, summaries, the exercise's page and a workout's page. A body-weight move is now one done with nothing, or only something to hang from or push off (a pull-up's bar, a bench dip's bench), so pull-ups and chin-ups get the ADDED column too (lib/workout.ts addsWeight).
+
+- Checked:
+  - domain 208, server 448 and app 795 tests (new: other names and kit words in search, import matches, bars, default rest, added weight, addsWeight), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser at 390 light and 1280 dark (scratchpad batch319.mjs): each search above; Profile's Workouts row opening Workout settings; 2 min chosen and auto rest off kept in prefs; no rest after a tick, Start rest starting one and hiding; the count-in reading "starts in 3", stopped early ticking nothing, then timing; Skull crusher added with a 2 min rest; "+12.5 × 8" in Previous, copied in; the finish screen's Hide from friends hiding it on the server; the trophy on the record workout; a 7.5 kg bar making 60 kg with 25 + 1.25 a side, kept, and back to 20. Its test workouts were deleted and sharing turned back off.
+- GymPal's guide (apps/server/src/gymPalGuide.ts) said RPE on sets is under Profile → Settings; that one path now says Profile → Workouts. Nothing else in GymPal changed.
+- Not checked: on a phone (the beeps, the buzz and the screen staying on or locking).
+
 ## Update 318 · Polish: gymgo.site as an iPhone sees it
 
 *3 Dec 2026 · `186bd72`, `dc0d8de`, `86a5ff2`, `dbcf7e2`, `d345fe7`, `e6df675`, `855eae0`, `800cfe7`, `aef4f23`, `431e1cf`, `70cceaf`, `13f2dd9`, `afc3caf`, `5881c42`, `8cc2682`, `da8f6ed`, `e30e925`, `2ffcc5a`, `ed05e27`, `f7c67b2`, `dbd6c5f`*

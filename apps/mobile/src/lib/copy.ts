@@ -15,6 +15,7 @@ import { usesTwentyFourHour, type AccessVerdict, type ResultTier } from '@gymgo/
 import { countryInSentence } from './country';
 import { KM_PER_MILE, distanceLabel, gymDistanceLabel, milesFor } from './places';
 import { THIS_AREA, YOUR_LOCATION } from './query';
+import { formatDate } from './dates';
 
 export interface TierCopy {
   label: string;
@@ -51,8 +52,8 @@ export const TIER: Record<ResultTier, TierCopy> = {
  */
 export function dateLabel(value: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Date(`${value}T12:00:00Z`).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' })
-    : new Date(value).toLocaleDateString(undefined, options);
+    ? formatDate(new Date(`${value}T12:00:00Z`), { ...options, timeZone: 'UTC' })
+    : formatDate(new Date(value), options);
 }
 
 /**

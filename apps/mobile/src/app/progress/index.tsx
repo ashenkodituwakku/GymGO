@@ -20,7 +20,7 @@ import { ListSkeleton } from '@/components/Skeleton';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { recordsByWorkout, weekRecap } from '@/lib/insights';
 import { useCollection } from '@/lib/useCollection';
-import { useActiveSessionGlance } from '@/lib/activeSession';
+import { useActiveSessionName } from '@/lib/activeSession';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { timeLabel } from '@/lib/copy';
@@ -41,10 +41,11 @@ import {
   streakOf,
   secondsLabel,
   type TrainingSession,
+  recordsTimeline,
 } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { downloadTrainingCsv } from '@/lib/exportData';
-import { exerciseName } from '@/lib/workout';
+import { addsWeight, exerciseName } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
 import { loadReminders } from '@/lib/reminders';
 import { PageScroll } from '@/components/PageScroll';
@@ -81,7 +82,8 @@ export default function ProgressScreen() {
   // Pro's streak freeze carries the run through one missed week a month; on Free, what one would have kept.
   const streak = useMemo(() => streakOf(log.sessions, new Date(), billing.isPro), [log.sessions, billing.isPro]);
   const couldKeep = useMemo(() => (billing.isPro ? null : streakOf(log.sessions, new Date(), true)), [log.sessions, billing.isPro]);
-  const active = useActiveSessionGlance();
+  // Whether a workout's going: a name, so Progress isn't drawn again with each set ticked under it.
+  const active = useActiveSessionName() !== null;
   const router = useRouter();
   const unit = unitFor(prefs.country);
   // Whether training reminders are on, read again each time Progress comes back into view (after Reminders).
@@ -107,10 +109,12 @@ export default function ProgressScreen() {
   // workout with its icons) would keep a phone busy for nothing.
   const [shownDays, setShownDays] = useState(HISTORY_DAYS);
   const olderSessions = days.slice(shownDays).reduce((sum, day) => sum + day.sessions.length, 0);
-  // The records each workout shown broke, for its trophy (only those shown are worked out).
+  // The records each workout broke, in one pass through the log (lib/training.ts recordsTimeline), for the trophies on
+  // those shown: Show more reads them from it rather than going through the log again.
+  const timeline = useMemo(() => recordsTimeline(log.sessions), [log.sessions]);
   const recordCounts = useMemo(
-    () => recordsByWorkout(log.sessions, new Set(days.slice(0, shownDays).flatMap((day) => day.sessions.map((session) => session.id)))),
-    [log.sessions, days, shownDays],
+    () => recordsByWorkout(log.sessions, new Set(days.slice(0, shownDays).flatMap((day) => day.sessions.map((session) => session.id))), timeline),
+    [log.sessions, days, shownDays, timeline],
   );
   const [open, setOpen] = useState<string | null>(null);
 
@@ -544,7 +548,7 @@ function SessionRow({
                   {nameOf(logged.exerciseId)}
                 </Txt>
                 <Txt variant="footnote" color={color.labelSecondary}>
-                  {setsSummary(logged.sets, session.unit)}
+                  {setsSummary(logged.sets, session.unit, addsWeight(logged.exerciseId))}
                 </Txt>
               </View>
             </View>

@@ -3,7 +3,7 @@
  * of a page that put it behind what floats there (the tab bar, GymPal's
  * button, Customise Home's editing bar), which hid most of it. This sets the
  * page's bottom scroll padding as deep as the highest of them, measured where
- * they are (on arrival, again once GymPal's button has popped in, and when
+ * they are (just after arrival, again once GymPal's button has popped in, and when
  * the window changes size), and at least `least`, so Tab brings a control up
  * clear of them all.
  */
@@ -24,10 +24,13 @@ export function useClearOfFloaters(node: { current: unknown }, least = 0) {
         .map((each) => Math.round(box.bottom - each.top + 8));
       page.style.scrollPaddingBottom = `${Math.max(least, 0, ...tops)}px`;
     };
-    fit();
+    // Measured just after the page has drawn, not as it arrives: reading where things are then made the
+    // browser lay the whole new page out in the middle of opening it (a long log's Progress, the library).
+    const soon = setTimeout(fit, 250);
     const later = setTimeout(fit, 1200);
     window.addEventListener('resize', fit);
     return () => {
+      clearTimeout(soon);
       clearTimeout(later);
       window.removeEventListener('resize', fit);
     };

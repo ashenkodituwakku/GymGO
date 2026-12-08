@@ -38,9 +38,10 @@ describe('the workout library', () => {
       ],
       'en-US',
     );
-    expect(lines.get('1')).toBe('Muscle · 2 exercises · Equinox · Sep 25, 3:40\u00a0PM');
-    expect(lines.get('2')).toBe('Muscle · 2 exercises · Equinox · Sep 25, 9:05\u00a0AM');
-    expect(lines.get('3')).toBe('Muscle · 1 exercise · Equinox · Sep 20');
+    // Each says roughly how long it takes: 4 sets of 40 s with 90 s rests, and 90 s between exercises.
+    expect(lines.get('1')).toBe('Muscle · 2 exercises · about 15 min · Equinox · Sep 25, 3:40\u00a0PM');
+    expect(lines.get('2')).toBe('Muscle · 2 exercises · about 15 min · Equinox · Sep 25, 9:05\u00a0AM');
+    expect(lines.get('3')).toBe('Muscle · 1 exercise · about 5 min · Equinox · Sep 20');
   });
 });
 

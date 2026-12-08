@@ -21,6 +21,7 @@
  * No React Native here, so it is unit-tested in Node.
  */
 
+import { OTHER_NAMES } from './exerciseNames';
 import { EXERCISES, type Exercise } from './workout';
 import type { LoggedSet, SetKind, WeightUnit } from './training';
 
@@ -108,6 +109,18 @@ const ALIASES: Record<string, string> = {
   'squat': 'back-squat',
 };
 
+/** Each other name an exercise goes by (lib/exerciseNames.ts), as its words, to its id; a name two exercises share is left out. */
+const OTHER_NAME_IDS: ReadonlyMap<string, string> = (() => {
+  const ids = new Map<string, string | null>();
+  for (const [id, names] of Object.entries(OTHER_NAMES)) {
+    for (const name of names) {
+      const key = words(name).join(' ');
+      ids.set(key, ids.has(key) && ids.get(key) !== id ? null : id);
+    }
+  }
+  return new Map([...ids].filter((entry): entry is [string, string] => entry[1] !== null));
+})();
+
 /** An id the server takes for an exercise GymGO doesn't list: its name in lower case, words joined by hyphens. */
 function slugOf(name: string): string {
   return words(name).join('-').replace(/^mine-/, '').slice(0, 60).replace(/-+$/, '');
@@ -126,11 +139,12 @@ export interface ExerciseMatch {
  * GymGO's exercise for a name in another app's file: the same words (in
  * any order), else its words with at most one more ("Squat (Barbell)" is
  * Barbell back squat), else the same without the kit words, else a known
- * other name. One left unclear keeps its own name.
+ * other name (lib/exerciseNames.ts). One left unclear keeps its own name.
  */
 export function matchExercise(source: string, exercises: readonly Exercise[] = EXERCISES): ExerciseMatch {
   const mine = words(source);
-  const alias = ALIASES[mine.join(' ')] ?? ALIASES[mine.filter((word) => !KIT_WORDS.has(word)).join(' ')];
+  const bare = mine.filter((word) => !KIT_WORDS.has(word)).join(' ');
+  const alias = ALIASES[mine.join(' ')] ?? ALIASES[bare] ?? OTHER_NAME_IDS.get(mine.join(' ')) ?? OTHER_NAME_IDS.get(bare);
   const byId = (id: string) => exercises.find((exercise) => exercise.id === id) ?? null;
   const best = (wanted: string[]) => {
     if (wanted.length === 0) return null;

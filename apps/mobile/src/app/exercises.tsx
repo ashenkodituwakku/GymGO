@@ -7,25 +7,26 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
 import { Pressable, Pressy } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { Chip, Input, Txt, useAnnouncer } from '@/components/ui';
+import { Chip, Txt, useAnnouncer } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { KIT_FILTERS, groupLabel, kitShort, kitText, libraryGroups, type KitFilter } from '@/lib/exerciseLibrary';
 import { usePageTitle } from '@/lib/pageTitle';
-import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { personalRecords } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { useOwnTraining } from '@/lib/ownTraining';
 import { EXERCISES, MUSCLES, exerciseById, exerciseName, ownExercises, type Muscle } from '@/lib/workout';
 import { edgeFade } from '@/components/edgeFade';
 import { rubberBand } from '@/components/rubberBand';
+import { SearchField } from '@/components/SearchField';
 
 export default function ExercisesScreen() {
   useGlassRedraw();
@@ -36,11 +37,14 @@ export default function ExercisesScreen() {
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<Muscle | null>(null);
   const [kit, setKit] = useState<KitFilter>('any');
-  const browsing = query.trim() === '' && muscle === null && kit === 'any';
+  // The list follows the search a moment behind it, so each letter shows as you type it and the list
+  // (up to 96 moves with their pictures) is drawn after, not before, the key appears.
+  const listQuery = useDeferredValue(query);
+  const browsing = listQuery.trim() === '' && muscle === null && kit === 'any';
   // Yours: listed at the top while browsing, found among GymGO's by a search or filter.
   const ownState = useOwnTraining();
   const mine = useMemo(() => ownExercises(), [ownState]);
-  const groups = useMemo(() => libraryGroups({ query, muscle, kit }, browsing ? EXERCISES : [...mine, ...EXERCISES]), [query, muscle, kit, browsing, mine]);
+  const groups = useMemo(() => libraryGroups({ query: listQuery, muscle, kit }, browsing ? EXERCISES : [...mine, ...EXERCISES]), [listQuery, muscle, kit, browsing, mine]);
   const count = groups.reduce((sum, group) => sum + group.exercises.length, 0);
   // In a browser, the count under the filters changed without a screen reader hearing it: once you pause
   // after searching or choosing a muscle or kit, it's read out.
@@ -75,25 +79,7 @@ export default function ExercisesScreen() {
   return (
     <PageScroll style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ScreenOptions options={{ title: 'Exercises' }} />
-      <View {...FIELD_FRAME} style={styles.search}>
-        <Icon name="search" size={16} color={color.labelSecondary} />
-        <Input
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by name or muscle"
-          accessibilityLabel="Search exercises by name or muscle"
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          style={styles.input}
-        />
-        {query.length > 0 && (
-          <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={10}>
-            <Icon name="close" size={14} color={color.labelSecondary} />
-          </Pressable>
-        )}
-      </View>
+      <SearchField value={query} onChange={setQuery} placeholder="Search by name or muscle" accessibilityLabel="Search exercises by name or muscle" cancel />
 
       {browsing && yours.length > 0 && (
         <View style={styles.section}>
@@ -244,16 +230,6 @@ const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
     content: { padding: space[4], paddingBottom: space[8], gap: space[3], width: '100%', maxWidth: 640, alignSelf: 'center' },
-    search: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space[2],
-      paddingHorizontal: space[3],
-      minHeight: 44,
-      borderRadius: radius.pill,
-      backgroundColor: color.fill,
-    },
-    input: { flex: 1, minWidth: 0, fontSize: 17, paddingVertical: space[2], color: color.label, borderWidth: 0 },
     chips: { gap: space[2], paddingRight: space[4] },
     yours: { gap: space[2], paddingRight: space[4], paddingBottom: space[1] },
     yourCard: {

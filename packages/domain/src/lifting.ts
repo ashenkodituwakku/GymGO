@@ -134,74 +134,77 @@ export interface ExerciseRecords {
   sessions: number;
 }
 
+/** Add one workout to a running set of records (personalRecords, recordsTimeline): in the order they finished. */
+function addToRecords(records: Map<string, ExerciseRecords>, session: TrainingSession): void {
+  for (const logged of session.exercises) {
+    const record =
+      records.get(logged.exerciseId) ??
+      ({
+        e1rmKg: null,
+        e1rmSet: null,
+        heaviestKg: null,
+        heaviestSet: null,
+        mostReps: null,
+        setVolumeKg: null,
+        setVolumeSet: null,
+        sessionVolumeKg: null,
+        sessionVolumeDate: null,
+        longestSeconds: null,
+        longestDate: null,
+        furthestMetres: null,
+        furthestDate: null,
+        sessions: 0,
+      } satisfies ExerciseRecords);
+    const working = workingSets(logged.sets);
+    if (working.length) record.sessions += 1;
+    let sessionKg = 0;
+    for (const set of working) {
+      // By the clock or the tape: its own records, never a weight's (a 10 kg plate on a plank isn't a 10 kg lift).
+      if (isTimedSet(set)) {
+        if (set.seconds && (record.longestSeconds === null || set.seconds > record.longestSeconds)) {
+          record.longestSeconds = set.seconds;
+          record.longestDate = session.finishedAt;
+        }
+        if (set.metres && (record.furthestMetres === null || set.metres > record.furthestMetres)) {
+          record.furthestMetres = set.metres;
+          record.furthestDate = session.finishedAt;
+        }
+        continue;
+      }
+      if (set.weight === null || set.weight <= 0) {
+        if (record.mostReps === null || set.reps > record.mostReps) record.mostReps = set.reps;
+        continue;
+      }
+      const kg = toKg(set.weight, session.unit);
+      const at = { weight: set.weight, reps: set.reps, unit: session.unit, date: session.finishedAt };
+      if (record.heaviestKg === null || kg > record.heaviestKg + 1e-9) {
+        record.heaviestKg = kg;
+        record.heaviestSet = at;
+      }
+      const e1rm = oneRepMax(kg, set.reps);
+      if (e1rm !== null && (record.e1rmKg === null || e1rm > record.e1rmKg + 1e-9)) {
+        record.e1rmKg = e1rm;
+        record.e1rmSet = at;
+      }
+      const volume = kg * set.reps;
+      sessionKg += volume;
+      if (record.setVolumeKg === null || volume > record.setVolumeKg + 1e-9) {
+        record.setVolumeKg = volume;
+        record.setVolumeSet = at;
+      }
+    }
+    if (sessionKg > 0 && (record.sessionVolumeKg === null || sessionKg > record.sessionVolumeKg + 1e-9)) {
+      record.sessionVolumeKg = sessionKg;
+      record.sessionVolumeDate = session.finishedAt;
+    }
+    records.set(logged.exerciseId, record);
+  }
+}
+
 /** Your records for every exercise you've logged. */
 export function personalRecords(sessions: TrainingSession[]): Map<string, ExerciseRecords> {
   const records = new Map<string, ExerciseRecords>();
-  for (const session of [...sessions].sort(byFinish)) {
-    for (const logged of session.exercises) {
-      const record =
-        records.get(logged.exerciseId) ??
-        ({
-          e1rmKg: null,
-          e1rmSet: null,
-          heaviestKg: null,
-          heaviestSet: null,
-          mostReps: null,
-          setVolumeKg: null,
-          setVolumeSet: null,
-          sessionVolumeKg: null,
-          sessionVolumeDate: null,
-          longestSeconds: null,
-          longestDate: null,
-          furthestMetres: null,
-          furthestDate: null,
-          sessions: 0,
-        } satisfies ExerciseRecords);
-      const working = workingSets(logged.sets);
-      if (working.length) record.sessions += 1;
-      let sessionKg = 0;
-      for (const set of working) {
-        // By the clock or the tape: its own records, never a weight's (a 10 kg plate on a plank isn't a 10 kg lift).
-        if (isTimedSet(set)) {
-          if (set.seconds && (record.longestSeconds === null || set.seconds > record.longestSeconds)) {
-            record.longestSeconds = set.seconds;
-            record.longestDate = session.finishedAt;
-          }
-          if (set.metres && (record.furthestMetres === null || set.metres > record.furthestMetres)) {
-            record.furthestMetres = set.metres;
-            record.furthestDate = session.finishedAt;
-          }
-          continue;
-        }
-        if (set.weight === null || set.weight <= 0) {
-          if (record.mostReps === null || set.reps > record.mostReps) record.mostReps = set.reps;
-          continue;
-        }
-        const kg = toKg(set.weight, session.unit);
-        const at = { weight: set.weight, reps: set.reps, unit: session.unit, date: session.finishedAt };
-        if (record.heaviestKg === null || kg > record.heaviestKg + 1e-9) {
-          record.heaviestKg = kg;
-          record.heaviestSet = at;
-        }
-        const e1rm = oneRepMax(kg, set.reps);
-        if (e1rm !== null && (record.e1rmKg === null || e1rm > record.e1rmKg + 1e-9)) {
-          record.e1rmKg = e1rm;
-          record.e1rmSet = at;
-        }
-        const volume = kg * set.reps;
-        sessionKg += volume;
-        if (record.setVolumeKg === null || volume > record.setVolumeKg + 1e-9) {
-          record.setVolumeKg = volume;
-          record.setVolumeSet = at;
-        }
-      }
-      if (sessionKg > 0 && (record.sessionVolumeKg === null || sessionKg > record.sessionVolumeKg + 1e-9)) {
-        record.sessionVolumeKg = sessionKg;
-        record.sessionVolumeDate = session.finishedAt;
-      }
-      records.set(logged.exerciseId, record);
-    }
-  }
+  for (const session of [...sessions].sort(byFinish)) addToRecords(records, session);
   return records;
 }
 
@@ -216,8 +219,29 @@ export interface NewRecord {
  * first time you log an exercise sets a baseline, not a record.
  */
 export function recordsBroken(session: TrainingSession, earlier: TrainingSession[]): NewRecord[] {
-  const before = personalRecords(earlier.filter((item) => item.id !== session.id));
-  const now = personalRecords([session]);
+  return beaten(personalRecords([session]), personalRecords(earlier.filter((item) => item.id !== session.id)));
+}
+
+/**
+ * Every workout's records, in one pass through the log: what each broke
+ * against everything that finished before it, as recordsBroken counts
+ * them. For a whole log's records (milestones, a month, a year, an
+ * exercise's history), where recordsBroken on each workout read the whole
+ * log again for every one.
+ */
+export function recordsTimeline(sessions: readonly TrainingSession[]): Map<string, NewRecord[]> {
+  const running = new Map<string, ExerciseRecords>();
+  const timeline = new Map<string, NewRecord[]>();
+  for (const session of [...sessions].sort(byFinish)) {
+    if (timeline.has(session.id)) continue;
+    timeline.set(session.id, beaten(personalRecords([session]), running));
+    addToRecords(running, session);
+  }
+  return timeline;
+}
+
+/** The records one workout's own (`now`) beat in what came before it. */
+function beaten(now: Map<string, ExerciseRecords>, before: Map<string, ExerciseRecords>): NewRecord[] {
   const broken: NewRecord[] = [];
   for (const [exerciseId, mine] of now) {
     const old = before.get(exerciseId);

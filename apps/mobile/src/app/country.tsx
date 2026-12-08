@@ -6,19 +6,20 @@
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, SectionList, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, SectionList, StyleSheet, View } from 'react-native';
 import { BrandFill } from '@/components/BrandFill';
 import { Flag, hasFlag } from '@/components/Flag';
 import { Pressable } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { useGlassRedraw } from '@/components/Redrawn';
+import { SearchField } from '@/components/SearchField';
 import { Txt, useSaidWhenStill } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
 import { CITY_LIST } from '@/lib/places';
-import { FIELD_FRAME, HEADER_EDGE, NO_WEB_OUTLINE, color, face, radius, space, themed } from '@/lib/theme';
+import { HEADER_EDGE, color, face, radius, space, themed } from '@/lib/theme';
 import { usePageTitle } from '@/lib/pageTitle';
 import { useOverhang, useScreenBottom } from '@/lib/layout';
 import { LIMITED } from '@/lib/limited';
@@ -40,7 +41,6 @@ export default function CountryScreen() {
   const router = useRouter();
   const { prefs, chooseCountry, billing } = useApp();
   const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState(false);
   // The device's own region, or GymGO's main market when it doesn't say.
   const suggested = useMemo(() => deviceCountry() ?? FOCUS_COUNTRY, []);
 
@@ -119,22 +119,15 @@ export default function CountryScreen() {
                   ? 'You have GymGO Pro, so every country is open to you. This sets where GymGO opens.'
                   : 'GymGO Free covers one country, with every gym in it. GymGO Pro adds every other country, for when you travel.'}
               </Txt>
-              <View {...FIELD_FRAME} style={[styles.search, focused && styles.searchFocused]}>
-                <Icon name="search" size={16} color={color.labelSecondary} />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => setFocused(false)}
-                  placeholder="Search countries"
-                  placeholderTextColor={color.labelSecondaryOnFill}
-                  autoCorrect={false}
-                  autoFocus={!first && Platform.OS === 'web'}
-                  style={styles.input}
-                  accessibilityLabel="Search countries"
-                />
-                {matchesSaid}
-              </View>
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                placeholder="Search countries"
+                accessibilityLabel="Search countries"
+                autoFocus={!first && Platform.OS === 'web'}
+                style={styles.search}
+              />
+              {matchesSaid}
             </View>
           }
           renderSectionHeader={({ section }) =>
@@ -206,23 +199,7 @@ const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.groupedBackground },
   content: { padding: space[4], paddingBottom: space[8], width: '100%', maxWidth: 640, alignSelf: 'center' },
   header: { gap: space[2], marginBottom: space[2] },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    marginTop: space[2],
-    paddingHorizontal: space[3],
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: color.fill,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  // The field's own focus ring, in the accent, instead of the browser's box.
-  searchFocused: { borderColor: color.brand },
-  // minWidth 0: a browser text field won't otherwise shrink below its own width.
-  // The box's full height (it was 20 of its 40), so a tap anywhere across it lands in the field.
-  input: { flex: 1, minWidth: 0, alignSelf: 'stretch', fontSize: 17, color: color.label, ...NO_WEB_OUTLINE, ...face('regular') },
+  search: { marginTop: space[2] },
   sectionTitle: { marginTop: space[5], marginBottom: space[2], marginLeft: space[4], letterSpacing: 0.5, ...face('semibold') },
   row: {
     flexDirection: 'row',

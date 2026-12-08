@@ -39,6 +39,15 @@ describe('matching exercises by name', () => {
     expect(id('Triceps Pushdown')).toBe('pushdown');
     expect(id('Plank')).toBe('plank');
     expect(id('Barbell bench press')).toBe('bench-press');
+    // By another name the move goes by (lib/exerciseNames.ts).
+    expect(id('Romanian Deadlift (Barbell)')).toBe('rdl');
+    expect(id('Farmers Walk')).toBe('farmer-carry');
+    expect(id('Skullcrusher (Barbell)')).toBe('skull-crusher');
+    expect(id('Star Jumps')).toBe('jumping-jack');
+    // A name two moves share stays a guess, left under its own name.
+    expect(matchExercise('French Press').exercise).toBeNull();
+    // Search words never match an import: a run may have been outdoors.
+    expect(matchExercise('Running').exercise).toBeNull();
   });
 
   it('keeps one it can’t match under its own name', () => {

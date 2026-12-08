@@ -161,3 +161,14 @@ export function sessionGlance(session: ActiveSession | null): SessionGlance | nu
 export function useActiveSessionGlance(): SessionGlance | null {
   return useSyncExternalStore(subscribe, () => sessionGlance(current), () => null);
 }
+
+/**
+ * The workout in progress's name, or null: for a screen that only needs to
+ * know one is going (to offer Back to your workout, or hold off starting
+ * another). A string, so it's drawn again only when the workout starts,
+ * ends or is renamed, not with each set ticked: Home stays open under the
+ * workout and redrew all its cards with every tick.
+ */
+export function useActiveSessionName(): string | null {
+  return useSyncExternalStore(subscribe, () => current?.name ?? null, () => null);
+}

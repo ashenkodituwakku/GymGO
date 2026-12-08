@@ -355,6 +355,19 @@ export function setOwnExercises(list: readonly Exercise[]): void {
 /** An exercise by id: GymGO's own, else one of yours (a deleted one too, so your history still names it). */
 export const exerciseById = (id: string): Exercise | undefined => BUILT_IN.get(id) ?? OWN.get(id);
 
+/** Kit that holds you up rather than loading you: a bar to hang from, a bench to push off. */
+const SUPPORT_KIT: ReadonlySet<Kit> = new Set<Kit>(['power_rack', 'bench']);
+
+/**
+ * Done with your body weight (a push-up, a pull-up, a bench dip): every way
+ * to do it uses nothing, or only something to hang from or push off. Any
+ * weight logged on it is added to you, so it reads "+10 kg".
+ */
+export function addsWeight(exerciseId: string): boolean {
+  const exercise = exerciseById(exerciseId);
+  return exercise ? exercise.needs.length > 0 && exercise.needs.every((option) => option.every((kit) => SUPPORT_KIT.has(kit))) : false;
+}
+
 /** The exercises you made that you can still pick (not deleted), by name. */
 export const ownExercises = (): Exercise[] => [...OWN.values()].filter((exercise) => !exercise.own?.archived).sort((a, b) => a.name.localeCompare(b.name));
 

@@ -28,7 +28,7 @@ import { Avatar } from '@/components/Avatar';
 import { SearchButton, SectionHeader, TabScreen } from '@/components/ios';
 import { useHoverShine } from '@/components/hoverShine';
 import { Txt } from '@/components/ui';
-import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
+import { startSession, useActiveSessionGlance, useActiveSessionName } from '@/lib/activeSession';
 import { WeekStrip } from '@/components/TrainingInsights';
 import { CollectionStrip, HereNudge } from '@/components/CollectCard';
 import { WeatherCompact, WeatherHours } from '@/components/Weather';
@@ -87,7 +87,8 @@ export default function Home() {
   useGlassRedraw();
   usePageTitle(null);
   const { data, account, billing, filters, setFilters, recents, clearRecents, requestExplore, mayExplore, openPro, prefs, prefsReady, lookup, searchHere, here } = useApp();
-  const active = useActiveSessionGlance();
+  // Only whether a workout's going, so Home isn't drawn again with each set ticked (ResumeBanner follows the sets).
+  const activeName = useActiveSessionName();
   const trips = useTrips(nowIn(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC').date);
   // Your training log, shared with Progress; the week strip shows once there's something in it.
   const log = useTrainingLog(account.token);
@@ -95,9 +96,9 @@ export default function Home() {
   // On a plan (a template done before) and no workout going: its next day, one tap away.
   // On a training programme (lib/programmes.ts): its next day comes first.
   const programme = useProgramme();
-  const programmeNow = programme && !active ? programmeProgress(programme, log.sessions, new Date()) : null;
+  const programmeNow = programme && activeName === null ? programmeProgress(programme, log.sessions, new Date()) : null;
   const onProgramme = programme && programmeNow && !programmeNow.finished ? { programme, progress: programmeNow, day: nextProgrammeDay(programme, log.sessions) } : null;
-  const plan = active || onProgramme ? null : upNext(log.sessions);
+  const plan = activeName !== null || onProgramme ? null : upNext(log.sessions);
   const planDay = plan ? plan.template.days[plan.day]! : null;
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const homeWidgets = useHomeWidgets();
@@ -425,7 +426,7 @@ export default function Home() {
       case 'collection':
         return <CollectionStrip onPress={() => router.push('/collection')} />;
       case 'lastWorkout':
-        return <LastWorkoutWidget log={log} busy={!!active} />;
+        return <LastWorkoutWidget log={log} busy={activeName !== null} />;
       case 'month':
         return <MonthWidget log={log} unit={weightUnit} />;
       case 'recovery':
@@ -747,28 +748,7 @@ export default function Home() {
       {shortcutsFirst && !editing && shortcutsView}
       </View>
 
-      {active && (
-        <Pressy
-          onPress={() => {
-            haptic.select();
-            router.push('/train');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`Back to your workout: ${active.name}`}
-          style={styles.resume}
-        >
-          <View style={styles.resumeIcon}>
-            <Icon name="play" size={16} color={color.onBrand} />
-          </View>
-          <View style={styles.flex}>
-            <Txt variant="headline">Back to your workout</Txt>
-            <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
-              {active.name} · {active.setsDone} sets done
-            </Txt>
-          </View>
-          <Icon name="chevron" size={14} color={color.labelTertiary} />
-        </Pressy>
-      )}
+      {activeName !== null && <ResumeBanner />}
       <HereNudge here={here} records={data.listed} onOpen={(id) => router.push({ pathname: '/gym/[id]', params: { id } })} />
 
       {/* Your widgets, in your order; editing, as an iPhone's Home Screen is (components/HomeEditor.tsx). */}
@@ -835,6 +815,38 @@ export default function Home() {
 }
 
 /** Home's Up next on a training programme: its next day, in one tap, and the way to the programme. */
+/**
+ * Back to your workout, while one is going: its name and the sets done. By
+ * itself, following each set ticked, so the rest of Home isn't drawn again.
+ */
+function ResumeBanner() {
+  const router = useRouter();
+  const active = useActiveSessionGlance();
+  if (!active) return null;
+  return (
+    <Pressy
+      onPress={() => {
+        haptic.select();
+        router.push('/train');
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`Back to your workout: ${active.name}`}
+      style={styles.resume}
+    >
+      <View style={styles.resumeIcon}>
+        <Icon name="play" size={16} color={color.onBrand} />
+      </View>
+      <View style={styles.flex}>
+        <Txt variant="headline">Back to your workout</Txt>
+        <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
+          {active.name} · {active.setsDone} sets done
+        </Txt>
+      </View>
+      <Icon name="chevron" size={14} color={color.labelTertiary} />
+    </Pressy>
+  );
+}
+
 function ProgrammeUpNext({
   programme,
   dayIndex,

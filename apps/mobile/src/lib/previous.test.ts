@@ -28,4 +28,8 @@ describe('previous, beside each set', () => {
   it('says reps for body weight, with no weight to copy', () => {
     expect(previousSet({ unit: 'kg', sets: [{ weight: null, reps: 12 }] }, [{}], 0, 'kg')).toEqual({ weight: '', reps: '12', label: '12 reps' });
   });
+
+  it('marks weight added to body weight, and gives it to copy', () => {
+    expect(previousSet({ unit: 'kg', sets: [{ weight: 10, reps: 8 }] }, [{}], 0, 'kg', true)).toEqual({ weight: '10', reps: '8', label: '+10 × 8' });
+  });
 });

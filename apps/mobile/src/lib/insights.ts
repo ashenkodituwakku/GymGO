@@ -7,10 +7,10 @@
  * Native here, so it is unit-tested in Node.
  */
 
-import { durationLabel, fromKg, recordsBroken, setCount, setsSummary, streakOf, volumeKg, workingSets, type NewRecord, type TrainingSession } from './training';
+import { durationLabel, fromKg, recordsTimeline, setCount, setsSummary, streakOf, volumeKg, workingSets, type NewRecord, type TrainingSession } from './training';
 import type { CollectedGym, Collection } from '@gymgo/domain';
 import { cardFor, rarityRank } from './rarity';
-import { MUSCLES, exerciseName, type Muscle, exerciseById } from './workout';
+import { MUSCLES, addsWeight, exerciseName, type Muscle, exerciseById } from './workout';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -139,24 +139,21 @@ export function bestWeekStreak(sessions: TrainingSession[]): number {
  * before it (as its finish screen counted them). Only the workouts asked
  * for are worked out, so a long log's history list stays quick.
  */
-export function recordsByWorkout(sessions: TrainingSession[], wanted: ReadonlySet<string>): Map<string, number> {
-  const ordered = [...sessions].sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : a.finishedAt > b.finishedAt ? 1 : 0));
+export function recordsByWorkout(sessions: TrainingSession[], wanted: ReadonlySet<string>, timeline: Map<string, NewRecord[]> = recordsTimeline(sessions)): Map<string, number> {
   const counts = new Map<string, number>();
-  ordered.forEach((session, index) => {
-    if (!wanted.has(session.id)) return;
-    const count = index === 0 ? 0 : recordsBroken(session, ordered.slice(0, index)).length;
-    if (count > 0) counts.set(session.id, count);
-  });
+  for (const id of wanted) {
+    const count = timeline.get(id)?.length ?? 0;
+    if (count > 0) counts.set(id, count);
+  }
   return counts;
 }
 
 // --- Milestones --------------------------------------------------------------------
 
 /** Records you've broken over the whole log, counted the way the finish screen counts them. */
-export function recordsEver(sessions: TrainingSession[]): number {
-  const ordered = [...sessions].sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : a.finishedAt > b.finishedAt ? 1 : 0));
+export function recordsEver(sessions: TrainingSession[], timeline: Map<string, NewRecord[]> = recordsTimeline(sessions)): number {
   let count = 0;
-  for (let index = 1; index < ordered.length; index += 1) count += recordsBroken(ordered[index]!, ordered.slice(0, index)).length;
+  for (const records of timeline.values()) count += records.length;
   return count;
 }
 
@@ -278,7 +275,7 @@ export function workoutShareText(session: TrainingSession, records: NewRecord[])
     lines.push(`New record${records.length === 1 ? '' : 's'}: ${records.map((record) => `${exerciseName(record.exerciseId)} (${RECORD_KIND[record.kind]})`).join(', ')}`);
   }
   lines.push('');
-  for (const logged of session.exercises) lines.push(`${exerciseName(logged.exerciseId)}: ${setsSummary(logged.sets, unit)}`);
+  for (const logged of session.exercises) lines.push(`${exerciseName(logged.exerciseId)}: ${setsSummary(logged.sets, unit, addsWeight(logged.exerciseId))}`);
   lines.push('', 'Logged with GymGO');
   return lines.join('\n');
 }
@@ -369,10 +366,10 @@ function recapFor(monday: Date, which: 'this' | 'last', sessions: TrainingSessio
     sets: inWeek.reduce((sum, session) => sum + setCount(session), 0),
     volumeKg: inWeek.reduce((sum, session) => sum + volumeKg(session), 0),
     minutes: Math.round(inWeek.reduce((sum, session) => sum + Math.max(0, Date.parse(session.finishedAt) - Date.parse(session.startedAt)), 0) / 60_000),
-    records: inWeek.reduce(
-      (sum, session) => sum + recordsBroken(session, sessions.filter((other) => Date.parse(other.finishedAt) < Date.parse(session.finishedAt))).length,
-      0,
-    ),
+    records: (() => {
+      const timeline = recordsTimeline(sessions);
+      return inWeek.reduce((sum, session) => sum + (timeline.get(session.id)?.length ?? 0), 0);
+    })(),
     streakWeeks: streakOf(sessions, now).weeks,
     gymsVisited: visited.length,
     newGyms: visited.filter((entry) => entry.days[0] !== undefined && days.has(entry.days[0])).length,

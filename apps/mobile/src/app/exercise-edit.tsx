@@ -25,9 +25,10 @@ import { matchesQuery } from '@/lib/exerciseLibrary';
 import { haptic } from '@/lib/haptics';
 import { addOwnExercise, changeOwnExercise, deleteOwnExercise, useOwnTraining } from '@/lib/ownTraining';
 import { usePageTitle } from '@/lib/pageTitle';
-import { FIELD_FRAME, color, radius, space, themed } from '@/lib/theme';
+import { color, radius, space, themed } from '@/lib/theme';
 import { EXERCISES, KIT_LABEL, MUSCLES, type Kit } from '@/lib/workout';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
+import { SearchField } from '@/components/SearchField';
 
 /** The kit to pick from, the usual first. */
 const KIT_ORDER: Kit[] = ['dumbbells', 'barbells', 'bench', 'cable_station', 'squat_rack', 'power_rack', 'smith_machine', 'lat_pulldown', 'leg_press', 'hack_squat', 'lifting_platform', 'treadmill', 'rower', 'assault_bike', 'turf_sled'];
@@ -225,9 +226,7 @@ export default function ExerciseEditScreen() {
             {draft.drawnAs ? `Moves like ${EXERCISES.find((exercise) => exercise.id === draft.drawnAs)?.name ?? 'that exercise'}.` : 'A plain one, or borrow the moving icon of a GymGO exercise that looks like it.'}
           </Txt>
         </View>
-        <View {...FIELD_FRAME} style={styles.search}>
-          <Input value={query} onChangeText={setQuery} placeholder="Find one by name" autoCorrect={false} autoCapitalize="none" accessibilityLabel="Find a GymGO exercise whose icon it borrows" style={styles.searchInput} />
-        </View>
+        <SearchField value={query} onChange={setQuery} placeholder="Find one by name" accessibilityLabel="Find a GymGO exercise whose icon it borrows" />
         <View style={styles.looks} role="radiogroup" accessibilityLabel="Its icon">
           <LookChoice label="Plain" exerciseId="mine-plain" selected={draft.drawnAs === null} onPress={() => set({ drawnAs: null })} />
           {looks.map((exercise) => (
@@ -294,8 +293,6 @@ const styles = themed(() =>
     cue: { minHeight: 72, padding: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 16, textAlignVertical: 'top' },
     preview: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
     flex: { flex: 1, minWidth: 0 },
-    search: { paddingHorizontal: space[3], minHeight: 40, borderRadius: radius.pill, backgroundColor: color.fill, justifyContent: 'center' },
-    searchInput: { fontSize: 16, color: color.label, borderWidth: 0, paddingVertical: space[2] },
     looks: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     look: { width: 76, alignItems: 'center', gap: 4, padding: 6, borderRadius: radius.md, borderWidth: 2, borderColor: 'transparent' },
     lookOn: { borderColor: color.brand, backgroundColor: color.brandTint },

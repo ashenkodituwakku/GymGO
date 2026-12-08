@@ -34,6 +34,7 @@ import { useTapAgainOn, AGAIN } from '@/lib/tapAgain';
 import { usePageTitle } from '@/lib/pageTitle';
 import { RECORD_WORD, recordSet } from '@/lib/records';
 import { formatWeight, isDoneSet, isTimedSet, setLine, setTags, unitFor, type LoggedSet, type NewRecord, type WeightUnit } from '@/lib/training';
+import { addsWeight } from '@/lib/workout';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { MaxBadge } from '@/components/MaxBadge';
 import { MuscleBars } from '@/components/MuscleSplit';
@@ -329,7 +330,7 @@ export default function FeedWorkoutScreen() {
                     )}
                   </View>
                 </View>
-                <SetTable sets={exercise.sets} unit={item.unit} records={item.records.filter((record) => record.exerciseId === exercise.exerciseId)} />
+                <SetTable sets={exercise.sets} unit={item.unit} added={addsWeight(exercise.exerciseId)} records={item.records.filter((record) => record.exerciseId === exercise.exerciseId)} />
               </Card>
             );
           })}
@@ -414,7 +415,7 @@ export default function FeedWorkoutScreen() {
 }
 
 /** Each set: its tag (W, 1, 2, D), the weight and reps (or a time or distance), how hard it was, and a trophy on the set that made a record. */
-function SetTable({ sets, unit, records }: { sets: LoggedSet[]; unit: WeightUnit; records: NewRecord[] }) {
+function SetTable({ sets, unit, added, records }: { sets: LoggedSet[]; unit: WeightUnit; /** A body-weight move: weights were added to you ("+10 kg"). */ added: boolean; records: NewRecord[] }) {
   const tags = setTags(sets);
   const done = sets.map((set, at) => ({ set, tag: tags[at]! })).filter(({ set }) => isDoneSet(set));
   // The set each record came from (the same set object, so it can be found among them).
@@ -427,12 +428,12 @@ function SetTable({ sets, unit, records }: { sets: LoggedSet[]; unit: WeightUnit
   return (
     <View style={styles.sets}>
       {done.map(({ set, tag }, at) => (
-        <View key={at} style={[styles.set, at % 2 === 0 && styles.setShaded]} accessible accessibilityLabel={`${tag.spoken}: ${isTimedSet(set) ? setLine(set, unit) : `${set.weight ? `${formatWeight(set.weight, unit)}, ` : ''}${set.reps} reps`}${set.rpe ? `, RPE ${set.rpe}` : ''}${made.has(set) ? `. ${made.get(set)}` : ''}`}>
+        <View key={at} style={[styles.set, at % 2 === 0 && styles.setShaded]} accessible accessibilityLabel={`${tag.spoken}: ${isTimedSet(set) ? setLine(set, unit) : `${set.weight ? `${added ? 'body weight plus ' : ''}${formatWeight(set.weight, unit)}, ` : ''}${set.reps} reps`}${set.rpe ? `, RPE ${set.rpe}` : ''}${made.has(set) ? `. ${made.get(set)}` : ''}`}>
           <Txt variant="subhead" color={set.kind ? color.maybeInk : color.labelSecondary} style={[styles.setTag, face('semibold')]}>
             {tag.tag}
           </Txt>
           <Txt variant="subhead" style={styles.flex}>
-            {setLine(set, unit)}
+            {setLine(set, unit, added)}
           </Txt>
           {set.rpe !== undefined && (
             <Txt variant="footnote" color={color.labelSecondary}>

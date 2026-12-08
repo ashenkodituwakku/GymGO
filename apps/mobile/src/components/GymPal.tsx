@@ -88,7 +88,7 @@ import { SvgXml } from 'react-native-svg';
 import { startSession } from '@/lib/activeSession';
 import { ApiError, OfflineError, api, apiBase, problemText, type BuiltWorkout, type ChatTurn, type GymPalAction } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
-import { onGymPalRequest } from '@/lib/gymPalBus';
+import { onGymPalRequest, useGymPalTucked } from '@/lib/gymPalBus';
 import { GYMPAL_BUTTON, GYMPAL_EDGE, GYMPAL_PILL, GYMPAL_TAB } from '@/lib/gymPalSize';
 import { useHomeEditing } from '@/lib/homeEditing';
 import { GYMPAL_BODY, GYMPAL_DUMBBELL } from '@/lib/gymPalArt';
@@ -434,7 +434,9 @@ export function GymPal() {
 
   // Customising Home: its editing bar sits where the button does.
   const editingHome = useHomeEditing();
-  const hidden = HIDDEN.has(pathname) || pathname.startsWith('/card/') || (editingHome && TABS.has(pathname));
+  // A screen that has tucked it away for now (Explore on a phone, with a gym's card open over the button's corner).
+  const tucked = useGymPalTucked(pathname);
+  const hidden = HIDDEN.has(pathname) || pathname.startsWith('/card/') || (editingHome && TABS.has(pathname)) || tucked;
 
   // A pill with words on a wide screen; the logo alone on a phone.
   const pill = width >= PANEL_FROM && height >= PILL_TALL_FROM;

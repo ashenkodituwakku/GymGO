@@ -32,8 +32,9 @@ import { color, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, fromKg, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { exerciseName, type Muscle } from '@/lib/workout';
+import { formatDate } from '@/lib/dates';
 
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const dayOf = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
 
 export default function MonthScreen() {
   useGlassRedraw();

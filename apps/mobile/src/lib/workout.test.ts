@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EQUIPMENT_TYPES } from '@gymgo/domain';
 import { MELBOURNE_GYMS } from '@gymgo/melbourne-data';
-import { EXERCISES, generateWorkout, type Kit, knownKit, MUSCLES, TYPICAL_KIT, wayToDo, exerciseName, exercisePreview, swapFor, swapInWorkout, doseFor } from './workout';
+import { EXERCISES, generateWorkout, type Kit, knownKit, MUSCLES, TYPICAL_KIT, wayToDo, exerciseName, exercisePreview, swapFor, swapInWorkout, doseFor, addsWeight } from './workout';
 
 describe('the exercise library', () => {
   it('only names equipment GymGO tracks, and every muscle can be trained with typical kit', () => {
@@ -64,6 +64,18 @@ describe('exerciseName', () => {
     expect(exerciseName('back-squat')).toBe('Barbell back squat');
     expect(exerciseName('romanian-deadlift')).toBe('Romanian deadlift');
     expect(exerciseName('')).toBe('This exercise');
+  });
+});
+
+describe('addsWeight', () => {
+  it('is true only for moves done with body weight alone, where a weight is added to you', () => {
+    expect(addsWeight('pull-up')).toBe(true); // the bar holds you up
+    expect(addsWeight('bench-dip')).toBe(true);
+    expect(addsWeight('push-up')).toBe(true);
+    expect(addsWeight('plank')).toBe(true);
+    expect(addsWeight('lunge')).toBe(false); // dumbbells or none: a weight there is the dumbbells'
+    expect(addsWeight('bench-press')).toBe(false);
+    expect(addsWeight('no-such-move')).toBe(false);
   });
 });
 

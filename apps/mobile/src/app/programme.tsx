@@ -22,7 +22,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Card, Chip, PrimaryButton, Segmented, Txt } from '@/components/ui';
-import { startSession, useActiveSessionGlance } from '@/lib/activeSession';
+import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { LIMITED } from '@/lib/limited';
@@ -50,7 +50,7 @@ import { groupOf, groupName } from '@/lib/supersets';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { formatWeight, lastTime, setsSummary, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
-import { TYPICAL_KIT, exerciseName, swapFor } from '@/lib/workout';
+import { TYPICAL_KIT, addsWeight, exerciseName, swapFor } from '@/lib/workout';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 export default function ProgrammeScreen() {
@@ -182,7 +182,8 @@ function Running({ programme }: { programme: Programme }) {
   const router = useRouter();
   const { account, billing, openPro, prefs } = useApp();
   const log = useTrainingLog(account.token);
-  const active = useActiveSessionGlance();
+  // The workout going, by name: drawn again when it starts or ends, not with each set ticked.
+  const activeName = useActiveSessionName();
   const unit = unitFor(prefs.country);
   const progress = useMemo(() => programmeProgress(programme, log.sessions, new Date()), [programme, log.sessions]);
   const next = nextProgrammeDay(programme, log.sessions);
@@ -197,7 +198,7 @@ function Running({ programme }: { programme: Programme }) {
 
   const start = () => {
     haptic.success();
-    if (!active) startSession({ name: programmeDayName(programme, day), workoutId: null, gymId: null, gymName: null, unit, items });
+    if (activeName === null) startSession({ name: programmeDayName(programme, day), workoutId: null, gymId: null, gymName: null, unit, items });
     router.push('/train');
   };
   // Swap: the next exercise along for the same muscle at a typical gym, kept for the rest of the programme.
@@ -306,10 +307,10 @@ function Running({ programme }: { programme: Programme }) {
           <Txt variant="footnote" color={color.labelSecondary}>
             {progressionRule(unit)}
           </Txt>
-          <PrimaryButton label={active ? 'Back to your workout' : `Start ${day.name}`} icon="play" onPress={start} />
-          {active && (
+          <PrimaryButton label={activeName !== null ? 'Back to your workout' : `Start ${day.name}`} icon="play" onPress={start} />
+          {activeName !== null && (
             <Txt variant="footnote" color={color.labelSecondary}>
-              {`${active.name} is in progress. Finish it before starting this one.`}
+              {`${activeName} is in progress. Finish it before starting this one.`}
             </Txt>
           )}
         </Card>
@@ -345,9 +346,9 @@ function Running({ programme }: { programme: Programme }) {
     const last = lastTime(log.sessions, exerciseId);
     if (billing.isPro) {
       const target = programmeTarget(last, reps, unit, progress.easier);
-      if (target) return `Next: ${target.weight !== null ? `${formatWeight(target.weight, unit)} × ` : ''}${target.reps}. ${target.why}`;
+      if (target) return `Next: ${target.weight !== null ? `${addsWeight(exerciseId) ? '+' : ''}${formatWeight(target.weight, unit)} × ` : ''}${target.reps}. ${target.why}`;
     }
-    return last ? `Last time: ${setsSummary(last.sets, last.unit)}` : 'First time. Start light.';
+    return last ? `Last time: ${setsSummary(last.sets, last.unit, addsWeight(exerciseId))}` : 'First time. Start light.';
   }
 }
 

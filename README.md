@@ -346,7 +346,12 @@ your accent glows behind them.
   **Account**: profile picture, name, email, password, Apple and Google,
   your data, sign out, delete), Training (Progress, My workouts, Plate calculator, 1-rep max, Interval timer), Pro, your
   gyms, Settings (Country, **Appearance**, Haptics, **Sounds**, **Location**,
-  **GymPal**, Demo mode), and where GymGO's facts come from.
+  **GymPal**, Demo mode), and where GymGO's facts come from. **Search
+  settings** at the top finds any of it, and the settings a level down
+  (each part of Appearance, Workout settings, your account), by name or
+  the words people use ("dark mode", "vibration", "1RM", "log out"): a
+  switch can be flipped right there in the results, and anything else
+  opens where it lives (Appearance at its part).
 - **Appearance**: Automatic (follows your phone), Light or Dark, for
   everyone, and dark in **Black** (true black, the default) or **Dim** (a
   soft blue-grey, easier in a lit room; the Standard look's, as the other
@@ -682,7 +687,9 @@ workouts go to your log.
   a **stopwatch** on that set and tap again to stop, which puts its time in
   and ticks it. With a target (last time's, the set above's or the plan's)
   the stopwatch counts down to it, beeps at 3, 2 and 1, buzzes at zero and
-  then counts on in green. On a rower, treadmill or air bike the **metres**
+  then counts on in green. It first counts you in, 3, 2, 1, to get into
+  position (Profile → Workouts → **Count in timed holds** switches that
+  off); stopping it during the count-in ticks nothing. On a rower, treadmill or air bike the **metres**
   can go beside the time ("250 m in 0:52"), or be left blank; the finish
   screen and the exercise's page then give the **best pace** (a rower's
   split per 500 m, a treadmill's or bike's per km). A farmer's carry is logged by the weight carried and
@@ -692,7 +699,17 @@ workouts go to your log.
   show everywhere a set does ("Plank 1:15, 1:00"); the CSV has seconds and
   metres columns at the end. The top of a workout says the weight lifted so
   far.
-- **RPE** (Profile → Settings → **RPE on sets**, off until you switch it
+- **Workout settings** (Profile → **Workouts**): the rest for exercises
+  you add (each exercise's own, or none, or 30 s to 5 min), **Start rest
+  after each set**, **RPE on sets**, **Last time from the same workout**,
+  **Count in timed holds**, **Scroll to the next exercise** (after an
+  exercise's last set, and between a superset's exercises, the page brings
+  the next one up) and **Keep the screen on**. Kept on this device.
+- **Return moves through a set** (a keyboard's Enter, Android's Next):
+  weight, then reps, then it ticks the set and goes on to the next one
+  still to do (straight to the reps on a body-weight move). An iPhone's
+  number pad has no Return key.
+- **RPE** (Profile → Workouts → **RPE on sets**, off until you switch it
   on): a ticked set asks how hard it was, 6 to 10 in half steps, each
   said in reps you had left (10 is nothing left, 8 is two more). It shows
   in its own **RPE** column beside the reps, as a number, or a dash on a
@@ -709,7 +726,10 @@ workouts go to your log.
   rest for this workout: off, or 30 s to 5 min. The plan line and the
   timer follow; a superset still rests for the longest of its exercises.
 - **Rest timer.** Ticking a set starts the rest the plan calls for (90 s,
-  say), in a glass bar at the bottom with −15, +15 and Skip. The phone
+  say), in a glass bar at the bottom with −15, +15 and Skip. **Start rest**
+  under the workout's name starts one any time (as long as the next
+  exercise's), and with **Start rest after each set** off, that's the only
+  way one starts. An exercise you add rests as long as your default. The phone
   buzzes when it's up. With the phone locked or GymGO in the background, a
   notification says "Rest's up" and what's next (the phone asks once
   whether GymGO may send notifications; it's scheduled on the phone, not
@@ -717,17 +737,22 @@ workouts go to your log.
   lock screen: that needs a build made for the App Store, which Expo Go
   can't run.
 - **The screen stays on** while a workout is open, so the phone doesn't
-  lock between sets.
+  lock between sets (unless **Keep the screen on** is off).
 - **Left open overnight?** If nothing changed for over an hour, the workout
   is logged as ending at your last change, not when you tapped Finish.
 - **Sets not ticked?** Finish says how many won't be logged; tick the ones
   you did, or tap **Finish anyway** to save what you ticked.
 - **Last time.** Beside each exercise: what you did the last time you
-  logged it ("135 lb × 10, 10, 9").
+  logged it ("135 lb × 10, 10, 9"). On a body-weight move (a push-up, a
+  pull-up, a bench dip) a weight is what you added, so it reads
+  "+10 kg × 8" there, in Previous (which copies it in), the aim, summaries
+  and a workout's page.
 - **Plates.** On barbell exercises, **Plates** shows what to load on each
   side of the bar for the weight you typed (45, 35, 25, 10, 5 and 2.5 lb
   plates, or 25 down to 1.25 kg), and says if standard plates can't make it
-  exactly. Also in Progress → Plate calculator.
+  exactly. Also in Progress → Plate calculator. Its **Bar** is 20, 15 or
+  10 kg (45, 35 or 25 lb) or **Other**, typed (up to 50 kg or 110 lb), kept
+  for next time and used for a barbell's warm-ups and the strength page.
 - **Records.** A set that beats your best turns gold as you tick it, with a
   trophy by its number, a buzz and the record sound (a screen reader says
   which record). Finish, and GymGO tells you which records you broke:
@@ -740,7 +765,8 @@ workouts go to your log.
   for more reps has beaten (100 kg × 5 makes 95 kg × 3 no record). Its
   tiles also count every set, rep and kilogram you've done of it and say
   when you last did it, each line of **Every time** names the workout and
-  opens it, and **Record history** lists each record it's broken, newest
+  opens it (a trophy marks the ones that set a record; the latest 20, then
+  **Show older**), and **Record history** lists each record it's broken, newest
   first, with the set and the workout. The finish screen shows the
   **muscles worked**, as a workout's own page does. Only against your own earlier sessions: the first
   time you log something is a starting point, not a record. A broken record
@@ -782,6 +808,10 @@ workouts go to your log.
 - **Exercises** (Profile → Exercises): all 96 moves GymGO plans, by the
   muscle each mainly trains, with a search by name or muscle and filters
   for kit (body weight, dumbbells, barbell, cables, machines) and muscle.
+  The search also knows other names ("RDL", "military press", "star
+  jumps", "skullcrusher"), the kit typed ("db", "cable") and plurals
+  ("curls"), here, in Add an exercise and in the builder; the same other
+  names match moves in an imported file (lib/exerciseNames.ts).
   Each opens its page: how to do it (its moving icon and cue), what it
   works and needs, swaps for the same muscle, and your sets. **Your own**
   heads the list (Pro: see "Your own exercises" above), and **Done most**
@@ -932,12 +962,12 @@ records and exercises, to **like** and **comment** on. Open one for every set,
 **Do this workout** (it becomes a workout to start, with your own weights) and
 **Head to head** (Pro: your best lifts beside theirs). Sharing your own is off
 until you turn it on; friends never see your notes, and see the gym only when you tag one; hide any
-one workout from its page. Who liked or commented on yours shows at the top.
+one workout from its page, or with **Hide from friends** as you finish it. Who liked or commented on yours shows at the top.
 While you train, each set shows **Previous** (last time's set at the same
 place; tap to copy it in). In a saved workout, last time means the last
 time in that workout ("Last time in this workout"), so Push day's bench
-press isn't Upper body's; Profile → **Last time from the same workout**
-switches that off. And a finished workout is **compared with the last
+press isn't Upper body's; Profile → Workouts → **Last time from the same
+workout** switches that off. And a finished workout is **compared with the last
 time** you did it. A workout can be **tagged with its gym** (the chip under its title while you
 train, or Edit workout later), a friend's page lists **their workouts**, and a
 workout's page shows its **muscle split**. **Profile → Your workouts** is
@@ -1135,7 +1165,8 @@ start in one tap. Saved workouts stay, and can still be started, if Pro
 ends. Sort them into **folders** of your own (the folder button beside a
 workout, or Move to folder on its page): folders are listed A to Z, fold
 away, and can be renamed or removed (the workouts stay). Moving and
-renaming work on Free too, since they're tidying. Each says how often
+renaming work on Free too, since they're tidying. Each says roughly how
+long it takes ("6 exercises · about 40 min", as its page works it out), how often
 you've done it and when last ("Done 3 times, last on 24 Nov"). **Duplicate** (Pro) makes
 a copy ("Push (copy)") in the same folder to change into a variation.
 Finish a saved workout differently (an exercise added or skipped, more or
@@ -1276,7 +1307,9 @@ npx pnpm@10 --filter @gymgo/server make-admin you@example.com
 GymPal (called Verity for a day, 28 November 2026) waits as a
 button in the bottom corner of every signed-in screen (above the tab bar on
 the tabs; on a computer, a pill that says **Ask GymPal**; not during a
-workout, on the welcome tour or on screens that open as sheets). Its logo
+workout, on the welcome tour or on screens that open as sheets, and on a
+phone's Explore not while a gym's card is open, where it sat on the card's
+Share button). Its logo
 is a speech bubble holding a dumbbell. Tap it and a chat opens; on a
 computer, **Ctrl + /** (⌘ / on a Mac) opens and closes it from anywhere, and
 Esc closes it. Appearance → **GymPal's button** puts it on the left, on the

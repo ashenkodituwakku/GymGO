@@ -8,6 +8,7 @@
  */
 
 import { workingSets, type TrainingSession } from './training';
+import { otherNames } from './exerciseNames';
 import { EXERCISES, KIT_LABEL, MUSCLES, doseFor, muscleLabel, type Exercise, type Kit, type Muscle, exerciseById } from './workout';
 
 /** Kit filters, as people think of them rather than by machine. */
@@ -46,16 +47,34 @@ const words = (text: string) =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
+/** Kit you might type, by the kit an exercise uses: "db" or "dumbbell" finds every dumbbell move, Arnold press too. */
+const KIT_TYPED: Partial<Record<Kit, string[]>> = {
+  dumbbells: ['dumbbell', 'db'],
+  barbells: ['barbell', 'bb'],
+  cable_station: ['cable'],
+  smith_machine: ['smith'],
+};
+
+/** "Curls", "presses" and "lunges" find curl, press and lunge. */
+const singular = (word: string) => (word.length <= 3 ? [word] : word.endsWith('es') ? [word, word.slice(0, -1), word.slice(0, -2)] : word.endsWith('s') ? [word, word.slice(0, -1)] : [word]);
+
 /**
  * Does the exercise match what's typed: every word typed starts a word of
- * its name or of a muscle it works ("db" doesn't, "dumb" does; "row" finds
- * every row, "back" every back move).
+ * its name, of another name it goes by (lib/exerciseNames.ts: "RDL",
+ * "military press"), of a muscle it works, or of the kit it uses ("db"
+ * and "dumbbell" find every dumbbell move; "row" every row, "back" every
+ * back move). Plurals count: "curls" finds the curls.
  */
 export function matchesQuery(exercise: Exercise, query: string): boolean {
   const typed = words(query);
   if (typed.length === 0) return true;
-  const known = [...words(exercise.name), ...[...exercise.primary, ...exercise.secondary].flatMap((muscle) => words(muscleLabel(muscle)))];
-  return typed.every((word) => known.some((item) => item.startsWith(word)));
+  const known = [
+    ...words(exercise.name),
+    ...otherNames(exercise.id).flatMap(words),
+    ...[...exercise.primary, ...exercise.secondary].flatMap((muscle) => words(muscleLabel(muscle))),
+    ...new Set(exercise.needs.flat().flatMap((kit) => KIT_TYPED[kit] ?? [])),
+  ];
+  return typed.every((word) => singular(word).some((form) => known.some((item) => item.startsWith(form))));
 }
 
 export interface LibraryQuery {

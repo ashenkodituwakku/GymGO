@@ -156,7 +156,15 @@ export function PlaceCard({
   dayPass,
   saveAndShareElsewhere = false,
   staged = false,
+  actionsFirst = false,
 }: {
+  /**
+   * The row of actions (Go, Call, Website, Save, Share) above the photos, as
+   * Apple Maps orders a place: Explore's card on a phone opens at a little
+   * over half the screen, and under a 180-point photo the row was cut off at
+   * its foot (on a small iPhone, behind the tab bar altogether).
+   */
+  actionsFirst?: boolean;
   /**
    * The folded detail a frame after the rest (Explore's card, opened as the
    * map flies to the gym). Not on the gym's own page, which puts its scroll
@@ -256,7 +264,7 @@ export function PlaceCard({
 
   return (
     <View style={styles.wrap}>
-      {photos}
+      {!actionsFirst && photos}
 
       {/* Actions -------------------------------------------------------- */}
       <Animated.View style={styles.actions}>
@@ -305,6 +313,8 @@ export function PlaceCard({
           </>
         )}
       </Animated.View>
+
+      {actionsFirst && photos}
 
       <LiveLine fadesOut>
         {notice && (

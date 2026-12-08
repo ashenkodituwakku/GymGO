@@ -8,6 +8,8 @@ import { startSession } from './activeSession';
 import type { SavedWorkout, SavedWorkoutPlan } from './api';
 import type { TrainingSession, WeightUnit } from './training';
 import { type Kit, type Muscle, type Workout, exerciseById } from './workout';
+import { formatDate } from './dates';
+import { minutesLabel, planMinutes } from './workoutStats';
 
 export function workoutFromSaved(plan: SavedWorkoutPlan): { workout: Workout; missing: number } {
   const items = plan.items.flatMap((item) => {
@@ -49,11 +51,12 @@ export function libraryTitle(name: string, gymName: string | null | undefined): 
 const GOAL_SHORT: Record<string, string> = { strength: 'Strength', muscle: 'Muscle', endurance: 'Endurance' };
 
 /**
- * The line under each saved workout: its goal, size, gym and day. Two with
- * the same title saved the same day also get the time, to tell them apart.
+ * The line under each saved workout: its goal, size, roughly how long it
+ * takes (as its page works it out), gym and day. Two with the same title
+ * saved the same day also get the time, to tell them apart.
  */
 export function libraryDetails(workouts: SavedWorkout[], locale?: string): Map<string, string> {
-  const day = (workout: SavedWorkout) => new Date(workout.createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  const day = (workout: SavedWorkout) => formatDate(workout.createdAt, { day: 'numeric', month: 'short' }, locale);
   const seen = new Map<string, number>();
   for (const workout of workouts) {
     const key = `${libraryTitle(workout.name, workout.plan.gymName)}|${day(workout)}`;
@@ -69,7 +72,15 @@ export function libraryDetails(workouts: SavedWorkout[], locale?: string): Map<s
       : day(workout);
     lines.set(
       workout.id,
-      [workout.plan.goal ? GOAL_SHORT[workout.plan.goal] : null, `${count} exercise${count === 1 ? '' : 's'}`, workout.plan.gymName, when].filter(Boolean).join(' · '),
+      [
+        workout.plan.goal ? GOAL_SHORT[workout.plan.goal] : null,
+        `${count} exercise${count === 1 ? '' : 's'}`,
+        count ? minutesLabel(planMinutes(workout.plan.items.map((item) => ({ sets: item.sets, restSeconds: item.restSeconds, cardio: exerciseById(item.exerciseId)?.cardio })))) : null,
+        workout.plan.gymName,
+        when,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     );
   }
   return lines;
@@ -90,6 +101,6 @@ export function workoutUse(sessions: readonly TrainingSession[]): Map<string, { 
 /** "Done once, on 24 Nov", "Done 3 times, last on 24 Nov" (the year when it isn't this one). */
 export function doneLine(use: { count: number; last: string }, now: Date = new Date(), locale?: string): string {
   const date = new Date(use.last);
-  const day = date.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  const day = formatDate(date, { day: 'numeric', month: 'short', ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }, locale);
   return use.count === 1 ? `Done once, on ${day}` : `Done ${use.count} times, last on ${day}`;
 }

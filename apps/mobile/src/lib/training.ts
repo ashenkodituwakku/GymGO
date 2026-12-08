@@ -38,6 +38,7 @@ export {
   oneRepMax,
   personalRecords,
   recordsBroken,
+  recordsTimeline,
   setCount,
   secondsLabel,
   toKg,
@@ -52,6 +53,7 @@ export {
   type TrainingSession,
   type WeightUnit,
 } from '@gymgo/domain';
+import { formatDate } from './dates';
 
 /** Pounds where gyms load in pounds (the US and the two others that don't use metric); kilograms everywhere else. */
 export function unitFor(country: string | null | undefined): WeightUnit {
@@ -185,19 +187,21 @@ export function timedSetLine(set: LoggedSet, unit: WeightUnit, clock = false): s
   return weight ? `${weight} · ${time}` : time;
 }
 
-/** Any one set, as a line: "100 kg × 5", "12 reps", "1:30", "24 kg × 40 m". */
-export function setLine(set: LoggedSet, unit: WeightUnit): string {
+/** Any one set, as a line: "100 kg × 5", "12 reps", "+10 kg × 8" (`added` to body weight), "1:30", "24 kg × 40 m". */
+export function setLine(set: LoggedSet, unit: WeightUnit, added = false): string {
   if (isTimedSet(set)) return timedSetLine(set, unit);
-  return set.weight !== null && set.weight > 0 ? `${formatWeight(set.weight, unit)} × ${set.reps}` : repsWords([set.reps]);
+  return set.weight !== null && set.weight > 0 ? `${added ? '+' : ''}${formatWeight(set.weight, unit)} × ${set.reps}` : repsWords([set.reps]);
 }
 
 /**
  * "60 kg × 10, 10, 9", "12, 10 reps" for body weight, "60 kg × 10 · 62.5 kg
  * × 8". The working sets, saying which went to failure or were drop sets,
  * and how many warm-ups came first ("· 2 warm-ups"). Sets by the clock or
- * the tape say their time or distance ("0:45, 1:00").
+ * the tape say their time or distance ("0:45, 1:00"). With `added` (a
+ * body-weight move: lib/workout.ts addsWeight), a weight is what was added
+ * to you: "+10 kg × 8".
  */
-export function setsSummary(sets: LoggedSet[], unit: WeightUnit): string {
+export function setsSummary(sets: LoggedSet[], unit: WeightUnit, added = false): string {
   const timed = workingSets(sets).filter(isTimedSet);
   if (timed.length > 0) {
     const clock = timed.length > 1 && timed.some((set) => (set.seconds ?? 0) >= 60);
@@ -213,7 +217,8 @@ export function setsSummary(sets: LoggedSet[], unit: WeightUnit): string {
     else groups.push({ weight: set.weight, sets: [set] });
   }
   const parts = groups.map((group) => {
-    if (group.weight) return `${formatWeight(group.weight, unit)} × ${group.sets.map(repsOf).join(', ')}`;
+    // On a body-weight move (lib/workout.ts addsWeight), the weight is what you added: "+10 kg × 8".
+    if (group.weight) return `${added ? '+' : ''}${formatWeight(group.weight, unit)} × ${group.sets.map(repsOf).join(', ')}`;
     const plain = group.sets.every((set) => !set.kind);
     return plain ? repsWords(group.sets.map((set) => set.reps)) : `${group.sets.map(repsOf).join(', ')} reps`;
   });
@@ -297,6 +302,17 @@ export const PLATES: Record<WeightUnit, number[]> = {
   lb: [45, 35, 25, 10, 5, 2.5],
 };
 export const BAR: Record<WeightUnit, number> = { kg: 20, lb: 45 };
+/** The heaviest bar GymGO takes as yours (a trap bar is about 25 to 30 kg). */
+const MAX_BAR: Record<WeightUnit, number> = { kg: 50, lb: 110 };
+
+/** A bar weight you chose, as kept: above nothing, no heavier than any real bar, to a quarter of a unit; else none. */
+export function cleanBar(value: unknown, unit: WeightUnit): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > MAX_BAR[unit]) return null;
+  return Math.round(value * 4) / 4;
+}
+
+/** Your bar in this unit (the plate calculator's Bar), else the standard one: 20 kg or 45 lb. */
+export const barFor = (unit: WeightUnit, chosen: Partial<Record<WeightUnit, number>> = {}) => chosen[unit] ?? BAR[unit];
 
 /** Every plate a gym might have, heaviest first: the standard set plus change plates. */
 export const PLATE_CHOICES: Record<WeightUnit, number[]> = {
@@ -566,7 +582,7 @@ export function sessionsByDay(sessions: TrainingSession[], now: Date = new Date(
           ? 'Today'
           : key === yesterday
             ? 'Yesterday'
-            : finished.toLocaleDateString(undefined, {
+            : formatDate(finished, {
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',
@@ -641,6 +657,10 @@ export function durationLabel(ms: number): string {
   const minutes = Math.max(1, Math.round(ms / 60_000));
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
 }
+
+/** A default rest as kept (Workout settings): whole seconds from 0 to 10 minutes, else none (each exercise's own). */
+export const cleanRestDefault = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 600 ? value : null;
 
 /** A rest, short: "45 s", "1 min", "1½ min", "2 min"; anything else as a clock ("1:40"). */
 export function restLabel(seconds: number): string {

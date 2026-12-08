@@ -10,7 +10,7 @@
 
 import { monthLabelOf } from './calendar';
 import { muscleSets, totalsOf, type MonthTotals } from './monthReport';
-import { recordsBroken, volumeKg, workingSets, type TrainingSession } from './training';
+import { recordsTimeline, volumeKg, workingSets, type TrainingSession } from './training';
 import { MUSCLES, exerciseName } from './workout';
 
 export interface YearReview {
@@ -58,8 +58,10 @@ export function yearReview(sessions: readonly TrainingSession[], year: number): 
     longestRun = Math.max(longestRun, run);
   });
 
+  // Each workout's records, from one pass through the log.
+  const timeline = recordsTimeline(ordered);
   let records = 0;
-  for (const session of these) records += recordsBroken(session, ordered.filter((other) => other.finishedAt < session.finishedAt)).length;
+  for (const session of these) records += timeline.get(session.id)?.length ?? 0;
 
   const visits = new Map<string, number>();
   for (const session of these) if (session.gymName) visits.set(session.gymName, (visits.get(session.gymName) ?? 0) + 1);

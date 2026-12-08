@@ -758,7 +758,7 @@ export function TextField({
 }
 
 /** A bare text field, with focus shown the app's way in a browser. */
-export const Input = forwardRef<TextInputInstance, TextInputProps>(function Input(props, ref) {
+export const Input = forwardRef<TextInputInstance, TextInputProps & { focusRing?: boolean }>(function Input({ focusRing = true, ...props }, ref) {
   const focus = useFocus(props);
   return (
     <TextInput
@@ -766,7 +766,8 @@ export const Input = forwardRef<TextInputInstance, TextInputProps>(function Inpu
       placeholderTextColor={color.labelTertiary}
       {...props}
       {...focus.handlers}
-      style={[props.style, webFocusRing(focus.on)]}
+      // `focusRing={false}`: a field whose box shows focus itself (Profile's search, which lifts), not a ring inside it.
+      style={[props.style, webFocusRing(focusRing && focus.on)]}
     />
   );
 });

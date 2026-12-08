@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { agoLabel, alternativesFor, daysAgo, fitsKit, freshMuscles, groupLabel, kitShort, kitText, lastTrained, libraryGroups, matchesQuery, addableExercises, addedPlan } from './exerciseLibrary';
 import type { TrainingSession } from './training';
 import { EXERCISES } from './workout';
+import { OTHER_NAMES, SEARCH_WORDS } from './exerciseNames';
 
 const byId = (id: string) => EXERCISES.find((exercise) => exercise.id === id)!;
 
@@ -23,6 +24,26 @@ describe('exercise library', () => {
     expect(matchesQuery(byId('db-bench'), 'tricep')).toBe(true);
     expect(matchesQuery(byId('db-bench'), 'squat')).toBe(false);
     expect(matchesQuery(byId('db-bench'), '')).toBe(true);
+  });
+
+  it('finds by other names, the kit an exercise uses, and plurals', () => {
+    expect(matchesQuery(byId('rdl'), 'RDL')).toBe(true);
+    expect(matchesQuery(byId('ohp'), 'military press')).toBe(true);
+    expect(matchesQuery(byId('skull-crusher'), 'skullcrusher')).toBe(true);
+    expect(matchesQuery(byId('jumping-jack'), 'star jumps')).toBe(true);
+    expect(matchesQuery(byId('push-up'), 'press-up')).toBe(true);
+    expect(matchesQuery(byId('db-bench'), 'db bench')).toBe(true);
+    expect(matchesQuery(byId('arnold-press'), 'dumbbell')).toBe(true);
+    expect(matchesQuery(byId('face-pull'), 'cable')).toBe(true);
+    expect(matchesQuery(byId('bench-press'), 'dumbbell')).toBe(false);
+    expect(matchesQuery(byId('db-curl'), 'curls')).toBe(true);
+    expect(matchesQuery(byId('cable-crunch'), 'crunches')).toBe(true);
+    expect(matchesQuery(byId('rdl'), 'military')).toBe(false);
+    expect(matchesQuery(byId('treadmill-sprints'), 'running')).toBe(true);
+  });
+
+  it('gives every other name to an exercise that exists', () => {
+    for (const id of [...Object.keys(OTHER_NAMES), ...Object.keys(SEARCH_WORDS)]) expect(EXERCISES.some((exercise) => exercise.id === id), id).toBe(true);
   });
 
   it('filters by kit: doable with only that kit, and using it', () => {

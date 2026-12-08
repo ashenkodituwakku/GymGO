@@ -11,22 +11,24 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type TextInputInstance, type ViewInstance } from 'react-native';
+import { SearchField } from './SearchField';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { KIT_FILTERS, addableExercises, fitsKit, kitShort, kitText, replacementsFor, type KitFilter, type RecentExercise } from '@/lib/exerciseLibrary';
 import { setsSummary } from '@/lib/training';
 import { haptic } from '@/lib/haptics';
 import { firstInList, searchList, useSearchListKeys } from '@/lib/searchListKeys';
-import { FIELD_FRAME, color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { useApp } from '@/lib/app-state';
 import { useOwnTraining } from '@/lib/ownTraining';
-import { EXERCISES, exerciseName, ownExercises, type Exercise } from '@/lib/workout';
+import { EXERCISES, addsWeight, exerciseName, ownExercises, type Exercise } from '@/lib/workout';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
-import { Chip, Input, PrimaryButton, Txt, useAnnouncer } from './ui';
+import { Chip, PrimaryButton, Txt, useAnnouncer } from './ui';
+import { formatDate } from '@/lib/dates';
 
 export function AddExercise({
   inWorkout,
@@ -93,9 +95,11 @@ export function ExercisePicker({
   // Yours first, then GymGO's; read again when yours change.
   const own = useOwnTraining();
   const pool = useMemo(() => [...ownExercises(), ...EXERCISES].filter((exercise) => fitsKit(exercise, kit)), [own, kit]);
+  // The list a moment behind the search box, so a letter shows as it's typed and the list is drawn after.
+  const listQuery = useDeferredValue(query);
   const found = useMemo(
-    () => (replacing ? replacementsFor(query, inWorkout, replacing, 8, pool) : addableExercises(query, inWorkout, 8, pool)),
-    [query, inWorkout, replacing, pool],
+    () => (replacing ? replacementsFor(listQuery, inWorkout, replacing, 8, pool) : addableExercises(listQuery, inWorkout, 8, pool)),
+    [listQuery, inWorkout, replacing, pool],
   );
   const oldName = replacing ? exerciseName(replacing) : null;
   // In a browser, the list changes as you type or pick a kit, which a screen reader didn't mention: once
@@ -158,34 +162,26 @@ export function ExercisePicker({
           <Icon name="close" size={14} color={color.labelSecondary} />
         </Pressable>
       </View>
-      <View {...FIELD_FRAME} style={styles.search}>
-        <Icon name="search" size={16} color={color.labelSecondary} />
-        <Input
-          ref={searchBox}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by name or muscle"
-          accessibilityLabel={oldName ? `Search exercises to use instead of ${oldName}, by name or muscle` : 'Search exercises to add, by name or muscle'}
-          autoFocus
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          // With a keyboard, Escape does what it does in a search box: clears what's typed, and, with
-          // nothing typed, closes the picker as its × does (focus goes back to what opened it).
-          onKeyPress={
-            Platform.OS === 'web'
-              ? (event) => {
-                  // The down arrow goes into the list (lib/searchListKeys.ts).
-                  if (event.nativeEvent.key === 'ArrowDown') return void firstInList(LIST);
-                  if (event.nativeEvent.key !== 'Escape') return;
-                  if (query) setQuery('');
-                  else close();
-                }
-              : undefined
+      <SearchField
+        ref={searchBox}
+        value={query}
+        onChange={setQuery}
+        placeholder="Search by name or muscle"
+        accessibilityLabel={oldName ? `Search exercises to use instead of ${oldName}, by name or muscle` : 'Search exercises to add, by name or muscle'}
+        autoFocus
+        // With a keyboard: the down arrow goes into the list (lib/searchListKeys.ts); Escape clears what's typed
+        // and, with nothing typed, closes the picker as its × does (focus goes back to what opened it).
+        onKey={(key) => {
+          if (key === 'ArrowDown') {
+            firstInList(LIST);
+            return true;
           }
-          style={styles.input}
-        />
-      </View>
+          if (key === 'Escape' && !query) {
+            close();
+            return true;
+          }
+        }}
+      />
       <ScrollView {...rubberBand(edgeFade())} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityLabel="Kit">
         {KIT_FILTERS.map((item) => (
           <Chip key={item.id} label={item.label} selected={kit === item.id} onPress={() => setKit(item.id)} />
@@ -198,7 +194,7 @@ export function ExercisePicker({
           </Txt>
           <View {...searchList(LIST)}>
             {lately.map((item, index) =>
-              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit)} · ${new Date(item.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`),
+              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id))} · ${formatDate(item.date, { day: 'numeric', month: 'short' })}`),
             )}
           </View>
         </>
@@ -237,8 +233,6 @@ const styles = themed(() =>
     card: { gap: space[2], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
     close: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
-    search: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], minHeight: 44, borderRadius: radius.pill, backgroundColor: color.fill },
-    input: { flex: 1, minWidth: 0, fontSize: 17, paddingVertical: space[2], color: color.label, borderWidth: 0 },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.md },
     line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
     flex: { flex: 1, minWidth: 0 },

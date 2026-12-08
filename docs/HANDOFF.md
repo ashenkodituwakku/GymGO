@@ -639,6 +639,98 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **One search field** (5 Dec, Update 324). components/SearchField.tsx
+  (forwardRef to the TextInput): value, onChange, placeholder, label,
+  autoFocus, `cancel` (Cancel beside it while focused or holding text),
+  `onKey` (web keys first; return true when handled, else Escape clears).
+  `FieldLift` ({ on, round }) is the focus lift: an absolute first child
+  (plate colour + shadow.plate) whose opacity Reanimated fades (220 in,
+  180 out, bezier 0.2/0/0/1); the field has no border so it covers it
+  exactly, and the input is `position: 'relative'` so a browser draws it
+  over the lift (an absolute layer otherwise paints over unpositioned
+  ones, which greyed the typed text). Cancel's room animates width
+  (0 → its measured width) while Cancel slides and fades; the clear disc
+  uses ZoomIn/ZoomOut; all with useCalm() and ReduceMotion.System. Used by
+  profile.tsx (results/groups swapped under FADE_IN by key), exercises.tsx,
+  AddExercise.tsx (ArrowDown into LIST, Escape with nothing typed closes),
+  country.tsx, gym-tag.tsx and exercise-edit.tsx; ResultsContent.tsx uses
+  FieldLift with radius.pill in place of `searchFocused`, and now sets
+  `focused` on phones too. SettingsSearch.tsx is deleted (Update 322 and
+  323 entries below still name it).
+- **Search bar look** (5 Dec, Update 323). components/ui.tsx `Input`
+  takes `focusRing` (default true; false leaves webFocusRing's outline
+  off for a field whose frame shows focus). SettingsSearch.tsx: a
+  Pressable frame (accessible and focusable false, FIELD_FRAME) that
+  focuses the input, `fieldOn` (plate colour + shadow.plate) while
+  focused, the clear disc, and Cancel (FADE_IN/FADE_OUT) while focused or
+  holding text. The other search fields followed in Update 324.
+- **Search settings** (5 Dec, Update 322). lib/settingsSearch.ts:
+  `SETTINGS` (id, title, where, words, icon, tile key, go = route /
+  action / toggle, needs) and `searchSettings(query, context)`; a new row
+  on Profile or a sub-page needs an entry here (the test checks each
+  route's screen exists). Profile (`query`, `found`, `switchOn`, `flip`,
+  `choose`, `results`) renders results in place of the groups;
+  `explainer(key)` is shared by the About rows and their results.
+  appearance.tsx takes `?section=` (mode, dark, layout, text, motion,
+  look, corners, glass, accent, map, celebrations, sounds, clock, gympal):
+  each heading's view has `headRef(id)`, measured with measureInWindow
+  300 ms after arrival and scrolled to.
+- **The map on a phone** (5 Dec, Update 321). GymMap.web.tsx
+  pinElement pads a dot 8 px (none for the picked teardrop, which is
+  anchored at its tip) and bubbleElement to 44 px, matching mapPage.ts;
+  the `move` handler sets data-gg-map-moving only when it isn't set.
+  PlaceCard `actionsFirst` (Explore's placeCard(true), the phone sheet)
+  renders the actions before `photos`. lib/gymPalBus.ts `tuckGymPal(path,
+  on)` and `useGymPalTucked(path)` (a Set of paths; GymPal.tsx adds it to
+  `hidden` for its pathname); explore.tsx tucks '/explore' while
+  `!wide && selectedId` and untucks on unmount. Touch tests: scratchpad
+  maptouch.mjs (device, scheme), maptouch2.mjs, offtap.mjs, with CDP
+  Input.dispatchTouchEvent; pins under the sheet are skipped by checking
+  elementFromPoint at their centre.
+- **Less lag, Return, scroll to next** (5 Dec, Update 320). Measuring:
+  scratchpad perfcheck.mjs (long tasks and event timing per screen;
+  `seed` adds 220 "Perf seed" workouts, `clean` removes them), profile.mjs
+  (CDP CPU profile, self time by function; run Metro with `--no-dev` for
+  names) and trace.mjs (main-thread time by kind). Fixes: train.tsx tile
+  `key={current ? on-<sets done> : off}` with `reps={CUE_REPS}` (3), the
+  exercise page's `reps={6}`; activeSession `useActiveSessionName` (Home,
+  Progress, programme, templates, workout-edit, welcome-back) and Home's
+  `ResumeBanner` on the glance; train `idsKey`/`inWorkout` and
+  `recordsBefore` passed to ExerciseLog as `before`; domain lifting.ts
+  `addToRecords`, `beaten`, `recordsTimeline` (recordsBroken unchanged in
+  result), used by insights (recordsByWorkout takes a timeline, recordsEver,
+  weekRecap), monthReport, yearReview and records.ts recordHistory;
+  lib/dates.ts `formatDate` keyed by locale, options and the Jan/Jul UTC
+  offsets; Every time `EVERY_TIME_ROWS` 20; `useDeferredValue` in
+  exercises.tsx and ExercisePicker; clearOfFloaters at 250 ms. Features:
+  ExerciseLog `fieldRef`/`repsDone` (tick returns true when it ticks),
+  returnKeyType next/done; TrainScreen `bringIntoView` after changeSets
+  sees a new tick and `nextUp` names another card (cards wrapped in a View
+  with `cardRef`, measured with measureInWindow at scroll time, since a
+  browser's onLayout misses moves); prefs `scrollNext`; savedWorkouts
+  libraryDetails adds `minutesLabel(planMinutes(...))`.
+- **Ten workout features** (5 Dec, Update 319). lib/exerciseNames.ts:
+  `OTHER_NAMES` (same move; search and import) and `SEARCH_WORDS` (search
+  only); exerciseLibrary `matchesQuery` adds them, `KIT_TYPED` words for
+  the kit an exercise uses and `singular` plurals; importLog builds
+  `OTHER_NAME_IDS` (a name two moves share is dropped). Prefs (app-state):
+  `restDefault` (cleanRestDefault in training.ts; null = each exercise's
+  own), `autoRest`, `keepAwake`, `countIn` (all on unless false) and `bar`
+  (cleanBar per unit; `barFor(unit, prefs.bar)`). app/workout-settings.tsx
+  (registered in _layout, Profile's Workouts row replaced the RPE and
+  same-workout rows). train.tsx: `restAfterTick` skips with autoRest off,
+  `restNow` (Start rest beside the gym tag, hidden while resting),
+  `addExercise` uses restDefault except for cardio, `{prefs.keepAwake &&
+  <StayAwake />}`, ExerciseLog takes `countIn` and `bar`; `startWatch`
+  sets `since` COUNT_IN_MS ahead and Stopwatch shows the count while
+  `now < since`; stopping in the count-in ticks nothing. Summary asks
+  `api.feedItem` for `sharing` and offers Hide from friends
+  (api.hideTraining). progress/[exercise].tsx: `recordsIn` from
+  recordHistory(…, Infinity). plates.tsx: BARS 20/15/10 kg, 45/35/25 lb,
+  Other typed. workout.ts `addsWeight` (nothing, or only power_rack or
+  bench, in every option) replaces the two copies of the body-weight check
+  (train.tsx, session-edit.tsx) and drives the "+" in setsSummary, setLine,
+  previousSet, Aim and the feed page's SetTable.
 - **Import on phones, kit filter** (29 Nov, Update 309). New dependency
   `expo-document-picker` ~58.0.5 (installed with `npx expo install`).
   app/import.tsx `chooseCsvOnPhone` dynamically imports it and

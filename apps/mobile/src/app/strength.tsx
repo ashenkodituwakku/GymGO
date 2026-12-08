@@ -24,7 +24,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { TAP_LOWER } from '@/lib/pointer';
 import {
-  BAR,
+  barFor,
   FREE_PERCENTS,
   PERCENT_STEPS,
   PLATES,
@@ -61,6 +61,8 @@ export default function StrengthScreen() {
   const reps = repsText.trim() ? parseReps(tidyReps(repsText)) : null;
   const max = typeof weight === 'number' && typeof reps === 'number' ? oneRepMax(weight, reps) : null;
   const plates = (pro ? prefs.plates[unit] : null) ?? PLATES[unit];
+  // Your bar (the plate calculator's Bar), else the standard one.
+  const bar = barFor(unit, prefs.bar);
   const percents = pro ? [...PERCENT_STEPS] : FREE_PERCENTS;
 
   const openPlates = (total: number) => router.push({ pathname: '/plates', params: { weight: String(total), unit } });
@@ -152,7 +154,7 @@ export default function StrengthScreen() {
           <View>
             {percents.map((percent, index) => {
               const target = nearest((max * percent) / 100, unit);
-              const load = target > BAR[unit] ? plateLoad(target, unit, BAR[unit], plates) : null;
+              const load = target > bar ? plateLoad(target, unit, bar, plates) : null;
               const side = load && load.perSide.length ? `${load.perSide.map((plate) => Number(plate.toFixed(2))).join(' + ')} each side` : null;
               return (
                 <Pressable
@@ -171,7 +173,7 @@ export default function StrengthScreen() {
                     {formatWeight(target, unit)}
                   </Txt>
                   <Txt variant="footnote" color={color.labelSecondary} style={styles.flex} numberOfLines={2}>
-                    {pro ? (side ?? (target <= BAR[unit] ? 'The bar, or lighter' : '')) : ''}
+                    {pro ? (side ?? (target <= bar ? 'The bar, or lighter' : '')) : ''}
                   </Txt>
                   <Icon name="chevron" size={13} color={color.labelTertiary} />
                 </Pressable>
@@ -180,7 +182,7 @@ export default function StrengthScreen() {
           </View>
           {pro && (
             <Txt variant="footnote" color={color.labelSecondary}>
-              {`Rounded to the nearest ${formatWeight(STEP[unit], unit)}. Plates are for a ${formatWeight(BAR[unit], unit)} bar${prefs.plates[unit] ? ', from your gym’s plates' : ''}; ${TAP_LOWER} a row for the plate calculator.`}
+              {`Rounded to the nearest ${formatWeight(STEP[unit], unit)}. Plates are for a ${formatWeight(bar, unit)} bar${prefs.plates[unit] ? ', from your gym’s plates' : ''}; ${TAP_LOWER} a row for the plate calculator.`}
             </Txt>
           )}
         </View>

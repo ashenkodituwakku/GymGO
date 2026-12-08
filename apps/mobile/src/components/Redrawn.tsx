@@ -69,8 +69,13 @@ export function startingY(memory: ScrollPlace | null): number {
 /** How a screen comes in: a tab, or a page of the stack. */
 export type ScreenKind = 'tab' | 'page';
 
-export function Redrawn({ children, kind = 'page', focused }: { children: ReactNode; kind?: ScreenKind; focused?: boolean }) {
-  const version = useThemeVersion();
+export function Redrawn({ children, kind = 'page', focused, inView = true }: { children: ReactNode; kind?: ScreenKind; focused?: boolean; inView?: boolean }) {
+  const themeNow = useThemeVersion();
+  // A tab out of sight (or under a page opened over the tabs) takes new colours when it's next shown: a change of
+  // colours drew all four tabs from scratch at once, three of them unseen, and the page froze for half a second.
+  const shownVersion = useRef(themeNow);
+  if (inView) shownVersion.current = themeNow;
+  const version = shownVersion.current;
   const memory = useRef<ScrollPlace>({ y: 0, restore: false }).current;
   // Drawn again for new colours: the page that comes back goes back to its place.
   const drawn = useRef(version);

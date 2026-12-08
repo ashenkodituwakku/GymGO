@@ -25,7 +25,7 @@
  */
 
 import { TabList, TabSlot, TabTrigger, Tabs, defaultTabsSlotRender, type TabTriggerSlotProps } from 'expo-router/ui';
-import { router, useFocusEffect, usePathname } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, usePathname } from 'expo-router';
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { ARRIVE, LIQUID, Pressable } from '@/components/motion';
@@ -108,6 +108,9 @@ function useScreensFetchedAhead() {
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  // Whether the tabs are what's showing, not under a page opened over them (Appearance over Profile): a tab out of
+  // sight takes new colours when it's next shown (components/Redrawn.tsx).
+  const tabsInView = useIsFocused();
   useScreensFetchedAhead();
   // The bar is drawn again in new colours; each tab's screen redraws itself (below).
   useThemeVersion();
@@ -152,7 +155,7 @@ export default function TabsLayout() {
                 ...descriptor,
                 render: () => {
                   const tab = (
-                    <Redrawn kind="tab" focused={options.isFocused}>
+                    <Redrawn kind="tab" focused={options.isFocused} inView={options.isFocused && tabsInView}>
                       <HeldWhileAway here={options.isFocused}>{descriptor.render()}</HeldWhileAway>
                     </Redrawn>
                   );

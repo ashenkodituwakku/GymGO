@@ -152,7 +152,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   rows are `ResultGroups` (memoised, out of the search box's redraws),
   the chips are a `useMemo`, and the search reads `listFilters`
   (`useDeferredValue`), so a chip paints before the list. Profile's groups
-  stay mounted inside `<Activity>` while its search is on.
+  stay mounted inside `<Activity>` while its search is on. Explore's place
+  card is a memoised element (`sheetCard`/`panelCard`): the sheet's portal
+  redrew it with every redraw of the screen. `useAccount` returns the same
+  object while nothing in it changes; add anything new to its memo's list.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

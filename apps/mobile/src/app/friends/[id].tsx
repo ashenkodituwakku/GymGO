@@ -47,6 +47,8 @@ export default function FriendScreen() {
   const cardWidth = (Math.min(width, COLUMN) - space[4] * 2 - space[3] * (columns - 1)) / columns;
   const [friend, setFriend] = useState<{ name: string; totals: CollectionTotals; cards: FriendCard[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The server doesn't know them as your friend (a link from before you stopped being friends, or to someone else).
+  const [notFriends, setNotFriends] = useState(false);
   usePageTitle(friend?.name ?? name ?? 'Friend');
   // Their latest workouts, when they share them (null: not yet asked; 'private': they don't share).
   const [workouts, setWorkouts] = useState<{ items: FeedItem[]; count: number } | 'private' | null>(null);
@@ -81,7 +83,11 @@ export default function FriendScreen() {
     api
       .friendCollection(token, id)
       .then((answer) => live && setFriend({ name: answer.friend.displayName, totals: answer.totals, cards: answer.cards }))
-      .catch((error) => live && setProblem(problemText(error, 'Couldn’t load their collection.')));
+      .catch((error) => {
+        if (!live) return;
+        if (error instanceof ApiError && error.status === 404) setNotFriends(true);
+        else setProblem(problemText(error, 'Couldn’t load their collection.'));
+      });
     return () => {
       live = false;
     };
@@ -145,6 +151,24 @@ export default function FriendScreen() {
           {LIMITED ? 'Friends, their cards and training together come with the full version of GymGO.' : 'Sign in to see your friends.'}
         </Txt>
         {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
+      </View>
+    );
+  }
+
+  // Not your friend: said, with the way to add friends, rather than the page offering to train together and compare
+  // lifts, which the server would refuse.
+  if (notFriends) {
+    return (
+      <View style={styles.none}>
+        <ScreenOptions options={{ title: name ?? 'Friend' }} />
+        <HeroMark icon="people" />
+        <Txt variant="title2" style={styles.centre}>
+          {name ? `You and ${name} aren’t friends on GymGO` : 'Not one of your friends'}
+        </Txt>
+        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
+          Once you’re friends, you can see each other’s cards and invite each other to train. Add friends by code on the Friends page.
+        </Txt>
+        <PrimaryButton label="Friends" icon="people" onPress={() => router.replace('/friends')} />
       </View>
     );
   }

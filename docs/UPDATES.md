@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 318 · Polish: gymgo.site as an iPhone sees it
 
-*3 Dec 2026 · `186bd72`, `dc0d8de`, `86a5ff2`, `dbcf7e2`, `d345fe7`, `e6df675`, `855eae0`, `800cfe7`, `aef4f23`, `431e1cf`, `70cceaf`, `13f2dd9`, `afc3caf`, `5881c42`, `8cc2682`, `da8f6ed`, `e30e925`, `2ffcc5a`, `ed05e27`, `f7c67b2`*
+*3 Dec 2026 · `186bd72`, `dc0d8de`, `86a5ff2`, `dbcf7e2`, `d345fe7`, `e6df675`, `855eae0`, `800cfe7`, `aef4f23`, `431e1cf`, `70cceaf`, `13f2dd9`, `afc3caf`, `5881c42`, `8cc2682`, `da8f6ed`, `e30e925`, `2ffcc5a`, `ed05e27`, `f7c67b2`, `dbd6c5f`*
 
 Going on polishing, through the limited version as gymgo.site serves it, in Chromium as an iPhone (and as a small one, 320 points wide).
 

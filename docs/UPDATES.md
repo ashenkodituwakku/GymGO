@@ -154,7 +154,7 @@ And weighted body-weight moves read as weight added: "+10 kg × 8" in Last time,
 
 ## Update 318 · Polish: gymgo.site as an iPhone sees it
 
-*3 Dec 2026 · `186bd72`, `dc0d8de`, `86a5ff2`, `dbcf7e2`, `d345fe7`, `e6df675`, `855eae0`, `800cfe7`, `aef4f23`, `431e1cf`, `70cceaf`, `13f2dd9`, `afc3caf`, `5881c42`, `8cc2682`, `da8f6ed`, `e30e925`, `2ffcc5a`, `ed05e27`, `f7c67b2`, `dbd6c5f`, `2555f2d`, `4a9d64a`, `2de4e84`, `f5e1b49`, `4cb79e8`, `2d88618`, `069e839`, `2436c96`, `8df3325`, `c987e7a`, `27be708`, `4ebd318`, `e47ba95`, `f180bf9`, `0ed158a`, `5e0fa77`, `a00ae13`, `1ce944b`, `3b2e8b4`, `7ac1d88`, `a3e56c9`*
+*3 Dec 2026 · `186bd72`, `dc0d8de`, `86a5ff2`, `dbcf7e2`, `d345fe7`, `e6df675`, `855eae0`, `800cfe7`, `aef4f23`, `431e1cf`, `70cceaf`, `13f2dd9`, `afc3caf`, `5881c42`, `8cc2682`, `da8f6ed`, `e30e925`, `2ffcc5a`, `ed05e27`, `f7c67b2`, `dbd6c5f`, `2555f2d`, `4a9d64a`, `2de4e84`, `f5e1b49`, `4cb79e8`, `2d88618`, `069e839`, `2436c96`, `8df3325`, `c987e7a`, `27be708`, `4ebd318`, `e47ba95`, `f180bf9`, `0ed158a`, `5e0fa77`, `a00ae13`, `1ce944b`, `3b2e8b4`, `7ac1d88`, `a3e56c9`, `5256e08`*
 
 Going on polishing, through the limited version as gymgo.site serves it, in Chromium as an iPhone (and as a small one, 320 points wide).
 

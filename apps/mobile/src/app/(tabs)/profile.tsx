@@ -7,7 +7,7 @@
 import Constants from 'expo-constants';
 import { LEGAL_VERSION, formatPlanPrice, type LegalDocId } from '@gymgo/domain';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Activity, Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Activity, Fragment, memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { AppBadge, Wordmark } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
@@ -59,7 +59,7 @@ export default function Profile() {
   const log = useTrainingLog(account.token);
   const router = useRouter();
   const params = useLocalSearchParams<{ checkout?: string }>();
-  const [about, setAbout] = useState<'facts' | 'sources' | 'copyright' | null>(null);
+  const [about, setAbout] = useState<AboutKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const me = account.state === 'signed_in' ? account.account : null;
   const moderator = me?.role === 'moderator' || me?.role === 'admin';
@@ -84,31 +84,10 @@ export default function Profile() {
     }, []),
   );
 
-  const toggle = (key: 'facts' | 'sources' | 'copyright') => setAbout((current) => (current === key ? null : key));
+  const toggle = useCallback((key: AboutKey) => setAbout((current) => (current === key ? null : key)), []);
   const openLegal = (doc: LegalDocId) => router.push({ pathname: '/legal/[doc]', params: { doc } });
-  /** How we check facts, where the data comes from, copyright: under their rows here, and under a search's result. */
-  const explainer = (key: 'facts' | 'sources' | 'copyright') =>
-    key === 'facts' ? (
-      <Explainer>
-        Every price, opening hour and piece of equipment shows where it came from, such as the gym’s website, OpenStreetMap
-        or members who train there, and when it was checked. Details a gym hasn’t published show as unknown, which is why
-        most gyms say “Call first”.
-      </Explainer>
-    ) : key === 'sources' ? (
-      <Explainer>
-        Gym names, map positions and most opening hours: © OpenStreetMap contributors (ODbL), read on 24 September 2026,
-        or live when you search an area. Towns you type are found with Photon, from the same map; each country’s biggest
-        cities come from GeoNames (CC BY 4.0). For Melbourne’s 23
-        researched gyms, prices, hours and equipment come from each gym’s own website, read on 23 September 2026. Logos:
-        Wikimedia Commons for ten chains, otherwise the icon on the gym’s own website. Maps: Apple Maps on iPhone,
-        OpenFreeMap elsewhere. The Google page shows Google’s own map and Street View, straight from Google. Photos,
-        reviews, what members paid and machine reports: GymGO members. Flags: Noto 3D by Google, under the SIL Open
-        Font License 1.1. Weather: MET Norway’s forecast (CC BY 4.0), with its symbols, © 2015–2017 Yr, under the
-        MIT License.
-      </Explainer>
-    ) : (
-      <CopyrightExplainer onNotice={() => router.push({ pathname: '/report-bug', params: { topic: 'copyright', from: 'Profile' } })} />
-    );
+  const explainer = (key: AboutKey) => <AboutExplainer kind={key} />;
+
   const adsState = useAdsState();
 
   // Back from Stripe's manage page in a browser: pick up any change.
@@ -276,22 +255,7 @@ export default function Profile() {
 
         {me && me.termsVersion !== undefined && me.termsVersion !== LEGAL_VERSION && <NewTermsCard />}
 
-        <Group header="Training">
-          <Row icon="chart" tile={TILE.green} title="Progress" subtitle="Your log, records and streak" onPress={() => router.push('/progress')} />
-          {/* Your workouts as your friends see them, with your last 12 weeks in a chart. */}
-          {me && <Row icon="workout" tile={TILE.indigo} title="Your workouts" subtitle="As friends see them, with your weeks" onPress={() => router.push({ pathname: '/feed', params: { person: me.id, name: 'You' } })} />}
-          {me && <Row icon="calendar" tile={TILE.red} title="Calendar" subtitle="Every day you trained" onPress={() => router.push('/calendar')} />}
-          {!LIMITED && <Row icon="trophy" tile={TILE.pink} title="Lifetime" subtitle={billing.isPro ? 'Every kilo, rep and hour, added up' : 'Every kilo, rep and hour, added up, with Pro'} onPress={() => router.push('/lifetime')} />}
-          <Row icon="workout" tile={TILE.orange} title="My workouts" subtitle="Ones you built or made, to start again" onPress={() => router.push('/workouts')} />
-          <Row icon="calendar" tile={TILE.blue} title="Training programme" subtitle="Weeks planned for you, with easier weeks" onPress={() => router.push('/programme')} />
-          <Row icon="money" tile={TILE.green} title="What you pay" subtitle="What each visit really costs" onPress={() => router.push('/spend')} />
-          <Row icon="photo" tile={TILE.pink} title="Progress photos" subtitle="Kept on this device only" onPress={() => router.push('/photos')} />
-          {!LIMITED && <Row icon="target" tile={TILE.red} title="Monthly challenge" subtitle="Training days this month, with friends" onPress={() => router.push('/challenges')} />}
-          <Row icon="book" tile={TILE.indigo} title="Exercises" subtitle="How to do each one, what it works and what it needs" onPress={() => router.push('/exercises')} />
-          <Row icon="plates" tile={TILE.teal} title="Plate calculator" subtitle="What to put on each side of the bar" onPress={() => router.push('/plates')} />
-          <Row icon="target" tile={TILE.blue} title="1-rep max" subtitle="From any set, and the weights to train at" onPress={() => router.push('/strength')} />
-          <Row icon="timer" tile={TILE.red} title="Interval timer" subtitle="Tabata and EMOM, or your own with Pro" onPress={() => router.push('/timer')} />
-        </Group>
+        <TrainingGroup meId={me?.id ?? null} isPro={billing.isPro} />
 
         {plan && !LIMITED && <ProCard isPro={billing.isPro} line={proLine} trial={Boolean(billing.trial)} canBuy={canBuy} onOpen={() => openPro()} />}
         {billing.isPro && me && CAN_BUY_HERE && billing.subscription?.manageable !== false && (
@@ -300,28 +264,10 @@ export default function Profile() {
           </Group>
         )}
 
-        <Group header="Your gyms">
-          <Row icon="saved" tile={TILE.orange} title="Saved" value={String(account.saved.length)} onPress={() => router.navigate('/saved')} />
-          <Row icon="cards" tile={TILE.orange} title="Collection" subtitle={me ? 'Gyms you’ve checked in at, on your account' : 'Gyms you’ve checked in at'} value={String(Object.keys(collection.gyms).length)} onPress={() => router.push('/collection')} />
-          <Row icon="globe" tile={TILE.blue} title="Trips" subtitle="Gyms that let visitors in where you’re going" onPress={() => router.push('/trips')} />
-          <Row icon="history" tile={TILE.blue} title="Recently viewed" value={String(recents.length)} onPress={() => router.navigate('/')} />
-          <Row
-            icon="compare"
-            tile={TILE.teal}
-            title="Compare"
-            value={compare.length ? `${compare.length} picked` : 'None picked'}
-            onPress={() => router.push('/compare')}
-          />
-        </Group>
+        <YourGymsGroup signedIn={Boolean(me)} saved={account.saved.length} collected={Object.keys(collection.gyms).length} recents={recents.length} compare={compare.length} />
 
         {/* Friends and leaderboards live on the server, which the limited website hasn't got. */}
-        {!LIMITED && (
-          <Group header="Friends">
-            <Row icon="workout" tile={TILE.orange} title="Feed" subtitle="Like, comment and share workouts with friends" onPress={() => router.push('/feed')} />
-            <Row icon="people" tile={TILE.indigo} title="Friends" subtitle="Add by code, see their cards, invite to train" onPress={() => router.push('/friends')} />
-            <Row icon="trophy" tile={TILE.teal} title="Leaderboard" subtitle="Most gyms collected, if you join" onPress={() => router.push('/leaderboard')} />
-          </Group>
-        )}
+        {!LIMITED && <FriendsGroup />}
 
         {moderator && account.token && (
           <Group header="Moderation">
@@ -417,43 +363,9 @@ export default function Profile() {
           )}
         </Group>
 
-        <Group header="About GymGO">
-          <Row icon="good" tile={TILE.green} title="How we check facts" expanded={about === 'facts'} onPress={() => toggle('facts')} />
-          {about === 'facts' && explainer('facts')}
-          <Row icon="source" tile={TILE.indigo} title="Where the data comes from" expanded={about === 'sources'} onPress={() => toggle('sources')} />
-          {about === 'sources' && explainer('sources')}
-          {prefs.gymPal && (
-            <Row
-              leading={<GymPalMark size={ROW.tile} still />}
-              title="Ask GymPal"
-              subtitle="Questions about GymGO, workouts or training"
-              onPress={() => openGymPal()}
-            />
-          )}
-          {/* A report goes to the server, which the limited website hasn't got. */}
-          {!LIMITED && (
-            <Row
-              icon="bug"
-              tile={TILE.red}
-              title="Report a bug"
-              subtitle="Something not working? Tell the team"
-              onPress={() => router.push({ pathname: '/report-bug', params: { from: 'Profile' } })}
-            />
-          )}
-          <Row icon="info" tile={TILE.grey} title="Version" value={Constants.expoConfig?.version ?? '1.0.0'} chevron={false} />
-        </Group>
+        <AboutGroup about={about} gymPal={prefs.gymPal} onToggle={toggle} />
 
-        <Group header="Legal">
-          <Row icon="source" tile={TILE.grey} title="Terms of Service" onPress={() => openLegal('terms')} />
-          <Row icon="lock" tile={TILE.grey} title="Privacy Policy" subtitle="No ads, no analytics, and your location stays on your phone" onPress={() => openLegal('privacy')} />
-          {/* Google requires a way back to its consent form wherever its consent message applies (a phone build with ads, in Europe or the UK). */}
-          {adsState.privacyChoices && <Row icon="lock" tile={TILE.grey} title="Privacy choices" subtitle="What you agreed to for ads" onPress={() => void openPrivacyChoices()} />}
-          <Row icon="refresh" tile={TILE.grey} title="Refunds and Cancelling" onPress={() => openLegal('refunds')} />
-          <Row icon="people" tile={TILE.grey} title="Community Guidelines" subtitle="The rules for reviews, photos and reports" onPress={() => openLegal('community')} />
-          {/* About members' photos and reviews, which the limited website has none of. */}
-          {!LIMITED && <Row icon="photo" tile={TILE.grey} title="Copyright and takedowns" expanded={about === 'copyright'} onPress={() => toggle('copyright')} />}
-          {about === 'copyright' && explainer('copyright')}
-        </Group>
+        <LegalGroup about={about} privacyChoices={Boolean(adsState.privacyChoices)} onToggle={toggle} />
 
         <LiveLine>
           {error && (
@@ -477,6 +389,144 @@ export default function Profile() {
 }
 
 /** A small capital label on your account card: your plan, or Moderator. */
+type AboutKey = 'facts' | 'sources' | 'copyright';
+
+// Profile's groups that a switch in Settings doesn't change, each drawn again only when what it shows does: a switch
+// drew the whole page again, some 1,150 parts for one toggle (a fifth of a second on a slower phone). Memoised, each
+// follows Liquid Glass's level itself (useGlassRedraw).
+
+const TrainingGroup = memo(function TrainingGroup({ meId, isPro }: { meId: string | null; isPro: boolean }) {
+  useGlassRedraw();
+  const router = useRouter();
+  return (
+    <Group header="Training">
+      <Row icon="chart" tile={TILE.green} title="Progress" subtitle="Your log, records and streak" onPress={() => router.push('/progress')} />
+      {/* Your workouts as your friends see them, with your last 12 weeks in a chart. */}
+      {meId !== null && <Row icon="workout" tile={TILE.indigo} title="Your workouts" subtitle="As friends see them, with your weeks" onPress={() => router.push({ pathname: '/feed', params: { person: meId, name: 'You' } })} />}
+      {meId !== null && <Row icon="calendar" tile={TILE.red} title="Calendar" subtitle="Every day you trained" onPress={() => router.push('/calendar')} />}
+      {!LIMITED && <Row icon="trophy" tile={TILE.pink} title="Lifetime" subtitle={isPro ? 'Every kilo, rep and hour, added up' : 'Every kilo, rep and hour, added up, with Pro'} onPress={() => router.push('/lifetime')} />}
+      <Row icon="workout" tile={TILE.orange} title="My workouts" subtitle="Ones you built or made, to start again" onPress={() => router.push('/workouts')} />
+      <Row icon="calendar" tile={TILE.blue} title="Training programme" subtitle="Weeks planned for you, with easier weeks" onPress={() => router.push('/programme')} />
+      <Row icon="money" tile={TILE.green} title="What you pay" subtitle="What each visit really costs" onPress={() => router.push('/spend')} />
+      <Row icon="photo" tile={TILE.pink} title="Progress photos" subtitle="Kept on this device only" onPress={() => router.push('/photos')} />
+      {!LIMITED && <Row icon="target" tile={TILE.red} title="Monthly challenge" subtitle="Training days this month, with friends" onPress={() => router.push('/challenges')} />}
+      <Row icon="book" tile={TILE.indigo} title="Exercises" subtitle="How to do each one, what it works and what it needs" onPress={() => router.push('/exercises')} />
+      <Row icon="plates" tile={TILE.teal} title="Plate calculator" subtitle="What to put on each side of the bar" onPress={() => router.push('/plates')} />
+      <Row icon="target" tile={TILE.blue} title="1-rep max" subtitle="From any set, and the weights to train at" onPress={() => router.push('/strength')} />
+      <Row icon="timer" tile={TILE.red} title="Interval timer" subtitle="Tabata and EMOM, or your own with Pro" onPress={() => router.push('/timer')} />
+    </Group>
+  );
+});
+
+const YourGymsGroup = memo(function YourGymsGroup({ signedIn, saved, collected, recents, compare }: { signedIn: boolean; saved: number; collected: number; recents: number; compare: number }) {
+  useGlassRedraw();
+  const router = useRouter();
+  return (
+    <Group header="Your gyms">
+      <Row icon="saved" tile={TILE.orange} title="Saved" value={String(saved)} onPress={() => router.navigate('/saved')} />
+      <Row icon="cards" tile={TILE.orange} title="Collection" subtitle={signedIn ? 'Gyms you’ve checked in at, on your account' : 'Gyms you’ve checked in at'} value={String(collected)} onPress={() => router.push('/collection')} />
+      <Row icon="globe" tile={TILE.blue} title="Trips" subtitle="Gyms that let visitors in where you’re going" onPress={() => router.push('/trips')} />
+      <Row icon="history" tile={TILE.blue} title="Recently viewed" value={String(recents)} onPress={() => router.navigate('/')} />
+      <Row
+        icon="compare"
+        tile={TILE.teal}
+        title="Compare"
+        value={compare ? `${compare} picked` : 'None picked'}
+        onPress={() => router.push('/compare')}
+      />
+    </Group>
+  );
+});
+
+const FriendsGroup = memo(function FriendsGroup() {
+  useGlassRedraw();
+  const router = useRouter();
+  return (
+    <Group header="Friends">
+      <Row icon="workout" tile={TILE.orange} title="Feed" subtitle="Like, comment and share workouts with friends" onPress={() => router.push('/feed')} />
+      <Row icon="people" tile={TILE.indigo} title="Friends" subtitle="Add by code, see their cards, invite to train" onPress={() => router.push('/friends')} />
+      <Row icon="trophy" tile={TILE.teal} title="Leaderboard" subtitle="Most gyms collected, if you join" onPress={() => router.push('/leaderboard')} />
+    </Group>
+  );
+});
+
+const AboutGroup = memo(function AboutGroup({ about, gymPal, onToggle }: { about: AboutKey | null; gymPal: boolean; onToggle: (key: AboutKey) => void }) {
+  useGlassRedraw();
+  const router = useRouter();
+  return (
+    <Group header="About GymGO">
+      <Row icon="good" tile={TILE.green} title="How we check facts" expanded={about === 'facts'} onPress={() => onToggle('facts')} />
+      {about === 'facts' && <AboutExplainer kind="facts" />}
+      <Row icon="source" tile={TILE.indigo} title="Where the data comes from" expanded={about === 'sources'} onPress={() => onToggle('sources')} />
+      {about === 'sources' && <AboutExplainer kind="sources" />}
+      {gymPal && (
+        <Row
+          leading={<GymPalMark size={ROW.tile} still />}
+          title="Ask GymPal"
+          subtitle="Questions about GymGO, workouts or training"
+          onPress={() => openGymPal()}
+        />
+      )}
+      {/* A report goes to the server, which the limited website hasn't got. */}
+      {!LIMITED && (
+        <Row
+          icon="bug"
+          tile={TILE.red}
+          title="Report a bug"
+          subtitle="Something not working? Tell the team"
+          onPress={() => router.push({ pathname: '/report-bug', params: { from: 'Profile' } })}
+        />
+      )}
+      <Row icon="info" tile={TILE.grey} title="Version" value={Constants.expoConfig?.version ?? '1.0.0'} chevron={false} />
+    </Group>
+  );
+});
+
+const LegalGroup = memo(function LegalGroup({ about, privacyChoices, onToggle }: { about: AboutKey | null; privacyChoices: boolean; onToggle: (key: AboutKey) => void }) {
+  useGlassRedraw();
+  const router = useRouter();
+  const openLegal = (doc: LegalDocId) => router.push({ pathname: '/legal/[doc]', params: { doc } });
+  return (
+    <Group header="Legal">
+      <Row icon="source" tile={TILE.grey} title="Terms of Service" onPress={() => openLegal('terms')} />
+      <Row icon="lock" tile={TILE.grey} title="Privacy Policy" subtitle="No ads, no analytics, and your location stays on your phone" onPress={() => openLegal('privacy')} />
+      {/* Google requires a way back to its consent form wherever its consent message applies (a phone build with ads, in Europe or the UK). */}
+      {privacyChoices && <Row icon="lock" tile={TILE.grey} title="Privacy choices" subtitle="What you agreed to for ads" onPress={() => void openPrivacyChoices()} />}
+      <Row icon="refresh" tile={TILE.grey} title="Refunds and Cancelling" onPress={() => openLegal('refunds')} />
+      <Row icon="people" tile={TILE.grey} title="Community Guidelines" subtitle="The rules for reviews, photos and reports" onPress={() => openLegal('community')} />
+      {/* About members' photos and reviews, which the limited website has none of. */}
+      {!LIMITED && <Row icon="photo" tile={TILE.grey} title="Copyright and takedowns" expanded={about === 'copyright'} onPress={() => onToggle('copyright')} />}
+      {about === 'copyright' && <AboutExplainer kind="copyright" />}
+    </Group>
+  );
+});
+
+/** How we check facts, where the data comes from, copyright: under their rows here, and under a search's result. */
+function AboutExplainer({ kind }: { kind: AboutKey }) {
+  const router = useRouter();
+  return kind === 'facts' ? (
+    <Explainer>
+      Every price, opening hour and piece of equipment shows where it came from, such as the gym’s website, OpenStreetMap
+      or members who train there, and when it was checked. Details a gym hasn’t published show as unknown, which is why
+      most gyms say “Call first”.
+    </Explainer>
+  ) : kind === 'sources' ? (
+    <Explainer>
+      Gym names, map positions and most opening hours: © OpenStreetMap contributors (ODbL), read on 24 September 2026,
+      or live when you search an area. Towns you type are found with Photon, from the same map; each country’s biggest
+      cities come from GeoNames (CC BY 4.0). For Melbourne’s 23
+      researched gyms, prices, hours and equipment come from each gym’s own website, read on 23 September 2026. Logos:
+      Wikimedia Commons for ten chains, otherwise the icon on the gym’s own website. Maps: Apple Maps on iPhone,
+      OpenFreeMap elsewhere. The Google page shows Google’s own map and Street View, straight from Google. Photos,
+      reviews, what members paid and machine reports: GymGO members. Flags: Noto 3D by Google, under the SIL Open
+      Font License 1.1. Weather: MET Norway’s forecast (CC BY 4.0), with its symbols, © 2015–2017 Yr, under the
+      MIT License.
+    </Explainer>
+  ) : (
+    <CopyrightExplainer onNotice={() => router.push({ pathname: '/report-bug', params: { topic: 'copyright', from: 'Profile' } })} />
+  );
+}
+
 function Badge({ label, strong = false }: { label: string; strong?: boolean }) {
   return (
     <View style={[styles.badge, strong && styles.badgeStrong]}>

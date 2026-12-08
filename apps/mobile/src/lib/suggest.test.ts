@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PackTown } from './countryPack';
 import { BUNDLED_GYMS } from './query';
-import { MATCH, matchScore, suggest, suggestionForEnter, title, type Suggestion } from './suggest';
+import { MATCH, foldNamesAhead, foldedCount, matchScore, suggest, suggestionForEnter, title, type Suggestion } from './suggest';
 
 const real = BUNDLED_GYMS.filter((record) => !record.location.isDemoData);
 const SYDNEY = { lat: -33.8818, lng: 151.2067 };
@@ -87,5 +87,35 @@ describe('what the search box suggests', () => {
     expect(suggestionForEnter([])).toBeNull();
     const inside = sydney('ondi').filter((hit) => hit.match === MATCH.inside);
     expect(suggestionForEnter(inside)).toBeNull();
+  });
+});
+
+describe('folding the names ahead of the first letter', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('folds every name in slices, and leaves what’s suggested as it was', () => {
+    const before = titles(sydney('fit'));
+    // Gyms with names not seen yet, so there's folding left to do.
+    const fresh = real.slice(0, 50).map((record, index) => ({ ...record, location: { ...record.location, name: `Ahead Test Gym ${index}`, branch: null } }));
+    vi.useFakeTimers();
+    const start = foldedCount();
+    foldNamesAhead([...real, ...fresh], [], 0);
+    expect(foldedCount()).toBe(start);
+    // A zero-millisecond slice takes one name, then hands back to the page.
+    vi.advanceTimersToNextTimer();
+    expect(foldedCount()).toBeLessThanOrEqual(start + 1);
+    vi.runAllTimers();
+    expect(foldedCount()).toBe(start + 50);
+    vi.useRealTimers();
+    expect(titles(sydney('fit'))).toEqual(before);
+  });
+
+  it('stops when asked', () => {
+    vi.useFakeTimers();
+    const stop = foldNamesAhead([], [], 0);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

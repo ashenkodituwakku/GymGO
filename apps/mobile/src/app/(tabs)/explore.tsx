@@ -35,7 +35,7 @@ import { focusBack } from '@/lib/focusNext';
 import { cityAt, cityNear, localBudget, type AppPlace, type WorldCity } from '@/lib/places';
 import { useApp } from '@/lib/app-state';
 import { placeForEnter, suggestGyms } from '@/lib/gymSearch';
-import { suggest, suggestionForEnter, type Suggestion } from '@/lib/suggest';
+import { foldNamesAhead, suggest, suggestionForEnter, type Suggestion } from '@/lib/suggest';
 import { useRecentPlaces, type RecentPlace } from '@/lib/recentPlaces';
 import type { PackTown } from '@/lib/countryPack';
 import { useBottomClearance, useOverhang } from '@/lib/layout';
@@ -222,6 +222,9 @@ function MapScreen() {
   }, [loaded, packMatches]);
   // What the search box suggests as you type: gyms, suburbs, towns and cities, nearest and best first (lib/suggest.ts).
   const towns = useMemo(() => pack.index?.towns() ?? [], [pack.index]);
+  // Every name folded before the first letter typed, a little at a time once the gyms are in (lib/suggest.ts):
+  // the first letters were the slowest to show.
+  useEffect(() => foldNamesAhead(loaded, towns), [loaded, towns]);
   const suggestions = useMemo(
     () => (query.trim() ? suggest(query, { centre: filters.centre, home: prefs.country ?? filters.countryCode, records: searchable, towns }) : []),
     [query, filters.centre, filters.countryCode, prefs.country, searchable, towns],

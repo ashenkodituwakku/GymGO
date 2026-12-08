@@ -44,17 +44,32 @@ const fold = (value: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
+// Each name folded once, with its words. What's typed changes with every key and the names don't: folding
+// thousands of gyms, suburbs and towns again for each letter made typing lag on a phone. Capped, so a long
+// session across countries can't keep every name it ever saw.
+const FOLDED_KEPT = 60_000;
+const foldedNames = new Map<string, { name: string; words: string[] }>();
+function foldedName(raw: string): { name: string; words: string[] } {
+  let kept = foldedNames.get(raw);
+  if (!kept) {
+    if (foldedNames.size >= FOLDED_KEPT) foldedNames.clear();
+    const name = fold(raw);
+    kept = { name, words: name.split(' ') };
+    foldedNames.set(raw, kept);
+  }
+  return kept;
+}
+
 /** How well any of these names matches what was typed (already folded); 0 for not at all. */
 export function matchScore(needle: string, names: readonly string[]): number {
   const typed = needle.split(' ');
   let best = 0;
   for (const raw of names) {
-    const name = fold(raw);
+    const { name, words } = foldedName(raw);
     if (!name) continue;
     if (name === needle) return MATCH.exact;
     if (name.startsWith(needle)) best = Math.max(best, MATCH.start);
     else {
-      const words = name.split(' ');
       if (typed.every((part) => words.some((word) => word.startsWith(part)))) best = Math.max(best, MATCH.word);
       else if (needle.length >= 3 && name.includes(needle)) best = Math.max(best, MATCH.inside);
     }
@@ -94,6 +109,59 @@ export interface SuggestOptions {
   /** Suburbs and towns with gyms, from your country's gyms kept on the device. */
   towns?: readonly PackTown[];
   limit?: number;
+}
+
+/** A gym's names to match: its name, and with its branch ("Snap Fitness Fitzroy"), made once per gym. */
+const namesOfGym = new WeakMap<GymRecord, readonly string[]>();
+function gymNames(record: GymRecord): readonly string[] {
+  let names = namesOfGym.get(record);
+  if (!names) {
+    const { name, branch } = record.location;
+    names = branch ? [name, `${name} ${branch}`] : [name];
+    namesOfGym.set(record, names);
+  }
+  return names;
+}
+
+/** Every name the box can suggest, as matchScore reads them: suburbs and cities, the world's cities, towns, gyms. */
+function* suggestibleNames(records: readonly GymRecord[], towns: readonly PackTown[]): Generator<string> {
+  for (const place of searchablePlaces()) {
+    yield place.name;
+    yield* CITIES[place.city].aliases;
+  }
+  for (const city of uncarriedWorldCities()) yield city.name;
+  for (const town of towns) yield town.name;
+  for (const record of records) yield* gymNames(record);
+}
+
+/**
+ * Folds the names ahead of the first letter typed, a few milliseconds at a time (they're kept, see foldedName):
+ * else the first letters did it, and were the slowest to show. Returns a way to stop, for when the names change.
+ */
+export function foldNamesAhead(records: readonly GymRecord[], towns: readonly PackTown[] = [], sliceMs = 8): () => void {
+  const names = suggestibleNames(records, towns);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const slice = () => {
+    const until = Date.now() + sliceMs;
+    for (let next = names.next(); !next.done; next = names.next()) {
+      foldedName(next.value);
+      if (Date.now() >= until) {
+        timer = setTimeout(slice, 0);
+        return;
+      }
+    }
+    timer = null;
+  };
+  timer = setTimeout(slice, 0);
+  return () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+}
+
+/** How many names are folded and kept: for the tests. */
+export function foldedCount(): number {
+  return foldedNames.size;
 }
 
 export function suggest(query: string, { centre, home, records, towns = [], limit = 7 }: SuggestOptions): Suggestion[] {
@@ -146,8 +214,7 @@ export function suggest(query: string, { centre, home, records, towns = [], limi
 
   // Gyms by name (and branch): "snap", "fitness first", "equinox".
   for (const record of records) {
-    const { name, branch } = record.location;
-    const match = matchScore(needle, branch ? [name, `${name} ${branch}`] : [name]);
+    const match = matchScore(needle, gymNames(record));
     if (!match) continue;
     const km = haversineKm(centre, record.location.position);
     hits.push({ kind: 'gym', record, score: match + gymNearness(km), match, km });

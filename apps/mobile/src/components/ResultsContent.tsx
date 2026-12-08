@@ -5,7 +5,7 @@
  * rather than over the map, so the map is never covered by more than it needs.
  */
 
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -33,6 +33,7 @@ import { Avatar } from './Avatar';
 import type { Account } from '@/lib/api';
 import { LIMITED } from '@/lib/limited';
 import { firstInList, searchList, useSearchListKeys } from '@/lib/searchListKeys';
+import { useGlassLevel } from './Glass';
 import { useGlassRedraw } from './Redrawn';
 import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 
@@ -141,6 +142,7 @@ export const ResultsContent = memo(function ResultsContent({
 }) {
   // Memoised, it no longer redraws with Explore, so it follows Liquid Glass's level itself.
   useGlassRedraw();
+  const glassNow = useGlassLevel();
   // The sheet-aware input throws in a browser; see TextField in ui.tsx.
   const SearchInput = inSheet && Platform.OS !== 'web' ? BottomSheetTextInput : TextInput;
   // "Suburb, city or gym" doesn't fit beside the filters and your picture on a 320-point phone.
@@ -377,46 +379,51 @@ export const ResultsContent = memo(function ResultsContent({
     );
 
   // Quick filters, in a row that scrolls sideways.
-  const chips = (
-    <ScrollView
-      {...rubberBand(edgeFade())}
-      horizontal
-      style={styles.chipsRow}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chips}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Chip
-        icon="sort"
-        label={SORTS.find((item) => item.key === filters.sort)?.label ?? 'Best match'}
-        selected={filters.sort !== 'best_match'}
-        onPress={onSort}
-        action
-        accessibilityLabel={`Sorted by ${SORTS.find((item) => item.key === filters.sort)?.label ?? 'best match'}. Change`}
-      />
-      <Chip
-        icon="clock"
-        label={timeLabel(filters.visitMinuteOfDay)}
-        selected={false}
-        onPress={onOpenFilters}
-        action
-        accessibilityLabel={`Visiting ${visitWhen(filters.visitMinuteOfDay, visitIsLater(filters))}. Change time`}
-      />
-      {/* The budget that's on, set from anywhere (Home's tile, Filters); tapping it clears it. */}
-      {tracksPrices(filters.countryCode) && (
+  // Nothing typed changes the chips: kept as they are while you type, so each letter doesn't draw all of them again.
+  const chips = useMemo(
+    () => (
+      <ScrollView
+        {...rubberBand(edgeFade())}
+        horizontal
+        style={styles.chipsRow}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+        keyboardShouldPersistTaps="handled"
+      >
         <Chip
-          label={`Under ${moneyLabel(filters.budgetMinor ?? localBudget(QUICK_BUDGET, filters.countryCode), filters.countryCode)}`}
-          selected={filters.budgetMinor !== null}
-          onPress={onToggleBudget}
+          icon="sort"
+          label={SORTS.find((item) => item.key === filters.sort)?.label ?? 'Best match'}
+          selected={filters.sort !== 'best_match'}
+          onPress={onSort}
+          action
+          accessibilityLabel={`Sorted by ${SORTS.find((item) => item.key === filters.sort)?.label ?? 'best match'}. Change`}
         />
-      )}
-      <Chip label={HOURS_LABELS.late} selected={filters.hours === 'late'} onPress={() => onToggleHours('late')} />
-      <Chip label={HOURS_LABELS.allDay} selected={filters.hours === 'allDay'} onPress={() => onToggleHours('allDay')} />
-      <Chip label="Squat rack" selected={filters.equipment.includes('squat_rack')} onPress={() => onToggleEquipment('squat_rack')} />
-      <Chip label="Dumbbells" selected={filters.equipment.includes('dumbbells')} onPress={() => onToggleEquipment('dumbbells')} />
-      <Chip label="Cables" selected={filters.equipment.includes('cable_station')} onPress={() => onToggleEquipment('cable_station')} />
-      <Chip label="Platform" selected={filters.equipment.includes('lifting_platform')} onPress={() => onToggleEquipment('lifting_platform')} />
-    </ScrollView>
+        <Chip
+          icon="clock"
+          label={timeLabel(filters.visitMinuteOfDay)}
+          selected={false}
+          onPress={onOpenFilters}
+          action
+          accessibilityLabel={`Visiting ${visitWhen(filters.visitMinuteOfDay, visitIsLater(filters))}. Change time`}
+        />
+        {/* The budget that's on, set from anywhere (Home's tile, Filters); tapping it clears it. */}
+        {tracksPrices(filters.countryCode) && (
+          <Chip
+            label={`Under ${moneyLabel(filters.budgetMinor ?? localBudget(QUICK_BUDGET, filters.countryCode), filters.countryCode)}`}
+            selected={filters.budgetMinor !== null}
+            onPress={onToggleBudget}
+          />
+        )}
+        <Chip label={HOURS_LABELS.late} selected={filters.hours === 'late'} onPress={() => onToggleHours('late')} />
+        <Chip label={HOURS_LABELS.allDay} selected={filters.hours === 'allDay'} onPress={() => onToggleHours('allDay')} />
+        <Chip label="Squat rack" selected={filters.equipment.includes('squat_rack')} onPress={() => onToggleEquipment('squat_rack')} />
+        <Chip label="Dumbbells" selected={filters.equipment.includes('dumbbells')} onPress={() => onToggleEquipment('dumbbells')} />
+        <Chip label="Cables" selected={filters.equipment.includes('cable_station')} onPress={() => onToggleEquipment('cable_station')} />
+        <Chip label="Platform" selected={filters.equipment.includes('lifting_platform')} onPress={() => onToggleEquipment('lifting_platform')} />
+      </ScrollView>
+    ),
+    // The glass level too: a change of it alone draws the panel again in place (useGlassRedraw), not afresh.
+    [filters, onSort, onOpenFilters, onToggleBudget, onToggleHours, onToggleEquipment, glassNow],
   );
 
   const body = (
@@ -530,46 +537,7 @@ export const ResultsContent = memo(function ResultsContent({
       )}
 
       {/* Results: one list, best first; the ones that don't fit sit apart. */}
-      {[
-        { key: 'fits', title: null, list: outcome.results.filter((result) => result.tier !== 'ruled_out') },
-        { key: 'misses', title: TIER.ruled_out.label, list: outcome.results.filter((result) => result.tier === 'ruled_out') },
-      ].map((group) =>
-        group.list.length === 0 ? null : (
-          <Animated.View key={group.key} style={styles.group} entering={FADE_IN} exiting={ROW_MOTION ? FADE_OUT : undefined} layout={ROW_MOTION ? GLIDE : undefined}>
-            {group.title && (
-              <View style={styles.groupHeader}>
-                <Txt variant="headline" color={TIER_COLOUR.ruled_out.ink}>
-                  {group.title}
-                </Txt>
-                <Txt variant="footnote" color={color.labelSecondary}>
-                  {group.list.length}
-                </Txt>
-              </View>
-            )}
-            {/* Concentric with what it sits in: the phone's sheet, or the wide panel (explore.tsx), 16 in from either. */}
-            <View style={[styles.list, { borderRadius: concentric(inSheet ? radius.sheet : radius.xl + 4, space[4]) }]}>
-              {group.list.map((result, index) => (
-                <Animated.View
-                  key={result.record.location.id}
-                  // A screenful fades and glides; animating every row of a long list at once drops frames on a phone.
-                  entering={index < ANIMATED_ROWS ? FADE_IN : undefined}
-                  exiting={ROW_MOTION && index < ANIMATED_ROWS ? FADE_OUT : undefined}
-                  layout={ROW_MOTION && index < ANIMATED_ROWS ? GLIDE : undefined}
-                >
-                  {index > 0 && <View style={styles.rowDivider} />}
-                  <GymRow
-                    result={result}
-                    visitMinute={filters.visitMinuteOfDay}
-                    cover={covers[result.record.location.id] ?? null}
-                    memberTypicalMinor={memberPrices[result.record.location.id]?.typicalMinor ?? null}
-                    onOpen={onSelect}
-                  />
-                </Animated.View>
-              ))}
-            </View>
-          </Animated.View>
-        ),
-      )}
+      <ResultGroups results={outcome.results} visitMinute={filters.visitMinuteOfDay} covers={covers} memberPrices={memberPrices} onSelect={onSelect} inSheet={inSheet} />
 
       {/* Under the list, never between a gym and the next one. */}
       {total > 0 && <AdSlot place="results" style={styles.ad} />}
@@ -668,6 +636,77 @@ function GymGlyph({ location }: { location: GymLocation }) {
     </View>
   );
 }
+
+/**
+ * The results under the search box, kept apart from it: memoised, so a letter typed in the box (which draws
+ * the panel again) leaves the rows alone. With them inside the panel, every key drew some 80 rows' animated
+ * wrappers again, and typing a suburb lagged on a phone.
+ */
+const ResultGroups = memo(function ResultGroups({
+  results,
+  visitMinute,
+  covers,
+  memberPrices,
+  onSelect,
+  inSheet,
+}: {
+  results: SearchOutcome['results'];
+  visitMinute: Filters['visitMinuteOfDay'];
+  covers: Record<string, string>;
+  memberPrices: Record<string, { typicalMinor: number }>;
+  onSelect: (id: string) => void;
+  inSheet: boolean;
+}) {
+  useGlassRedraw();
+  const groups = useMemo(
+    () => [
+      { key: 'fits', title: null, list: results.filter((result) => result.tier !== 'ruled_out') },
+      { key: 'misses', title: TIER.ruled_out.label, list: results.filter((result) => result.tier === 'ruled_out') },
+    ],
+    [results],
+  );
+  return (
+    <>
+      {groups.map((group) =>
+        group.list.length === 0 ? null : (
+          <Animated.View key={group.key} style={styles.group} entering={FADE_IN} exiting={ROW_MOTION ? FADE_OUT : undefined} layout={ROW_MOTION ? GLIDE : undefined}>
+            {group.title && (
+              <View style={styles.groupHeader}>
+                <Txt variant="headline" color={TIER_COLOUR.ruled_out.ink}>
+                  {group.title}
+                </Txt>
+                <Txt variant="footnote" color={color.labelSecondary}>
+                  {group.list.length}
+                </Txt>
+              </View>
+            )}
+            {/* Concentric with what it sits in: the phone's sheet, or the wide panel (explore.tsx), 16 in from either. */}
+            <View style={[styles.list, { borderRadius: concentric(inSheet ? radius.sheet : radius.xl + 4, space[4]) }]}>
+              {group.list.map((result, index) => (
+                <Animated.View
+                  key={result.record.location.id}
+                  // A screenful fades and glides; animating every row of a long list at once drops frames on a phone.
+                  entering={index < ANIMATED_ROWS ? FADE_IN : undefined}
+                  exiting={ROW_MOTION && index < ANIMATED_ROWS ? FADE_OUT : undefined}
+                  layout={ROW_MOTION && index < ANIMATED_ROWS ? GLIDE : undefined}
+                >
+                  {index > 0 && <View style={styles.rowDivider} />}
+                  <GymRow
+                    result={result}
+                    visitMinute={visitMinute}
+                    cover={covers[result.record.location.id] ?? null}
+                    memberTypicalMinor={memberPrices[result.record.location.id]?.typicalMinor ?? null}
+                    onOpen={onSelect}
+                  />
+                </Animated.View>
+              ))}
+            </View>
+          </Animated.View>
+        ),
+      )}
+    </>
+  );
+});
 
 const styles = themed(() => StyleSheet.create({
   // The list's own card, with the accent on the badge: on an accent wash the

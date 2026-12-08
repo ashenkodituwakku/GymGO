@@ -8,7 +8,7 @@
  * sent when it's back (lib/savedGyms.ts).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, OfflineError, setTokenSource, type Account, type SignInProvider } from './api';
 import { forgetChanges, loadSaved, noteChange, othersWaiting, savedCopyKept, settleChange, storeSaved, syncSaved } from './savedGyms';
 import { ACCOUNT_OPTIONAL } from './accountRule';
@@ -257,45 +257,51 @@ export function useAccount() {
     [putSaved, syncList],
   );
 
-  return {
-    state,
-    /**
-     * Who to show as signed in: your account, or while the server is away
-     * (or still being asked) your name and picture as last seen. For display
-     * only; what you can do still goes by `account`.
-     */
-    face: account ?? (state === 'unreachable' || state === 'loading' ? face : null),
-    /**
-     * Whether to show the app, which needs an account: 'wait' for the moment
-     * this device's sign-in is read, 'in' with an account (or one being
-     * confirmed, or while the server is away), 'out' without one. Always
-     * 'in' where an account is optional (lib/accountRule.ts).
-     */
-    gate: (ACCOUNT_OPTIONAL || state === 'signed_in' || state === 'unreachable' || (state === 'loading' && remembered) ? 'in' : state === 'loading' ? 'wait' : 'out') as
-      | 'wait'
-      | 'in'
-      | 'out',
-    account,
-    /** No one has signed in on this device yet: the sign-in screen opens on Create account. */
-    newcomer,
-    /** Set while signed in, and still while the server is away ('unreachable'): you haven't been signed out. */
-    token: token.current,
-    saved,
-    /** Whether `saved` is known: false when this device keeps no copy and the server hasn't been reached. */
-    savedKnown,
-    signIn,
-    signUp,
-    signInWith,
-    reconnect,
-    refreshAccount,
-    signOut,
-    deleteAccount,
-    rename,
-    agreeToTerms,
-    setAvatar,
-    changePassword,
-    toggleSave,
-  };
+  // The same object while nothing in it changes: the app hands it to most of its screens and memoised parts, and a
+  // new one each time the app's state moved (a gym opened, a filter) drew all of them again.
+  const currentToken = token.current;
+  return useMemo(
+    () => ({
+        state,
+        /**
+         * Who to show as signed in: your account, or while the server is away
+         * (or still being asked) your name and picture as last seen. For display
+         * only; what you can do still goes by `account`.
+         */
+        face: account ?? (state === 'unreachable' || state === 'loading' ? face : null),
+        /**
+         * Whether to show the app, which needs an account: 'wait' for the moment
+         * this device's sign-in is read, 'in' with an account (or one being
+         * confirmed, or while the server is away), 'out' without one. Always
+         * 'in' where an account is optional (lib/accountRule.ts).
+         */
+        gate: (ACCOUNT_OPTIONAL || state === 'signed_in' || state === 'unreachable' || (state === 'loading' && remembered) ? 'in' : state === 'loading' ? 'wait' : 'out') as
+          | 'wait'
+          | 'in'
+          | 'out',
+        account,
+        /** No one has signed in on this device yet: the sign-in screen opens on Create account. */
+        newcomer,
+        /** Set while signed in, and still while the server is away ('unreachable'): you haven't been signed out. */
+        token: currentToken,
+        saved,
+        /** Whether `saved` is known: false when this device keeps no copy and the server hasn't been reached. */
+        savedKnown,
+        signIn,
+        signUp,
+        signInWith,
+        reconnect,
+        refreshAccount,
+        signOut,
+        deleteAccount,
+        rename,
+        agreeToTerms,
+        setAvatar,
+        changePassword,
+        toggleSave,
+    }),
+    [state, face, remembered, account, newcomer, currentToken, saved, savedKnown, signIn, signUp, signInWith, reconnect, refreshAccount, signOut, deleteAccount, rename, agreeToTerms, setAvatar, changePassword, toggleSave],
+  );
 }
 
 export type AccountApi = ReturnType<typeof useAccount>;

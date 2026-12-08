@@ -923,7 +923,8 @@ function MapScreen() {
     if (selected) router.push({ pathname: '/gym/[id]', params: { id: selected.record.location.id, from: 'map' } });
   };
 
-  const placeCard = (inSheet: boolean) =>
+  const placeCard = useCallback(
+    (inSheet: boolean) =>
     selected && (
       <PlaceCard
         key={selected.record.location.id}
@@ -976,7 +977,13 @@ function MapScreen() {
         notes={LIMITED ? null : selected.record.location.isDemoData ? null : <GymNotes gymId={selected.record.location.id} isPro={billing.isPro} inSheet={inSheet} onPro={() => openPro('notes')} />}
         collect={selected.record.location.isDemoData ? null : <CollectCard record={selected.record} onOpenCollection={() => router.push('/collection')} />}
       />
-    );
+    ),
+    [account, asOf, billing.isPro, filters.visitDate, filters.visitMinuteOfDay, openAccount, openPro, router, selected, width],
+  );
+  // The same card while nothing it shows changes: the sheet hands it on through a portal, and each redraw of this
+  // screen as the card opened drew the whole card again (four times, opening one gym).
+  const sheetCard = useMemo(() => placeCard(true), [placeCard]);
+  const panelCard = useMemo(() => placeCard(false), [placeCard]);
 
   const googleRecord = googleFor ? data.records.find((record) => record.location.id === googleFor) : undefined;
   const googleModal = (
@@ -1111,7 +1118,7 @@ function MapScreen() {
                 scrollEventThrottle={32}
               >
                 <PlaceHeader result={selected} onClose={closePlace} onExpand={expandPlace} scrolled={cardScrolled} topPadding={space[4]} />
-                {placeCard(false)}
+                {panelCard}
               </ScrollView>
             ) : (
               <ScrollView keyboardShouldPersistTaps="handled">
@@ -1207,7 +1214,7 @@ function MapScreen() {
             }}
           >
             <PlaceHeader result={selected} onClose={closePlace} onExpand={expandPlace} scrolled={cardScrolled} />
-            {placeCard(true)}
+            {sheetCard}
           </SheetScrollView>
         )
       }

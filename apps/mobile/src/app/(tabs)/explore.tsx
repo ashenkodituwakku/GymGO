@@ -177,6 +177,8 @@ function MapScreen() {
   const panelOpener = useRef<FocusTarget | null>(null);
   // Phone: whether the Filters sheet is up.
   const filtersShown = useRef(false);
+  // The same, for GymPal's button: the Filters sheet covers its corner too.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Phone: where the results sheet was before a place card pushed it down,
   // so closing the card puts it back — as Maps does.
   const sheetIndex = useRef(1);
@@ -683,10 +685,11 @@ function MapScreen() {
   }, [wide, selectedId]);
 
   // On a phone, a gym's card fills the bottom of the screen, and GymPal's corner button sat on its Share
-  // button: tucked away while a card is open, back when it closes (only here: another tab shows it).
+  // button: tucked away while a card is open, back when it closes (only here: another tab shows it). The
+  // Filters sheet too, where it sat over the sheet's right-hand chips.
   useEffect(() => {
-    tuckGymPal('/explore', !wide && selectedId !== null);
-  }, [wide, selectedId]);
+    tuckGymPal('/explore', !wide && (selectedId !== null || filtersOpen));
+  }, [wide, selectedId, filtersOpen]);
   useEffect(() => () => tuckGymPal('/explore', false), []);
 
   const panelWas = useRef(panel);
@@ -757,6 +760,7 @@ function MapScreen() {
     else {
       filterSheet.current?.present();
       filtersShown.current = true;
+      setFiltersOpen(true);
     }
   }, [wide]);
 
@@ -1232,6 +1236,7 @@ function MapScreen() {
       }
       onFiltersDismiss={() => {
         filtersShown.current = false;
+        setFiltersOpen(false);
       }}
       google={googleModal}
     />

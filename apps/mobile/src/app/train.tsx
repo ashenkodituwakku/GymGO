@@ -38,7 +38,7 @@ import { CoachNote } from '@/components/CoachNote';
 import { MaxBadge } from '@/components/MaxBadge';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
+import { playSound, usePrimeOnFirstTap } from '@/lib/sounds';
 import { cancelRestAlert, scheduleRestAlert } from '@/lib/restAlert';
 import { compareWithLast, signed, type Compared } from '@/lib/compare';
 import { previousSet } from '@/lib/previous';
@@ -366,6 +366,9 @@ function NoWorkout({ token }: { token: string | null }) {
 
 export default function TrainScreen() {
   useGlassRedraw();
+  // The count-in, a timed set's cues and the rest timer's end are played by the clock: readied at the first tap, so
+  // an iPhone's browser lets them play (lib/sounds.ts).
+  usePrimeOnFirstTap();
   usePageTitle('Workout');
   const session = useActiveSession();
   const { account, billing, openPro, data, prefs } = useApp();

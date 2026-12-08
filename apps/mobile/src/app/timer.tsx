@@ -26,7 +26,7 @@ import { haptic } from '@/lib/haptics';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
 import { LIMITS, MAX_OWN_TIMERS, STANDARD_TIMERS, describePlan, phaseAt, totalSeconds, withinLimits, type IntervalPlan, type PhaseKind } from '@/lib/intervals';
 import { usePageTitle } from '@/lib/pageTitle';
-import { playSound } from '@/lib/sounds';
+import { CLOCK_SOUNDS, playSound, primeSounds } from '@/lib/sounds';
 import { color, face, radius, shadow, space, themed, type } from '@/lib/theme';
 import { clockLabel } from '@/lib/training';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
@@ -96,6 +96,8 @@ export default function TimerScreen() {
 
   const start = () => {
     haptic.tap();
+    // In the tap, so an iPhone's browser lets the clock's cues play later (lib/sounds.ts).
+    primeSounds(CLOCK_SOUNDS);
     if (phase.kind === 'done') setBanked(0);
     const at = Date.now();
     setNow(at);

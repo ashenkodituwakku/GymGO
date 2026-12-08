@@ -20,6 +20,8 @@
  * browser they play once the page has been tapped, as browsers require.
  */
 
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import type { Gem, Rarity } from './rarity';
 import { ARCADE_SOUNDS, FREE_SOUND_PACK, voiced, type SoundPack } from './soundPacks';
 
@@ -79,6 +81,8 @@ export function setSoundPack(next: SoundPack): void {
 // browsers on an iPhone ignore a player's volume.
 interface Player {
   play(): void;
+  pause(): void;
+  muted: boolean;
   seekTo(seconds: number): Promise<void>;
 }
 
@@ -119,6 +123,8 @@ function start(sound: Sound, voice: SoundPack): void {
   try {
     const player = playerFor(voiced(sound, voice) as File);
     if (!player) return;
+    // Wanted for real while it's being readied (primeSounds): heard, not stopped.
+    if (priming.delete(player)) player.muted = false;
     // From the top, even if it played a moment ago.
     player
       .seekTo(0)
@@ -140,6 +146,60 @@ export function playSound(sound: Sound, afterMs = 0, voice: SoundPack = pack): v
   if (!enabled) return;
   if (afterMs > 0) setTimeout(() => enabled && start(sound, voice), afterMs);
   else start(sound, voice);
+}
+
+/**
+ * In a browser on an iPhone a sound can start only in a tap until it has started once that way: a timer's cues,
+ * played by the clock, stayed silent there. Called in the tap that starts a timer, this starts each of them muted
+ * and stops it a moment later, so the clock's cues play after. Nothing on a phone (its own audio needs none), or
+ * with Sounds off; each is readied once.
+ */
+const priming = new Set<Player>();
+const primed = new Set<File>();
+export function primeSounds(sounds: readonly Sound[], voice: SoundPack = pack): void {
+  if (Platform.OS !== 'web' || !enabled) return;
+  for (const sound of sounds) {
+    const file = voiced(sound, voice) as File;
+    if (primed.has(file)) continue;
+    try {
+      const player = playerFor(file);
+      if (!player) continue;
+      primed.add(file);
+      priming.add(player);
+      player.muted = true;
+      player.play();
+      setTimeout(() => {
+        // Played for real meanwhile (start took it back): left playing.
+        if (!priming.delete(player)) return;
+        try {
+          player.pause();
+          void player.seekTo(0).catch(() => undefined);
+        } finally {
+          player.muted = false;
+        }
+      }, 60);
+    } catch {
+      // Not readied: its cue may stay silent in that browser, as it was.
+    }
+  }
+}
+
+/** The sounds a clock plays rather than a tap: a workout's count-in, timed sets and rest, and the interval timer. */
+export const CLOCK_SOUNDS: readonly Sound[] = ['timer-go', 'timer-count', 'rest-done'];
+
+/** On a screen with a clock that plays these, readies them at the first tap anywhere on it (primeSounds). */
+export function usePrimeOnFirstTap(sounds: readonly Sound[] = CLOCK_SOUNDS): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const ready = () => primeSounds(sounds);
+    const options = { capture: true, once: true } as const;
+    document.addEventListener('touchend', ready, options);
+    document.addEventListener('click', ready, options);
+    return () => {
+      document.removeEventListener('touchend', ready, true);
+      document.removeEventListener('click', ready, true);
+    };
+  }, [sounds]);
 }
 
 /** When each rarity's sound has played enough for the gem's signature to come in over it. */

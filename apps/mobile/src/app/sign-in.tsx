@@ -7,7 +7,7 @@
 
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Platform, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type TextInputInstance, type ViewInstance } from 'react-native';
+import { Keyboard, Platform, StyleSheet, TextInput, View, useWindowDimensions, type TextInputProps, type TextInputInstance, type ViewInstance } from 'react-native';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { serverOfflineLine } from '@/lib/copy';
@@ -154,6 +154,13 @@ function SignInForm() {
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const bornRef = useRef<TextInputInstance>(null);
+  const termsRef = useRef<ViewInstance>(null);
+  // From the month you were born, the key goes on to the terms box while it's unticked: as "go" it did nothing, the
+  // button waiting on the box. A phone's keyboard steps aside to show it (a box can't take focus there).
+  const toTerms = () => {
+    Keyboard.dismiss();
+    (termsRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+  };
   const shake = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
 
@@ -357,8 +364,8 @@ function SignInForm() {
       {pendingSocial ? (
         <Animated.View entering={FADE_IN} style={[styles.form, styles.pending, shakeStyle]}>
           <Txt variant="headline">One more step</Txt>
-          <BornField value={born} onChange={setBorn} onSubmit={() => void finishSocial()} autoFocus />
-          <TermsBox agreed={agreed} onChange={setAgreed} />
+          <BornField value={born} onChange={setBorn} last={agreed} onSubmit={() => (agreed ? void finishSocial() : toTerms())} autoFocus />
+          <TermsBox boxRef={termsRef} agreed={agreed} onChange={setAgreed} />
           <PrimaryButton label="Continue" busy={busy} disabled={!birthMonth || !agreed} onPress={() => void finishSocial()} />
           <PrimaryButton label="Cancel" tone="quiet" onPress={() => setPendingSocial(null)} />
         </Animated.View>
@@ -492,8 +499,8 @@ function SignInForm() {
           </Animated.View>
         )}
         {mode === 'create' && password.length >= 8 && <StrengthMeter password={password} hints={[name, email.split('@')[0] ?? '']} />}
-        {mode === 'create' && <BornField inputRef={bornRef} value={born} onChange={setBorn} onSubmit={() => void submit()} />}
-        {mode === 'create' && <TermsBox agreed={agreed} onChange={setAgreed} />}
+        {mode === 'create' && <BornField inputRef={bornRef} value={born} onChange={setBorn} last={agreed} onSubmit={() => (agreed ? void submit() : toTerms())} />}
+        {mode === 'create' && <TermsBox boxRef={termsRef} agreed={agreed} onChange={setAgreed} />}
       </Animated.View>
 
       {error && (
@@ -574,10 +581,11 @@ function StrengthMeter({ password, hints }: { password: string; hints: string[] 
 }
 
 /** The box ticked to agree to the terms and privacy policy, which a new account needs. */
-function TermsBox({ agreed, onChange }: { agreed: boolean; onChange: (agreed: boolean) => void }) {
+function TermsBox({ boxRef, agreed, onChange }: { boxRef?: Ref<ViewInstance>; agreed: boolean; onChange: (agreed: boolean) => void }) {
   return (
     <View style={styles.terms}>
       <Pressable
+        ref={boxRef}
         onPress={() => {
           haptic.select();
           onChange(!agreed);
@@ -626,9 +634,12 @@ function BornField({
   value,
   onChange,
   onSubmit,
+  last = true,
   autoFocus,
 }: {
   inputRef?: Ref<TextInputInstance>;
+  /** Whether its key finishes ("go"), or goes on to what's still to do ("next"). */
+  last?: boolean;
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
@@ -649,7 +660,7 @@ function BornField({
         autoComplete="off"
         maxLength={9}
         autoFocus={autoFocus}
-        returnKeyType="go"
+        returnKeyType={last ? 'go' : 'next'}
         onSubmitEditing={onSubmit}
         problem={complete && !parseBirthMonth(value) ? 'That isn’t a month and year yet.' : null}
       />

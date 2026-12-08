@@ -156,15 +156,7 @@ export default function AppearanceScreen() {
   const darkTone = dimApplies('dark', lookInUse, choice.dark) ? 'dim' : 'dark';
   const accentInUse = billing.isPro || choice.accent === FREE_ACCENT ? choice.accent : FREE_ACCENT;
 
-  // Liquid Glass: the preview follows the finger; the app redraws once it's let go.
-  const [glass, setGlass] = useState(choice.glass);
-  useEffect(() => setGlass(choice.glass), [choice.glass]);
-  const keepGlass = (level: number) => {
-    setGlass(level);
-    if (level !== choice.glass) setThemeChoice({ glass: level });
-  };
   const solidLook = LOOKS[lookInUse].solid;
-  const glassWords = solidLook ? 'Solid' : `${glass}%, ${glassLevelName(glass)}${glass === GLASS_DEFAULT ? ', the default' : ''}`;
 
   // Celebrations: yours with Pro, confetti without. Picking one plays it.
   const celebrationInUse = celebrationFor(prefs.celebration, billing.isPro);
@@ -634,37 +626,7 @@ export default function AppearanceScreen() {
             Liquid Glass
           </Txt>
         </View>
-        <View style={styles.glassCard}>
-          <GlassPreview level={solidLook ? 0 : glass} />
-          <View style={styles.glassHead}>
-            <Txt variant="title2" style={face('bold')}>
-              {solidLook ? 'Solid' : `${glass}%`}
-            </Txt>
-            <Txt variant="subhead" color={color.labelSecondary} style={styles.flex} numberOfLines={1}>
-              {solidLook ? `in ${LOOKS[lookInUse].name}` : `${glassLevelName(glass)}${glass === GLASS_DEFAULT ? ' · default' : ''}`}
-            </Txt>
-            {!solidLook && glass !== GLASS_DEFAULT && (
-              <Pressable onPress={() => keepGlass(GLASS_DEFAULT)} accessibilityRole="button" accessibilityLabel={`Back to the default, ${GLASS_DEFAULT}%`} hitSlop={8}>
-                <Txt variant="subhead" color={color.brand} style={face('semibold')}>
-                  Default
-                </Txt>
-              </Pressable>
-            )}
-          </View>
-          <View style={styles.sliderRow}>
-            <StepButton icon="minus" label="Less glass" onPress={!solidLook && glass > 0 ? () => keepGlass(Math.max(0, glass - GLASS_STEP)) : undefined} />
-            <PercentSlider
-              value={solidLook ? 0 : glass}
-              step={GLASS_STEP}
-              onChange={setGlass}
-              onCommit={keepGlass}
-              disabled={solidLook}
-              label="Liquid Glass"
-              valueText={glassWords}
-            />
-            <StepButton icon="plus" label="More glass" onPress={!solidLook && glass < 100 ? () => keepGlass(Math.min(100, glass + GLASS_STEP)) : undefined} />
-          </View>
-        </View>
+        <GlassChooser committed={choice.glass} solidLook={solidLook} lookName={LOOKS[lookInUse].name} />
         <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
           {solidLook
             ? `${LOOKS[lookInUse].name} doesn’t use glass effects. Choose Standard, Frost or Liquid to use Liquid Glass.`
@@ -1167,6 +1129,54 @@ const MAP = {
   light: { land: '#ECE7DE', park: '#C5E3B4', water: '#A9D0F0', road: '#FFFFFF', minor: '#F8F5EF' },
   dark: { land: '#26282B', park: '#1E3526', water: '#1A2B3D', road: '#46484D', minor: '#323438' },
 } as const;
+
+/**
+ * Liquid Glass's card: the preview, the level and the slider. The preview follows the finger and the app redraws
+ * once it's let go; the level being dragged lives here, so a drag draws this card again, not all of Appearance
+ * (a long page: dragging the slider stalled on a phone).
+ */
+function GlassChooser({ committed, solidLook, lookName }: { committed: number; solidLook: boolean; lookName: string }) {
+  const [glass, setGlass] = useState(committed);
+  useEffect(() => setGlass(committed), [committed]);
+  const keepGlass = (level: number) => {
+    setGlass(level);
+    if (level !== committed) setThemeChoice({ glass: level });
+  };
+  const glassWords = solidLook ? 'Solid' : `${glass}%, ${glassLevelName(glass)}${glass === GLASS_DEFAULT ? ', the default' : ''}`;
+  return (
+    <View style={styles.glassCard}>
+      <GlassPreview level={solidLook ? 0 : glass} />
+      <View style={styles.glassHead}>
+        <Txt variant="title2" style={face('bold')}>
+          {solidLook ? 'Solid' : `${glass}%`}
+        </Txt>
+        <Txt variant="subhead" color={color.labelSecondary} style={styles.flex} numberOfLines={1}>
+          {solidLook ? `in ${lookName}` : `${glassLevelName(glass)}${glass === GLASS_DEFAULT ? ' · default' : ''}`}
+        </Txt>
+        {!solidLook && glass !== GLASS_DEFAULT && (
+          <Pressable onPress={() => keepGlass(GLASS_DEFAULT)} accessibilityRole="button" accessibilityLabel={`Back to the default, ${GLASS_DEFAULT}%`} hitSlop={8}>
+            <Txt variant="subhead" color={color.brand} style={face('semibold')}>
+              Default
+            </Txt>
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.sliderRow}>
+        <StepButton icon="minus" label="Less glass" onPress={!solidLook && glass > 0 ? () => keepGlass(Math.max(0, glass - GLASS_STEP)) : undefined} />
+        <PercentSlider
+          value={solidLook ? 0 : glass}
+          step={GLASS_STEP}
+          onChange={setGlass}
+          onCommit={keepGlass}
+          disabled={solidLook}
+          label="Liquid Glass"
+          valueText={glassWords}
+        />
+        <StepButton icon="plus" label="More glass" onPress={!solidLook && glass < 100 ? () => keepGlass(Math.min(100, glass + GLASS_STEP)) : undefined} />
+      </View>
+    </View>
+  );
+}
 
 /**
  * A little map with GymGO's glass over it, at the level being chosen: the

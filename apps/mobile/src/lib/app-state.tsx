@@ -10,9 +10,9 @@
 
 import { FREE_CELEBRATION, cleanCelebration, type CelebrationStyle } from './celebrations';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { AppState as NativeAppState } from 'react-native';
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LIMITS, haversineKm } from '@gymgo/domain';
 import { ApiError, problemText } from './api';
 import { FOCUS_COUNTRY, canSearchIn, deviceTimeZone, openingPlace } from './country';
@@ -24,6 +24,7 @@ import { DEFAULT_PLACE, cityNear, cityPlace, homePlace, nearestCity, setDemoMode
 import { locatedNotice } from './copy';
 import { YOUR_LOCATION, atPlace, defaultVisit, initialFilters, moveTo, reachFor, refreshVisit, tileKey, tilesAround, wantsLookup, type Filters } from './query';
 import { useAccount } from './useAccount';
+import { ScreenShownContext, type ScreenShown } from './screenShown';
 import { useBilling } from './useBilling';
 import { useGymData } from './useGymData';
 import { useCountryPack } from './useCountryPack';
@@ -599,7 +600,25 @@ export function HeldWhileAway({ here, children }: { here: boolean; children: Rea
   const state = useContext(AppContext);
   const held = useRef(state);
   if (here) held.current = state;
-  return <AppContext.Provider value={held.current}>{children}</AppContext.Provider>;
+  // Liquid Glass's level too (components/Glass.tsx, useGlassLevel): a tab out of sight keeps the level it was drawn
+  // at and catches up when it's shown. A change of it redrew all four tabs at once, three unseen: letting go of the
+  // slider stalled. Set as the tab's drawn, so what's drawn now reads it; what isn't is told just after.
+  // Out of sight as well under a page opened over the tabs (Appearance over Profile).
+  const tabsFocused = useIsFocused();
+  const inView = here && tabsFocused;
+  const shown = useRef<ScreenShown>({ now: inView, listeners: new Set() }).current;
+  shown.now = inView;
+  const told = useRef(inView);
+  useLayoutEffect(() => {
+    if (told.current === inView) return;
+    told.current = inView;
+    for (const listener of shown.listeners) listener();
+  }, [inView, shown]);
+  return (
+    <ScreenShownContext.Provider value={shown}>
+      <AppContext.Provider value={held.current}>{children}</AppContext.Provider>
+    </ScreenShownContext.Provider>
+  );
 }
 
 export function useApp(): AppState {

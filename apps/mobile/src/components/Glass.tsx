@@ -47,9 +47,10 @@
 
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import { glassK, glassMark, installLiquidGlass, refractionFor, sheetBlur, sheetRefraction } from './liquidGlass';
+import { ScreenShownContext } from '@/lib/screenShown';
 import { backgroundImage, color, currentLook, currentTheme, type GlassLayer, glassLevel, glassWash, NO_TOUCH, shadow, solidSurfaces, subscribeGlass, themed } from '@/lib/theme';
 import { darkMapInLight, darkMapShown, mapStyle, subscribeDarkMap, type MapStyleId } from '@/lib/mapStyles';
 import { mix, over, readable } from '@/lib/looks';
@@ -63,9 +64,31 @@ export type GlassKind = 'control' | 'sheet' | 'bar';
 /** How far a fading strip (`fade`) reaches past its bottom, in a browser, fading out over it. */
 export const GLASS_FADE = 16;
 
-/** Your Liquid Glass level, drawing whoever reads it again when it changes (without redrawing the screen). */
+/**
+ * Your Liquid Glass level, drawing whoever reads it again when it changes (without redrawing the screen). In a tab
+ * out of sight it stays at the level it was drawn at until the tab's shown (lib/screenShown.ts): a change of level
+ * drew all four tabs again, three of them unseen.
+ */
 export function useGlassLevel(): number {
-  return useSyncExternalStore(subscribeGlass, glassLevel, glassLevel);
+  const shown = useContext(ScreenShownContext);
+  const drawnAt = useRef<number | null>(null);
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const stop = subscribeGlass(onChange);
+      if (!shown) return stop;
+      shown.listeners.add(onChange);
+      return () => {
+        stop();
+        shown.listeners.delete(onChange);
+      };
+    },
+    [shown],
+  );
+  const read = () => {
+    if (!shown || shown.now || drawnAt.current === null) drawnAt.current = glassLevel();
+    return drawnAt.current;
+  };
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 const layerOf = (kind: GlassKind): GlassLayer => (kind === 'bar' ? 'bar' : kind === 'sheet' ? 'thick' : 'thin');

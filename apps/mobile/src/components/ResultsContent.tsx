@@ -26,7 +26,7 @@ import { GymRowsSkeleton } from './Skeleton';
 import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { Icon } from './Icon';
-import { FieldLift } from './SearchField';
+import { ClearDisc, FieldLift } from './SearchField';
 import { Chip, PrimaryButton, TIER_COLOUR, Txt, LiveLine, useAnnouncer } from './ui';
 import { AdSlot } from './AdSlot';
 import { Avatar } from './Avatar';
@@ -210,6 +210,15 @@ export const ResultsContent = memo(function ResultsContent({
           style={styles.input}
           accessibilityLabel={searchPrompt(home)}
         />
+        {/* As every other search field has (components/SearchField.tsx): typed words go in one tap, and you stay in the box. */}
+        {query.length > 0 && (
+          <ClearDisc
+            onPress={() => {
+              onQueryChange('');
+              (searchRef?.current as unknown as { focus?: () => void } | null)?.focus?.();
+            }}
+          />
+        )}
       </View>
       <Pressable
         onPress={() => {

@@ -113,13 +113,7 @@ export const SearchField = forwardRef(function SearchField(
           }
           style={styles.input}
         />
-        {value.length > 0 && (
-          <Animated.View entering={CLEAR_IN} exiting={CLEAR_OUT}>
-            <Pressable onPress={clear} accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={12} style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}>
-              <Icon name="close" size={9} color={color.plateSolid} weight="bold" />
-            </Pressable>
-          </Animated.View>
-        )}
+        {value.length > 0 && <ClearDisc onPress={clear} />}
       </Pressable>
       {cancel && (
         <Animated.View style={[styles.room, room]} aria-hidden={!searching} importantForAccessibility={searching ? 'auto' : 'no-hide-descendants'}>
@@ -150,6 +144,17 @@ export const SearchField = forwardRef(function SearchField(
  * no border, so this covers it exactly); `round` is the field's corners.
  * Explore's search uses it too, as a capsule.
  */
+/** iOS's clear button, a small grey disc with a white cross, scaling in and out. Explore's capsule search has it too. */
+export function ClearDisc({ onPress }: { onPress: () => void }) {
+  return (
+    <Animated.View entering={CLEAR_IN} exiting={CLEAR_OUT}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Clear the search" hitSlop={12} style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}>
+        <Icon name="close" size={9} color={color.plateSolid} weight="bold" />
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export function FieldLift({ on, round = radius.md }: { on: boolean; round?: number }) {
   const calm = useCalm();
   const lift = useSharedValue(0);

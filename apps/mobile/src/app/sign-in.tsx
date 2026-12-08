@@ -153,6 +153,7 @@ function SignInForm() {
   };
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
+  const bornRef = useRef<TextInputInstance>(null);
   const shake = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
 
@@ -454,8 +455,10 @@ function SignInForm() {
           autoCorrect={false}
           autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
           textContentType={mode === 'create' ? 'newPassword' : 'password'}
-          returnKeyType="go"
-          onSubmitEditing={() => void submit()}
+          // Making an account, the month you were born comes next: the key goes on to it (as "go" it did nothing, the
+          // account not being ready without it). Signing in, it's the last field and signs you in.
+          returnKeyType={mode === 'create' ? 'next' : 'go'}
+          onSubmitEditing={() => (mode === 'create' ? bornRef.current?.focus() : void submit())}
           // In a browser Enter blurred the field, so a wrong password left focus on the page: it stays, to be put right.
           {...KEEP_FOCUS_ON_ENTER}
           accessory={
@@ -489,7 +492,7 @@ function SignInForm() {
           </Animated.View>
         )}
         {mode === 'create' && password.length >= 8 && <StrengthMeter password={password} hints={[name, email.split('@')[0] ?? '']} />}
-        {mode === 'create' && <BornField value={born} onChange={setBorn} onSubmit={() => void submit()} />}
+        {mode === 'create' && <BornField inputRef={bornRef} value={born} onChange={setBorn} onSubmit={() => void submit()} />}
         {mode === 'create' && <TermsBox agreed={agreed} onChange={setAgreed} />}
       </Animated.View>
 
@@ -618,11 +621,24 @@ function PrivacyNote() {
 }
 
 /** The age question: the month and year you were born, typed on a number pad. */
-function BornField({ value, onChange, onSubmit, autoFocus }: { value: string; onChange: (value: string) => void; onSubmit: () => void; autoFocus?: boolean }) {
+function BornField({
+  inputRef,
+  value,
+  onChange,
+  onSubmit,
+  autoFocus,
+}: {
+  inputRef?: Ref<TextInputInstance>;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  autoFocus?: boolean;
+}) {
   const complete = value.replace(/\D/g, '').length === 6;
   return (
     <View style={styles.bornWrap}>
       <AuthField
+        ref={inputRef}
         icon="calendar"
         label="Month and year you were born"
         value={value}

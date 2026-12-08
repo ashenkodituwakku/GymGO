@@ -56,9 +56,11 @@ describe('how often a saved workout is done', () => {
   });
 
   it('says it plainly, with the year only when it isn’t this one', () => {
-    const now = new Date('2026-11-27T10:00:00Z');
-    expect(doneLine({ count: 1, last: '2026-11-24T10:00:00Z' }, now, 'en-AU')).toBe('Done once, on 24 Nov');
-    expect(doneLine({ count: 3, last: '2026-11-24T10:00:00Z' }, now, 'en-AU')).toBe('Done 3 times, last on 24 Nov');
-    expect(doneLine({ count: 2, last: '2025-03-02T10:00:00Z' }, now, 'en-AU')).toBe('Done 2 times, last on 2 Mar 2025');
+    // From local clock times, so the day is the same in every time zone (10:00 UTC is the next day east of +14).
+    const now = new Date(2026, 10, 27, 10);
+    const last = new Date(2026, 10, 24, 10).toISOString();
+    expect(doneLine({ count: 1, last }, now, 'en-AU')).toBe('Done once, on 24 Nov');
+    expect(doneLine({ count: 3, last }, now, 'en-AU')).toBe('Done 3 times, last on 24 Nov');
+    expect(doneLine({ count: 2, last: new Date(2025, 2, 2, 10).toISOString() }, now, 'en-AU')).toBe('Done 2 times, last on 2 Mar 2025');
   });
 });

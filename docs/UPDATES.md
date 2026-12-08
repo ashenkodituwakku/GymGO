@@ -155,6 +155,7 @@ Going on polishing, through the limited version as gymgo.site serves it, in Chro
 - **Workout settings (Update 319), spaced like Profile:** its groups sat with no gap between them, so the rest timer's note ran into the Sets heading.
 - **Profile's search (Update 322), with nothing found:** it suggested trying "password", which finds nothing without an account (signed out, or on the limited version), as it had just said. There it now suggests "map".
 - **Explore's search, clear in one tap:** every other search field has the grey disc to clear it (Update 324); Explore's had none, so on a phone the words went a letter at a time. It has the same disc now (`ClearDisc`, shared), and you stay in the box. Opening a gym from the search still leaves what you typed, as you asked.
+- **GymPal's message box, in a browser:** Return sends there, but an iPhone's keyboard labelled the key "return". It now says "send".
 - Checked, nothing to change: no accessibility faults on 16 screens as an iPhone and 8 at a computer's width, light and dark (axe); the main screens at a computer's width, light and dark; about 20 screens, light and dark, and the small phone (nothing wider than the screen, no words over others); every text box is at least 16 points, so Safari doesn't zoom in on it; the haptics switch already says a browser has none.
 
 ## Update 317 · Signing up on an iPhone goes to the welcome tour

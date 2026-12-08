@@ -1019,6 +1019,8 @@ function Chat({
                 placeholder={actions ? 'Ask anything, or “make me a workout”' : 'Message GymPal'}
                 placeholderTextColor={color.labelSecondaryOnFill}
                 accessibilityLabel="Message GymPal"
+                // Return sends in a browser (onKeyPress): a phone's keyboard says so on the key, rather than "return".
+                enterKeyHint={Platform.OS === 'web' ? 'send' : undefined}
                 multiline
                 numberOfLines={1}
                 maxLength={MAX_QUESTION}

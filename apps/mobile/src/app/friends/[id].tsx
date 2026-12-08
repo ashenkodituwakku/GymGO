@@ -11,6 +11,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { CollectionTotals, FriendCard } from '@gymgo/domain';
 import { BrandFill } from '@/components/BrandFill';
 import { GemCard } from '@/components/GemCard';
+import { HeroMark } from '@/components/HeroMark';
 import { FeedCard } from '@/components/FeedCard';
 import { HeadToHead } from '@/components/HeadToHead';
 import { Pressy } from '@/components/motion';
@@ -21,6 +22,7 @@ import { Chip, Input, PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ApiError, api, problemText, type FeedItem } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
+import { LIMITED } from '@/lib/limited';
 import { timeLabel } from '@/lib/copy';
 import { INVITE_MINUTES, friendCardProps, inviteAt, inviteWhen } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
@@ -129,6 +131,24 @@ export default function FriendScreen() {
 
   const dayLabel = (offset: number) => (offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : inviteAt(offset, 0).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }));
 
+  // No account to ask with (the limited version has none; signed out, there's no friend to show): said, rather than
+  // "Loading their cards" for ever, for a link to a friend.
+  if (!token) {
+    return (
+      <View style={styles.none}>
+        <ScreenOptions options={{ title: name ?? 'Friend' }} />
+        <HeroMark icon="people" />
+        <Txt variant="title2" style={styles.centre}>
+          {name ?? 'A friend'}
+        </Txt>
+        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
+          {LIMITED ? 'Friends, their cards and training together come with the full version of GymGO.' : 'Sign in to see your friends.'}
+        </Txt>
+        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
+      </View>
+    );
+  }
+
   return (
     <PageScroll style={styles.page} contentContainerStyle={styles.content}>
       <ScreenOptions options={{ title: friend?.name ?? name ?? 'Friend' }} />
@@ -236,7 +256,7 @@ export default function FriendScreen() {
       )}
 
       {/* Your best lifts beside theirs (Pro), from the workouts they share. */}
-      {token && id && <HeadToHead token={token} friendId={id} friendName={friend?.name ?? name ?? 'Your friend'} pro={billing.isPro} unit={unitFor(prefs.country)} />}
+      {token && id && <HeadToHead token={token} friendId={id} friendName={friend?.name ?? name ?? null} pro={billing.isPro} unit={unitFor(prefs.country)} />}
 
       <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
         THEIR CARDS
@@ -302,6 +322,8 @@ function Stat({ value, label, first = false }: { value: number; label: string; f
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
+    none: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6], backgroundColor: color.groupedBackground },
+    centre: { textAlign: 'center' },
     content: { padding: space[4], paddingBottom: space[8], gap: space[3], width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
     hero: { gap: space[3], padding: space[4], paddingTop: space[4] + 2, borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.brandFill },
     stats: { flexDirection: 'row' },

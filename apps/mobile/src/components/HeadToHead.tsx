@@ -18,13 +18,17 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 /** Exercises listed before "Show all". */
 const FIRST = 6;
 
-export function HeadToHead({ token, friendId, friendName, pro, unit }: { token: string; friendId: string; friendName: string; pro: boolean; unit: WeightUnit }) {
+export function HeadToHead({ token, friendId, friendName, pro, unit }: { token: string; friendId: string; friendName: string | null; pro: boolean; unit: WeightUnit }) {
   const router = useRouter();
   const [compared, setCompared] = useState<Compared | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'not-shared' | 'problem'>('loading');
   const [problem, setProblem] = useState<string | null>(null);
   const [all, setAll] = useState(false);
-  const first = friendName.trim().split(/\s+/)[0] ?? friendName;
+  // Their first name; with none known yet, "your friend" in a sentence ("Your friend" to start one), and "Them" over
+  // their column. (The page passed "Your friend" as a name, and its first word read "Your doesn't share…".)
+  const named = friendName?.trim() ? friendName.trim().split(/\s+/)[0]! : null;
+  const first = named ?? 'your friend';
+  const First = named ?? 'Your friend';
 
   useEffect(() => {
     if (!pro) return;
@@ -85,7 +89,7 @@ export function HeadToHead({ token, friendId, friendName, pro, unit }: { token: 
       )}
       {state === 'not-shared' && (
         <Txt variant="subhead" color={color.labelSecondary}>
-          {`${first} doesn’t share their workouts yet. Once they do, you can compare lifts here.`}
+          {`${First} doesn’t share their workouts yet. Once they do, you can compare lifts here.`}
         </Txt>
       )}
       {state === 'problem' && (
@@ -106,7 +110,7 @@ export function HeadToHead({ token, friendId, friendName, pro, unit }: { token: 
               You
             </Txt>
             <Txt variant="caption" color={color.labelSecondary} style={styles.side} numberOfLines={1}>
-              {first}
+              {named ?? 'Them'}
             </Txt>
           </View>
           {shown.map((row) => {
@@ -119,7 +123,7 @@ export function HeadToHead({ token, friendId, friendName, pro, unit }: { token: 
                 key={row.exerciseId}
                 style={styles.row}
                 accessible
-                accessibilityLabel={`${name}: you ${you.main.replace(' ', ' ')}, ${first} ${them.main.replace(' ', ' ')}. ${lead === 'you' ? 'You’re ahead' : lead === 'them' ? `${first} is ahead` : 'Level'}`}
+                accessibilityLabel={`${name}: you ${you.main.replace(' ', ' ')}, ${first} ${them.main.replace(' ', ' ')}. ${lead === 'you' ? 'You’re ahead' : lead === 'them' ? `${First} is ahead` : 'Level'}`}
               >
                 <Txt variant="subhead" numberOfLines={2} style={styles.flex}>
                   {name}

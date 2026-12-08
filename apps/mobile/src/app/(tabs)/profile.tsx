@@ -291,8 +291,9 @@ export default function Profile() {
             subtitle={LIMITED ? 'Where GymGO opens' : billing.isPro ? 'Every country is open with Pro' : 'GymGO Free covers this country'}
             onPress={() => router.push('/country')}
           />
-          {/* A country's gyms for offline use come from the server, which the limited website hasn't got. */}
-          {prefs.country && !prefs.demo && !LIMITED && <PackRow />}
+          {/* A country's gyms for offline use come from the server, which the limited website hasn't got, and which
+              answers only to an account (a guest on the website was told "Couldn't save. Tap to try again"). */}
+          {prefs.country && !prefs.demo && !LIMITED && account.token !== null && <PackRow />}
           <Row
             icon="palette"
             tile={TILE.indigo}

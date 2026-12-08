@@ -302,8 +302,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (billing.planKnown) setCompare((current) => (current.length > limits.compare ? current.slice(-limits.compare) : current));
   }, [billing.planKnown, limits.compare]);
 
-  // Your country's gyms, kept on this device: area searches there are answered at once.
-  const pack = useCountryPack(prefs.country, prefsReady && !prefs.demo && accountApi.gate === 'in');
+  // Your country's gyms, kept on this device: area searches there are answered at once. With an account only: the
+  // server answers only to one, and a guest on the website was refused and told "Couldn't save".
+  const pack = useCountryPack(prefs.country, prefsReady && !prefs.demo && accountApi.gate === 'in' && accountApi.token !== null);
   const { setPack } = data;
   useEffect(() => setPack(pack.index), [setPack, pack.index]);
 

@@ -14,7 +14,7 @@ import Animated from 'react-native-reanimated';
 import { api, problemText, type GymStatusSummary } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
 import { WHEN_CHOICES, localDateDaysAgo } from '@/lib/present';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { ChoiceChip, PrimaryButton, Txt, LiveLine } from './ui';
@@ -72,7 +72,7 @@ export function StatusWarning({ gymId, isDemo, token }: { gymId: string; isDemo:
 }
 
 /** Saying it has closed, or that it's still open, under "Where this comes from". */
-export function MemberStatus({ gymId, isDemo, account, onSignIn }: { gymId: string; isDemo: boolean; account: AccountApi; onSignIn: () => void }) {
+export function MemberStatus({ gymId, isDemo, account, onSignIn }: { gymId: string; isDemo: boolean; account: AccountWho; onSignIn: () => void }) {
   const token = account.state === 'signed_in' ? account.token : null;
   const summary = useGymStatus(gymId, token, isDemo);
   const [editing, setEditing] = useState(false);

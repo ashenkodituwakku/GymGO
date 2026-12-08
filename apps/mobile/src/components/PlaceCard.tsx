@@ -135,7 +135,7 @@ export function PlaceCard({
   result,
   visitMinute,
   visitDate,
-  saved,
+  saved = false,
   onToggleSave,
   onOpenGoogle,
   onOpenWorkout,
@@ -174,8 +174,9 @@ export function PlaceCard({
   result: GymSearchResult;
   visitMinute: number;
   visitDate: string;
-  saved: boolean;
-  onToggleSave: () => void;
+  /** Whether it's saved, and saving it, for the action row's Save: not needed where that's elsewhere (saveAndShareElsewhere). */
+  saved?: boolean;
+  onToggleSave?: () => void;
   /** The live Google Maps page for this gym (its own screen, away from our map). */
   onOpenGoogle: () => void;
   /** Save and Share are in the screen's own top bar (the gym page), so the action row leaves them out. */
@@ -298,7 +299,7 @@ export function PlaceCard({
               on={saved}
               onPress={() => {
                 if (!saved) haptic.success();
-                onToggleSave();
+                onToggleSave?.();
               }}
             />
             <ActionButton

@@ -18,7 +18,7 @@ import { haptic } from '@/lib/haptics';
 import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 import { DAY_NAMES, classesFrom, parsePrice, rowsFrom, weekFrom, windowsFrom, type ClassRow, type DayHours } from '@/lib/ownerForm';
 import { moneyLabel } from '@/lib/places';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Toggle } from './Toggle';
@@ -28,7 +28,7 @@ import { EscapeCancels } from './EscapeCancels';
 const KIND_LABEL: Record<OwnerUpdatePayload['kind'], string> = { visitor_hours: 'visitor hours', casual_price: 'casual visit price', class_timetable: 'class timetable' };
 const month = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
-export function GymOwner({ record, account, onSignIn }: { record: GymRecord; account: AccountApi; onSignIn: () => void }) {
+export function GymOwner({ record, account, onSignIn }: { record: GymRecord; account: AccountWho; onSignIn: () => void }) {
   const location = record.location;
   const token = account.state === 'signed_in' ? account.token : null;
   const [view, setView] = useState<GymOwnerView | null>(null);

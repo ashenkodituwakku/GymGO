@@ -12,7 +12,7 @@ import { FREE_CELEBRATION, cleanCelebration, type CelebrationStyle } from './cel
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useIsFocused } from 'expo-router';
 import { AppState as NativeAppState } from 'react-native';
-import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LIMITS, haversineKm } from '@gymgo/domain';
 import { ApiError, problemText } from './api';
 import { FOCUS_COUNTRY, canSearchIn, deviceTimeZone, openingPlace } from './country';
@@ -599,13 +599,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 export function HeldWhileAway({ here, children }: { here: boolean; children: ReactNode }) {
   const state = useContext(AppContext);
   const held = useRef(state);
-  if (here) held.current = state;
+  const tabsFocused = useIsFocused();
+  const inView = here && tabsFocused;
+  // The tab under a page opened over the tabs (Home under a gym's page) still follows along, but after the page's
+  // own change has shown, in the background: saving a gym, or adding it to Compare, on its page drew Home again too,
+  // unseen, before the button could answer (a third of a second on a slower phone).
+  const behind = useDeferredValue(state);
+  if (inView) held.current = state;
+  else if (here) held.current = behind;
   // Liquid Glass's level too (components/Glass.tsx, useGlassLevel): a tab out of sight keeps the level it was drawn
   // at and catches up when it's shown. A change of it redrew all four tabs at once, three unseen: letting go of the
   // slider stalled. Set as the tab's drawn, so what's drawn now reads it; what isn't is told just after.
   // Out of sight as well under a page opened over the tabs (Appearance over Profile).
-  const tabsFocused = useIsFocused();
-  const inView = here && tabsFocused;
   const shown = useRef<ScreenShown>({ now: inView, listeners: new Set() }).current;
   shown.now = inView;
   const told = useRef(inView);

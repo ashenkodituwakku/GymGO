@@ -17,7 +17,7 @@ import { checkIn } from '@/lib/collection';
 import { haptic } from '@/lib/haptics';
 import { currentFix } from '@/lib/location';
 import { distanceLabel } from '@/lib/places';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed, shadow } from '@/lib/theme';
 import { Icon } from './Icon';
 import { FADE_IN, GLIDE, Pressable } from './motion';
@@ -31,7 +31,7 @@ export function minutesAgo(iso: string, now: number = Date.now()): string {
   return minutes < 1 ? 'just now' : `${minutes} min ago`;
 }
 
-export function MemberBusy({ location, account, onSignIn }: { location: GymLocation; account: AccountApi; onSignIn: () => void }) {
+export function MemberBusy({ location, account, onSignIn }: { location: GymLocation; account: AccountWho; onSignIn: () => void }) {
   const token = account.state === 'signed_in' ? account.token : null;
   const narrow = useWindowDimensions().width < 360;
   const anywhere = account.account?.devTools === true;

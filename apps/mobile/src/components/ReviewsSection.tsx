@@ -22,7 +22,7 @@ import { UNEXPECTED } from '@/lib/apiErrors';
 import { FOCUS_FROM_CODE, useFocusOnArrival } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { appleMapsSearchUrl, googleMapsSearchUrl } from '@/lib/present';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { TAP } from '@/lib/pointer';
 import { Icon } from './Icon';
@@ -61,7 +61,7 @@ export function ReviewsSection({
   gymId: string;
   /** The gym, for the links to its listing on other maps (not for an invented demo gym). */
   record?: GymRecord;
-  account: AccountApi;
+  account: AccountWho;
   inSheet: boolean;
   onSignIn: () => void;
 }) {

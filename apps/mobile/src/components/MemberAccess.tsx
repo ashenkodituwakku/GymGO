@@ -15,7 +15,7 @@ import Animated from 'react-native-reanimated';
 import { api, problemText, type AccessOutcome, type AccessSummary } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
 import { WHEN_CHOICES, localDateDaysAgo } from '@/lib/present';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, space, themed } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 import { ChoiceChip, PrimaryButton, Txt, LiveLine } from './ui';
@@ -37,7 +37,7 @@ export function MemberAccess({
 }: {
   gymId: string;
   isDemo: boolean;
-  account: AccountApi;
+  account: AccountWho;
   onSignIn: () => void;
 }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });

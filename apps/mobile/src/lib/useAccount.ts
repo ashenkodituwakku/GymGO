@@ -305,3 +305,8 @@ export function useAccount() {
 }
 
 export type AccountApi = ReturnType<typeof useAccount>;
+/**
+ * Who you are, all a gym's member sections ask of the account (its photos, prices, reviews…): handed this much, they
+ * aren't drawn again when only your saved gyms change (the gym page's Save button).
+ */
+export type AccountWho = Pick<AccountApi, 'state' | 'token' | 'account'>;

@@ -18,7 +18,7 @@ import { haptic } from '@/lib/haptics';
 import { libraryTitle } from '@/lib/savedWorkouts';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { unitFor } from '@/lib/training';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { KIT_LABEL, exerciseName, knownKit, type Kit } from '@/lib/workout';
 import { checkWorkout, fitSummary, withSwaps, type FitItem } from '@/lib/workoutFit';
 import { Icon } from './Icon';
@@ -37,7 +37,7 @@ const kitList = (kit: readonly Kit[], joiner: 'and' | 'or' = 'and') => {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${joiner} ${names[names.length - 1]}`;
 };
 
-export function WorkoutFit({ record, account, onSignIn }: { record: GymRecord; account: AccountApi; onSignIn: () => void }) {
+export function WorkoutFit({ record, account, onSignIn }: { record: GymRecord; account: AccountWho; onSignIn: () => void }) {
   const router = useRouter();
   const { prefs } = useApp();
   const active = useActiveSessionGlance();

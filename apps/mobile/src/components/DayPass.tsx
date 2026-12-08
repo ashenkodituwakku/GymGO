@@ -12,7 +12,7 @@ import { formatPlanPrice, passTotal } from '@gymgo/domain';
 import { api, problemText, type PartnerPass, type PassBooking } from '@/lib/api';
 import { CAN_BUY_HERE, startPassBooking } from '@/lib/purchase';
 import { addDays, nowIn } from '@/lib/query';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { ChoiceChip, PrimaryButton, Txt, LiveLine } from './ui';
@@ -20,7 +20,7 @@ import { ChoiceChip, PrimaryButton, Txt, LiveLine } from './ui';
 const dayLabel = (date: string, today: string) =>
   date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 
-export function DayPass({ gymId, timezone, account, onSignIn }: { gymId: string; timezone: string; account: AccountApi; onSignIn: () => void }) {
+export function DayPass({ gymId, timezone, account, onSignIn }: { gymId: string; timezone: string; account: AccountWho; onSignIn: () => void }) {
   const token = account.state === 'signed_in' ? account.token : null;
   const [passes, setPasses] = useState<PartnerPass[]>([]);
   const [available, setAvailable] = useState(false);

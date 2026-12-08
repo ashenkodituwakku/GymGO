@@ -17,7 +17,7 @@ import { haptic } from '@/lib/haptics';
 import { reportCurrency, visitPriceRange } from '@gymgo/domain';
 import { localBudget, moneyLabel, tracksPrices } from '@/lib/places';
 import { WHEN_CHOICES as WHEN, localDateDaysAgo as dateDaysAgo, parseAmount } from '@/lib/present';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, space, themed } from '@/lib/theme';
 import { ChoiceChip, PrimaryButton, TextField, Txt, LiveLine } from './ui';
 import { FADE_IN, GLIDE } from './motion';
@@ -35,7 +35,7 @@ export function MemberPrices({
   gymId: string;
   isDemo: boolean;
   country: string;
-  account: AccountApi;
+  account: AccountWho;
   inSheet: boolean;
   onSignIn: () => void;
 }) {

@@ -13,7 +13,7 @@ import Animated from 'react-native-reanimated';
 import { EQUIPMENT_TYPES, equipmentLabel } from '@gymgo/domain';
 import { api, ApiError, OfflineError, type EquipmentReportItem, type EquipmentTally } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
@@ -32,7 +32,7 @@ export function MemberKit({
 }: {
   gymId: string;
   isDemo: boolean;
-  account: AccountApi;
+  account: AccountWho;
   inSheet: boolean;
   onSignIn: () => void;
 }) {

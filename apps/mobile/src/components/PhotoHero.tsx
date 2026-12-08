@@ -22,7 +22,7 @@ import { api, apiBase, ApiError, OfflineError, photoUrl, type GymPhoto } from '@
 import { EMPTY } from '@/lib/copy';
 import { ILLUSTRATION_CREDIT, demoPicture } from '@/lib/gymPicture';
 import { haptic } from '@/lib/haptics';
-import type { AccountApi } from '@/lib/useAccount';
+import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { PrimaryButton, Txt } from './ui';
@@ -211,7 +211,7 @@ export function PhotoHero({
   fallback?: ReactNode;
   gymId: string;
   isDemo: boolean;
-  account: AccountApi;
+  account: AccountWho;
   onSignIn: () => void;
   /** The card's width, when it isn't the window's (desktop panels). */
   width?: number;

@@ -272,10 +272,20 @@ export function useAccount() {
         /**
          * Whether to show the app, which needs an account: 'wait' for the moment
          * this device's sign-in is read, 'in' with an account (or one being
-         * confirmed, or while the server is away), 'out' without one. Always
-         * 'in' where an account is optional (lib/accountRule.ts).
+         * confirmed, or while the server is away), 'out' without one. Where an
+         * account is optional (lib/accountRule.ts), 'in' with or without one, but
+         * still once this device's sign-in has been read, as everything the app
+         * asks the server goes with it: 'in' at once, the website asked for its
+         * gyms, Google's details for a gym and its members' sections before
+         * then, signed in, and was refused ("Sign in first") until it tried
+         * again 20 seconds later. At once on the limited version: it has no
+         * server, and no sign-in to read.
          */
-        gate: (ACCOUNT_OPTIONAL || state === 'signed_in' || state === 'unreachable' || (state === 'loading' && remembered) ? 'in' : state === 'loading' ? 'wait' : 'out') as
+        gate: (state === 'signed_in' || state === 'unreachable' || (state === 'loading' && remembered) || (ACCOUNT_OPTIONAL && (LIMITED || state !== 'loading'))
+          ? 'in'
+          : state === 'loading'
+            ? 'wait'
+            : 'out') as
           | 'wait'
           | 'in'
           | 'out',

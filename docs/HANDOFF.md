@@ -145,6 +145,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   motion.tsx's `Pressable` and `Pressy` make it a clear first child under
   a finger (`withSlop`); a React Native `Pressable` with `hitSlop` that
   shows in a browser wraps its children in `withSlop(slop, …)` itself.
+  A text box sets its own `fontSize`, 16 or more: React Native Web's
+  default is 14 px, and under 16 Safari on an iPhone zooms the page in
+  when the box is tapped.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

@@ -118,6 +118,7 @@ export default function WorkoutSettingsScreen() {
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
-    content: { padding: space[4], paddingBottom: space[8], width: '100%', maxWidth: 560, alignSelf: 'center' },
+    // Space between the groups, as on Profile: a group's footnote ran into the next one's heading.
+    content: { padding: space[4], paddingBottom: space[8], gap: space[5], width: '100%', maxWidth: 560, alignSelf: 'center' },
   }),
 );

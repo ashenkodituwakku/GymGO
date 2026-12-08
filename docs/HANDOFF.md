@@ -156,6 +156,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   card is a memoised element (`sheetCard`/`panelCard`): the sheet's portal
   redrew it with every redraw of the screen. `useAccount` returns the same
   object while nothing in it changes; add anything new to its memo's list.
+  Under a finger in a browser, `Pressable` and `Pressy` show a press 80 ms
+  late and drop it if the finger moves 8 points (`useTouchPress`), so a
+  scroll starting on a row doesn't light it; keep new pressables on those.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

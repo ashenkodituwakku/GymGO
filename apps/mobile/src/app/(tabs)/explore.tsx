@@ -19,8 +19,8 @@ import BottomSheet, {
   type BottomSheetHandleProps,
   useBottomSheetSpringConfigs,
 } from '@gorhom/bottom-sheet';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { ActionSheetIOS, ActivityIndicator, BackHandler, Keyboard, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isWithinBox, type BoundingBox, type HoursNeed } from '@gymgo/domain';
@@ -29,6 +29,7 @@ import { MELBOURNE_ATTRIBUTION } from '@gymgo/melbourne-data';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ApiError, api, problemText } from '@/lib/api';
 import { needsSignIn } from '@/lib/apiErrors';
+import { useExploreRequest, type ExploreRequest } from '@/lib/exploreRequests';
 import { EMPTY, locatedNotice, placeWords } from '@/lib/copy';
 import { openingPlace } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
@@ -126,6 +127,25 @@ function focusQuietly(input: { focus: () => void } | null) {
  * more, reopened the gym).
  */
 const handled = { nonce: 0 };
+/** The last request whose change to the search has been made. */
+const searched = { nonce: 0 };
+
+/**
+ * Listens for the other tabs' requests (lib/exploreRequests.ts) and passes on the newest once Explore is the screen
+ * showing: a part of its own, so a request draws only this, not all of Explore, unseen in another tab. The change to
+ * the search goes before Explore shows; the rest after.
+ */
+function ExploreRequests({ onSearch, onRequest }: { onSearch: (request: ExploreRequest) => void; onRequest: (request: ExploreRequest) => void }) {
+  const request = useExploreRequest();
+  const shown = useIsFocused();
+  useLayoutEffect(() => {
+    if (shown && request) onSearch(request);
+  }, [shown, request, onSearch]);
+  useEffect(() => {
+    if (shown && request) onRequest(request);
+  }, [shown, request, onRequest]);
+  return null;
+}
 
 export default function ExploreTab() {
   useGlassRedraw();
@@ -160,7 +180,7 @@ function MapScreen() {
   // The time-zone self-check runs once; its answer can't change mid-session.
   const selfCheck = useMemo(() => checkTimeZoneSupport(), []);
 
-  const { data, account, filters, setFilters, addRecent, exploreRequest, here, locate: findMe, prefs, prefsReady, mayExplore, openPro, lookup, searchHere, billing, pack } = useApp();
+  const { data, account, filters, setFilters, addRecent, here, locate: findMe, prefs, prefsReady, mayExplore, openPro, lookup, searchHere, billing, pack } = useApp();
   usePageTitle('Explore');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -861,14 +881,26 @@ function MapScreen() {
 
   // --- Requests from the other tabs ------------------------------------------
 
-  useEffect(() => {
-    if (!exploreRequest || exploreRequest.nonce === handled.nonce) return;
-    handled.nonce = exploreRequest.nonce;
-    if (exploreRequest.recentre) map.current?.flyTo(latestFilters.current.centre, 0.045);
-    if (exploreRequest.notice) setNotice(exploreRequest.notice);
-    if (exploreRequest.gymId) openGym(exploreRequest.gymId);
-    if (exploreRequest.locate) void locate();
-    if (exploreRequest.focusSearch) {
+  // A change to the search asked for with it (Home's shortcuts and places): made as Explore opens, before it shows.
+  const applySearch = useCallback(
+    (request: ExploreRequest) => {
+      if (!request.filters || request.nonce === searched.nonce) return;
+      searched.nonce = request.nonce;
+      setFilters(request.filters);
+    },
+    [setFilters],
+  );
+
+  const handleRequest = useCallback((request: ExploreRequest) => {
+    if (request.nonce === handled.nonce) return;
+    handled.nonce = request.nonce;
+    // To the new search's centre: its change may not have been drawn yet (each change sets its fields, so making it
+    // again here is the same search).
+    if (request.recentre) map.current?.flyTo((request.filters ? request.filters(latestFilters.current) : latestFilters.current).centre, 0.045);
+    if (request.notice) setNotice(request.notice);
+    if (request.gymId) openGym(request.gymId);
+    if (request.locate) void locate();
+    if (request.focusSearch) {
       if (!wide) {
         // It stayed halfway when the ask came while it was still rising,
         // with the results under where a phone's keyboard comes up.
@@ -882,7 +914,8 @@ function MapScreen() {
         releaseKeyboard();
       }, 350);
     }
-  }, [exploreRequest, openGym, locate, wide]);
+  }, [openGym, locate, wide]);
+  const requests = <ExploreRequests onSearch={applySearch} onRequest={handleRequest} />;
 
   // --- Shared content ---------------------------------------------------------
 
@@ -1115,6 +1148,7 @@ function MapScreen() {
     );
     return (
       <View style={styles.root}>
+        {requests}
         {MAP_FIRST && desktopMap}
 
         {/* The panels move across as the sidebar unfolds. */}
@@ -1175,88 +1209,91 @@ function MapScreen() {
   // --- Phone ------------------------------------------------------------------
 
   return (
-    <PhoneShell
-      insets={insets}
-      clearance={clearance}
-      setSheetTop={setSheetTop}
-      sheetIndex={sheetIndex}
-      restoreIndex={restoreIndex}
-      wantFull={wantFull}
-      mainSheet={mainSheet}
-      placeSheet={placeSheet}
-      filterSheet={filterSheet}
-      map={
-        // The map opens where the search is, so it waits for your country.
-        prefsReady ? (
-          <GymMap
-            ref={map}
-            pins={pins}
-            selectedId={selectedId}
-            initialCentre={filters.centre}
-            topInset={insets.top}
-            // Keep the map's idea of "centre" above the sheet, not behind it.
-            bottomInset={Math.min(sheetTop, height * 0.5)}
-            creditInset={sheetTop}
-            showsUserLocation={here !== null}
-            userLocation={here?.position ?? null}
-            onSelect={openGym}
-            onRegionChange={onRegionChange}
-            mapStyle={mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown)}
-            onMapPress={() => {
-              Keyboard.dismiss();
-              if (selectedId) closePlace();
-            }}
+    <>
+      {requests}
+      <PhoneShell
+        insets={insets}
+        clearance={clearance}
+        setSheetTop={setSheetTop}
+        sheetIndex={sheetIndex}
+        restoreIndex={restoreIndex}
+        wantFull={wantFull}
+        mainSheet={mainSheet}
+        placeSheet={placeSheet}
+        filterSheet={filterSheet}
+        map={
+          // The map opens where the search is, so it waits for your country.
+          prefsReady ? (
+            <GymMap
+              ref={map}
+              pins={pins}
+              selectedId={selectedId}
+              initialCentre={filters.centre}
+              topInset={insets.top}
+              // Keep the map's idea of "centre" above the sheet, not behind it.
+              bottomInset={Math.min(sheetTop, height * 0.5)}
+              creditInset={sheetTop}
+              showsUserLocation={here !== null}
+              userLocation={here?.position ?? null}
+              onSelect={openGym}
+              onRegionChange={onRegionChange}
+              mapStyle={mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown)}
+              onMapPress={() => {
+                Keyboard.dismiss();
+                if (selectedId) closePlace();
+              }}
+            />
+          ) : (
+            <View style={styles.mapWaiting} />
+          )
+        }
+        topBar={
+          <>
+            <View style={[CHILD_TOUCH, styles.areaRow, { top: insets.top + space[2] + 44, left: space[4], right: space[4] }]}>
+              {areaButton}
+            </View>
+            <View style={[CHILD_TOUCH, styles.topBar, { top: insets.top + space[2] }]}>
+              {statusPill}
+              {controls}
+            </View>
+          </>
+        }
+        banner={selfCheckBanner}
+        results={results(true)}
+        place={
+          selected && (
+            <SheetScrollView
+              stickyHeaderIndices={[0]}
+              contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }}
+              onScroll={(event) => {
+                const past = event.nativeEvent.contentOffset.y > 4;
+                if (past !== cardScrolled) setCardScrolled(past);
+              }}
+            >
+              <PlaceHeader result={selected} onClose={closePlace} onExpand={expandPlace} scrolled={cardScrolled} />
+              {sheetCard}
+            </SheetScrollView>
+          )
+        }
+        onPlaceDismiss={() => {
+          setSelectedId(null);
+          setCardScrolled(false);
+        }}
+        filters={
+          <FiltersContent
+            filters={filters}
+            onChange={setFilters}
+            counts={outcome.counts}
+            onDone={() => filterSheet.current?.dismiss()}
           />
-        ) : (
-          <View style={styles.mapWaiting} />
-        )
-      }
-      topBar={
-        <>
-          <View style={[CHILD_TOUCH, styles.areaRow, { top: insets.top + space[2] + 44, left: space[4], right: space[4] }]}>
-            {areaButton}
-          </View>
-          <View style={[CHILD_TOUCH, styles.topBar, { top: insets.top + space[2] }]}>
-            {statusPill}
-            {controls}
-          </View>
-        </>
-      }
-      banner={selfCheckBanner}
-      results={results(true)}
-      place={
-        selected && (
-          <SheetScrollView
-            stickyHeaderIndices={[0]}
-            contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }}
-            onScroll={(event) => {
-              const past = event.nativeEvent.contentOffset.y > 4;
-              if (past !== cardScrolled) setCardScrolled(past);
-            }}
-          >
-            <PlaceHeader result={selected} onClose={closePlace} onExpand={expandPlace} scrolled={cardScrolled} />
-            {sheetCard}
-          </SheetScrollView>
-        )
-      }
-      onPlaceDismiss={() => {
-        setSelectedId(null);
-        setCardScrolled(false);
-      }}
-      filters={
-        <FiltersContent
-          filters={filters}
-          onChange={setFilters}
-          counts={outcome.counts}
-          onDone={() => filterSheet.current?.dismiss()}
-        />
-      }
-      onFiltersDismiss={() => {
-        filtersShown.current = false;
-        setFiltersOpen(false);
-      }}
-      google={googleModal}
-    />
+        }
+        onFiltersDismiss={() => {
+          filtersShown.current = false;
+          setFiltersOpen(false);
+        }}
+        google={googleModal}
+      />
+    </>
   );
 }
 

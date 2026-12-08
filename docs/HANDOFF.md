@@ -179,6 +179,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   a guest's 401 is "sign in to see this" (`needsSignIn`, lib/apiErrors.ts;
   data status `guest`), never "couldn't load" or offline. Reviews are
   "Unknown", not "None yet", until read (`data.ratingsRead`).
+  Explore's requests (`requestExplore`) live in lib/exploreRequests.ts,
+  not app state: Explore acts on the newest once it's focused
+  (`ExploreRequests`), and a change to the search rides in the request
+  (`filters`) rather than being set by the tab that asks.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

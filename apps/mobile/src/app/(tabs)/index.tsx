@@ -86,7 +86,7 @@ const REGIONS: Array<{ label: string; country?: string; has: (city: City) => boo
 export default function Home() {
   useGlassRedraw();
   usePageTitle(null);
-  const { data, account, billing, filters, setFilters, recents, clearRecents, requestExplore, mayExplore, openPro, prefs, prefsReady, lookup, searchHere, here } = useApp();
+  const { data, account, billing, filters, recents, clearRecents, requestExplore, mayExplore, openPro, prefs, prefsReady, lookup, searchHere, here } = useApp();
   // Only whether a workout's going, so Home isn't drawn again with each set ticked (ResumeBanner follows the sets).
   const activeName = useActiveSessionName();
   const trips = useTrips(nowIn(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC').date);
@@ -170,10 +170,10 @@ export default function Home() {
     requestExplore(request);
     router.navigate('/explore');
   };
+  // The change is Explore's to make, as it opens: made here, it drew all of Home again first, as it went.
   const pick = (change: (current: Filters) => Filters) => {
     haptic.select();
-    setFilters(change);
-    explore({ recentre: true });
+    explore({ recentre: true, filters: change });
   };
   const goToPlace = (place: AppPlace) => pick((current) => moveTo(current, atPlace(place)));
   const goToCity = (item: City | WorldCity) =>

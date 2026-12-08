@@ -4,8 +4,8 @@
  * for comparing, and your settings.
  *
  * Tabs ask the Explore tab to do things (show a gym, focus the search, find
- * where you are) through `requestExplore`, which carries a counter so the
- * same request twice still counts as two.
+ * where you are) through `requestExplore`, kept apart from this state in
+ * lib/exploreRequests.ts.
  */
 
 import { FREE_CELEBRATION, cleanCelebration, type CelebrationStyle } from './celebrations';
@@ -34,20 +34,9 @@ import { cleanBar, cleanPlates, cleanRestDefault, type WeightUnit } from './trai
 import { GOALS, type Goal } from './workout';
 import { cleanTimers, type IntervalPlan } from './intervals';
 import { LIMITED } from './limited';
+import { requestExplore, type ExploreRequest } from './exploreRequests';
 
-export interface ExploreRequest {
-  nonce: number;
-  /** Open this gym's card on the map. */
-  gymId?: string;
-  /** Put the cursor in the search box. */
-  focusSearch?: boolean;
-  /** Find where the person is. */
-  locate?: boolean;
-  /** Move the map to the search's (new) centre. */
-  recentre?: boolean;
-  /** Something to say above the results, e.g. why the search moved. */
-  notice?: string;
-}
+export type { ExploreRequest } from './exploreRequests';
 
 /** What finding you produced. */
 export type Located =
@@ -152,7 +141,6 @@ type AppState = {
   compare: string[];
   toggleCompare: (gymId: string) => void;
   clearCompare: () => void;
-  exploreRequest: ExploreRequest | null;
   requestExplore: (request: Omit<ExploreRequest, 'nonce'>) => void;
   prefs: Prefs;
   setPref: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void;
@@ -227,7 +215,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [recents, setRecents] = useState<string[]>([]);
   const [compare, setCompare] = useState<string[]>([]);
   const compareLoaded = useRef(false);
-  const [exploreRequest, setExploreRequest] = useState<ExploreRequest | null>(null);
   const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true, scrollNext: true });
   const [prefsReady, setPrefsReady] = useState(false);
   // Arcade with Pro, Marimba without: a lapsed Pro hears Marimba again, the pick kept for when it's back.
@@ -448,7 +435,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const result = await findMe(false, true);
       if (!cancelled && result.kind !== 'denied' && result.kind !== 'unavailable' && result.kind !== 'off') {
         const notice = locatedNotice(result, reachRef.current.home) ?? undefined;
-        setExploreRequest((current) => ({ recentre: true, notice, nonce: (current?.nonce ?? 0) + 1 }));
+        requestExplore({ recentre: true, notice });
       }
     })();
     return () => {
@@ -498,9 +485,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearCompare = useCallback(() => setCompare([]), []);
 
-  const requestExplore = useCallback((request: Omit<ExploreRequest, 'nonce'>) => {
-    setExploreRequest((current) => ({ ...request, nonce: (current?.nonce ?? 0) + 1 }));
-  }, []);
 
   // The demo's gyms are invented, so where they are isn't part of Pro.
   const mayExplore = useCallback(
@@ -517,7 +501,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     const opening = openingPlace(code);
     if (opening && !prefs.demo) setFilters((current) => moveTo(current, opening));
-    setExploreRequest((current) => ({ recentre: true, nonce: (current?.nonce ?? 0) + 1 }));
+    requestExplore({ recentre: true });
   }, [prefs.demo]);
 
   const setPref = useCallback(<K extends keyof Prefs>(key: K, value: Prefs[K]) => {
@@ -538,7 +522,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setDemoMode(Boolean(value));
       const opening = value ? null : openingPlace(reachRef.current.home ?? FOCUS_COUNTRY);
       setFilters((current) => moveTo(current, opening ?? atPlace(homePlace())));
-      setExploreRequest((current) => ({ recentre: true, nonce: (current?.nonce ?? 0) + 1 }));
+      requestExplore({ recentre: true });
       setCompare([]);
     }
   }, []);
@@ -565,7 +549,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       compare,
       toggleCompare,
       clearCompare,
-      exploreRequest,
       requestExplore,
       prefs,
       setPref,
@@ -580,7 +563,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       searchHere,
       pack,
     }),
-    [visibleData, account, filters, recents, addRecent, clearRecents, compare, toggleCompare, clearCompare, exploreRequest, requestExplore, prefs, setPref, billing, openPro, mayExplore, chooseCountry, prefsReady, here, locate, lookupHere, searchHere, pack],
+    [visibleData, account, filters, recents, addRecent, clearRecents, compare, toggleCompare, clearCompare, prefs, setPref, billing, openPro, mayExplore, chooseCountry, prefsReady, here, locate, lookupHere, searchHere, pack],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

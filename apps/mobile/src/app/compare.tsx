@@ -195,7 +195,8 @@ export default function Compare() {
     {
       label: 'Rating',
       cells: gyms.map((result) =>
-        result.rating.average === null ? { text: 'No reviews yet', ink: color.labelSecondary } : { text: `${result.rating.average.toFixed(1)} (${result.rating.count})`, star: true },
+        // Unknown, not none, until GymGO's reviews have been read (the limited version has none to read).
+        result.rating.average === null ? { text: data.ratingsRead ? 'No reviews yet' : 'Unknown', ink: color.labelSecondary } : { text: `${result.rating.average.toFixed(1)} (${result.rating.count})`, star: true },
       ),
     },
     {

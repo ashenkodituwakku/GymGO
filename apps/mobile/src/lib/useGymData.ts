@@ -43,6 +43,9 @@ export function useGymData(signedIn: boolean) {
   const [memberPrices, setMemberPrices] = useState<Record<string, { typicalMinor: number; count: number }>>({});
   /** Each gym's rating from its published reviews, for lists, cards and sorting. */
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
+  /** Whether `ratings` has come from the server: until then (offline, or the limited version, which has no reviews)
+   *  a gym's reviews are unknown, not none. */
+  const [ratingsRead, setRatingsRead] = useState(false);
 
   const records = useMemo(() => {
     if (found.length === 0) return base;
@@ -120,7 +123,10 @@ export function useGymData(signedIn: boolean) {
   const refreshRatings = useCallback(() => {
     api
       .reviewRatings()
-      .then((result) => setRatings(result.ratings))
+      .then((result) => {
+        setRatings(result.ratings);
+        setRatingsRead(true);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -229,7 +235,7 @@ export function useGymData(signedIn: boolean) {
   // One object while nothing in it changes, so what's built on it (the app's
   // shared state, callbacks that use it) doesn't change on every render.
   return useMemo(
-    () => ({ records, listed, gone, status, covers, memberPrices, ratings, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym }),
-    [records, listed, gone, status, covers, memberPrices, ratings, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym],
+    () => ({ records, listed, gone, status, covers, memberPrices, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym }),
+    [records, listed, gone, status, covers, memberPrices, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym],
   );
 }

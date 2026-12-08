@@ -954,6 +954,7 @@ function MapScreen() {
         onOpenGoogle={() => setGoogleFor(selected.record.location.id)}
         onOpenWorkout={() => router.push({ pathname: '/workout/[id]', params: { id: selected.record.location.id } })}
         asOf={asOf}
+        reviewsKnown={data.ratingsRead}
         photos={LIMITED ? null : (
           <PhotoHero
             gymId={selected.record.location.id}
@@ -993,7 +994,7 @@ function MapScreen() {
         collect={selected.record.location.isDemoData ? null : <CollectCard record={selected.record} onOpenCollection={() => router.push('/collection')} />}
       />
     ),
-    [account, asOf, billing.isPro, filters.visitDate, filters.visitMinuteOfDay, openAccount, openPro, router, selected, width],
+    [account, asOf, billing.isPro, data.ratingsRead, filters.visitDate, filters.visitMinuteOfDay, openAccount, openPro, router, selected, width],
   );
   // The same card while nothing it shows changes: the sheet hands it on through a portal, and each redraw of this
   // screen as the card opened drew the whole card again (four times, opening one gym).

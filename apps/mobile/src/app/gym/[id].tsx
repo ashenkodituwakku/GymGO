@@ -113,6 +113,7 @@ export default function GymPage() {
   const glassNow = useGlassLevel();
   const { visitMinuteOfDay, visitDate, placeName } = filters;
   const isPro = billing.isPro;
+  const { ratingsRead } = data;
   const page = useMemo(() => {
     if (!result) return null;
     const location = result.record.location;
@@ -167,6 +168,7 @@ export default function GymPage() {
             onOpenGoogle={() => setGoogleOpen(true)}
             onOpenWorkout={() => router.push({ pathname: '/workout/[id]', params: { id: location.id } })}
             asOf={asOf}
+            reviewsKnown={ratingsRead}
             photos={
               LIMITED ? (
                 googleFallback
@@ -238,7 +240,7 @@ export default function GymPage() {
       </PageScroll>
     );
     // The glass level too: a change of it alone draws the page again in place (useGlassRedraw), not afresh.
-  }, [result, fromMap, arrival, cardWidth, visitMinuteOfDay, visitDate, placeName, asOf, place, googlePhotos, who, isPro, openPro, router, requestExplore, glassNow]);
+  }, [result, fromMap, arrival, cardWidth, visitMinuteOfDay, visitDate, placeName, asOf, ratingsRead, place, googlePhotos, who, isPro, openPro, router, requestExplore, glassNow]);
 
   if (waiting) {
     return (

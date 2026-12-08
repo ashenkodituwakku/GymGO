@@ -140,6 +140,7 @@ export function PlaceCard({
   onOpenGoogle,
   onOpenWorkout,
   asOf,
+  reviewsKnown,
   photos,
   memberKit,
   workoutFit,
@@ -184,6 +185,9 @@ export function PlaceCard({
   /** The workout generator, for this gym's machines. */
   onOpenWorkout: () => void;
   asOf: Date;
+  /** Whether GymGO's reviews have been read from the server: until then (offline, or the limited version, which has
+   *  none) a gym with no rating says its reviews are unknown, not "None yet". */
+  reviewsKnown: boolean;
   /** Members' photos across the top, which need the account and the server. */
   photos: React.ReactNode;
   /** What members say the gym has, likewise. */
@@ -427,8 +431,9 @@ export function PlaceCard({
           <Fact icon="money" value={price.headline} caption={price.caption} tint={price.confirmed ? color.label : color.maybeInk} />
         )}
         {result.rating.average === null ? (
-          // Not "New": a gym nobody has reviewed here yet may have stood for decades.
-          <Fact icon="star" value="None yet" caption="reviews" tint={color.labelSecondary} unknown />
+          // Not "New": a gym nobody has reviewed here yet may have stood for decades. And not "None yet" where the
+          // reviews haven't been read (the limited version has none to read): unknown, as a price no one's found is.
+          <Fact icon="star" value={reviewsKnown ? 'None yet' : 'Unknown'} caption="reviews" tint={color.labelSecondary} unknown />
         ) : (
           <Fact
             icon="star"
@@ -706,7 +711,7 @@ export function PlaceCard({
         <Fold
           icon="star"
           title="Reviews"
-          summary={result.rating.count ? `${ratingShort(result.rating.average)} from ${result.rating.count}` : LIMITED ? 'With the full version' : 'None yet'}
+          summary={result.rating.count ? `${ratingShort(result.rating.average)} from ${result.rating.count}` : LIMITED ? 'With the full version' : reviewsKnown ? 'None yet' : 'Unknown'}
           spokenSummary={result.rating.count && result.rating.average !== null ? `${result.rating.average.toFixed(1)} out of 5, from ${result.rating.count} review${result.rating.count === 1 ? '' : 's'}` : undefined}
         >
           {reviews}

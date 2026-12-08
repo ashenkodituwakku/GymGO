@@ -20,7 +20,9 @@ import { Pressy } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { PIcon } from '@/components/PIcon';
 import { useGlassRedraw } from '@/components/Redrawn';
+import { HeroMark } from '@/components/HeroMark';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { LIMITED } from '@/lib/limited';
 import { ListSkeleton } from '@/components/Skeleton';
 import { Card, Input, LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { focusNextWhenGone } from '@/lib/focusNext';
@@ -95,6 +97,24 @@ export default function FeedWorkoutScreen() {
           It may have been deleted or hidden, or you’re no longer friends.
         </Txt>
         <PrimaryButton label="Back to the feed" tone="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace('/feed'))} />
+      </View>
+    );
+  }
+
+  // No account to ask with (the limited version has none; signed out, nothing's shared with you): said, rather than
+  // a "Loading the workout" that never finished, for a link to a friend's workout.
+  if (!token) {
+    return (
+      <View style={styles.gone}>
+        <ScreenOptions options={{ title: 'Workout' }} />
+        <HeroMark icon="people" />
+        <Txt variant="title2" style={styles.centre}>
+          A friend’s workout
+        </Txt>
+        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
+          {LIMITED ? 'Friends and the workouts they share come with the full version of GymGO.' : 'Sign in to see the workouts your friends share with you.'}
+        </Txt>
+        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
       </View>
     );
   }

@@ -141,7 +141,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   WebGL) and shows `MapNotice unsupported`. A tap that leads to a text box
   focused later (Home's search) calls `holdKeyboard()` (lib/keyboardHold.ts)
   in the tap and `releaseKeyboard()` once the box has focus: iOS Safari
-  raises the keyboard only within the tap.
+  raises the keyboard only within the tap. A browser ignores `hitSlop`:
+  motion.tsx's `Pressable` and `Pressy` make it a clear first child under
+  a finger (`withSlop`); a React Native `Pressable` with `hitSlop` that
+  shows in a browser wraps its children in `withSlop(slop, …)` itself.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

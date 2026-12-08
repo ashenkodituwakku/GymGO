@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, OfflineError, failure, failureText, readBody } from './apiErrors';
+import { ApiError, OfflineError, failure, failureText, needsSignIn, readBody } from './apiErrors';
 
 describe('reading what the server answered', () => {
   it('reads its JSON, and nothing as nothing', () => {
@@ -62,5 +62,15 @@ describe('a failed answer', () => {
     expect(failureText(failure(404, { error: 'No workout with that id.' }), unreached)).toBe('No workout with that id.');
     expect(failureText(new OfflineError('The GymGO server isn’t answering.'), unreached)).toBe(unreached);
     expect(failureText(new TypeError('Failed to fetch'), unreached)).toBe(unreached);
+  });
+});
+
+describe('refused for want of a sign-in', () => {
+  it('is the server saying "Sign in first", and nothing else', () => {
+    expect(needsSignIn(failure(401, { error: 'Sign in first.' }))).toBe(true);
+    expect(needsSignIn(failure(403, { error: 'Not yours.' }))).toBe(false);
+    expect(needsSignIn(failure(500, {}))).toBe(false);
+    expect(needsSignIn(new OfflineError('Couldn’t connect to GymGO.'))).toBe(false);
+    expect(needsSignIn(new Error('x'))).toBe(false);
   });
 });

@@ -18,7 +18,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Pressable } from './motion';
 import { starCounts, summariseAspects, summariseRatings, type GymRecord, type Review } from '@gymgo/domain';
 import { api, ApiError, OfflineError } from '@/lib/api';
-import { UNEXPECTED } from '@/lib/apiErrors';
+import { UNEXPECTED, needsSignIn } from '@/lib/apiErrors';
 import { FOCUS_FROM_CODE, useFocusOnArrival } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { appleMapsSearchUrl, googleMapsSearchUrl } from '@/lib/present';
@@ -31,7 +31,7 @@ import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
 import { ReviewsSkeleton } from './Skeleton';
 import { EscapeCancels } from './EscapeCancels';
 
-type Load = { state: 'loading' } | { state: 'offline' } | { state: 'ready'; reviews: Review[]; mine: Review[] };
+type Load = { state: 'loading' } | { state: 'offline' } | { state: 'sign-in' } | { state: 'ready'; reviews: Review[]; mine: Review[] };
 
 type Aspect = 'equipment' | 'cleanliness' | 'atmosphere' | 'value';
 const ASPECTS: Array<{ id: Aspect; label: string }> = [
@@ -85,7 +85,9 @@ export function ReviewsSection({
     api
       .reviews(gymId, token)
       .then((data) => setLoad({ state: 'ready', reviews: data.reviews, mine: data.mine }))
-      .catch(() => setLoad({ state: 'offline' }));
+      // Asked as a guest (the website lets one in), the server, which answers only to an account, refused: the reviews
+      // are behind a sign-in, not unreachable.
+      .catch((error: unknown) => setLoad({ state: !token && needsSignIn(error) ? 'sign-in' : 'offline' }));
   }, [gymId, token]);
 
   useEffect(() => {
@@ -98,6 +100,17 @@ export function ReviewsSection({
   const elsewhere = record && !record.location.isDemoData ? <Elsewhere record={record} /> : null;
 
   if (load.state === 'loading') return <ReviewsSkeleton />;
+  if (load.state === 'sign-in') {
+    return (
+      <View style={styles.wrap}>
+        <Txt variant="subhead" color={color.labelSecondary}>
+          Sign in to read GymGO’s reviews of this gym, and write one.
+        </Txt>
+        <PrimaryButton label="Sign in" tone="quiet" onPress={onSignIn} />
+        {elsewhere}
+      </View>
+    );
+  }
   if (load.state === 'offline') {
     return (
       <View style={styles.wrap}>

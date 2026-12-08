@@ -19,6 +19,7 @@ import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type NativeSc
 import { Pressable } from './motion';
 import { rubberBand } from './rubberBand';
 import { api, apiBase, ApiError, OfflineError, photoUrl, type GymPhoto } from '@/lib/api';
+import { needsSignIn } from '@/lib/apiErrors';
 import { EMPTY } from '@/lib/copy';
 import { ILLUSTRATION_CREDIT, demoPicture } from '@/lib/gymPicture';
 import { haptic } from '@/lib/haptics';
@@ -222,6 +223,9 @@ export function PhotoHero({
   // The server didn't answer: then we don't know whether anyone has shared a
   // photo, so the card mustn't say nobody has.
   const [failed, setFailed] = useState(false);
+  // Asked as a guest, where the website lets one in: the server answers only to an account, so the photos are behind
+  // a sign-in, not missing ("Couldn't load member photos. Try again" on every gym, and trying again did nothing).
+  const [signInFirst, setSignInFirst] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const [step, setStep] = useState<Step>({ kind: 'idle' });
   const token = account.state === 'signed_in' ? account.token : null;
@@ -233,11 +237,14 @@ export function PhotoHero({
       .photos(gymId, token)
       .then((result) => {
         setFailed(false);
+        setSignInFirst(false);
         setPhotos(result.photos);
         setWaiting(result.mine.filter((item) => item.status === 'pending').length);
       })
-      .catch(() => {
-        setFailed(true);
+      .catch((error: unknown) => {
+        const guest = !token && needsSignIn(error);
+        setSignInFirst(guest);
+        setFailed(!guest);
         setPhotos([]);
       });
   }, [gymId, token]);
@@ -340,12 +347,12 @@ export function PhotoHero({
       <Pressable
         onPress={() => void pick()}
         accessibilityRole="button"
-        accessibilityLabel={token ? 'Add one: a photo of this gym' : 'Sign in to add a photo of this gym'}
+        accessibilityLabel={token ? 'Add one: a photo of this gym' : signInFirst ? 'Sign in to see members’ photos of this gym, and add one' : 'Sign in to add a photo of this gym'}
         hitSlop={8}
         style={({ pressed }) => [styles.addPill, pressed && { opacity: 0.7 }]}
       >
         <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
-          {token ? 'Add one' : 'Sign in to add'}
+          {token ? 'Add one' : signInFirst ? 'Sign in' : 'Sign in to add'}
         </Txt>
       </Pressable>
     ) : null;
@@ -369,7 +376,7 @@ export function PhotoHero({
           <View style={styles.fallbackRow}>
             <Icon name="photo" size={16} color={color.labelTertiary} />
             <Txt variant="footnote" color={color.labelSecondary} style={styles.flex}>
-              {failed ? 'Couldn’t load member photos.' : 'No member photos yet.'}
+              {signInFirst ? 'Sign in to see members’ photos.' : failed ? 'Couldn’t load member photos.' : 'No member photos yet.'}
             </Txt>
             {addPill}
           </View>
@@ -380,14 +387,16 @@ export function PhotoHero({
           <Icon name="photo" size={20} color={color.labelTertiary} />
           <View style={styles.flex}>
             <Txt variant="subhead" style={face('semibold')}>
-              {failed ? 'Photos didn’t load' : EMPTY.photos}
+              {signInFirst ? 'Members’ photos' : failed ? 'Photos didn’t load' : EMPTY.photos}
             </Txt>
             <Txt variant="caption" color={color.labelSecondary}>
               {isDemo
                 ? 'This is a demo gym, so there are no photos.'
-                : failed
-                  ? 'Couldn’t connect to GymGO.'
-                  : 'Been here? Add the first photo.'}
+                : signInFirst
+                  ? 'Sign in to see them, or add one.'
+                  : failed
+                    ? 'Couldn’t connect to GymGO.'
+                    : 'Been here? Add the first photo.'}
             </Txt>
           </View>
           {addPill}

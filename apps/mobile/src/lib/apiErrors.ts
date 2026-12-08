@@ -22,6 +22,14 @@ export class ApiError extends Error {
 export class OfflineError extends Error {}
 
 /**
+ * Refused for want of a sign-in: GymGO's server answers only to an account, and the website lets guests in
+ * (lib/accountRule.ts). Asked as a guest, that's "sign in to see this", not "couldn't load".
+ */
+export function needsSignIn(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+/**
  * The server's JSON answer. Anything else came from something in front of
  * it: a proxy (Caddy, a tunnel, the dev server) saying the server isn't
  * answering (502, 503, 504) is the server being unreachable, said as such;

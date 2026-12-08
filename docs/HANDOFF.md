@@ -169,6 +169,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
   Dates with no locale given come out in English in the device's region
   (`applyEnglishDates`, lib/englishDates.ts, run first in index.ts), so
   leaving the locale out is fine; a locale given is used as it is.
+  The gym page's body is a `useMemo` (Save and Compare in its bar don't
+  redraw it): its member sections take `AccountWho` (state, token,
+  account), so give a new one only that, and add anything it shows to the
+  memo's list, glass level included. The tab under a page opened over the
+  tabs follows app state deferred (`HeldWhileAway`'s `behind`). Where an
+  account is optional, the gate waits for this device's sign-in to be read
+  (not on the limited version); the server answers only to an account, so
+  a guest's 401 is "sign in to see this" (`needsSignIn`, lib/apiErrors.ts;
+  data status `guest`), never "couldn't load" or offline. Reviews are
+  "Unknown", not "None yet", until read (`data.ratingsRead`).
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

@@ -122,7 +122,7 @@ const styles = themed(() =>
     pinned: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], padding: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.brandTint },
     add: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: space[1] },
     edit: { gap: space[2] },
-    input: { minHeight: 64, padding: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 15, textAlignVertical: 'top' },
+    input: { minHeight: 64, padding: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 16, textAlignVertical: 'top' },
     editFoot: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   }),
 );

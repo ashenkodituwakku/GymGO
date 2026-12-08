@@ -10,7 +10,7 @@
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Platform, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { ExerciseGlyph } from '@/components/ExerciseGlyph';
 import { FeedByline, FeedStats } from '@/components/FeedCard';
@@ -54,6 +54,9 @@ export default function FeedWorkoutScreen() {
   const [gone, setGone] = useState(false);
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
+  // A browser's comment box doesn't grow with the words as a phone's does: there it takes the height React Native
+  // Web reports the text needs, up to the box's 140, and is back to one line once the comment is posted or cleared.
+  const [typedHeight, setTypedHeight] = useState(0);
   // Declared with the others, before the early return. Deleting a comment can't be undone: the first tap arms it ("Tap again to delete"), as GymGO's other deletes do.
   const [armed, setArmed] = useTapAgainOn<string>();
   const [note, setNote] = useState<string | null>(null);
@@ -394,9 +397,11 @@ export default function FeedWorkoutScreen() {
                 }}
                 placeholder={item.you ? 'Reply to your friends' : `Say something to ${firstName(item.person)}`}
                 multiline
+                numberOfLines={Platform.OS === 'web' ? 1 : undefined}
+                onContentSizeChange={Platform.OS === 'web' ? (event) => setTypedHeight(event.nativeEvent.contentSize.height) : undefined}
                 maxLength={MAX_COMMENT}
                 accessibilityLabel="Your comment"
-                style={styles.input}
+                style={[styles.input, Platform.OS === 'web' && draft && typedHeight > 0 ? { height: Math.min(140, typedHeight) } : null]}
               />
               <PrimaryButton label="Post" busy={posting} disabled={!draft.trim()} onPress={() => void post()} />
             </Card>
@@ -487,6 +492,22 @@ const styles = themed(() =>
     commentActions: { flexDirection: 'row', gap: space[4], marginTop: 2 },
     smallLink: { minHeight: 28, justifyContent: 'center' },
     composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2], padding: space[3] },
-    input: { flex: 1, minHeight: 44, maxHeight: 140 },
+    // A filled field as Friends' code box is, at 17 points: under 16, Safari on an iPhone zooms the page in when it's tapped.
+    // As tall as Post beside it, growing upwards to 140 as the comment does.
+    input: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 52,
+      maxHeight: 140,
+      paddingHorizontal: space[3],
+      paddingVertical: 15,
+      borderRadius: radius.md,
+      backgroundColor: color.fill,
+      color: color.label,
+      fontSize: 17,
+      lineHeight: 22,
+      ...face('regular'),
+      ...(Platform.OS === 'web' ? ({ resize: 'none' } as object) : {}),
+    },
   }),
 );

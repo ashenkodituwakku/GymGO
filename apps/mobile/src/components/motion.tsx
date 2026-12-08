@@ -372,6 +372,61 @@ export function withSlop(slop: PressableProps['hitSlop'], children: Children): C
   );
 }
 
+/**
+ * Under a finger in a browser, a press shows (lit, or sunk) a moment after the touch and gives way to a scroll, as
+ * a list on iOS does: a row lit up whenever a scroll started on it. React Native Web already waits 50 ms before a
+ * press starts; this waits 80 more (about iOS's 150 in a scroll view), and a finger moving 8 points in that time is
+ * a scroll, not a press. A quick tap, over before then, is shown as the finger lifts. A mouse, a keyboard and a
+ * phone show it at once.
+ */
+const TOUCH_WEB = Platform.OS === 'web' && !FINE_POINTER;
+const SHOW_AFTER_MS = 80;
+const SCROLL_SLOP = 8;
+
+function pagePoint(event: GestureResponderEvent): { x: number; y: number } | null {
+  const { pageX, pageY } = event.nativeEvent as { pageX?: number; pageY?: number };
+  return typeof pageX === 'number' && typeof pageY === 'number' ? { x: pageX, y: pageY } : null;
+}
+
+function useTouchPress() {
+  const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const from = useRef<{ x: number; y: number } | null>(null);
+  useEffect(
+    () => () => {
+      if (wait.current) clearTimeout(wait.current);
+    },
+    [],
+  );
+  return {
+    /** At the press: shown now, or under a finger once it's clear it isn't a scroll. */
+    begin(event: GestureResponderEvent, show: () => void) {
+      if (!TOUCH_WEB) return show();
+      if (wait.current) clearTimeout(wait.current);
+      from.current = pagePoint(event);
+      wait.current = setTimeout(() => {
+        wait.current = null;
+        show();
+      }, SHOW_AFTER_MS);
+    },
+    /** The finger moving: far enough, and it's a scroll, so the press never shows. */
+    move(event: GestureResponderEvent) {
+      if (!wait.current || !from.current) return;
+      const at = pagePoint(event);
+      if (at && Math.hypot(at.x - from.current.x, at.y - from.current.y) > SCROLL_SLOP) {
+        clearTimeout(wait.current);
+        wait.current = null;
+      }
+    },
+    /** At the end: true when the press hadn't shown yet and wasn't a scroll (a quick tap). */
+    end(): boolean {
+      if (!wait.current) return false;
+      clearTimeout(wait.current);
+      wait.current = null;
+      return true;
+    },
+  };
+}
+
 type PressyStyle = StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
 type ViewMotion = Pick<ComponentProps<typeof Animated.View>, 'entering' | 'exiting' | 'layout'>;
 
@@ -384,6 +439,7 @@ export function Pressy({
   style,
   onPressIn,
   onPressOut,
+  onPressMove,
   children,
   entering,
   exiting,
@@ -392,16 +448,24 @@ export function Pressy({
 }: Omit<PressableProps, 'style'> & ViewMotion & { scaleTo?: number; style?: PressyStyle; children?: ReactNode; ref?: Ref<ViewInstance> }) {
   const press = usePressScale(scaleTo);
   const [pressed, setPressed] = useState(false);
+  const touch = useTouchPress();
   const resolved = typeof style === 'function' ? style({ pressed, hovered: false } as PressableStateCallbackType) : style;
   const pressable = (
     <AnimatedPressable
       {...props}
       onPressIn={(event: GestureResponderEvent) => {
-        setPressed(true);
-        press.onPressIn();
+        touch.begin(event, () => {
+          setPressed(true);
+          press.onPressIn();
+        });
         onPressIn?.(event);
       }}
+      onPressMove={(event: GestureResponderEvent) => {
+        touch.move(event);
+        onPressMove?.(event);
+      }}
       onPressOut={(event: GestureResponderEvent) => {
+        touch.end();
         setPressed(false);
         press.onPressOut();
         onPressOut?.(event);
@@ -439,11 +503,12 @@ function scaleOf(transform: ViewStyle['transform']): number | null {
  * every screen imports this one in place of React Native's.
  */
 export const Pressable = forwardRef(function Pressable(
-  { style, onPressIn, onPressOut, onHoverIn, onHoverOut, children, ...props }: PressableProps,
+  { style, onPressIn, onPressOut, onPressMove, onHoverIn, onHoverOut, children, ...props }: PressableProps,
   ref: ForwardedRef<ViewInstance>,
 ) {
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const touch = useTouchPress();
   const highlight = useSharedValue(0);
   // Under a mouse, a row's or button's hover shade fades in and out too, rather than snapping.
   const over = useSharedValue(0);
@@ -494,13 +559,21 @@ export const Pressable = forwardRef(function Pressable(
       // Reanimated's component takes its own ref type; the view underneath is the same.
       ref={ref as never}
       onPressIn={(event: GestureResponderEvent) => {
-        setPressed(true);
-        // On at the touch, as iOS does: a quick tap still shows.
-        highlight.value = 1;
-        shrink.value = withSpring(1, PRESS_IN);
+        // On at the touch, as iOS does (under a finger in a browser, once it isn't a scroll: useTouchPress).
+        touch.begin(event, () => {
+          setPressed(true);
+          highlight.value = 1;
+          shrink.value = withSpring(1, PRESS_IN);
+        });
         onPressIn?.(event);
       }}
+      onPressMove={(event: GestureResponderEvent) => {
+        touch.move(event);
+        onPressMove?.(event);
+      }}
       onPressOut={(event: GestureResponderEvent) => {
+        // A quick tap, over before the highlight came on: lit as the finger lifts, then fading as any press does.
+        if (touch.end()) highlight.value = 1;
         setPressed(false);
         highlight.value = withTiming(0, { duration: 300, easing: EASE_SOFT, reduceMotion: ReduceMotion.System });
         shrink.value = withSpring(0, PRESS_OUT);

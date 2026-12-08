@@ -543,6 +543,19 @@ describe('more records, and charts of them', () => {
     expect(exerciseSeries([at('2026-10-01T07:00:00Z', [{ weight: 225, reps: 1 }], 'lb')], 'bench-press', 'heaviest')[0]!.kg).toBeCloseTo(102.06, 1);
   });
 
+  it('charts the most reps in a set, and pace with the quickest of a day kept', () => {
+    const local = (day: number, hour: number) => new Date(2026, 9, day, hour).toISOString();
+    const pullUps = (when: string, reps: number[]): TrainingSession => ({ ...session(when, {}), exercises: [{ exerciseId: 'pull-up', sets: reps.map((count) => ({ weight: null, reps: count })) }] });
+    const log = [pullUps(local(1, 7), [8, 10, 7]), pullUps(local(1, 19), [11]), pullUps(local(4, 7), [9, 9])];
+    expect(exerciseSeries(log, 'pull-up', 'bestReps').map((point) => point.kg)).toEqual([11, 9]);
+    expect(exerciseSeries(log, 'pull-up', 'reps').map((point) => point.kg)).toEqual([36, 18]);
+    // 250 m in 0:52 is 1:44 a 500 m; 500 m in 1:50 is 1:50. The quicker stays; a set with no distance has no pace.
+    const rows = (when: string, sets: Array<{ seconds: number; metres?: number }>): TrainingSession => ({ ...session(when, {}), exercises: [{ exerciseId: 'row-intervals', sets: sets.map((set) => ({ weight: null, reps: 0, ...set })) }] });
+    const rowing = [rows(local(2, 7), [{ seconds: 110, metres: 500 }, { seconds: 60 }]), rows(local(2, 19), [{ seconds: 52, metres: 250 }]), rows(local(6, 7), [{ seconds: 60 }])];
+    expect(exerciseSeries(rowing, 'row-intervals', 'pace', 500).map((point) => point.kg)).toEqual([104]);
+    expect(exerciseSeries(rowing, 'row-intervals', 'pace', 1000).map((point) => point.kg)).toEqual([208]);
+  });
+
   it('lists rep records, leaving out any beaten by a heavier set for more reps', () => {
     const log = [
       at('2026-10-01T10:00:00Z', [{ weight: 95, reps: 3 }, { weight: 120, reps: 1 }, { weight: 60, reps: 30 }]),

@@ -234,10 +234,18 @@ export default function CalendarScreen() {
               month={month}
               size={size}
               selected={open?.key ?? null}
-              canPick={(day) => day.sessions.length > 0 || day.today}
+              // Any day up to today: one with nothing logged offers to log a workout done then.
+              canPick={(day) => !day.future}
               onPick={(day) => setPicked((now) => (now?.key === day.key ? null : day))}
             />
-            {open && <DayList day={open} onOpen={(session) => router.push({ pathname: '/feed/[id]', params: { id: session.id } })} onStart={() => router.push('/train')} />}
+            {open && (
+              <DayList
+                day={open}
+                onOpen={(session) => router.push({ pathname: '/feed/[id]', params: { id: session.id } })}
+                onStart={() => router.push('/train')}
+                onLog={() => router.push({ pathname: '/session-edit', params: { day: open.key } })}
+              />
+            )}
             {index === 0 && none && !unknown && (
               <View style={styles.empty}>
                 <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
@@ -340,20 +348,32 @@ function MiniMonth({ month, columns, onOpen }: { month: CalendarMonth; columns: 
   );
 }
 
-/** The workouts on the day you tapped, each opening in full. */
-function DayList({ day, onOpen, onStart }: { day: CalendarDay; onOpen: (session: TrainingSession) => void; onStart: () => void }) {
+/**
+ * The workouts on the day you tapped, each opening in full, and a workout
+ * done that day without tracking it to log (app/session-edit.tsx). Today
+ * with nothing logged yet starts one in a tap.
+ */
+function DayList({ day, onOpen, onStart, onLog }: { day: CalendarDay; onOpen: (session: TrainingSession) => void; onStart: () => void; onLog: () => void }) {
+  const empty = day.sessions.length === 0;
   return (
     <Animated.View entering={FADE_IN} style={styles.dayList}>
       <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')} accessibilityRole="header" level={3}>
         {day.today ? `Today, ${dayWords(new Date(day.date))}` : dayWords(new Date(day.date))}
       </Txt>
-      {/* Today with nothing logged yet: one tap to start. */}
-      {day.sessions.length === 0 && (
+      {empty && day.today && (
         <View style={styles.todayEmpty}>
           <Txt variant="subhead" color={color.labelSecondary} style={styles.flex}>
             No workout yet today.
           </Txt>
           <PrimaryButton label="Start workout" icon="play" onPress={onStart} />
+        </View>
+      )}
+      {empty && !day.today && (
+        <View style={styles.todayEmpty}>
+          <Txt variant="subhead" color={color.labelSecondary} style={styles.flex}>
+            Nothing logged this day.
+          </Txt>
+          <PrimaryButton label="Log a workout" icon="plus" onPress={onLog} />
         </View>
       )}
       {day.sessions.map((session) => {
@@ -383,6 +403,24 @@ function DayList({ day, onOpen, onStart }: { day: CalendarDay; onOpen: (session:
           </Pressable>
         );
       })}
+      {/* Another that day, or one done earlier today without tracking it. */}
+      {(!empty || day.today) && (
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            onLog();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={day.today ? 'Log a workout you did earlier today' : `Log another workout on ${dayWords(new Date(day.date))}`}
+          hitSlop={6}
+          style={({ pressed }) => [styles.logLink, pressed && { opacity: 0.6 }]}
+        >
+          <Icon name="plus" size={13} color={color.brand} />
+          <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+            {day.today && empty ? 'Log one you did' : 'Log another'}
+          </Txt>
+        </Pressable>
+      )}
     </Animated.View>
   );
 }
@@ -390,6 +428,7 @@ function DayList({ day, onOpen, onStart }: { day: CalendarDay; onOpen: (session:
 const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
+    logLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
     content: { padding: space[4], gap: space[4], width: '100%', maxWidth: 560, alignSelf: 'center' },
     centred: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
     center: { textAlign: 'center' },

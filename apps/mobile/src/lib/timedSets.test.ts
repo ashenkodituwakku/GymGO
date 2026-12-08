@@ -20,7 +20,7 @@ import {
   type LoggedSet,
   type TrainingSession,
 } from './training';
-import { setMeasure } from './workout';
+import { doseFor, exerciseById, setMeasure } from './workout';
 
 let next = 0;
 function session(finishedAt: string, exercises: Record<string, LoggedSet[]>): TrainingSession {
@@ -70,6 +70,10 @@ describe('typing a time or a distance', () => {
     expect(setMeasure('plank')).toBe('time');
     expect(setMeasure('bike-intervals')).toBe('time');
     expect(setMeasure('farmer-carry')).toBe('distance');
+    // A sled is pushed a distance, not for reps; the builder plans a shorter push than a carry.
+    expect(setMeasure('sled-push')).toBe('distance');
+    expect(doseFor(exerciseById('sled-push')!, 'strength').reps).toBe('15–20 m');
+    expect(doseFor(exerciseById('farmer-carry')!, 'strength').reps).toBe('30–40 m');
     expect(setMeasure('bench-press')).toBe('reps');
     // One GymGO doesn't know, by its plan.
     expect(setMeasure('mine-handstand', '30–45 s')).toBe('time');

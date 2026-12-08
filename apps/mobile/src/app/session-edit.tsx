@@ -1,4 +1,9 @@
 /**
+ * Logging a workout afterwards, one done without tracking it (Calendar →
+ * a day → Log a workout, or Progress): opened without an `id`, it starts
+ * empty on that day, at the time and for as long as you usually train, and
+ * Save adds it to your log (POST /api/training) as finishing one does.
+ *
  * Changing a workout after it's logged (Progress → a workout → Edit): its
  * name, how long it took, the unit, and every set: weight, reps, kind and
  * RPE, sets added or removed, exercises added or removed. Saved to your
@@ -27,15 +32,16 @@ import { ScreenOptions } from '@/components/ScreenOptions';
 import { KIND_INK, KIND_MESSAGE, KIND_OPTIONS, RpeCell, RpeHead, RpePicker, askSetKindNatively } from '@/components/SetKinds';
 import { ListSkeleton } from '@/components/Skeleton';
 import { Input, PrimaryButton, Segmented, TextField, Txt, LiveLine, useAnnouncer } from '@/components/ui';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, type SavedWorkout } from '@/lib/api';
 import { askToDiscard } from '@/lib/askToDiscard';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { calendarMonth, dayFromKey, dayKey, dayWords, shiftMonth, shortDay } from '@/lib/calendar';
-import { checkEdits, clockText, draftsOf, minutesOf, whenFor, type EditedExercise } from '@/lib/sessionEdit';
+import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, minutesOf, pastWorkoutWhen, whenFor, type EditedExercise, type SetHint } from '@/lib/sessionEdit';
+import { previousSet } from '@/lib/previous';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
-import { setTags, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
+import { lastTime, setTags, unitFor, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { addsWeight, exerciseName, setMeasure, tracksDistance } from '@/lib/workout';
 
@@ -47,6 +53,8 @@ interface Draft {
   day: string;
   start: string;
   exercises: EditedExercise[];
+  /** Logging one afterwards from a saved workout: that workout, so it counts as done (and last time comes from it first). */
+  workoutId?: string | null;
 }
 
 type SetAt = { exercise: number; set: number };
@@ -56,8 +64,10 @@ const bodyWeightOnly = addsWeight;
 
 export default function SessionEditScreen() {
   useGlassRedraw();
-  usePageTitle('Edit workout');
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  // Without a workout to change, it's one being logged afterwards, on `day` ("2026-12-07") if given.
+  const { id = '', day: dayParam } = useLocalSearchParams<{ id?: string; day?: string }>();
+  const fresh = id === '';
+  usePageTitle(fresh ? 'Log a past workout' : 'Edit workout');
   const { account, prefs } = useApp();
   const token = account.token;
   const log = useTrainingLog(token);
@@ -79,14 +89,23 @@ export default function SessionEditScreen() {
   const [leaving, setLeaving] = useState(false);
 
   // Filled from the log once it's there; never again, so typing isn't undone by a reload.
+  // One being logged afterwards starts empty, as you usually train, in the unit you last used.
   useEffect(() => {
-    if (session && !draft) {
+    if (draft) return;
+    if (fresh && log.status !== 'loading') {
+      const filled: Draft = { name: 'Workout', unit: log.sessions[0]?.unit ?? unitFor(prefs.country), ...pastWorkoutWhen(log.sessions, dayParam), exercises: [], workoutId: null };
+      setDraft(filled);
+      setOriginal(JSON.stringify(filled));
+    } else if (session) {
       const started = new Date(session.startedAt);
       const filled = { name: session.name, unit: session.unit, minutes: String(minutesOf(session)), day: dayKey(started), start: clockText(started), exercises: draftsOf(session) };
       setDraft(filled);
       setOriginal(JSON.stringify(filled));
     }
-  }, [session, draft]);
+  }, [session, draft, fresh, log.status, log.sessions, dayParam, prefs.country]);
+
+  // What was wrong goes once anything changes: it was about the workout as it was.
+  useEffect(() => setProblem(null), [draft]);
 
   const changed = draft !== null && original !== null && JSON.stringify(draft) !== original;
   // Back, a swipe, Cancel or closing the tab with changes not saved: ask before they're lost.
@@ -98,6 +117,52 @@ export default function SessionEditScreen() {
   );
 
   const inWorkout = useMemo(() => draft?.exercises.map((item) => item.exerciseId) ?? [], [draft?.exercises]);
+
+  // Logging one afterwards: your saved workouts, to fill it from one (My workouts; none, or none kept, hides it).
+  const [saved, setSaved] = useState<SavedWorkout[]>([]);
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => {
+    if (!fresh || !token) return;
+    let live = true;
+    api
+      .workouts(token)
+      .then((answer) => live && setSaved(answer.workouts))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [fresh, token]);
+  // Last time, as of that day: the workouts before the day after it (another earlier that day counts).
+  const earlier = useMemo(() => {
+    if (!fresh || !draft) return [];
+    const day = dayFromKey(draft.day);
+    const end = day ? new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime() : Date.now();
+    return log.sessions.filter((item) => Date.parse(item.startedAt) < end);
+  }, [fresh, draft?.day, log.sessions]);
+  const lasts = useMemo(() => new Map(inWorkout.map((exerciseId) => [exerciseId, lastTime(earlier, exerciseId, draft?.workoutId ?? null)])), [inWorkout, earlier, draft?.workoutId]);
+  /** A blank box's grey number, in one being logged afterwards: last time's there, else the reps it planned. */
+  const hintAt = (exercise: number, set: number): SetHint | null => {
+    if (!fresh || !draft) return null;
+    const item = draft.exercises[exercise];
+    if (!item) return null;
+    return previousSet(lasts.get(item.exerciseId) ?? null, item.sets, set, draft.unit, bodyWeightOnly(item.exerciseId)) ?? (item.measure === 'reps' ? aimHint(item.aim) : null);
+  };
+  /** As many sets as last time (up to 10), blank for their grey numbers; one for an exercise not done before. */
+  const blankSets = (exerciseId: string, planned = 0): DraftSet[] => {
+    const before = lastTime(earlier, exerciseId, draft?.workoutId ?? null)?.sets.length ?? 0;
+    const count = Math.min(10, Math.max(1, planned || before));
+    return Array.from({ length: count }, () => ({ weight: '', reps: '', done: true }));
+  };
+  const fillFrom = (workout: SavedWorkout) =>
+    setDraft(
+      (current) =>
+        current && {
+          ...current,
+          name: workout.name,
+          workoutId: workout.id,
+          exercises: workout.plan.items.map((item) => ({ exerciseId: item.exerciseId, measure: setMeasure(item.exerciseId), sets: Array.from({ length: Math.min(10, Math.max(1, item.sets)) }, () => ({ weight: '', reps: '', done: true })), aim: item.reps })),
+        },
+    );
   const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
 
   if (!token) {
@@ -105,17 +170,17 @@ export default function SessionEditScreen() {
       <PageScroll style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: '' }} />
         <Txt variant="subhead" color={color.labelSecondary}>
-          Sign in to change your workouts.
+          {fresh ? 'Sign in to keep your workouts.' : 'Sign in to change your workouts.'}
         </Txt>
         <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
       </PageScroll>
     );
   }
-  if (!session || !draft) {
+  if ((!session && !fresh) || !draft) {
     return (
       <PageScroll style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: '' }} />
-        {log.status === 'loading' || (session && !draft) ? (
+        {log.status === 'loading' || fresh || (session && !draft) ? (
           <ListSkeleton rows={3} label="Loading the workout" />
         ) : (
           <>
@@ -165,25 +230,30 @@ export default function SessionEditScreen() {
     if (name.length < 1 || name.length > 80) return setProblem('Give it a name of up to 80 characters.');
     const when = whenFor(draft, session);
     if (!when.ok) return setProblem(when.problem);
-    const checked = checkEdits(draft.exercises, draft.unit);
+    // Blank boxes count as their grey numbers, as ticking a set does.
+    const checked = checkEdits(fresh ? fillBlanks(draft.exercises, hintAt) : draft.exercises, draft.unit, { fresh });
     if (!checked.ok) return setProblem(checked.problem);
     setSaving(true);
     try {
-      const { session: saved } = await api.editTraining(token, session.id, { name, unit: draft.unit, startedAt: when.startedAt, finishedAt: when.finishedAt, exercises: checked.exercises });
-      log.update(saved);
+      const times = { name, unit: draft.unit, startedAt: when.startedAt, finishedAt: when.finishedAt, exercises: checked.exercises };
+      const { session: kept } = session ? await api.editTraining(token, session.id, times) : await api.logTraining(token, { ...times, workoutId: draft.workoutId ?? null, gymId: null });
+      if (session) log.update(kept);
+      else log.add(kept);
       haptic.success();
       // Saved: nothing to lose, so leaving doesn't ask.
       setLeaving(true);
       stopAsking();
-      close();
+      // A new one opens as any logged workout does, where its gym can be tagged and it can be shared.
+      if (session) close();
+      else router.replace({ pathname: '/feed/[id]', params: { id: kept.id } });
     } catch (error) {
-      setProblem(error instanceof ApiError ? error.message : 'Couldn’t connect to GymGO. Your changes are still here. Try again.');
+      setProblem(error instanceof ApiError ? error.message : session ? 'Couldn’t connect to GymGO. Your changes are still here. Try again.' : 'Couldn’t connect to GymGO. Your workout is still here. Try again.');
     } finally {
       setSaving(false);
     }
   };
 
-  const pickedDay = dayFromKey(draft.day) ?? new Date(session.startedAt);
+  const pickedDay = dayFromKey(draft.day) ?? (session ? new Date(session.startedAt) : new Date());
   const calendarAt = shownMonth ?? { year: pickedDay.getFullYear(), month: pickedDay.getMonth() };
   const today = new Date();
   const atThisMonth = calendarAt.year === today.getFullYear() && calendarAt.month === today.getMonth();
@@ -194,10 +264,10 @@ export default function SessionEditScreen() {
       <ScreenOptions options={{ title: '' }} />
       <View style={styles.intro}>
         <Txt variant="largeTitle" accessibilityRole="header" level={1}>
-          Edit workout
+          {fresh ? 'Log a past workout' : 'Edit workout'}
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary}>
-          Fix anything you got wrong. Records and totals update to match.
+          {fresh ? 'For one you did without tracking it. A box left blank counts as its grey number, from last time.' : 'Fix anything you got wrong. Records and totals update to match.'}
         </Txt>
       </View>
 
@@ -437,6 +507,8 @@ export default function SessionEditScreen() {
               const where = { exercise: exerciseAt, set: at };
               const spoken = `${name}, ${tags[at]!.spoken}`;
               const rated = rating?.exercise === exerciseAt && rating.set === at;
+              // Logging one afterwards: what a blank box stands for, grey (last time's, or the reps planned).
+              const hint = hintAt(exerciseAt, at);
               return (
                 <View key={at}>
                   <View style={[styles.setRow, rpeColumn && styles.tight]}>
@@ -458,11 +530,11 @@ export default function SessionEditScreen() {
                         <Input
                           value={set.weight}
                           onChangeText={(weight) => changeSet(where, (each) => ({ ...each, weight }))}
-                          placeholder={bodyWeight && !timed ? 'BW' : '—'}
+                          placeholder={hint?.weight || (bodyWeight && !timed ? 'BW' : '—')}
                           keyboardType="decimal-pad"
                           inputMode="decimal"
                           style={[styles.input, rpeColumn && styles.narrow]}
-                          accessibilityLabel={`${spoken} weight in ${draft.unit}${timed ? ', blank for none' : bodyWeight ? ', blank for body weight' : ''}`}
+                          accessibilityLabel={`${spoken} weight in ${draft.unit}${hint?.weight ? `, blank for ${hint.weight}` : timed ? ', blank for none' : bodyWeight ? ', blank for body weight' : ''}`}
                         />
                         {/* Between the boxes, decoration: the headings above say weight and reps. */}
                         <Txt variant="subhead" color={color.labelTertiary} style={styles.times} aria-hidden>
@@ -474,17 +546,17 @@ export default function SessionEditScreen() {
                       <Input
                         value={set.reps}
                         onChangeText={(reps) => changeSet(where, (each) => ({ ...each, reps }))}
-                        placeholder="—"
+                        placeholder={hint?.reps || '—'}
                         keyboardType="number-pad"
                         inputMode="numeric"
                         style={[styles.input, rpeColumn && styles.narrow]}
-                        accessibilityLabel={`${spoken} reps`}
+                        accessibilityLabel={`${spoken} reps${hint?.reps ? `, blank for ${hint.reps}` : ''}`}
                       />
                     ) : (
                       <Input
                         value={(item.measure === 'time' ? set.time : set.distance) ?? ''}
                         onChangeText={(text) => changeSet(where, (each) => (item.measure === 'time' ? { ...each, time: text } : { ...each, distance: text }))}
-                        placeholder={item.measure === 'time' ? '0:00' : '—'}
+                        placeholder={(item.measure === 'time' ? hint?.time : hint?.distance) || (item.measure === 'time' ? '0:00' : '—')}
                         keyboardType={item.measure === 'time' ? 'numbers-and-punctuation' : 'decimal-pad'}
                         inputMode={item.measure === 'time' ? 'text' : 'decimal'}
                         style={styles.input}
@@ -495,7 +567,7 @@ export default function SessionEditScreen() {
                       <Input
                         value={set.distance ?? ''}
                         onChangeText={(distance) => changeSet(where, (each) => ({ ...each, distance }))}
-                        placeholder="—"
+                        placeholder={hint?.distance || '—'}
                         keyboardType="decimal-pad"
                         inputMode="decimal"
                         style={styles.input}
@@ -548,15 +620,19 @@ export default function SessionEditScreen() {
         );
       })}
 
+      {/* Logging one afterwards, still empty: its exercises and sets from one of your saved workouts. */}
+      {fresh && saved.length > 0 && draft.exercises.length === 0 && (
+        <PrimaryButton label="Copy a workout" icon="list" tone="quiet" onPress={() => setChoosing(true)} />
+      )}
       <AddExercise
         inWorkout={inWorkout}
         onAdd={(exercise) =>
-          setDraft({ ...draft, exercises: [...draft.exercises, { exerciseId: exercise.id, measure: setMeasure(exercise.id), sets: [{ weight: '', reps: '', done: true }] }] })
+          setDraft({ ...draft, exercises: [...draft.exercises, { exerciseId: exercise.id, measure: setMeasure(exercise.id), sets: fresh ? blankSets(exercise.id) : [{ weight: '', reps: '', done: true }] }] })
         }
       />
 
       <View style={styles.actions}>
-        <PrimaryButton label={saving ? 'Saving…' : 'Save changes'} icon="check" disabled={saving} onPress={() => void save()} />
+        <PrimaryButton label={saving ? 'Saving…' : fresh ? 'Save workout' : 'Save changes'} icon="check" disabled={saving} onPress={() => void save()} />
         <LiveLine>
           {problem && (
             <Txt variant="footnote" color={color.dangerInk} style={styles.center}>
@@ -567,6 +643,19 @@ export default function SessionEditScreen() {
         <PrimaryButton label="Cancel" tone="quiet" onPress={close} />
       </View>
 
+      {choosing && (
+        <ChoiceSheet
+          title="Copy from My workouts"
+          message="Its exercises and sets, with last time’s numbers in grey. A box left blank counts as its grey number."
+          options={saved.map((workout) => ({ key: workout.id, label: workout.name }))}
+          onPick={(key) => {
+            const workout = saved.find((item) => item.id === key);
+            if (workout) fillFrom(workout);
+            setChoosing(false);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {typing && typingSet && (
         <ChoiceSheet
           title={`${exerciseName(draft.exercises[typing.exercise]!.exerciseId)}, ${setTags(draft.exercises[typing.exercise]!.sets)[typing.set]!.spoken}`}

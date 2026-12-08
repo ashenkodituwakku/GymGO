@@ -56,7 +56,7 @@ export default function ExerciseEditScreen() {
     if (draft) return;
     if (id && !existing) return;
     const filled: OwnExerciseFields = existing
-      ? { name: existing.name, primary: existing.primary, secondary: existing.secondary, kit: existing.kit, timed: existing.timed, cue: existing.cue, drawnAs: existing.drawnAs }
+      ? { name: existing.name, primary: existing.primary, secondary: existing.secondary, kit: existing.kit, timed: existing.timed, ...(existing.distance ? { distance: true } : {}), cue: existing.cue, drawnAs: existing.drawnAs }
       : BLANK;
     setDraft(filled);
     setOriginal(JSON.stringify(filled));
@@ -166,11 +166,17 @@ export default function ExerciseEditScreen() {
           <Segmented
             options={[
               { value: 'reps', label: 'Reps' },
-              { value: 'time', label: 'Time (a hold)' },
+              { value: 'time', label: 'Time' },
+              { value: 'distance', label: 'Distance' },
             ]}
-            value={draft.timed ? 'time' : 'reps'}
-            onChange={(value: string) => set({ timed: value === 'time' })}
+            value={draft.timed ? 'time' : draft.distance ? 'distance' : 'reps'}
+            onChange={(value: string) => set({ timed: value === 'time', distance: value === 'distance' })}
           />
+          {(draft.timed || draft.distance) && (
+            <Txt variant="footnote" color={color.labelSecondary}>
+              {draft.timed ? 'For a hold: each set is a time, with a stopwatch.' : 'For a carry or a push: each set is how far, in metres, with any weight.'}
+            </Txt>
+          )}
         </View>
       </Card>
 

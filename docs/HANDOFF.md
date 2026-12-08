@@ -645,6 +645,27 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Log a past workout and more** (8 Dec, Update 325). app/session-edit.tsx
+  with no `id` is "fresh": `day` param (Calendar passes the day's key), a
+  draft from lib/sessionEdit.ts `pastWorkoutWhen` (middle of the last 20
+  starts and lengths, to 5 min; 6 pm / 60 with none; today never ends in
+  the future, shorter just after midnight), name "Workout", the last
+  session's unit else unitFor(country), `workoutId` when copied. Grey
+  numbers: `hintAt` = previousSet(lastTime(earlier, id, workoutId)) else
+  aimHint(planned reps); `earlier` = sessions before the day after the
+  picked day. Save runs fillBlanks then checkEdits(…, { fresh }) and POSTs
+  /api/training, then replaces to /feed/[id]. Copy a workout fetches
+  api.workouts (hidden when none or it fails). Calendar canPick is any
+  non-future day; DayList takes onLog. Charts: ExerciseMetric `bestReps`
+  and `pace` (exerciseSeries keeps the lowest of a day for pace, per 500
+  or 1000 via paceMetres); the exercise page shows BODY_METRICS for
+  addsWeight moves or any done only at body weight (weight charts added
+  once weighted). ProgressChart `format`, `axis` (gridlines) and
+  `lowerBetter`. Own exercises: domain `distance?: true` (never with
+  timed), workout.ts measureOf DISTANCE set (farmer-carry, sled-push) and
+  DISTANCE_PLAN. Chip `radio` for chips in a role="radiogroup" (_layout's
+  roving focus only moves between [role=radio]). GymPal's guide: three
+  factual lines (Calendar, own exercises, charts).
 - **One search field** (5 Dec, Update 324). components/SearchField.tsx
   (forwardRef to the TextInput): value, onChange, placeholder, label,
   autoFocus, `cancel` (Cancel beside it while focused or holding text),

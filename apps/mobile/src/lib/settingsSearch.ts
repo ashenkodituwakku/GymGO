@@ -111,6 +111,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'strength', title: '1-rep max', where: PROFILE, words: ['one rep max', '1rm', 'percentages', 'strength'], icon: 'target', tile: 'blue', go: { route: '/strength' } },
   { id: 'timer', title: 'Interval timer', where: PROFILE, words: ['tabata', 'emom', 'hiit', 'intervals'], icon: 'timer', tile: 'red', go: { route: '/timer' } },
   { id: 'measurements', title: 'Body measurements', where: 'Profile › Progress', words: ['body weight', 'weigh-in', 'waist', 'body fat'], icon: 'body', tile: 'teal', go: { route: '/measurements' } },
+  { id: 'log-past', title: 'Log a past workout', where: 'Profile › Progress', words: ['forgot to log', 'add a workout', 'missed', 'manual', 'yesterday', 'backdate'], icon: 'calendar', tile: 'green', go: { route: '/session-edit' }, needs: ['signedIn'] },
   { id: 'import', title: 'Import workouts', where: 'Profile › Progress', words: ['csv', 'another app', 'transfer', 'bring my log'], icon: 'download', tile: 'blue', go: { route: '/import' }, needs: ['signedIn'] },
 
   // Your gyms.

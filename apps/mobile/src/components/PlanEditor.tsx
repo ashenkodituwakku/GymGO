@@ -137,6 +137,7 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                 {PLAN_RESTS.map((seconds) => (
                   <Chip
                     key={seconds}
+                    radio
                     label={seconds === 0 ? 'None' : restLabel(seconds)}
                     selected={item.restSeconds === seconds}
                     accessibilityLabel={restWords(seconds)}

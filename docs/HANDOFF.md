@@ -163,6 +163,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `GlassChooser`, `useShownHue`), never the page's state: a long page
   drawn per step stalled. A tab out of sight keeps its Liquid Glass level
   until shown (`useGlassLevel`, `ScreenShownContext` from `HeldWhileAway`).
+  A sound played by a clock rather than a tap goes in `CLOCK_SOUNDS`
+  (lib/sounds.ts), readied in a tap (`primeSounds`, `usePrimeOnFirstTap`):
+  Safari on an iPhone starts a sound only in a tap until it has once.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

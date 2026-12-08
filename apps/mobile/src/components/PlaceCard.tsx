@@ -25,7 +25,7 @@ import {
   type Tri,
 } from '@gymgo/domain';
 import { TIER, accessLine, checkedAgo, gymDistanceLine, ratingShort, sourceLabel, timeLabel } from '@/lib/copy';
-import { directionsUrl, openPage, shareGym, shareLine } from '@/lib/actions';
+import { directionsUrl, openDirectionsUrl, openPage, shareGym, shareLine } from '@/lib/actions';
 import { addressLines, callQuestions, depositLine, priceLine } from '@/lib/present';
 import { color, currentLook, face, NO_TOUCH, radius, shadow, space, themed, type } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
@@ -241,7 +241,7 @@ export function PlaceCard({
 
   // Real listings hand off to the platform: the device's own maps (directionsUrl), the dialler, and an in-app browser.
   const directions = () => {
-    void Linking.openURL(directionsUrl(location.name, location.position)).catch(() => setNotice("Couldn’t open a maps app on this device."));
+    void openDirectionsUrl(directionsUrl(location.name, location.position)).catch(() => setNotice("Couldn’t open a maps app on this device."));
   };
   const call = () => {
     if (!location.phone) return setNotice('No phone number on record for this gym.');

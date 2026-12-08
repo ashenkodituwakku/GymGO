@@ -73,12 +73,24 @@ export function directionsUrl(name: string, position: { lat: number; lng: number
   });
 }
 
+/**
+ * Opens directions from directionsUrl. In a browser on an iPhone or iPad, in
+ * the same tab, as a phone number is: iOS hands the link to the Maps app, and
+ * a new tab for it stayed behind in Safari, empty.
+ */
+export async function openDirectionsUrl(url: string): Promise<void> {
+  if (appleTouchBrowser() && typeof window !== 'undefined') {
+    window.location.assign(url);
+    return;
+  }
+  await Linking.openURL(url);
+}
+
 export async function openDirections(record: GymRecord): Promise<boolean> {
   const { name, position, isDemoData } = record.location;
   if (isDemoData) return false;
-  const url = directionsUrl(name, position);
   try {
-    await Linking.openURL(url);
+    await openDirectionsUrl(directionsUrl(name, position));
     return true;
   } catch {
     return false;

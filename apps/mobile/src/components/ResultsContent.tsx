@@ -201,8 +201,17 @@ export const ResultsContent = memo(function ResultsContent({
             leaveSoon();
           }}
           onSubmitEditing={onSubmitSearch}
-          // Down from the box into the places and suggestions under it (web; lib/searchListKeys.ts).
-          onKeyPress={Platform.OS === 'web' ? (event) => event.nativeEvent.key === 'ArrowDown' && firstInList('explore') : undefined}
+          // Down from the box into the places and suggestions under it (web; lib/searchListKeys.ts). Escape clears what's
+          // typed, as in every other search field (components/SearchField.tsx).
+          onKeyPress={
+            Platform.OS === 'web'
+              ? (event) => {
+                  const key = event.nativeEvent.key;
+                  if (key === 'ArrowDown') firstInList('explore');
+                  else if (key === 'Escape' && query) onQueryChange('');
+                }
+              : undefined
+          }
           placeholder={narrow ? PLACEHOLDER_SHORT : mapPrompt(home)}
           placeholderTextColor={color.labelSecondaryOnFill}
           returnKeyType="search"

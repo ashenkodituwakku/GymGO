@@ -217,9 +217,12 @@ function MapScreen() {
   const loaded = useMemo(() => data.listed.filter((record) => mayExplore(record.location.address.countryCode)), [data.listed, mayExplore]);
   // Typing a gym's name also finds it among your country's gyms kept on this device.
   const { packNamed } = data;
+  // What's typed, a moment behind, for the suggestions (useDeferredValue): the letter shows in the box at once and
+  // the suggestions follow in a render React can pause, rather than the box waiting for them.
+  const suggestFor = useDeferredValue(query);
   const packMatches = useMemo(
-    () => (query.trim().length >= 2 && pack.index ? packNamed(query, filters.centre, 6) : []),
-    [query, pack.index, packNamed, filters.centre],
+    () => (suggestFor.trim().length >= 2 && pack.index ? packNamed(suggestFor, filters.centre, 6) : []),
+    [suggestFor, pack.index, packNamed, filters.centre],
   );
   const searchable = useMemo(() => {
     if (packMatches.length === 0) return loaded;
@@ -231,8 +234,8 @@ function MapScreen() {
   // the first letters were the slowest to show.
   useEffect(() => foldNamesAhead(loaded, towns), [loaded, towns]);
   const suggestions = useMemo(
-    () => (query.trim() ? suggest(query, { centre: filters.centre, home: prefs.country ?? filters.countryCode, records: searchable, towns }) : []),
-    [query, filters.centre, filters.countryCode, prefs.country, searchable, towns],
+    () => (suggestFor.trim() ? suggest(suggestFor, { centre: filters.centre, home: prefs.country ?? filters.countryCode, records: searchable, towns }) : []),
+    [suggestFor, filters.centre, filters.countryCode, prefs.country, searchable, towns],
   );
   const outcome = useMemo(() => {
     const found = runSearchShared(listFilters, { records: data.listed, ratings: data.ratings }, asOf);
@@ -427,10 +430,17 @@ function MapScreen() {
 
   // Enter goes where the list's top row goes, so what you see first is what you get.
   const submitSearch = useCallback(() => {
-    const top = suggestionForEnter(suggestions);
+    // Enter straight after a letter: what's suggested for what's in the box now, not for a moment ago.
+    const now =
+      suggestFor === query
+        ? suggestions
+        : query.trim()
+          ? suggest(query, { centre: filters.centre, home: prefs.country ?? filters.countryCode, records: searchable, towns })
+          : [];
+    const top = suggestionForEnter(now);
     if (top) return pickSuggestion(top);
     lookUp();
-  }, [suggestions, pickSuggestion, lookUp]);
+  }, [suggestFor, query, suggestions, filters.centre, filters.countryCode, prefs.country, searchable, towns, pickSuggestion, lookUp]);
 
   // Your precise position, used for this search on this device only.
   // While it's finding you the button spins, and another tap waits for this one.
@@ -891,6 +901,7 @@ function MapScreen() {
       onQueryChange={setQuery}
       onSearchFocus={focusSearch}
       suggestions={suggestions}
+      suggestedFor={suggestFor}
       onPickSuggestion={pickSuggestion}
       recentPlaces={recentPlaces.places}
       onPickRecentPlace={pickRecentPlace}

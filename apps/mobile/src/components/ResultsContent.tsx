@@ -59,6 +59,7 @@ export const ResultsContent = memo(function ResultsContent({
   onQueryChange,
   onSearchFocus,
   suggestions,
+  suggestedFor,
   onPickSuggestion,
   recentPlaces = [],
   onPickRecentPlace,
@@ -95,6 +96,8 @@ export const ResultsContent = memo(function ResultsContent({
   onSearchFocus: () => void;
   /** What the search box suggests for what's typed, best first (lib/suggest.ts). */
   suggestions: readonly Suggestion[];
+  /** What the suggestions are for: what's typed, a moment behind it as they're worked out (explore.tsx). */
+  suggestedFor?: string;
   onPickSuggestion: (hit: Suggestion) => void;
   /** Places searched before, offered while the search box is empty and in use. */
   recentPlaces?: readonly RecentPlace[];
@@ -148,8 +151,10 @@ export const ResultsContent = memo(function ResultsContent({
   // "Suburb, city or gym" doesn't fit beside the filters and your picture on a 320-point phone.
   const narrow = useWindowDimensions().width < 360;
   const typed = query.trim();
+  // The suggestions and the look-up row under them go together, for the same words (a moment behind the box).
+  const suggestedTyped = (suggestedFor ?? query).trim();
   // Somewhere not on GymGO's lists: offered as a last row, to look it up anywhere in the world.
-  const offerLookUp = typed.length >= 3 ? !suggestions.some((hit) => hit.match === MATCH.exact) : typed.length >= 2 && suggestions.length === 0;
+  const offerLookUp = suggestedTyped.length >= 3 ? !suggestions.some((hit) => hit.match === MATCH.exact) : suggestedTyped.length >= 2 && suggestions.length === 0;
   const filterCount = activeFilterCount(filters);
   const total = outcome.results.length;
   const [focused, setFocused] = useState(false);
@@ -360,14 +365,14 @@ export const ResultsContent = memo(function ResultsContent({
             }}
             style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: color.fill }]}
             accessibilityRole="button"
-            accessibilityLabel={`Look up ${typed} anywhere in the world`}
+            accessibilityLabel={`Look up ${suggestedTyped} anywhere in the world`}
           >
             <View style={[styles.suggestionGlyph, styles.lookGlyph]}>
               <Icon name="search" size={16} color={color.labelSecondary} />
             </View>
             <View style={styles.suggestionText}>
               <Txt variant="body" numberOfLines={2}>
-                {`Look up “${typed}”`}
+                {`Look up “${suggestedTyped}”`}
               </Txt>
               <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
                 {suggestions.length ? 'Not listed? Find it anywhere in the world' : 'Find it anywhere in the world'}

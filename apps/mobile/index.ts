@@ -11,8 +11,12 @@
 
 // First of all: a stand-in where the browser refuses storage, before anything reads it (lib/storageGuard.web.ts).
 import './src/lib/storageGuard';
+// Dates in English on a device set to another language, before anything writes one (lib/englishDates.ts).
+import { applyEnglishDates } from './src/lib/englishDates';
 import { startFonts } from './src/lib/earlyFonts';
 import { decideWebsite } from './src/lib/website';
+
+applyEnglishDates();
 
 // In a browser, the fonts start downloading now, while the rest of the app gets going (lib/earlyFonts.web.ts).
 startFonts();

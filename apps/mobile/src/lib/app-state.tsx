@@ -195,7 +195,7 @@ function storeJson(key: string, value: unknown) {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const accountApi = useAccount();
-  const data = useGymData(accountApi.gate === 'in');
+  const data = useGymData(accountApi.gate === 'in', accountApi.token);
   const billing = useBilling(accountApi);
   // Your gym collection follows the account: merged in on signing in, and each check-in sent.
   // Still signed in while the server is away: the collection waits for it rather than acting signed out.

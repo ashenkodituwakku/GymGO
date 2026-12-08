@@ -1019,8 +1019,9 @@ function MapScreen() {
 
   const pillPlace = filters.placeName === THIS_AREA ? 'This area' : filters.placeName === YOUR_LOCATION ? 'Near you' : filters.placeName;
   // The limited version's gyms are its own, built in, with no server to be away from (its banner says what it
-  // carries): shown as normal, not as an offline copy with a red dot, which read as the site being down.
-  const builtInNormal = LIMITED && data.status === 'offline';
+  // carries): shown as normal, not as an offline copy with a red dot, which read as the site being down. Likewise
+  // a guest's on the full website, which the server, answering only to an account, didn't send them.
+  const builtInNormal = (LIMITED && data.status === 'offline') || data.status === 'guest';
   // Anything but GymGO's own gyms as normal: demo, offline, map data or a Pro place.
   const pillNotable = Boolean(locked || showingDemo || filters.bbox || outsideCities || (data.status !== 'live' && !builtInNormal));
   const statusPill = (

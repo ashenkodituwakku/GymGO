@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoundingBox, GymRecord, RatingSummary } from '@gymgo/domain';
 import { withoutKnown, withoutTwins } from '@gymgo/osm';
 import { ApiError, api, apiBase } from './api';
+import { needsSignIn } from './apiErrors';
 import type { PackIndex } from './countryPack';
 import { BUNDLED_GYMS } from './query';
 
@@ -13,8 +14,10 @@ const PACK_ANSWER = 400;
  * `live`: the records came from the server just now.
  * `offline`: the server couldn't be reached, so the copy bundled with the app
  * is showing. Same sources and dates, just not refreshed.
+ * `guest`: the server answered, but only answers to an account (the website lets guests in): the gyms built in, as on
+ * the limited version, until you sign in. Not "offline": nothing is away, and asking again every 20 seconds won't help.
  */
-export type DataStatus = 'loading' | 'live' | 'offline';
+export type DataStatus = 'loading' | 'live' | 'offline' | 'guest';
 
 /**
  * Gyms found by searching an area are kept on the device too (the newest
@@ -29,8 +32,12 @@ function isRecord(value: unknown): value is GymRecord {
   return typeof location?.id === 'string' && typeof location.name === 'string' && typeof location.position === 'object';
 }
 
-/** `signedIn`: GymGO's server answers only to an account, so the gyms are asked for once there is one. */
-export function useGymData(signedIn: boolean) {
+/**
+ * `signedIn`: GymGO's server answers only to an account, so the gyms are asked for once there is one. `who`: the
+ * session's token, so they're asked again for whoever signs in where an account is optional (the website, where
+ * `signedIn` is true for a guest too and doesn't change when they sign in).
+ */
+export function useGymData(signedIn: boolean, who: string | null = null) {
   const [base, setBase] = useState<GymRecord[]>(BUNDLED_GYMS);
   /** Gyms found by "Search this area", or fetched one by one (a saved gym outside the bundled cities). */
   const [found, setFound] = useState<GymRecord[]>([]);
@@ -145,15 +152,16 @@ export function useGymData(signedIn: boolean) {
       refreshCovers();
       refreshMemberPrices();
       refreshRatings();
-    } catch {
-      setStatus('offline');
+    } catch (error) {
+      setStatus(needsSignIn(error) ? 'guest' : 'offline');
     }
   }, [refreshCovers, refreshMemberPrices, refreshRatings]);
 
   useEffect(() => {
     // Again on each new sign-in: another account may be on this device now.
     if (signedIn) void refresh();
-  }, [refresh, signedIn]);
+    // `who` too: a new sign-in.
+  }, [refresh, signedIn, who]);
 
   /**
    * Ask the server for the gyms on the map in this box; they join the

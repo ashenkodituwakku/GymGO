@@ -166,6 +166,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   A sound played by a clock rather than a tap goes in `CLOCK_SOUNDS`
   (lib/sounds.ts), readied in a tap (`primeSounds`, `usePrimeOnFirstTap`):
   Safari on an iPhone starts a sound only in a tap until it has once.
+  Dates with no locale given come out in English in the device's region
+  (`applyEnglishDates`, lib/englishDates.ts, run first in index.ts), so
+  leaving the locale out is fine; a locale given is used as it is.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

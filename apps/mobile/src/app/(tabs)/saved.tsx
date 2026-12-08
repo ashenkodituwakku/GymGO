@@ -264,9 +264,10 @@ export default function Saved() {
                   <View style={styles.goneRow}>
                     <Icon name="info" size={22} color={color.labelTertiary} />
                     <View style={styles.flex}>
-                      <Txt variant="headline">No longer listed</Txt>
+                      {/* The limited version has only its built-in gyms to look in: one it doesn't have may still exist. */}
+                      <Txt variant="headline">{LIMITED ? 'Not in this version' : 'No longer listed'}</Txt>
                       <Txt variant="footnote" color={color.labelSecondary}>
-                        A gym you saved that the map GymGO reads doesn’t list any more.
+                        {LIMITED ? 'A gym you saved that isn’t among the gyms built into this version.' : 'A gym you saved that the map GymGO reads doesn’t list any more.'}
                       </Txt>
                     </View>
                     <Pressable

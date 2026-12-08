@@ -116,11 +116,14 @@ export default function GymPage() {
       <View style={styles.missing}>
         <ScreenOptions options={{ title: 'Gym' }} />
         <HeroMark icon="search" />
+        {/* The limited version has only its built-in gyms to look in: a link from the full version may be to one it lacks. */}
         <Txt variant="title2" style={styles.center}>
-          This gym isn’t in GymGO
+          {LIMITED ? 'This gym isn’t in this version' : 'This gym isn’t in GymGO'}
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          The link may be old, or the gym taken off GymGO. Search the map for it.
+          {LIMITED
+            ? 'It isn’t among the gyms built in here. The link may be to one found on the full version, or an old one. Search the map for it.'
+            : 'The link may be old, or the gym taken off GymGO. Search the map for it.'}
         </Txt>
         {/* What the words suggest: the map. Back did nothing from a shared link, with nowhere to go back to. */}
         <PrimaryButton label="Search the map" icon="map" onPress={() => router.replace('/explore')} />

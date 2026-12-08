@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoundingBox, GymRecord, RatingSummary } from '@gymgo/domain';
 import { withoutKnown, withoutTwins } from '@gymgo/osm';
-import { ApiError, api } from './api';
+import { ApiError, api, apiBase } from './api';
 import type { PackIndex } from './countryPack';
 import { BUNDLED_GYMS } from './query';
 
@@ -203,6 +203,13 @@ export function useGymData(signedIn: boolean) {
         for (const gym of kept) loaded.add(gym.location.id);
       }
       const missing = ids.filter((id) => !loaded.has(id) && !requested.current.has(id));
+      // No server to ask (the limited version): a gym that isn't built in or kept here can't be found anywhere, so
+      // it's shown as gone, to be removed, rather than taking a Free space on Saved that nothing shows.
+      if (missing.length && apiBase() === null) {
+        for (const id of missing) requested.current.add(id);
+        setGone((current) => (missing.every((id) => current.has(id)) ? current : new Set([...current, ...missing])));
+        return Promise.resolve();
+      }
       for (const id of missing) requested.current.add(id);
       const fetchOne = (id: string) =>
         api

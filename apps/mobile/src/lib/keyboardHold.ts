@@ -29,8 +29,9 @@ export function holdKeyboard(): void {
   document.body.appendChild(input);
   input.focus({ preventScroll: true });
   stand = input;
-  // The real box never came: the keyboard goes, rather than stay up for nothing.
-  giveUp = setTimeout(releaseKeyboard, 2000);
+  // The real box never came: the keyboard goes, rather than stay up for nothing. Long enough for a slow
+  // phone opening Explore for the first time (the box took over at 1.2 seconds on a fast one).
+  giveUp = setTimeout(releaseKeyboard, 4000);
 }
 
 /** Once the real box has the focus (or it isn't coming): the stand-in goes. */

@@ -133,8 +133,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     '[data-fluid]{font-size:clamp(2rem,1rem + 5vw,4rem)!important;line-height:1.1!important;text-wrap:balance}' +
     // An acronym in a sentence in small capitals (Txt's `acronyms`), made from the capitals if the face has none.
     '[data-acronym]{font-variant-caps:all-small-caps;font-synthesis:small-caps;letter-spacing:0.03em}' +
-    // Narrow columns break long words with a hyphen (Txt's `hyphens`; the page says it's in English).
-    '[data-hyphens]{-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:6 3 3}' +
+    // Narrow columns break long words with a hyphen (Txt's `hyphens`; the page says it's in English). A word that
+    // still can't fit (a browser without a hyphenation dictionary) breaks where it must rather than running out.
+    '[data-hyphens]{-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:6 3 3;overflow-wrap:anywhere}' +
     // On a touch screen, holding a button, tab or switch is a press, as in an app: not a text selection over its
     // name (Safari's handles and magnifier) or the browser's own menu. Links keep the browser's preview.
     '@media (hover:none) and (pointer:coarse){[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}' +

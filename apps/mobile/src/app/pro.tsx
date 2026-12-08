@@ -274,13 +274,16 @@ export default function ProScreen() {
                   <View style={styles.featureIcon}>
                     <Icon name={FEATURE_ICON[feature.title] ?? 'star'} size={17} color={color.brand} />
                   </View>
+                  {/* The narrow Free and Pro columns: a long word breaks with a hyphen rather than running past the card
+                      ("Fireworks" at the largest text on a 320-point phone). Not the feature's name, whose longest word
+                      sets how narrow its column can go. */}
                   <Txt variant="subhead" style={[styles.flex, face('medium')]}>
                     {feature.title}
                   </Txt>
-                  <Txt variant="footnote" color={color.labelSecondary} style={styles.column}>
+                  <Txt variant="footnote" color={color.labelSecondary} style={styles.column} hyphens>
                     {feature.free}
                   </Txt>
-                  <Txt variant="footnote" color={color.label} style={[styles.column, styles.proColumn, face('semibold')]}>
+                  <Txt variant="footnote" color={color.label} style={[styles.column, styles.proColumn, face('semibold')]} hyphens>
                     {feature.pro}
                   </Txt>
                 </View>

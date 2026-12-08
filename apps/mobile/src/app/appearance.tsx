@@ -12,7 +12,7 @@
  * Reduce motion, which keeps GymGO still without changing the phone.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import type { Measurable } from '@/lib/layout';
@@ -198,13 +198,6 @@ export default function AppearanceScreen() {
     if (corners !== choice.corners) setThemeChoice({ corners });
   };
 
-  // Your own accent: the preview follows the finger; the app takes it once it's let go.
-  const [hue, setHue] = useState(choice.customHue);
-  useEffect(() => setHue(choice.customHue), [choice.customHue]);
-  const keepHue = (next: number) => {
-    setHue(next);
-    if (next !== choice.customHue) setThemeChoice({ customHue: next });
-  };
 
   // The layout in use: yours once chosen, else automatic (the sidebar on the website on a wide screen).
   const { width } = useWindowDimensions();
@@ -683,37 +676,9 @@ export default function AppearanceScreen() {
               </Pressable>
             );
           })}
-          <CustomTile hue={hue} on={accentInUse === 'custom'} locked={!billing.isPro} onPress={() => pickAccent('custom')} />
+          <CustomTile committed={choice.customHue} on={accentInUse === 'custom'} locked={!billing.isPro} onPress={() => pickAccent('custom')} />
         </View>
-        {accentInUse === 'custom' && (
-          <View style={[styles.glassCard, styles.hueCard]}>
-            <View style={styles.glassHead}>
-              <View style={[styles.hueDot, { backgroundColor: customAccent(hue)[color.label === '#FFFFFF' ? 'dark' : 'light'].brand }]} />
-              <Txt variant="subhead" color={color.labelSecondary} style={styles.flex}>
-                Slide to pick your colour
-              </Txt>
-            </View>
-            <View style={styles.hueTrack} aria-hidden>
-              {Array.from({ length: 24 }, (_, index) => (
-                <View key={index} style={[styles.hueStop, { backgroundColor: customAccent(index * 15).light.brandFill }]} />
-              ))}
-            </View>
-            {/* In a row, as the glass slider is: its flex: 1 would leave it no height in a column. */}
-            <View style={styles.sliderRow}>
-              <PercentSlider
-                value={Math.round((hue / 359) * 100)}
-                step={1}
-                onChange={(percent) => setHue(Math.round((percent / 100) * 359))}
-                onCommit={(percent) => keepHue(Math.round((percent / 100) * 359))}
-                label="Your own accent colour"
-                valueText={`Hue ${hue} degrees`}
-              />
-            </View>
-            <Txt variant="footnote" color={color.labelSecondary}>
-              GymGO shades it so text in it, and on its buttons, stays easy to read in light and dark.
-            </Txt>
-          </View>
-        )}
+        {accentInUse === 'custom' && <HueChooser committed={choice.customHue} />}
         <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
           {billing.isPro
             ? 'The accent colour is used for buttons, links and selections. Status colours (green, orange and grey) stay the same.'
@@ -1080,7 +1045,83 @@ function MiniMap({ palette }: { palette: MapPalette }) {
   );
 }
 
-function CustomTile({ hue, on, locked, onPress }: { hue: number; on: boolean; locked: boolean; onPress: () => void }) {
+/**
+ * Your own accent, while its slider's being dragged: the tile in the grid and the slider's card show it as the finger
+ * moves, and only they draw again (a drag drew all of Appearance each step, as the glass slider's did). The app
+ * takes it once the slider's let go; null when nothing's being dragged.
+ */
+let draggedHue: number | null = null;
+const hueListeners = new Set<() => void>();
+function setDraggedHue(next: number | null) {
+  draggedHue = next;
+  for (const listener of hueListeners) listener();
+}
+function useShownHue(committed: number): number {
+  const dragged = useSyncExternalStore(
+    (onChange) => {
+      hueListeners.add(onChange);
+      return () => hueListeners.delete(onChange);
+    },
+    () => draggedHue,
+    () => draggedHue,
+  );
+  return dragged ?? committed;
+}
+
+/** The slider for your own accent, with the dot showing it. */
+function HueChooser({ committed }: { committed: number }) {
+  const hue = useShownHue(committed);
+  // Let go: the app takes it, and the preview hands back to what's chosen once it is (not a frame before, showing
+  // the old colour for a moment).
+  const keepHue = (next: number) => {
+    setDraggedHue(next);
+    if (next !== committed) setThemeChoice({ customHue: next });
+    else setDraggedHue(null);
+  };
+  useEffect(() => {
+    if (draggedHue === committed) setDraggedHue(null);
+  }, [committed]);
+  useEffect(() => () => setDraggedHue(null), []);
+  // The rainbow under the slider never changes: worked out once, not for every step of a drag.
+  const track = useMemo(
+    () => (
+      <View style={styles.hueTrack} aria-hidden>
+        {Array.from({ length: 24 }, (_, index) => (
+          <View key={index} style={[styles.hueStop, { backgroundColor: customAccent(index * 15).light.brandFill }]} />
+        ))}
+      </View>
+    ),
+    [],
+  );
+  return (
+    <View style={[styles.glassCard, styles.hueCard]}>
+      <View style={styles.glassHead}>
+        <View style={[styles.hueDot, { backgroundColor: customAccent(hue)[color.label === '#FFFFFF' ? 'dark' : 'light'].brand }]} />
+        <Txt variant="subhead" color={color.labelSecondary} style={styles.flex}>
+          Slide to pick your colour
+        </Txt>
+      </View>
+      {track}
+      {/* In a row, as the glass slider is: its flex: 1 would leave it no height in a column. */}
+      <View style={styles.sliderRow}>
+        <PercentSlider
+          value={Math.round((hue / 359) * 100)}
+          step={1}
+          onChange={(percent) => setDraggedHue(Math.round((percent / 100) * 359))}
+          onCommit={(percent) => keepHue(Math.round((percent / 100) * 359))}
+          label="Your own accent colour"
+          valueText={`Hue ${hue} degrees`}
+        />
+      </View>
+      <Txt variant="footnote" color={color.labelSecondary}>
+        GymGO shades it so text in it, and on its buttons, stays easy to read in light and dark.
+      </Txt>
+    </View>
+  );
+}
+
+function CustomTile({ committed, on, locked, onPress }: { committed: number; on: boolean; locked: boolean; onPress: () => void }) {
+  const hue = useShownHue(committed);
   const scheme = color.label === '#FFFFFF' ? 'dark' : 'light';
   const mine = customAccent(hue);
   return (

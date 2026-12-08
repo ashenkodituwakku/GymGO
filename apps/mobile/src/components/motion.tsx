@@ -26,13 +26,14 @@
  */
 
 import { clearOf } from '@/lib/looks';
-import { FINE_POINTER } from '@/lib/pointer';
+import { FINE_POINTER, slopEdges } from '@/lib/pointer';
 import { motionReducedHere, useThemeChoice } from '@/lib/themePrefs';
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ForwardedRef, type ReactNode, type Ref } from 'react';
 import {
   Platform,
   Pressable as NativePressable,
   StyleSheet,
+  View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
   type PressableProps,
@@ -338,6 +339,39 @@ export function usePop(on: boolean) {
 
 const AnimatedPressable = Animated.createAnimatedComponent(NativePressable);
 
+/**
+ * A pressable's hitSlop, in a phone's browser. React Native Web ignores hitSlop, so there a small control was
+ * only as big as it looks: the search's 18-point clear disc took an exact tap on an iPhone. Under a finger, a
+ * clear view reaching past the control's edges by the slop goes in as its first child. A tap on it is a click on
+ * the control (the click bubbles up to it, and that's what presses it on the web), while the control's own
+ * content, and anything after it on the page, stays on top, so a neighbour drawn later keeps its own taps, as on a
+ * phone. Under a mouse it isn't added: a pointer lands where it's aimed, and a hover would spread past the edges.
+ */
+const WEB_SLOP = Platform.OS === 'web' && !FINE_POINTER;
+
+type Children = PressableProps['children'];
+
+export function withSlop(slop: PressableProps['hitSlop'], children: Children): Children {
+  const edges = WEB_SLOP ? slopEdges(slop) : null;
+  if (!edges) return children;
+  const reach = <View aria-hidden style={{ position: 'absolute', top: -edges.top, bottom: -edges.bottom, left: -edges.left, right: -edges.right }} />;
+  if (typeof children === 'function') {
+    const render = children;
+    return (state: PressableStateCallbackType) => (
+      <>
+        {reach}
+        {render(state)}
+      </>
+    );
+  }
+  return (
+    <>
+      {reach}
+      {children}
+    </>
+  );
+}
+
 type PressyStyle = StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
 type ViewMotion = Pick<ComponentProps<typeof Animated.View>, 'entering' | 'exiting' | 'layout'>;
 
@@ -374,7 +408,7 @@ export function Pressy({
       }}
       style={[resolved, press.style]}
     >
-      {children}
+      {withSlop(props.hitSlop, children) as ReactNode}
     </AnimatedPressable>
   );
   if (!entering && !exiting && !layout) return pressable;
@@ -405,7 +439,7 @@ function scaleOf(transform: ViewStyle['transform']): number | null {
  * every screen imports this one in place of React Native's.
  */
 export const Pressable = forwardRef(function Pressable(
-  { style, onPressIn, onPressOut, onHoverIn, onHoverOut, ...props }: PressableProps,
+  { style, onPressIn, onPressOut, onHoverIn, onHoverOut, children, ...props }: PressableProps,
   ref: ForwardedRef<ViewInstance>,
 ) {
   const [pressed, setPressed] = useState(false);
@@ -483,6 +517,8 @@ export const Pressable = forwardRef(function Pressable(
         onHoverOut?.(event);
       }}
       style={[pressed ? down : rest, feedback]}
-    />
+    >
+      {withSlop(props.hitSlop, children)}
+    </AnimatedPressable>
   );
 });

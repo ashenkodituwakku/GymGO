@@ -12,6 +12,7 @@ import { haptic } from '@/lib/haptics';
 import { color, face, radius, shadow, space, themed, webFocusRing } from '@/lib/theme';
 import { formatWeight, fromKg, parseWeight, toKg, type WeightUnit, tidyWeight } from '@/lib/training';
 import { Icon } from './Icon';
+import { withSlop } from './motion';
 import { ProgressChart } from './ProgressChart';
 import { Txt, LiveLine } from './ui';
 import { dateLabel } from '@/lib/copy';
@@ -140,9 +141,12 @@ export function BodyWeightCard({ unit }: { unit: WeightUnit }) {
             hitSlop={8}
             style={({ pressed }) => pressed && { opacity: 0.6 }}
           >
-            <Txt variant="caption" color={color.brand} style={face('semibold')}>
-              Remove today’s
-            </Txt>
+            {withSlop(
+              8,
+              <Txt variant="caption" color={color.brand} style={face('semibold')}>
+                Remove today’s
+              </Txt>,
+            )}
           </Pressable>
         )}
       </View>

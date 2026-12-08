@@ -19,7 +19,7 @@ import BottomSheet, {
   type BottomSheetHandleProps,
   useBottomSheetSpringConfigs,
 } from '@gorhom/bottom-sheet';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActionSheetIOS, ActivityIndicator, BackHandler, Keyboard, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -201,9 +201,12 @@ function MapScreen() {
   const filterSheet = useRef<BottomSheetModal>(null);
   const searchInput = useRef<TextInputInstance>(null);
 
+  // The list, the pins and the counts follow a change of filters a moment after the chips, in a render React can
+  // pause (useDeferredValue): a chip lights under your finger at once, rather than once every row is drawn again.
+  const listFilters = useDeferredValue(filters);
   // "As of" is fixed per render pass so the list and the card agree on
   // freshness; it moves on whenever the filters or data do.
-  const asOf = useMemo(() => new Date(), [filters, data.records]);
+  const asOf = useMemo(() => new Date(), [listFilters, data.records]);
   // Another country than yours, without Pro: no pins or list, just the way to Pro (or home).
   // The same object while nothing in it changes, so the results panel (memoised) isn't redrawn for it.
   const lockedCountry = mayExplore(filters.countryCode) ? null : filters.countryCode;
@@ -230,9 +233,9 @@ function MapScreen() {
     [query, filters.centre, filters.countryCode, prefs.country, searchable, towns],
   );
   const outcome = useMemo(() => {
-    const found = runSearchShared(filters, { records: data.listed, ratings: data.ratings }, asOf);
+    const found = runSearchShared(listFilters, { records: data.listed, ratings: data.ratings }, asOf);
     return locked ? { ...found, results: [] } : found;
-  }, [filters, data.listed, data.ratings, asOf, locked === null]);
+  }, [listFilters, data.listed, data.ratings, asOf, locked === null]);
   const pins: MapPin[] = useMemo(
     () =>
       outcome.results.map((result) => ({
@@ -249,9 +252,9 @@ function MapScreen() {
   const selected = useMemo(
     () =>
       outcome.results.find((result) => result.record.location.id === selectedId) ??
-      resultFor(filters, data.records, selectedId ?? undefined, asOf, data.ratings) ??
+      resultFor(listFilters, data.records, selectedId ?? undefined, asOf, data.ratings) ??
       null,
-    [outcome, selectedId, filters, data.records, asOf, data.ratings],
+    [outcome, selectedId, listFilters, data.records, asOf, data.ratings],
   );
   const showingDemo = outcome.results.some((result) => result.record.location.isDemoData);
   const city = cityAt(filters.centre);

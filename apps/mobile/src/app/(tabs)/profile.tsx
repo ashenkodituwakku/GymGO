@@ -7,11 +7,11 @@
 import Constants from 'expo-constants';
 import { LEGAL_VERSION, formatPlanPrice, type LegalDocId } from '@gymgo/domain';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Activity, Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { AppBadge, Wordmark } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
-import { FADE_IN, Pressy } from '@/components/motion';
+import { ARRIVE_CURVE, FADE_IN, Pressy, useCalm } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { OrDivider, SocialButtons, useAnySocial, type TokenHandler } from '@/components/SocialSignIn';
@@ -42,7 +42,7 @@ import { CITY_LIST } from '@/lib/places';
 import { loadReminders, reminderDays } from '@/lib/reminders';
 import { TAP } from '@/lib/pointer';
 import { SearchField } from '@/components/SearchField';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { searchSettings, type SettingEntry, type SettingSwitch } from '@/lib/settingsSearch';
 
 /** The real cities built into the app (the invented demo city aside). */
@@ -159,6 +159,14 @@ export default function Profile() {
   // people use for them. While something's typed, the results take the place of the groups.
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
+  // The groups' fade back after a search: clear while they're hidden, so they start from there without a flash.
+  const calm = useCalm();
+  const groupsShown = useSharedValue(1);
+  useEffect(() => {
+    if (searching) groupsShown.value = 0;
+    else groupsShown.value = calm ? 1 : withTiming(1, { duration: Platform.OS === 'web' ? 220 : 240, easing: ARRIVE_CURVE });
+  }, [searching, calm, groupsShown]);
+  const groupsFade = useAnimatedStyle(() => ({ opacity: groupsShown.value }));
   const subscribed = billing.isPro && Boolean(me) && CAN_BUY_HERE && billing.subscription?.manageable !== false;
   const found = useMemo(
     () =>
@@ -212,12 +220,16 @@ export default function Profile() {
     <TabScreen title="Profile" glow>
       <SearchField value={query} onChange={setQuery} placeholder="Search" accessibilityLabel="Search settings and tools" cancel />
       {/* The results and Profile's groups fade into each other's place, as the search starts and ends. */}
-      {searching ? (
+      {searching && (
         <Animated.View key="results" entering={FADE_IN} style={styles.swap}>
           {results}
         </Animated.View>
-      ) : (
-        <Animated.View key="groups" entering={FADE_IN} style={styles.swap}>
+      )}
+      {/* Profile's groups stay drawn while a search is on, only hidden (React's Activity): building them all again as
+          the search ended took a phone a third of a second. They fade back in as they did when they were built anew. */}
+      <Activity mode={searching ? 'hidden' : 'visible'}>
+        <Animated.View entering={FADE_IN}>
+        <Animated.View style={[styles.swap, groupsFade]}>
         {me ? (
           <Pressy
             onPress={() => router.push('/account')}
@@ -458,7 +470,8 @@ export default function Profile() {
           </Txt>
         </View>
         </Animated.View>
-      )}
+        </Animated.View>
+      </Activity>
     </TabScreen>
   );
 }

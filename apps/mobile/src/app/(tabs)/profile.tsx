@@ -188,9 +188,11 @@ export default function Profile() {
     else if (action === 'privacyChoices') void openPrivacyChoices();
     else if (action === 'terms' || action === 'privacy' || action === 'refunds' || action === 'community') openLegal(action);
   };
+  // The words suggested when nothing matches find something: "password" only with an account (signed out, and on the
+  // limited version, it matched nothing, as it had just said).
   const results = (
     <>
-      <Group header={found.length ? `${found.length} ${found.length === 1 ? 'result' : 'results'}` : undefined} footer={found.length ? undefined : `Nothing matches “${query.trim()}”. Try another word, like “dark”, “rest” or “password”.`}>
+      <Group header={found.length ? `${found.length} ${found.length === 1 ? 'result' : 'results'}` : undefined} footer={found.length ? undefined : `Nothing matches “${query.trim()}”. Try another word, like “dark”, “rest” or “${me ? 'password' : 'map'}”.`}>
         {found.flatMap((entry) => {
           const go = entry.go;
           const aboutKey = 'action' in go && (go.action === 'facts' || go.action === 'sources' || go.action === 'copyright') ? go.action : null;

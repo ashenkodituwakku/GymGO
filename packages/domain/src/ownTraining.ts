@@ -95,8 +95,10 @@ export interface OwnExerciseFields {
   secondary: TrainingMuscle[];
   /** What it needs, all at once; none is body weight. */
   kit: TrainingKit[];
-  /** Done for time (a hold, a carry) rather than counted in reps. */
+  /** Done for time (a hold) rather than counted in reps. */
   timed: boolean;
+  /** Done for a distance, in metres (a carry, a sled push), rather than reps; never with `timed`. Absent for no. */
+  distance?: boolean;
   /** How to do it, in your words. */
   cue: string;
   /** One of GymGO's exercises whose moving icon it borrows, or none (a plain dumbbell). */
@@ -140,7 +142,10 @@ export function cleanOwnExercise(input: unknown): Cleaned<OwnExerciseFields> {
   if (drawnAs !== null && (typeof drawnAs !== 'string' || !/^[a-z0-9-]{1,40}$/.test(drawnAs) || isOwnExerciseId(drawnAs))) {
     return { ok: false, problem: 'Its icon has to be one of GymGO’s exercises.' };
   }
-  return { ok: true, value: { name, primary, secondary: second, kit, timed: raw.timed === true, cue, drawnAs } };
+  // A time or a distance, not both: a time wins, as it was the only choice before.
+  const timed = raw.timed === true;
+  const distance = !timed && raw.distance === true;
+  return { ok: true, value: { name, primary, secondary: second, kit, timed, ...(distance ? { distance: true } : {}), cue, drawnAs } };
 }
 
 export interface SplitItem {

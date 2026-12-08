@@ -1,6 +1,7 @@
 /**
- * Changing a workout after it's logged (app/session-edit.tsx): its sets as
- * rows to type in, and back again, checked so nothing is quietly dropped.
+ * Changing a workout after it's logged (app/session-edit.tsx), or logging
+ * one afterwards: its sets as rows to type in, and back again, checked so
+ * nothing is quietly dropped.
  * A set left blank says so rather than vanishing; a blank weight is body
  * weight, as when logging.
  *
@@ -15,6 +16,7 @@ import {
   parseReps,
   parseTime,
   parseWeight,
+  repRange,
   setTags,
   type DraftSet,
   type LoggedExercise,
@@ -30,6 +32,8 @@ export interface EditedExercise {
   sets: DraftSet[];
   /** Reps, or a time (a plank) or distance (a carry): which boxes its sets have. */
   measure: SetMeasure;
+  /** Logging one afterwards from a saved workout: the reps it planned ("8–12"), for a set with no last time. */
+  aim?: string;
 }
 
 /** How a logged exercise was measured: by its sets (a time or distance), else by what GymGO knows of it. */
@@ -64,7 +68,7 @@ export type EditCheck = { ok: true; exercises: LoggedExercise[] } | { ok: false;
  * and set. An exercise with every set removed is left out; at least one set
  * that isn't a warm-up has to stay, as when logging.
  */
-export function checkEdits(drafts: readonly EditedExercise[], unit: WeightUnit): EditCheck {
+export function checkEdits(drafts: readonly EditedExercise[], unit: WeightUnit, { fresh = false }: { fresh?: boolean } = {}): EditCheck {
   const exercises: LoggedExercise[] = [];
   for (const draft of drafts) {
     const sets: LoggedExercise['sets'] = [];
@@ -97,6 +101,8 @@ export function checkEdits(drafts: readonly EditedExercise[], unit: WeightUnit):
     if (sets.length > 0) exercises.push({ exerciseId: draft.exerciseId, sets });
   }
   if (!exercises.some((logged) => logged.sets.some((set) => set.kind !== 'warmup'))) {
+    // A workout being logged afterwards has nothing to delete yet.
+    if (fresh) return { ok: false, problem: exercises.length ? 'Add at least one set that isn’t a warm-up.' : 'Add an exercise and the sets you did.' };
     return { ok: false, problem: 'Keep at least one set that isn’t a warm-up, or delete the workout instead.' };
   }
   return { ok: true, exercises };
@@ -148,18 +154,89 @@ export type WhenCheck = { ok: true; startedAt: string; finishedAt: string } | { 
  */
 export function whenFor(
   { day, start, minutes }: { day: string; start: string; minutes: string },
-  original: { startedAt: string },
+  original: { startedAt: string } | null,
   now: Date = new Date(),
 ): WhenCheck {
   const clock = parseClock(start);
   if (!clock) return { ok: false, problem: 'Type the start time like 6:30 pm or 18:30.' };
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return { ok: false, problem: 'Pick the day it was.' };
-  const was = new Date(original.startedAt);
-  const unchanged = day === `${was.getFullYear()}-${String(was.getMonth() + 1).padStart(2, '0')}-${String(was.getDate()).padStart(2, '0')}` && clock.hours === was.getHours() && clock.minutes === was.getMinutes();
-  const startedAt = unchanged ? original.startedAt : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), clock.hours, clock.minutes).toISOString();
+  const was = new Date(original?.startedAt ?? Number.NaN);
+  const unchanged = original !== null && day === `${was.getFullYear()}-${String(was.getMonth() + 1).padStart(2, '0')}-${String(was.getDate()).padStart(2, '0')}` && clock.hours === was.getHours() && clock.minutes === was.getMinutes();
+  const startedAt = unchanged && original ? original.startedAt : new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), clock.hours, clock.minutes).toISOString();
   const finishedAt = finishFor(startedAt, minutes);
   if (!finishedAt) return { ok: false, problem: 'Enter a duration between 1 and 1,440 minutes.' };
   if (Date.parse(finishedAt) > now.getTime() + 5 * 60_000) return { ok: false, problem: 'That would finish in the future. Pick an earlier day or time.' };
   return { ok: true, startedAt, finishedAt };
+}
+
+// --- Logging one afterwards ------------------------------------------------------
+
+const localKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** The middle value of some numbers (the lower middle of an even count). */
+const middle = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)]!;
+
+/**
+ * Where a workout logged afterwards starts: on the day picked (today when
+ * none is given, or one that hasn't come yet), at the time you usually
+ * start, for as long as you usually train. Usually is the middle of your
+ * last 20 workouts, to the nearest 5 minutes; 6 pm and an hour with none.
+ * Today, a start that would finish in the future moves back so it ends by
+ * now (and just after midnight, it's shorter).
+ */
+export function pastWorkoutWhen(sessions: readonly Pick<TrainingSession, 'startedAt' | 'finishedAt'>[], day: string | undefined, now: Date = new Date()): { day: string; start: string; minutes: string } {
+  const today = localKey(now);
+  const valid = day !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today;
+  const picked = valid ? day : today;
+  const recent = [...sessions].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt)).slice(0, 20);
+  const fives = (value: number) => Math.round(value / 5) * 5;
+  let minutes = recent.length ? Math.min(24 * 60, Math.max(5, fives(middle(recent.map(minutesOf))))) : 60;
+  let startAt = recent.length ? fives(middle(recent.map((session) => new Date(session.startedAt).getHours() * 60 + new Date(session.startedAt).getMinutes()))) % (24 * 60) : 18 * 60;
+  if (picked === today) {
+    // Just after midnight there isn't room for all of it: it starts at midnight and lasts until now.
+    const nowAt = now.getHours() * 60 + now.getMinutes();
+    if (startAt + minutes > nowAt) {
+      startAt = Math.max(0, Math.floor((nowAt - minutes) / 5) * 5);
+      minutes = Math.max(1, Math.min(minutes, nowAt - startAt));
+    }
+  }
+  const at = new Date(2000, 0, 1, Math.floor(startAt / 60), startAt % 60);
+  return { day: picked, start: clockText(at), minutes: String(minutes) };
+}
+
+/** What a blank box of a set stands for: last time's numbers there (lib/previous.ts), shown grey. */
+export interface SetHint {
+  weight: string;
+  reps: string;
+  time?: string;
+  distance?: string;
+}
+
+/** With no last time, a planned "8–12" stands for 8 reps; nothing for a time or a distance. */
+export function aimHint(aim: string | undefined): SetHint | null {
+  const range = aim ? repRange(aim) : null;
+  return range ? { weight: '', reps: String(range.low) } : null;
+}
+
+/**
+ * Blank boxes filled with what they stand for, as ticking a set in a
+ * workout counts its grey numbers: a box typed in keeps what was typed.
+ */
+export function fillBlanks(drafts: readonly EditedExercise[], hint: (exercise: number, set: number) => SetHint | null): EditedExercise[] {
+  return drafts.map((draft, exercise) => ({
+    ...draft,
+    sets: draft.sets.map((set, at) => {
+      const grey = hint(exercise, at);
+      if (!grey) return set;
+      const blank = (text: string | undefined) => !text || !text.trim();
+      return {
+        ...set,
+        ...(blank(set.weight) && grey.weight ? { weight: grey.weight } : {}),
+        ...(draft.measure === 'reps' && blank(set.reps) && grey.reps ? { reps: grey.reps } : {}),
+        ...(draft.measure !== 'reps' && blank(set.time) && grey.time ? { time: grey.time } : {}),
+        ...(draft.measure !== 'reps' && blank(set.distance) && grey.distance ? { distance: grey.distance } : {}),
+      };
+    }),
+  }));
 }

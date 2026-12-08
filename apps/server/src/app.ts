@@ -85,7 +85,7 @@
  *   PATCH  /api/workouts/:id              Pro: { name, plan } -> the saved workout, changed; { folder } alone: anyone
  *   PATCH  /api/workouts/folders          { from, to } -> renames a folder (to null: its workouts leave it)
  *   GET    /api/own-exercises             { exercises }: the exercises you made, archived ones too (for your history's names)
- *   POST   /api/own-exercises             Pro: { name, primary, secondary, kit, timed, cue, drawnAs } -> { exercise }
+ *   POST   /api/own-exercises             Pro: { name, primary, secondary, kit, timed, distance?, cue, drawnAs } -> { exercise }
  *   PATCH  /api/own-exercises/:id         Pro: the same -> { exercise }
  *   DELETE /api/own-exercises/:id         archived: no longer offered, still named in what you logged
  *   GET    /api/splits                    { splits }: the splits you made

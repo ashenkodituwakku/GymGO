@@ -453,7 +453,7 @@ export const paceLabel = (secondsPer: number, per: 500 | 1000) => `${clockLabel(
 // --- Over time -------------------------------------------------------------------
 
 /** What an exercise's chart can follow over time. */
-export type ExerciseMetric = 'e1rm' | 'heaviest' | 'setVolume' | 'sessionVolume' | 'reps' | 'longest' | 'furthest';
+export type ExerciseMetric = 'e1rm' | 'heaviest' | 'setVolume' | 'sessionVolume' | 'reps' | 'bestReps' | 'longest' | 'furthest' | 'pace';
 
 export const EXERCISE_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
   { id: 'e1rm', label: '1-rep max', title: 'Estimated 1-rep max', about: 'Each point is your best set that day, as an estimated 1-rep max (sets of 12 reps or fewer).' },
@@ -463,17 +463,24 @@ export const EXERCISE_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string
   { id: 'reps', label: 'Reps', title: 'Reps that day', about: 'Each point is every working rep you did that day.' },
 ];
 
-/** The charts for work by the clock (a plank) or the tape (a carry). */
+/** The charts for a move done at body weight (a pull-up, a push-up): the reps, as there's no weight to follow. */
+export const BODY_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
+  { id: 'bestReps', label: 'Most reps', title: 'Most reps in a set', about: 'Each point is your biggest set that day, in reps.' },
+  { id: 'reps', label: 'Reps', title: 'Reps that day', about: 'Each point is every working rep you did that day.' },
+];
+
+/** The charts for work by the clock (a plank) or the tape (a carry); pace for a rower's, treadmill's or bike's sets with both. */
 export const TIMED_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
   { id: 'longest', label: 'Longest', title: 'Longest set', about: 'Each point is your longest set that day, in seconds.' },
   { id: 'furthest', label: 'Furthest', title: 'Furthest set', about: 'Each point is your furthest set that day, in metres.' },
+  { id: 'pace', label: 'Pace', title: 'Best pace', about: 'Each point is your quickest set that day, as the time it took for each 500 m on a rower, or each km on a treadmill or bike. Lower is quicker.' },
 ];
 
-/** One session's value for a metric, in kg (or reps); 0 when it has none (a body-weight set has no weight). */
-function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetric): number {
+/** One session's value for a metric, in kg (or reps, seconds, metres, or seconds per `per` metres for pace); 0 when it has none (a body-weight set has no weight). */
+function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetric, per: 500 | 1000 = 500): number {
   const all = workingSets(sets);
   // A weight's charts count lifts in reps; a plank's plate isn't a lift.
-  const working = metric === 'longest' || metric === 'furthest' ? all : all.filter((set) => !isTimedSet(set));
+  const working = metric === 'longest' || metric === 'furthest' || metric === 'pace' ? all : all.filter((set) => !isTimedSet(set));
   const kgOf = (set: LoggedSet) => (set.weight && set.weight > 0 ? toKg(set.weight, unit) : 0);
   switch (metric) {
     case 'e1rm':
@@ -486,6 +493,10 @@ function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetri
       return working.reduce((sum, set) => sum + kgOf(set) * set.reps, 0);
     case 'reps':
       return working.reduce((sum, set) => sum + set.reps, 0);
+    case 'bestReps':
+      return Math.max(0, ...working.map((set) => set.reps));
+    case 'pace':
+      return bestPace(working, per)?.secondsPer ?? 0;
     case 'longest':
       return Math.max(0, ...working.map((set) => (isTimedSet(set) ? (set.seconds ?? 0) : 0)));
     case 'furthest':
@@ -497,22 +508,24 @@ function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetri
  * A metric on each day you did the exercise, oldest first: the line on its
  * chart. Two sessions on one day (a morning and an evening) make one point,
  * so the line never doubles back on itself: the day's best for a best
- * (1-rep max, heaviest, best set), the two added up for a total (volume,
- * reps). A day with nothing to count (no weight, for a weight) is left out.
+ * (1-rep max, heaviest, best set, most reps; the quickest for pace), the
+ * two added up for a total (volume, reps). A day with nothing to count (no
+ * weight, for a weight) is left out. Pace is per `per` metres.
  */
-export function exerciseSeries(sessions: TrainingSession[], exerciseId: string, metric: ExerciseMetric = 'e1rm'): Array<{ date: string; kg: number }> {
+export function exerciseSeries(sessions: TrainingSession[], exerciseId: string, metric: ExerciseMetric = 'e1rm', per: 500 | 1000 = 500): Array<{ date: string; kg: number }> {
   const total = metric === 'sessionVolume' || metric === 'reps';
+  const lower = metric === 'pace';
   const points: Array<{ date: string; kg: number; day: string }> = [];
   for (const session of [...sessions].sort(byDate)) {
     const logged = session.exercises.find((item) => item.exerciseId === exerciseId);
     if (!logged) continue;
-    const value = sessionValue(logged.sets, session.unit, metric);
+    const value = sessionValue(logged.sets, session.unit, metric, per);
     if (value <= 0) continue;
     const day = dayKey(new Date(session.finishedAt));
     const previous = points[points.length - 1];
     if (previous?.day === day) {
       if (total) Object.assign(previous, { kg: previous.kg + value, date: session.finishedAt });
-      else if (value > previous.kg) Object.assign(previous, { kg: value, date: session.finishedAt });
+      else if (lower ? value < previous.kg : value > previous.kg) Object.assign(previous, { kg: value, date: session.finishedAt });
     } else points.push({ date: session.finishedAt, kg: value, day });
   }
   return points.map(({ date, kg }) => ({ date, kg }));

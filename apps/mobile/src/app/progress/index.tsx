@@ -438,6 +438,8 @@ export default function ProgressScreen() {
         {known && log.sessions.length > 0 && (
           <Row icon="download" tile={TILE.blue} title="Export your log" subtitle="A CSV file of every set" onPress={() => void downloadTrainingCsv(log.sessions).catch(() => undefined)} />
         )}
+        {/* One done without tracking it, typed in afterwards on its day (app/session-edit.tsx). */}
+        {account.token && <Row icon="calendar" tile={TILE.green} title="Log a past workout" subtitle="One you did without tracking it" onPress={() => router.push('/session-edit')} />}
         {/* From another workout app's export, or GymGO's own (app/import.tsx). */}
         {account.token && <Row icon="refresh" tile={TILE.indigo} title="Import workouts" subtitle="From another app’s CSV file" onPress={() => router.push('/import')} />}
       </Group>

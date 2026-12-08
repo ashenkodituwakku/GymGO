@@ -147,6 +147,8 @@ export interface Exercise {
   cardio?: boolean;
   /** Done for a time rather than counted in reps: one of yours says so (GymGO's own are listed in TIMED). */
   timed?: boolean;
+  /** Done for a distance (a carry, a push): one of yours says so (GymGO's own are listed in DISTANCE). */
+  distance?: boolean;
   /** One you made (Pro): the GymGO exercise whose icon it borrows (null for a plain one), and whether you've deleted it. */
   own?: { drawnAs: string | null; archived: boolean };
 }
@@ -180,7 +182,7 @@ const STACKS: readonly Kit[] = ['cable_station', 'lat_pulldown', 'leg_press', 'h
  * kit that isn't a weight (a pull-up bar, a bench), and for a hold or carry.
  */
 export function warmUpKit(exercise: Exercise | null | undefined): 'barbell' | 'dumbbell' | 'machine' | null {
-  if (!exercise || exercise.cardio || TIMED.has(exercise.id) || exercise.timed || exercise.id === 'farmer-carry') return null;
+  if (!exercise || exercise.cardio || measureOf(exercise) !== 'reps') return null;
   if (exercise.needs.some((option) => option.includes('barbells'))) return 'barbell';
   if (exercise.needs.some((option) => option.includes('dumbbells'))) return 'dumbbell';
   if (exercise.needs.some((option) => option.some((kit) => STACKS.includes(kit)))) return 'machine';
@@ -301,7 +303,7 @@ export const EXERCISES: Exercise[] = [
   { id: 'leg-press-calf', name: 'Leg-press calf raise', primary: ['calves'], secondary: [], needs: [['leg_press']], compound: false, cue: 'Balls of your feet on the plate edge.' },
   { id: 'seated-calf', name: 'Seated calf raise', primary: ['calves'], secondary: [], needs: [['dumbbells', 'bench']], compound: false, cue: 'Dumbbells on your knees, balls of the feet on a plate; heels up, then a full stretch.' },
   { id: 'smith-calf', name: 'Smith machine calf raise', primary: ['calves'], secondary: [], needs: [['smith_machine']], compound: false, cue: 'Stand on a plate for extra range.' },
-  { id: 'sled-push', name: 'Sled push', primary: ['quadriceps', 'gluteal'], secondary: ['calves'], needs: [['turf_sled']], compound: true, cue: 'Low body angle, short fast steps.' },
+  { id: 'sled-push', name: 'Sled push', primary: ['quadriceps', 'gluteal'], secondary: ['calves'], needs: [['turf_sled']], compound: true, cue: 'Low body angle, short fast steps; push 15–20 m.' },
   // Core
   { id: 'plank', name: 'Plank', primary: ['abs'], secondary: ['obliques'], needs: BODY, compound: false, cue: 'Squeeze glutes, ribs down, hold.' },
   { id: 'hanging-knee', name: 'Hanging knee raise', primary: ['abs'], secondary: ['forearm'], needs: [['power_rack']], compound: false, cue: 'From the rack’s pull-up bar; curl knees to chest, no swinging.' },
@@ -342,6 +344,7 @@ export function fromOwn(own: OwnExercise): Exercise {
     compound: own.primary.length + own.secondary.length >= 3,
     cue: own.cue,
     timed: own.timed,
+    ...(own.distance ? { distance: true } : {}),
     own: { drawnAs: own.drawnAs, archived: own.archived },
   };
 }
@@ -420,8 +423,12 @@ function random(seed: number) {
 
 /** Holds done for a time, and carries done for a distance, rather than for reps. */
 const TIMED = new Set(['plank', 'side-plank', 'superman', 'copenhagen', 'wall-sit', 'hollow-hold', 'mountain-climber']);
+/** Done for a distance, in metres, with any weight carried or loaded, as a sled push is (not in reps). */
+const DISTANCE = new Set(['farmer-carry', 'sled-push']);
+/** How far the builder plans each: a carry's walk, a sled's shorter push; 30–40 m for one of yours. */
+const DISTANCE_PLAN: Record<string, string> = { 'farmer-carry': '30–40 m', 'sled-push': '15–20 m' };
 type Measure = 'reps' | 'time' | 'distance';
-const measureOf = (exercise: Exercise): Measure => (TIMED.has(exercise.id) || exercise.timed ? 'time' : exercise.id === 'farmer-carry' ? 'distance' : 'reps');
+const measureOf = (exercise: Exercise): Measure => (TIMED.has(exercise.id) || exercise.timed ? 'time' : DISTANCE.has(exercise.id) || exercise.distance ? 'distance' : 'reps');
 
 /**
  * How a set of this exercise is logged while you train: reps, a time (a
@@ -446,7 +453,7 @@ export function setMeasure(exerciseId: string, planReps = ''): Measure {
 export function doseFor(exercise: Exercise, goal: Goal): { sets: number; reps: string; restSeconds: number; measure: Measure } {
   const [sets, reps, restSeconds] = DOSE[goal][exercise.compound ? 'compound' : 'isolation'];
   const measure = measureOf(exercise);
-  return { sets, reps: measure === 'time' ? (goal === 'endurance' ? '45–60 s' : '30–45 s') : measure === 'distance' ? '30–40 m' : reps, restSeconds, measure };
+  return { sets, reps: measure === 'time' ? (goal === 'endurance' ? '45–60 s' : '30–45 s') : measure === 'distance' ? (DISTANCE_PLAN[exercise.id] ?? '30–40 m') : reps, restSeconds, measure };
 }
 
 /** An exercise in a plan: how many sets of what, how long to rest, and the kit it uses. */

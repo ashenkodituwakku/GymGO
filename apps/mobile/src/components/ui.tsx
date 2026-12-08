@@ -315,12 +315,15 @@ export function Chip({
   icon,
   accessibilityLabel,
   action = false,
+  radio = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   icon?: IconName;
   accessibilityLabel?: string;
+  /** One of a few in a radio group, where picking one unpicks the rest (a rest time, a chart): a radio button to a screen reader. */
+  radio?: boolean;
   /**
    * Does something rather than switch something on or off (Try again, the
    * sort order, Remove): a button to a screen reader. A chip is otherwise a
@@ -334,7 +337,7 @@ export function Chip({
         haptic.select();
         onPress();
       }}
-      accessibilityRole={action ? 'button' : 'checkbox'}
+      accessibilityRole={action ? 'button' : radio ? 'radio' : 'checkbox'}
       aria-checked={action ? undefined : selected}
       accessibilityLabel={accessibilityLabel ?? label}
       hitSlop={4}

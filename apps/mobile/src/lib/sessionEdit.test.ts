@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEdits, clockText, draftsOf, finishFor, minutesOf, parseClock, whenFor } from './sessionEdit';
+import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, finishFor, minutesOf, parseClock, pastWorkoutWhen, whenFor } from './sessionEdit';
 import type { TrainingSession } from './training';
 
 const session: TrainingSession = {
@@ -98,5 +98,69 @@ describe('when a workout was', () => {
     expect(whenFor({ day: '2026-11-25', start: '8:30 am', minutes: '60' }, original, now)).toEqual({ ok: false, problem: 'That would finish in the future. Pick an earlier day or time.' });
     expect(whenFor({ day: '2026-11-25', start: 'later', minutes: '60' }, original, now)).toMatchObject({ ok: false, problem: 'Type the start time like 6:30 pm or 18:30.' });
     expect(whenFor({ day: '2026-11-24', start: '7 pm', minutes: '0' }, original, now)).toMatchObject({ ok: false });
+  });
+});
+
+describe('logging a workout afterwards', () => {
+  const at = (day: number, hour: number, minute: number, minutes: number) => {
+    const started = new Date(2026, 11, day, hour, minute);
+    return { startedAt: started.toISOString(), finishedAt: new Date(started.getTime() + minutes * 60_000).toISOString() };
+  };
+
+  it('starts at your usual time, for your usual length, on the day picked', () => {
+    const now = new Date(2026, 11, 8, 12, 0);
+    const log = [at(7, 18, 2, 52), at(5, 17, 40, 61), at(3, 18, 31, 47), at(1, 6, 0, 75), at(6, 18, 10, 58)];
+    // The middle start of 6:00, 5:40, 6:02, 6:10 and 6:31 pm is 6:02, to the nearest 5 minutes 6:00; the middle length 58, so 60.
+    expect(pastWorkoutWhen(log, '2026-12-07', now)).toEqual({ day: '2026-12-07', start: '6:00 pm', minutes: '60' });
+    // With nothing logged yet: 6 pm, for an hour.
+    expect(pastWorkoutWhen([], '2026-12-02', now)).toEqual({ day: '2026-12-02', start: '6:00 pm', minutes: '60' });
+  });
+
+  it('never starts on a day still to come, or ends in the future today', () => {
+    const now = new Date(2026, 11, 8, 12, 0);
+    expect(pastWorkoutWhen([], '2026-12-09', now).day).toBe('2026-12-08');
+    expect(pastWorkoutWhen([], 'soon', now).day).toBe('2026-12-08');
+    expect(pastWorkoutWhen([], undefined, now).day).toBe('2026-12-08');
+    // 6 pm hasn't come today: it finishes by noon instead.
+    expect(pastWorkoutWhen([], '2026-12-08', now)).toEqual({ day: '2026-12-08', start: '11:00 am', minutes: '60' });
+    const when = pastWorkoutWhen([], '2026-12-08', now);
+    expect(whenFor(when, null, now)).toMatchObject({ ok: true, finishedAt: new Date(2026, 11, 8, 12, 0).toISOString() });
+    // Twenty past midnight: from midnight, for twenty minutes.
+    const early = new Date(2026, 11, 8, 0, 20);
+    expect(pastWorkoutWhen([], undefined, early)).toEqual({ day: '2026-12-08', start: '12:00 am', minutes: '20' });
+    expect(whenFor(pastWorkoutWhen([], undefined, early), null, early)).toMatchObject({ ok: true });
+  });
+
+  it('asks for what a new workout still needs', () => {
+    expect(checkEdits([], 'kg', { fresh: true })).toEqual({ ok: false, problem: 'Add an exercise and the sets you did.' });
+    const warmUpOnly = [{ exerciseId: 'barbell-bench-press', measure: 'reps' as const, sets: [{ weight: '40', reps: '10', done: true, kind: 'warmup' as const }] }];
+    expect(checkEdits(warmUpOnly, 'kg', { fresh: true })).toEqual({ ok: false, problem: 'Add at least one set that isn’t a warm-up.' });
+    expect(checkEdits(warmUpOnly, 'kg')).toMatchObject({ ok: false, problem: 'Keep at least one set that isn’t a warm-up, or delete the workout instead.' });
+  });
+
+  it('counts a blank box as its grey number, and keeps what was typed', () => {
+    const drafts = [
+      { exerciseId: 'bench-press', measure: 'reps' as const, sets: [{ weight: '', reps: '', done: true }, { weight: '62.5', reps: '', done: true }] },
+      { exerciseId: 'plank', measure: 'time' as const, sets: [{ weight: '', reps: '', done: true }] },
+      { exerciseId: 'pull-up', measure: 'reps' as const, sets: [{ weight: '', reps: '7', done: true }] },
+    ];
+    const hints = [
+      [{ weight: '60', reps: '8' }, { weight: '60', reps: '6' }],
+      [{ weight: '', reps: '', time: '1:00' }],
+      [{ weight: '', reps: '9' }],
+    ];
+    const filled = fillBlanks(drafts, (exercise, set) => hints[exercise]?.[set] ?? null);
+    expect(filled[0]!.sets).toEqual([{ weight: '60', reps: '8', done: true }, { weight: '62.5', reps: '6', done: true }]);
+    expect(filled[1]!.sets[0]).toEqual({ weight: '', reps: '', done: true, time: '1:00' });
+    // Body weight stays body weight; the reps typed stay.
+    expect(filled[2]!.sets[0]).toEqual({ weight: '', reps: '7', done: true });
+    expect(checkEdits(filled, 'kg', { fresh: true })).toMatchObject({ ok: true, exercises: [{ exerciseId: 'bench-press', sets: [{ weight: 60, reps: 8 }, { weight: 62.5, reps: 6 }] }, { exerciseId: 'plank', sets: [{ weight: null, reps: 0, seconds: 60 }] }, { exerciseId: 'pull-up', sets: [{ weight: null, reps: 7 }] }] });
+  });
+
+  it('stands a planned range for its lower end when there’s no last time', () => {
+    expect(aimHint('8–12')).toEqual({ weight: '', reps: '8' });
+    expect(aimHint('5')).toEqual({ weight: '', reps: '5' });
+    expect(aimHint('30–45 s')).toBeNull();
+    expect(aimHint(undefined)).toBeNull();
   });
 });

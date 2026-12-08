@@ -22,14 +22,17 @@ import { useApp } from '@/lib/app-state';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { RECORD_WORD, recordHistory } from '@/lib/records';
 import {
+  BODY_METRICS,
   EXERCISE_METRICS,
   TIMED_METRICS,
   bestPace,
+  clockLabel,
   distanceLabel,
   exerciseSeries,
   exerciseTotals,
   formatWeight,
   fromKg,
+  paceLabel,
   personalRecords,
   repRecords,
   repsWords,
@@ -80,14 +83,34 @@ export default function ExerciseProgressScreen() {
   // A plank's chart is its longest set, a carry's its furthest; nothing else of a weight's applies.
   const measure = setMeasure(exerciseId);
   // A rower's or treadmill's sets can have metres beside their time: both charts, once there's a distance.
+  // And its pace: a set's time for each 500 m (a rower's split) or km.
   const both = measure === 'time' && tracksDistance(exerciseId) && record?.furthestMetres != null;
-  const metrics = measure === 'reps' ? EXERCISE_METRICS : TIMED_METRICS.filter((item) => both || item.id === (measure === 'time' ? 'longest' : 'furthest'));
-  // Until you pick one, the 1-rep max; for an exercise you've only done at body weight, the reps, as the rest have nothing to show.
+  const chartPer = paceMetres(exerciseId) ?? 500;
+  // A move done at body weight (a pull-up, a push-up) charts its reps, and its weights too once one's been added.
+  const bodyWeight = measure === 'reps' && (addsWeight(exerciseId) || (record !== null && record.heaviestKg === null && record.mostReps !== null));
+  const weighted = record?.heaviestKg != null;
+  const metrics =
+    measure === 'reps'
+      ? bodyWeight
+        ? [...BODY_METRICS, ...(weighted ? EXERCISE_METRICS.filter((item) => item.id !== 'reps') : [])]
+        : EXERCISE_METRICS
+      : TIMED_METRICS.filter((item) => (both ? true : item.id === (measure === 'time' ? 'longest' : 'furthest')));
+  // Until you pick one, the 1-rep max; for a move done at body weight, the most reps in a set, as the rest have nothing to show.
   const metric: ExerciseMetric =
-    measure === 'time' ? (both && picked === 'furthest' ? 'furthest' : 'longest') : measure === 'distance' ? 'furthest' : (picked ?? (record && record.heaviestKg === null && record.mostReps !== null ? 'reps' : 'e1rm'));
+    measure === 'time'
+      ? both && (picked === 'furthest' || picked === 'pace')
+        ? picked
+        : 'longest'
+      : measure === 'distance'
+        ? 'furthest'
+        : picked && metrics.some((item) => item.id === picked)
+          ? picked
+          : bodyWeight
+            ? 'bestReps'
+            : 'e1rm';
   const [noting, setNoting] = useState(false);
-  const series = useMemo(() => exerciseSeries(log.sessions, exerciseId, metric), [log.sessions, exerciseId, metric]);
-  const shownMetric = [...EXERCISE_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
+  const series = useMemo(() => exerciseSeries(log.sessions, exerciseId, metric, chartPer), [log.sessions, exerciseId, metric, chartPer]);
+  const shownMetric = [...EXERCISE_METRICS, ...BODY_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
   const reps = useMemo(() => repRecords(log.sessions, exerciseId), [log.sessions, exerciseId]);
   // Each record it's broken, newest first (lib/records.ts).
   // Every record, for the trophies on Every time; the latest ten for Record history.
@@ -172,9 +195,9 @@ export default function ExerciseProgressScreen() {
                 </View>
               ))}
             </Detail>
-            {exercise.timed && (
+            {(exercise.timed || exercise.distance) && (
               <Detail label="Counted">
-                <Pill text="For a time" />
+                <Pill text={exercise.timed ? 'For a time' : 'For a distance'} />
               </Detail>
             )}
             </View>
@@ -356,19 +379,29 @@ export default function ExerciseProgressScreen() {
           {metrics.length > 1 && (
             <View style={styles.metrics} role="radiogroup" accessibilityLabel="What the chart shows">
               {metrics.map((item) => (
-                <Chip key={item.id} label={item.label} selected={metric === item.id} accessibilityLabel={item.title.toLowerCase().includes(item.label.toLowerCase()) ? item.title : `${item.label}: ${item.title}`} onPress={() => setPicked(item.id)} />
+                <Chip key={item.id} radio label={item.label} selected={metric === item.id} accessibilityLabel={item.title.toLowerCase().includes(item.label.toLowerCase()) ? item.title : `${item.label}: ${item.title}`} onPress={() => setPicked(item.id)} />
               ))}
             </View>
           )}
           {series.length > 0 ? (
-            <ProgressChart points={series} unit={unit} title={shownMetric.title} count={metric === 'reps' ? 'reps' : metric === 'longest' ? 's' : metric === 'furthest' ? 'm' : undefined} />
+            <ProgressChart
+              points={series}
+              unit={unit}
+              title={shownMetric.title}
+              count={metric === 'reps' || metric === 'bestReps' ? 'reps' : metric === 'longest' ? 's' : metric === 'furthest' ? 'm' : undefined}
+              format={metric === 'pace' ? (value) => paceLabel(value, chartPer) : undefined}
+              axis={metric === 'pace' ? (value) => clockLabel(Math.round(value)) : undefined}
+              lowerBetter={metric === 'pace'}
+            />
           ) : (
             <Txt variant="subhead" color={color.labelSecondary}>
               {metric === 'e1rm'
                 ? 'This chart needs a weighted set of 12 reps or fewer.'
-                : metric === 'reps' || metric === 'longest' || metric === 'furthest'
-                  ? 'Nothing logged yet.'
-                  : 'This chart needs a set with a weight on it.'}
+                : metric === 'pace'
+                  ? 'This chart needs a set with both a time and a distance.'
+                  : metric === 'reps' || metric === 'bestReps' || metric === 'longest' || metric === 'furthest'
+                    ? 'Nothing logged yet.'
+                    : 'This chart needs a set with a weight on it.'}
             </Txt>
           )}
           <Txt variant="footnote" color={color.labelSecondary}>

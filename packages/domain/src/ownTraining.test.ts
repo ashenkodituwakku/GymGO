@@ -28,6 +28,16 @@ describe('an exercise of your own', () => {
     });
   });
 
+  it('is counted in reps, a time or a distance, never both', () => {
+    const value = (over: Record<string, unknown>) => {
+      const result = cleanOwnExercise({ ...good, ...over });
+      return result.ok ? { timed: result.value.timed, distance: result.value.distance } : null;
+    };
+    expect(value({ distance: true })).toEqual({ timed: false, distance: true });
+    expect(value({ timed: true, distance: true })).toEqual({ timed: true, distance: undefined });
+    expect(value({ distance: 'yes' })).toEqual({ timed: false, distance: undefined });
+  });
+
   it('says what’s wrong rather than keeping something GymGO can’t use', () => {
     const problem = (over: Record<string, unknown>) => {
       const result = cleanOwnExercise({ ...good, ...over });

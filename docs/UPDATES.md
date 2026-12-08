@@ -9,6 +9,30 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 325 · Log a past workout, two more charts, carries you make yourself, and fixes
+
+*8 Dec 2026 · the commit "Log a past workout; Most reps and Pace charts; own exercises by distance; sled push in metres; radio chips"*
+
+You asked for more Hevy features and for bugs to be fixed. In GymGO's own look:
+
+1. **Log a past workout**, for one you did without tracking it. On Calendar, a past day with nothing on it now opens with **Log a workout** (a day with workouts has **Log another** under them; today has **Log one you did** under Start workout), and Progress has a **Log a past workout** row; Profile's search finds it ("forgot to log", "yesterday"). It opens Edit workout's page, empty, on that day, at the time and for as long as you usually train (the middle of your last 20 workouts; 6 pm for an hour with none), never finishing in the future. **Copy a workout** fills it from My workouts. Each set shows last time's numbers in grey, last time as of that day, and the same workout's first, as a live workout does; a box left blank counts as its grey number. An exercise added starts with as many sets as last time. Save puts it in your log and opens it, where its gym can be tagged; it counts toward records, totals and streaks as any workout does. Leaving it with something added asks first.
+2. **Most reps** on a body-weight move's page (pull-ups, push-ups): the most reps in one set each day, the chart it opens on, beside Reps that day; the weight charts join them once you've added weight. Until now such a move opened on reps that day, with weight charts that had nothing to show.
+3. **Pace** on a rower's, treadmill's or bike's page: your quickest set each day, per 500 m on a rower and per km on the others. Lower is quicker, so a fall shows as the good change (green), and a screen reader hears the best as the lowest.
+4. **Exercises you make, counted in distance:** Make your own exercise now offers Reps, Time or Distance, for a carry or a push in metres with any weight (the server keeps it as `distance`; a time wins if both are sent). Its page says "For a distance".
+5. **Sled push is counted in metres**, as the farmer's carry is, rather than reps; the builder plans 15–20 m of it (a carry 30–40 m). Sled pushes already logged in reps stay as they were.
+
+Fixed:
+
+- **Chips in a radio group were checkboxes.** An exercise's chart choices and the rest times (in a workout and in the builder) sat in a radio group but were each announced "checkbox", and the arrow keys didn't move between them, as the group only moves between radio buttons. They're radio buttons now (components/ui.tsx `Chip` `radio`).
+- **A message from before stayed.** Edit workout kept saying what was wrong after you'd changed it; the message now goes with the first change.
+
+- GymPal's guide (apps/server/src/gymPalGuide.ts) now mentions Log a past workout under Calendar, distance for your own exercises, and the two charts. Nothing else in GymPal changed.
+- Checked:
+  - domain 209, server 448 and app 814 tests (new: usual time and length, never in the future, just after midnight; blank boxes counted as grey; planned reps standing in; Most reps and Pace with two workouts on a day; sled push and a carry's plans; own exercises by distance), typecheck, lint and the empty-text scan; the Android and iOS bundles built;
+  - in a browser at 390, light and dark (scratchpad pastcheck.mjs, b325.mjs, probe325.mjs, calday.mjs): an empty Monday opening Log a workout at 7:35 am for 20 minutes (this dev account's usual), saving with nothing saying what's needed, Copy a workout filling Pull with grey 8s, one box typed and the rest counted, the workout saved on that Monday under that saved workout and shown on Calendar, then deleted; Log another on a day with a workout; leaving untouched not asking, with an exercise added asking; pull-ups opening on Most reps; the rower's Pace at 1:46 per 500 m; an own Yoke carry kept with distance and asking for metres in a workout, then deleted; arrow keys moving between chart choices;
+  - the sweep of 57 screens at 390 light and 1280 dark (the new pages included): no errors or broken words; Updates 319's and 320's workout checks again, all as before.
+- Not checked: on a phone.
+
 ## Update 324 · Every search field the same, with smoother motion
 
 *5 Dec 2026 · the commit "One search field everywhere, with smoother motion"*

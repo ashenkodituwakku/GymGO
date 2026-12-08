@@ -1320,6 +1320,7 @@ const ExerciseLog = memo(function ExerciseLog({
             {REST_CHOICES.map((seconds) => (
               <Chip
                 key={seconds}
+                radio
                 label={seconds === 0 ? 'Off' : restLabel(seconds)}
                 selected={item.restSeconds === seconds}
                 accessibilityLabel={seconds === 0 ? 'No rest timer' : `${restLabel(seconds)} rest`}

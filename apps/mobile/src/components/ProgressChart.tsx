@@ -28,6 +28,9 @@ export function ProgressChart({
   title = 'Estimated 1-rep max',
   legend = true,
   count,
+  format,
+  axis,
+  lowerBetter = false,
 }: {
   /** A workout's finish time, or a calendar date (YYYY-MM-DD). `kg` is the value: a count when `count` is given. */
   points: Array<{ date: string; kg: number }>;
@@ -38,12 +41,18 @@ export function ProgressChart({
   title?: string;
   /** The title and change above the chart: off where the card above says them. */
   legend?: boolean;
+  /** A value written its own way (a pace, "1:52 /500 m"), drawn as it is, never converted. */
+  format?: (value: number) => string;
+  /** The gridlines' values, shorter where the title says the rest ("1:52" for a pace per 500 m). */
+  axis?: (value: number) => string;
+  /** Lower is better (a pace): a fall shows as the good change, and the best is the lowest. */
+  lowerBetter?: boolean;
 }) {
   const [width, setWidth] = useState(0);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const values = points.map((point) => (count ? point.kg : fromKg(point.kg, unit)));
-  /** A value as it's written: "102.5 kg", "36 reps". */
-  const show = (value: number) => (count ? `${Number(value.toFixed(1))} ${count}` : formatWeight(value, unit));
+  const values = points.map((point) => (count || format ? point.kg : fromKg(point.kg, unit)));
+  /** A value as it's written: "102.5 kg", "36 reps", "1:52 /500 m". */
+  const show = (value: number) => (format ? format(value) : count ? `${Number(value.toFixed(1))} ${count}` : formatWeight(value, unit));
   const { base, span } = chartScale(values);
   const first = Date.parse(points[0]?.date ?? '');
   const last = Date.parse(points[points.length - 1]?.date ?? '');
@@ -56,7 +65,7 @@ export function ProgressChart({
   // The gridlines, top to bottom, and the weight each marks.
   const grid = [0, 0.5, 1].map((share) => ({ at: PAD + share * (HEIGHT - PAD * 2), value: base + span * (1 - share) }));
   // Whole numbers, unless the lines are closer together than that.
-  const gridLabel = (value: number) => show(span >= 4 ? Math.round(value) : Math.round(value * 10) / 10);
+  const gridLabel = (value: number) => (axis ?? show)(span >= 4 || format ? Math.round(value) : Math.round(value * 10) / 10);
   // A time on the phone's clock; a calendar date (a weigh-in) as written.
   const day = (iso: string) => dateLabel(iso);
   // To a tenth, as it's shown: no change reads as that, not a green "+0".
@@ -66,7 +75,8 @@ export function ProgressChart({
   // where it starts and ends, the change, and the highest, each with its day.
   // To a tenth, as the change is, so "79.4 to 87 kg" adds up to "up 7.6".
   const round = (value: number) => Math.round(value * 10) / 10;
-  const top = values.length ? values.indexOf(Math.max(...values)) : -1;
+  const top = values.length ? values.indexOf(lowerBetter ? Math.min(...values) : Math.max(...values)) : -1;
+  const better = lowerBetter ? change < 0 : change > 0;
   const spoken =
     values.length === 0
       ? `${title}: nothing logged yet`
@@ -74,7 +84,7 @@ export function ProgressChart({
         ? `${title}: ${show(round(values[0]!))} on ${day(points[0]!.date)}, the only day so far`
         : `${title}: ${show(round(values[0]!))} on ${day(points[0]!.date)} to ${show(round(values[values.length - 1]!))} on ${day(points[points.length - 1]!.date)}, ${
             change === 0 ? 'no change' : `${change > 0 ? 'up' : 'down'} ${show(Math.abs(change))}`
-          }. Highest ${show(round(values[top]!))} on ${day(points[top]!.date)}. ${points.length} days.`;
+          }. ${lowerBetter ? 'Best' : 'Highest'} ${show(round(values[top]!))} on ${day(points[top]!.date)}. ${points.length} days.`;
   return (
     <View
       style={styles.wrap}
@@ -87,7 +97,7 @@ export function ProgressChart({
             {title}
           </Txt>
           {values.length > 1 && (
-            <Txt variant="caption" color={change > 0 ? color.goodInk : change < 0 ? color.maybeInk : color.labelSecondary}>
+            <Txt variant="caption" color={change === 0 ? color.labelSecondary : better ? color.goodInk : color.maybeInk}>
               {change === 0 ? `No change since ${day(points[0]!.date)}` : `${change > 0 ? '+' : '−'}${show(Math.abs(change))} since ${day(points[0]!.date)}`}
             </Txt>
           )}

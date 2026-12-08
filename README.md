@@ -601,7 +601,12 @@ favourite gym, most-trained muscle, top exercises and biggest workout, with
 Share your year (totals only). A workout counts on the day it started. **Edit workout** can move a workout to another day and start time
 (picked on a small calendar, typed as 6:30 pm or 18:30, never in the
 future), so one logged late goes on the day it was; the summary after you
-finish links to it.
+finish links to it. **Log a past workout** is for one you did without
+tracking it: a past day with nothing on it offers **Log a workout**
+(**Log another** under a day's workouts, and a row in Progress). It starts
+on that day at your usual time and length, empty or copied from My
+workouts, with last time's numbers in grey (a box left blank counts as its
+grey number), and Save adds it to your log.
 **Share this month** sends the totals in a few lines, never which days you
 went. Warm-ups never count; months are by this device's calendar.
 

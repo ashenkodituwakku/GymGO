@@ -198,6 +198,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   lib/iconFont.test.ts fails and the icon would draw nothing. A browser
   draws icons with SymbolGlyph.web.tsx (the font and its characters, list
   in assets/fonts/MaterialSymbolsGymGO.json); a phone with SymbolView.
+  The body drawings (components/body/paths.ts) stay out of the website's
+  first download: web code reaches them only through body/bodyPaths.ts
+  (fetched when a body is first drawn, or ahead when idle), never an
+  import of paths.ts; the phone's BodyFigure.tsx imports them directly.
   Asked, waiting on the owner (don't act on these without an answer):
   whether opening a gym from Explore's search should keep what was typed
   (openGym clears it, as it always has); GymPal's button over Explore's

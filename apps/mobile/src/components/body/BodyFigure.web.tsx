@@ -8,11 +8,31 @@
  */
 
 import { useId, useState, type KeyboardEvent } from 'react';
-import { VIEWBOX, footing, outlineFor, shadeId, shadeStops, shapesFor, type FigureProps } from './shapes';
+import { useBodyPaths, type BodyPaths } from './bodyPaths';
+import { VIEWBOX, footing, shadeId, shadeStops, type FigureProps } from './shapes';
 import { alpha, mix } from '@/lib/looks';
 import { color } from '@/lib/theme';
 
-export function BodyFigure({ gender, side, width, height, fillFor, pickable, selected, labelFor, onPress, hoverFor }: FigureProps) {
+export function BodyFigure(props: FigureProps) {
+  const drawings = useBodyPaths();
+  // Until the drawings are here (bodyPaths.ts): the same space, empty, so nothing moves when they arrive.
+  if (!drawings) return <svg viewBox={VIEWBOX[props.gender][props.side]} width={props.width} height={props.height} aria-hidden="true" />;
+  return <Drawn {...props} drawings={drawings} />;
+}
+
+function Drawn({
+  drawings: { shapesFor, outlineFor },
+  gender,
+  side,
+  width,
+  height,
+  fillFor,
+  pickable,
+  selected,
+  labelFor,
+  onPress,
+  hoverFor,
+}: FigureProps & { drawings: BodyPaths }) {
   const figure = `b${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);

@@ -9,7 +9,8 @@
 
 import { useId } from 'react';
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { VIEWBOX, footing, outlineFor, shadeId, shadeStops, shapesFor, type FigureProps } from './shapes';
+import { outlineFor, shapesFor } from './paths';
+import { VIEWBOX, footing, shadeId, shadeStops, type FigureProps } from './shapes';
 import { color } from '@/lib/theme';
 
 export function BodyFigure({ gender, side, width, height, fillFor, pickable, selected, onPress }: FigureProps) {

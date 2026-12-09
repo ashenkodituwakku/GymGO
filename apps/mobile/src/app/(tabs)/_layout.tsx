@@ -29,6 +29,7 @@ import { router, useFocusEffect, useIsFocused, usePathname } from 'expo-router';
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { ARRIVE, LIQUID, Pressable } from '@/components/motion';
+import { fetchBodyPaths } from '@/components/body/bodyPaths';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,6 +81,8 @@ const AHEAD: Array<() => Promise<unknown>> = [
   () => import('./profile'),
   () => import('../gym/[id]'),
   () => import('../train'),
+  // The body drawings, which an exercise's page or Progress draws.
+  fetchBodyPaths,
 ];
 
 function useScreensFetchedAhead() {

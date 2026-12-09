@@ -183,6 +183,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
   not app state: Explore acts on the newest once it's focused
   (`ExploreRequests`), and a change to the search rides in the request
   (`filters`) rather than being set by the tab that asks.
+  A button that takes itself away hands focus on in a browser:
+  `focusNextWhenGone` (the next thing), `focusKeyWhenDrawn` (what takes
+  its place, marked with `focusFromCode(key)` when it isn't a control,
+  which keeps the quiet-focus mark; never a second `dataSet` after
+  FOCUS_FROM_CODE), or `useFocusOnArrival` on a new form's heading.
+  Redrawn puts focus back on the control drawn in the used one's place
+  after a change of colours.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

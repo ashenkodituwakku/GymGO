@@ -11,11 +11,11 @@
  */
 
 import { darkMapInLight, mapStyle as appleStyle, setDarkMapShown } from '@/lib/mapStyles';
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, type MapMarker, type Region } from 'react-native-maps';
 import type { BoundingBox } from '@gymgo/domain';
-import { assignSlots, mapItems, sameSpot, zoomOf, type MapItem } from '@/lib/cluster';
+import { assignSlots, clusterLabel, mapItems, sameSpot, zoomOf, type MapItem } from '@/lib/cluster';
 import { currentTheme } from '@/lib/theme';
 import type { GymMapHandle, GymMapProps } from './map-types';
 import { ClusterBubble, PICKED_ANCHOR_Y, PICKED_CENTER_OFFSET, Pin } from './Pin';
@@ -46,7 +46,7 @@ const POOL = 48;
  * Apple's map asks for its picture, and keeps it: an empty slot did, and
  * went on showing the balloon when a gym moved into it.
  */
-function SlotMarker({ item, onPin, onCluster }: { item: MapItem | null; onPin: (id: string) => void; onCluster: (item: Extract<MapItem, { kind: 'cluster' }>) => void }) {
+function SlotMarker({ item, onPin, onCluster, nameOf }: { item: MapItem | null; onPin: (id: string) => void; onCluster: (item: Extract<MapItem, { kind: 'cluster' }>) => void; nameOf: (id: string) => string | undefined }) {
   const marker = useRef<MapMarker>(null);
   const [tracking, setTracking] = useState(true);
   const face = item === null ? 'empty' : item.kind === 'pin' ? `pin:${item.id}:${item.pin.tier}:${item.selected}` : `cluster:${item.id}:${item.count}:${item.tier}`;
@@ -80,7 +80,7 @@ function SlotMarker({ item, onPin, onCluster }: { item: MapItem | null; onPin: (
       }}
       tracksViewChanges={tracking}
       zIndex={!item ? 0 : selected ? 10 : item.kind === 'cluster' ? 4 : item.pin.tier === 'confirmed' ? 3 : item.pin.tier === 'needs_confirmation' ? 2 : 1}
-      accessibilityLabel={!item ? undefined : item.kind === 'pin' ? item.pin.name : sameSpot(item.points) ? `${item.count} gyms in one place. Opens the best match` : `${item.count} gyms here. Zoom in`}
+      accessibilityLabel={!item ? undefined : item.kind === 'pin' ? item.pin.name : clusterLabel(item, nameOf)}
     >
       {/* Keyed inside the slot's own view, so a new gym lands with its spring. */}
       <View collapsable={false} style={styles.slot}>
@@ -136,6 +136,9 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
 
   // The zoom and area on screen, for grouping pins (see lib/cluster.ts).
   const [region, setRegion] = useState<Region>(() => ({ latitude: initialCentre.lat, longitude: initialCentre.lng, latitudeDelta: 0.045, longitudeDelta: 0.045 }));
+  // Each gym's name, for a bubble's (clusterLabel).
+  const pinNames = useMemo(() => new Map(pins.map((pin) => [pin.id, pin.name])), [pins]);
+  const nameOf = useCallback((id: string) => pinNames.get(id), [pinNames]);
   const items = useMemo(() => {
     return mapItems(pins, zoomOf((360 / region.longitudeDelta) * width), boxOf(region), selectedId);
   }, [pins, region, width, selectedId]);
@@ -274,6 +277,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
           // The slot is the identity here, on purpose: a marker is never taken away.
           key={index}
           item={item}
+          nameOf={nameOf}
           onPin={pressPin}
           onCluster={(cluster) => {
             hitPin();

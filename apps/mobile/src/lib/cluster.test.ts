@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapPin } from '@/components/map-types';
-import { NO_CLUSTER_ZOOM, assignSlots, mapItems, sameSpot } from './cluster';
+import { NO_CLUSTER_ZOOM, assignSlots, clusterLabel, mapItems, sameSpot } from './cluster';
 
 const pin = (id: string, lat: number, lng: number, tier: MapPin['tier'] = 'needs_confirmation'): MapPin => ({ id, name: id, position: { lat, lng }, tier });
 
@@ -69,5 +69,26 @@ describe('grouping pins into bubbles', () => {
     const items = mapItems(many, 9, { south: -38.3, west: 144.4, north: -37.3, east: 145.6 }, null);
     expect(items.length).toBeLessThan(80);
     expect(items.reduce((sum, item) => sum + (item.kind === 'cluster' ? item.count : 1), 0)).toBe(600);
+  });
+});
+
+describe("a bubble's name, for a screen reader", () => {
+  const names: Record<string, string> = { a: 'Doherty’s Gym', b: 'Snap Fitness', c: 'Revo Fitness' };
+  const nameOf = (id: string) => names[id];
+  const apart = [{ lat: -37.8, lng: 144.96 }, { lat: -37.81, lng: 144.97 }, { lat: -37.82, lng: 144.98 }];
+  const together = [{ lat: -37.8, lng: 144.96 }, { lat: -37.80001, lng: 144.96001 }];
+  const bubble = (ids: string[], points: Array<{ lat: number; lng: number }>) => ({ kind: 'cluster' as const, id: 'x', position: points[0]!, count: ids.length, tier: 'confirmed' as const, points, ids });
+
+  it('names its gyms, best fit first, and says a tap zooms in', () => {
+    expect(clusterLabel(bubble(['a', 'b'], apart.slice(0, 2)), nameOf)).toBe('Doherty’s Gym and Snap Fitness. Zoom in');
+    expect(clusterLabel(bubble(['a', 'b', 'c'], apart), nameOf)).toBe('3 gyms, including Doherty’s Gym. Zoom in');
+  });
+
+  it('says gyms in one building open the best of them, as a tap does', () => {
+    expect(clusterLabel(bubble(['a', 'b'], together), nameOf)).toBe('Doherty’s Gym and Snap Fitness, in one place. Opens Doherty’s Gym');
+  });
+
+  it('still says how many without names', () => {
+    expect(clusterLabel(bubble(['x', 'y'], apart.slice(0, 2)), nameOf)).toBe('2 gyms. Zoom in');
   });
 });

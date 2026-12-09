@@ -156,3 +156,15 @@ export function sameSpot(points: readonly LatLng[]): boolean {
   const lngs = points.map((point) => point.lng);
   return Math.max(...lats) - Math.min(...lats) < 0.0004 && Math.max(...lngs) - Math.min(...lngs) < 0.0004;
 }
+
+/**
+ * A bubble's name for a screen reader: which gyms, by name (best fit first), and what a tap does. "2 gyms here.
+ * Zoom in" on every bubble told them apart by nothing; and in a browser, gyms in one building, which a tap opens
+ * rather than zooms to, said Zoom in too.
+ */
+export function clusterLabel(item: Extract<MapItem, { kind: 'cluster' }>, nameOf: (id: string) => string | undefined): string {
+  const names = item.ids.map(nameOf).filter((name): name is string => Boolean(name));
+  const [first, second] = names;
+  const which = item.count === 2 && first && second ? `${first} and ${second}` : first ? `${item.count} gyms, including ${first}` : `${item.count} gyms`;
+  return sameSpot(item.points) ? `${which}, in one place. Opens ${first ?? 'the best match'}` : `${which}. Zoom in`;
+}

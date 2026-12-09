@@ -22,7 +22,7 @@ import { TIER_COLOUR } from './ui';
 import { alpha, mix } from '@/lib/looks';
 import { DROP_BOX, DROP_DRAWN, DROP_GLYPH_BOX, DROP_HEAD, DROP_HIGHLIGHT, DROP_OUTLINE, DROP_PATH } from '@/lib/pinShape';
 import type { GymMapHandle, GymMapProps } from './map-types';
-import { mapItems, sameSpot, type MapItem } from '@/lib/cluster';
+import { clusterLabel, mapItems, sameSpot, type MapItem } from '@/lib/cluster';
 import { currentTheme, themed } from '@/lib/theme';
 import { motionReducedHere } from '@/lib/themePrefs';
 
@@ -115,13 +115,13 @@ function pinElement(fill: string, selected: boolean, label: string, gymId: strin
 }
 
 /** Several gyms in one bubble, with how many: a faint halo in its colour says there's more than one. */
-function bubbleElement(fill: string, count: number): HTMLElement {
+function bubbleElement(fill: string, count: number, label: string): HTMLElement {
   ensurePinStyles();
   const size = count < 10 ? 32 : count < 100 ? 38 : 44;
   const wrap = document.createElement('button');
   wrap.type = 'button';
   wrap.className = 'gg-pin';
-  wrap.setAttribute('aria-label', `${count} gyms here. Zoom in`);
+  wrap.setAttribute('aria-label', label);
   wrap.tabIndex = -1;
   // At least 44 points to tap, like a pin.
   wrap.style.cssText = `display:flex;background:none;border:0;padding:${Math.max(0, (44 - size) / 2)}px;cursor:pointer;`;
@@ -442,6 +442,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   }, [bottomInset, creditInset, topInset, leftInset]);
 
   const items = useMemo(() => mapItems(pins, view?.zoom ?? 14, view?.box ?? null, selectedId), [pins, view, selectedId]);
+  // Each gym's name, for a bubble's (clusterLabel).
+  const pinNames = useMemo(() => new Map(pins.map((pin) => [pin.id, pin.name])), [pins]);
 
   // Only what changed is redrawn: picking a gym touches two pins, not every one.
   useEffect(() => {
@@ -475,7 +477,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
         element.style.zIndex = selected ? '10' : pin.tier === 'confirmed' ? '3' : '1';
       } else {
         const { points, ids } = item;
-        element = bubbleElement(TIER_COLOUR[item.tier].fill, item.count);
+        element = bubbleElement(TIER_COLOUR[item.tier].fill, item.count, clusterLabel(item, (id) => pinNames.get(id)));
         element.style.zIndex = '4';
         element.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -494,7 +496,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     }
     for (const { marker } of before.values()) popOut(marker.getElement(), () => marker.remove());
     markers.current = after;
-  }, [items]);
+  }, [items, pinNames]);
 
   // You are here: the system-style blue dot with a soft halo.
   const userMarker = useRef<maplibregl.Marker | null>(null);

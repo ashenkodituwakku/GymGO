@@ -24,6 +24,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { Card, Chip, NoPhoto, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { api } from '@/lib/api';
+import { needsSignIn } from '@/lib/apiErrors';
 import { LIMITED } from '@/lib/limited';
 import { useApp } from '@/lib/app-state';
 import { demoPicture } from '@/lib/gymPicture';
@@ -43,7 +44,7 @@ const GROUPS: Array<{ category: EquipmentCategory; label: string }> = [
 ];
 
 /** Members' reports: still asking, had, or the server couldn't be reached. */
-type Reports = { state: 'loading' } | { state: 'ready'; gyms: ReportedEquipment } | { state: 'offline' };
+type Reports = { state: 'loading' } | { state: 'ready'; gyms: ReportedEquipment } | { state: 'offline'; signIn: boolean };
 
 export default function MachinesScreen() {
   useGlassRedraw();
@@ -69,7 +70,8 @@ export default function MachinesScreen() {
     api
       .reportedEquipment(key.split(','))
       .then((answer) => live && setReports({ state: 'ready', gyms: answer.gyms }))
-      .catch(() => live && setReports({ state: 'offline' }));
+      // A guest on the website: refused for want of a sign-in, not an outage.
+      .catch((error: unknown) => live && setReports({ state: 'offline', signIn: needsSignIn(error) }));
     return () => {
       live = false;
     };
@@ -194,7 +196,9 @@ export default function MachinesScreen() {
                 {/* The limited version has no members' reports at all (lib/limited.ts): not an outage. */}
                 {LIMITED
                   ? 'Members’ reports come with the full version, so this is only what gyms’ records say.'
-                  : 'Couldn’t reach GymGO for members’ reports, so this is only what gyms’ records say.'}
+                  : reports.signIn
+                    ? 'Members’ reports need an account (sign in on Profile), so this is only what gyms’ records say.'
+                    : 'Couldn’t reach GymGO for members’ reports, so this is only what gyms’ records say.'}
               </Txt>
             )}
           </View>

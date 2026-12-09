@@ -45,6 +45,7 @@ import { lookupLine, noGymsLine, searchPrompt, visitWhen } from '@/lib/copy';
 import { holdKeyboard } from '@/lib/keyboardHold';
 import { countryInSentence, countryName } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
+import { focusNextWhenGone } from '@/lib/focusNext';
 import { PLACES, activeCities, cityNear, cityPlace, localBudget, moneyLabel, tracksPrices, worldCitiesIn, type AppPlace, type City, type WorldCity } from '@/lib/places';
 import { QUICK_BUDGET, YOUR_LOCATION, atPlace, atWorldCity, moveTo, nearLabel, nextVisitAt, nowIn, runSearchShared, visitIsLater, type Filters } from '@/lib/query';
 import { todayThere, tripDatesLabel, tripToShow, tripWhen, useTrips } from '@/lib/trips';
@@ -176,6 +177,13 @@ export default function Home() {
     explore({ recentre: true, filters: change });
   };
   const goToPlace = (place: AppPlace) => pick((current) => moveTo(current, atPlace(place)));
+  // Clear takes its row away, and in a browser focus went with it, to the page itself (a screen reader said nothing,
+  // and Tab began again at the top): the next thing on the page takes it once the row has gone.
+  const recentSection = useRef<ViewInstance>(null);
+  const clearRecentlyViewed = () => {
+    if (Platform.OS === 'web') focusNextWhenGone(recentSection.current);
+    clearRecents();
+  };
   const goToCity = (item: City | WorldCity) =>
     'id' in item ? goToPlace(cityPlace(item)) : pick((current) => moveTo(current, atWorldCity(item)));
   const visit = (minute: number) => {
@@ -555,8 +563,8 @@ export default function Home() {
         return prefsReady ? (
           <>
                   {recent.length > 0 && (
-                    <View style={styles.section}>
-                      <SectionHeader title="Recently viewed" action="Clear" onAction={clearRecents} />
+                    <View ref={recentSection} style={styles.section}>
+                      <SectionHeader title="Recently viewed" action="Clear" onAction={clearRecentlyViewed} />
                       <Carousel>
                         {recent.map((result) => (
                           <GymCard key={result.record.location.id} result={result} width={176} />

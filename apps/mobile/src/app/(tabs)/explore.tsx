@@ -856,14 +856,17 @@ function MapScreen() {
 
   // iPhone: Apple's action sheet, in your accent and saying which order is on. Elsewhere GymGO's own, like it (ChoiceSheet).
   const [sortOpen, setSortOpen] = useState(false);
+  // Top rated only once there are ratings to sort by: the limited version has no reviews, and a guest on the website
+  // isn't sent them, so it ordered the list by nothing.
+  const sorts = useMemo(() => (data.ratingsRead ? SORTS : SORTS.filter((item) => item.key !== 'rating')), [data.ratingsRead]);
   const chooseSort = useCallback(() => {
-    const labels = SORTS.map((item) => item.label);
+    const labels = sorts.map((item) => item.label);
     if (Platform.OS === 'ios') {
       const now = SORTS.find((item) => item.key === latestFilters.current.sort);
       ActionSheetIOS.showActionSheetWithOptions(
         { title: 'Sort gyms by', message: now ? `Now: ${now.label}` : undefined, options: [...labels, 'Cancel'], cancelButtonIndex: labels.length, tintColor: color.brand },
         (index) => {
-          const chosen = SORTS[index];
+          const chosen = sorts[index];
           if (chosen) setFilters((current) => ({ ...current, sort: chosen.key }));
         },
       );
@@ -871,7 +874,7 @@ function MapScreen() {
     }
     Keyboard.dismiss();
     setSortOpen(true);
-  }, [setFilters]);
+  }, [setFilters, sorts]);
 
   // Your account lives in the Profile tab.
   const openAccount = useCallback(() => {
@@ -1045,7 +1048,7 @@ function MapScreen() {
       {sortOpen && (
         <ChoiceSheet
           title="Sort gyms by"
-          options={SORTS}
+          options={sorts}
           selected={filters.sort}
           onPick={(sort) => setFilters((current) => ({ ...current, sort }))}
           onClose={() => setSortOpen(false)}

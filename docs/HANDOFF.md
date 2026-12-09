@@ -194,6 +194,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
   components/Icon.tsx, run `node scripts/icon-font.mjs` (needs Python's
   fonttools; PYTHON=python3.13 where pip put it there), or
   lib/iconFont.test.ts fails and the icon would draw nothing.
+  Asked, waiting on the owner (don't act on these without an answer):
+  whether opening a gym from Explore's search should keep what was typed
+  (openGym clears it, as it always has); GymPal's button over Explore's
+  sheet (above it, or hidden); whether guests on the full website should
+  get gyms, photos and reviews from the server (it answers only to an
+  account now; opening read routes is a server change); publishing
+  gymgo.site; and on a real iPhone, the timer's beeps and whether the
+  keyboard covers GymPal's message box. An idea, not asked for: the
+  built-in suburbs (about 115 KB sent) could load after Home shows, but
+  search and Home read them at once, so it's more than a polish.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

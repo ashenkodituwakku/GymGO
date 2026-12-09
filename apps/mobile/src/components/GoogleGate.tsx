@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable, Pressy } from './motion';
 import { setAlwaysShowGoogle, useAlwaysShowGoogle } from '@/lib/googleConsent';
+import { focusFromCode, focusKeyWhenDrawn } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
@@ -15,7 +16,16 @@ import { Txt } from './ui';
 export function GoogleGate({ what, children }: { what: string; children: ReactNode }) {
   const always = useAlwaysShowGoogle();
   const [shown, setShown] = useState(false);
-  if (always || shown) return <>{children}</>;
+  // Show and Always show take the card away, and in a browser focus went with them, to the page itself: what Google
+  // sends takes it, in the card's place.
+  const key = `google-${what}`;
+  if (always || shown) {
+    return (
+      <View {...focusFromCode(key)}>
+        {children}
+      </View>
+    );
+  }
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -34,6 +44,7 @@ export function GoogleGate({ what, children }: { what: string; children: ReactNo
           onPress={() => {
             haptic.tap();
             setShown(true);
+            focusKeyWhenDrawn(key);
           }}
           accessibilityRole="button"
           style={styles.show}
@@ -47,6 +58,7 @@ export function GoogleGate({ what, children }: { what: string; children: ReactNo
           onPress={() => {
             haptic.select();
             setAlwaysShowGoogle(true);
+            focusKeyWhenDrawn(key);
           }}
           accessibilityRole="button"
           hitSlop={8}

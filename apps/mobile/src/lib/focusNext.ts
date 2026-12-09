@@ -19,6 +19,11 @@ const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabi
  */
 export const FOCUS_FROM_CODE = { tabIndex: -1, dataSet: { quietFocus: '' } } as object;
 
+/** FOCUS_FROM_CODE with a `data-focus-key`, for focusKeyWhenDrawn: one `dataSet`, as a second would replace the first's mark. */
+export function focusFromCode(key: string): object {
+  return { tabIndex: -1, dataSet: { quietFocus: '', focusKey: key } };
+}
+
 /**
  * For a one-line field whose Enter does something you might do again (add a
  * friend's code, log a weight): in a browser it kept focus after Enter, as

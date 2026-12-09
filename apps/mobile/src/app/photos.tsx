@@ -20,7 +20,7 @@ import { photoUri } from '@/lib/photoVault';
 import { MAX_PROGRESS_PHOTOS, addProgressPhoto, newestFirst, progressPhotos, removeProgressPhoto, setPhotoNote, thenAndNow } from '@/lib/progressPhotos';
 import { color, radius, space, themed } from '@/lib/theme';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
-import { FOCUS_FROM_CODE, focusKeyWhenDrawn } from '@/lib/focusNext';
+import { focusFromCode, focusKeyWhenDrawn } from '@/lib/focusNext';
 
 /** What takes focus as the page changes between the photos and one opened (lib/focusNext.ts). */
 const photoKey = (id: string) => `progress-photo-${id}`;
@@ -91,7 +91,7 @@ export default function PhotosScreen() {
       {shown && opened && (
         <Card style={styles.card}>
           <Photo id={opened.id} width={width - space[4] * 2} label={`Progress photo from ${dateLabel(opened.addedOn)}`} />
-          <View {...FOCUS_FROM_CODE} {...({ dataSet: { focusKey: OPENED_KEY } } as object)}>
+          <View {...focusFromCode(OPENED_KEY)}>
             <Txt variant="headline">{dateLabel(opened.addedOn, { day: 'numeric', month: 'long', year: 'numeric' })}</Txt>
           </View>
           <TextField label="Note (only here)" inSheet={false} value={opened.note} onChangeText={(text) => setPhotoNote(opened.id, text)} placeholder="Start of the programme" maxLength={120} />

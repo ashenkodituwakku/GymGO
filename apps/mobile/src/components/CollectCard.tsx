@@ -17,6 +17,7 @@ import type { GymRecord } from '@gymgo/domain';
 import { useApp } from '@/lib/app-state';
 import { TIERS, checkIn, collectionStats, localDay, tierFor } from '@/lib/collection';
 import { cardFor, cardName, rarityLabel, rarityRank, rollFor, type Rarity } from '@/lib/rarity';
+import { focusFromCode, focusKeyWhenDrawn } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { currentFix, type Fix } from '@/lib/location';
 import { distanceLabel } from '@/lib/places';
@@ -54,6 +55,9 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
   const location = record.location;
   const mine = gyms[location.id];
   const visits = mine?.days.length ?? 0;
+  // While the check runs its button gives way to the scan, and in a browser focus went with it, to the page itself:
+  // the buttons take it back when it's done (I'm here again, to retry, or Collection).
+  const buttonsKey = `collect-${location.id}`;
   const tier = visits ? tierFor(visits) : null;
 
   const add = () => {
@@ -90,6 +94,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
     const stop = (text: string) => {
       setScan(null);
       setStep({ kind: 'problem', text });
+      focusKeyWhenDrawn(buttonsKey);
     };
     const fix = anywhere ? null : await currentFix(true, again);
     await pause(MIN_SCAN_MS - (Date.now() - started));
@@ -113,6 +118,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
     await pause(650);
     setScan(null);
     add();
+    focusKeyWhenDrawn(buttonsKey);
   };
 
   const celebrate = step.kind === 'collected' && step.fresh !== 'again-today';
@@ -202,7 +208,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
 
       <Animated.View layout={GLIDE} style={styles.buttons}>
         {!(step.kind === 'collected') && !scan && (
-          <View style={styles.slot}>
+          <View style={styles.slot} {...focusFromCode(buttonsKey)}>
             <PrimaryButton
               // Short, so two buttons side by side fit on a phone without wrapping.
               label={step.kind === 'checking' ? 'Checking…' : mine ? 'Check in' : anywhere ? 'Collect' : 'I’m here'}
@@ -213,7 +219,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
           </View>
         )}
         {(mine || step.kind === 'collected') && (
-          <View style={styles.slot}>
+          <View style={styles.slot} {...focusFromCode(buttonsKey)}>
             <PrimaryButton label="Collection" icon="cards" tone="quiet" onPress={onOpenCollection} />
           </View>
         )}

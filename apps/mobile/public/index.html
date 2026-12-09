@@ -112,6 +112,25 @@
           opacity: 1;
         }
       }
+      /* GymGO's code didn't arrive: said at once, with a way to try again (the script below). */
+      #boot p.boot-failed {
+        opacity: 1;
+        animation: none;
+      }
+      #boot [hidden] {
+        display: none;
+      }
+      #boot button {
+        pointer-events: auto;
+        min-height: 44px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 12px;
+        background: #5856d6;
+        color: #fff;
+        font: 600 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        cursor: pointer;
+      }
     </style>
     <script>
       // Light or dark as chosen in GymGO's own Appearance settings, when that isn't the device's.
@@ -123,6 +142,34 @@
         if (boot) document.documentElement.setAttribute('data-boot', boot);
       } catch (e) {}
     </script>
+    <script>
+      // One of GymGO's own scripts not arriving (a connection dropped on the way): the loading screen said "Still
+      // loading" for ever. It says so instead, with Try again. Half a minute in, Try again shows under "Still loading"
+      // too. Once the app has drawn, the loading screen has gone and none of this shows.
+      (function () {
+        function show(failed) {
+          var boot = document.getElementById('boot');
+          if (!boot) {
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(failed); });
+            return;
+          }
+          if (failed) {
+            boot.querySelector('.boot-late').hidden = true;
+            boot.querySelector('.boot-failed').hidden = false;
+          }
+          boot.querySelector('button').hidden = false;
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var element = event.target;
+            if (element && element.tagName === 'SCRIPT' && /\/_expo\/static\/js\//.test(element.src || '')) show(true);
+          },
+          true,
+        );
+        setTimeout(function () { show(false); }, 30000);
+      })();
+    </script>
   </head>
 
   <body>
@@ -133,7 +180,9 @@
     <div id="root"></div>
     <div id="boot" role="status">
       <img src="/icons/splash.png" alt="Loading GymGO" width="120" height="120" />
-      <p>Still loading. The first visit can take a little while on a slow connection.</p>
+      <p class="boot-late">Still loading. The first visit can take a little while on a slow connection.</p>
+      <p class="boot-failed" hidden>GymGO didn’t finish loading. Check your connection, then try again.</p>
+      <button type="button" hidden onclick="location.reload()">Try again</button>
     </div>
   </body>
 </html>

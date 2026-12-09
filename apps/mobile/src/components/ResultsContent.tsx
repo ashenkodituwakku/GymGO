@@ -5,7 +5,7 @@
  * rather than over the map, so the map is never covered by more than it needs.
  */
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -154,7 +154,10 @@ export const ResultsContent = memo(function ResultsContent({
   // The suggestions and the look-up row under them go together, for the same words (a moment behind the box).
   const suggestedTyped = (suggestedFor ?? query).trim();
   // Somewhere not on GymGO's lists: offered as a last row, to look it up anywhere in the world.
-  const offerLookUp = suggestedTyped.length >= 3 ? !suggestions.some((hit) => hit.match === MATCH.exact) : suggestedTyped.length >= 2 && suggestions.length === 0;
+  // Not on the limited version: the place finder is GymGO's server's. There, nothing found says so instead.
+  const offerLookUp =
+    !LIMITED && (suggestedTyped.length >= 3 ? !suggestions.some((hit) => hit.match === MATCH.exact) : suggestedTyped.length >= 2 && suggestions.length === 0);
+  const noneBuiltIn = LIMITED && suggestedTyped.length >= 2 && suggestions.length === 0;
   const filterCount = activeFilterCount(filters);
   const total = outcome.results.length;
   const [focused, setFocused] = useState(false);
@@ -168,9 +171,10 @@ export const ResultsContent = memo(function ResultsContent({
     const timer = setTimeout(() => {
       if (suggestionCount > 0) say(`${suggestionCount} suggestion${suggestionCount === 1 ? '' : 's'} below. Enter picks the first; the down arrow goes through them.`);
       else if (offerLookUp) say('No suggestions. Enter looks it up anywhere.');
+      else if (noneBuiltIn) say('Nothing built in by that name.');
     }, 700);
     return () => clearTimeout(timer);
-  }, [typed, suggestionCount, offerLookUp, focused, say]);
+  }, [typed, suggestionCount, offerLookUp, noneBuiltIn, focused, say]);
   // In the search box (any device): the recent places show while it's empty. A beat after
   // leaving it, so a tap on one of them lands before they go.
   const [searching, setSearching] = useState(false);
@@ -326,62 +330,22 @@ export const ResultsContent = memo(function ResultsContent({
       </Animated.View>
     );
 
-  // Each line may take two: a real gym's name can run long ("Kensington Community Aquatic and Recreation Centre").
-  const suggestionList = (suggestions.length > 0 || offerLookUp) && (
-      <View style={styles.suggestions} {...searchList('explore')}>
-        {suggestions.map((hit) => {
-          const row = suggestionRow(hit, home);
-          return (
-            <Pressable
-              key={suggestionKey(hit)}
-              onPress={() => onPickSuggestion(hit)}
-              style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: color.fill }]}
-              accessibilityRole="button"
-              accessibilityLabel={`${row.title}, ${row.label}`}
-            >
-              {hit.kind === 'gym' ? (
-                <GymGlyph location={hit.record.location} />
-              ) : (
-                <View style={styles.suggestionGlyph}>
-                  <Icon name="pin" size={16} color={color.onBrand} />
-                </View>
-              )}
-              <View style={styles.suggestionText}>
-                <Txt variant="body" numberOfLines={2}>
-                  {row.title}
-                </Txt>
-                <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
-                  {row.detail}
-                </Txt>
-              </View>
-            </Pressable>
-          );
-        })}
-        {offerLookUp && (
-          <Pressable
-            onPress={() => {
-              haptic.select();
-              onLookUp();
-            }}
-            style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: color.fill }]}
-            accessibilityRole="button"
-            accessibilityLabel={`Look up ${suggestedTyped} anywhere in the world`}
-          >
-            <View style={[styles.suggestionGlyph, styles.lookGlyph]}>
-              <Icon name="search" size={16} color={color.labelSecondary} />
-            </View>
-            <View style={styles.suggestionText}>
-              <Txt variant="body" numberOfLines={2}>
-                {`Look up “${suggestedTyped}”`}
-              </Txt>
-              <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
-                {suggestions.length ? 'Not listed? Find it anywhere in the world' : 'Find it anywhere in the world'}
-              </Txt>
-            </View>
-          </Pressable>
-        )}
-      </View>
-    );
+  // The suggestions follow what's typed a moment behind it (explore.tsx), so a letter redraws the box at once and these
+  // only when they change: memoised, with the look-up kept the same between letters (it reads what's typed when used).
+  const lookUpNow = useRef(onLookUp);
+  lookUpNow.current = onLookUp;
+  const lookUp = useCallback(() => lookUpNow.current(), []);
+  const suggestionList = (suggestions.length > 0 || offerLookUp || noneBuiltIn) && (
+    <SuggestionList
+      suggestions={suggestions}
+      offerLookUp={offerLookUp}
+      noneBuiltIn={noneBuiltIn}
+      typed={suggestedTyped}
+      home={home}
+      onPick={onPickSuggestion}
+      onLookUp={lookUp}
+    />
+  );
 
   // Quick filters, in a row that scrolls sideways.
   // Nothing typed changes the chips: kept as they are while you type, so each letter doesn't draw all of them again.
@@ -595,6 +559,99 @@ export const ResultsContent = memo(function ResultsContent({
       {suggestionList}
       {chips}
       {body}
+    </View>
+  );
+});
+
+/** What the search box suggests, and the row to look it up anywhere. Each line may take two: a real gym's name can run
+ *  long ("Kensington Community Aquatic and Recreation Centre"). */
+const SuggestionList = memo(function SuggestionList({
+  suggestions,
+  offerLookUp,
+  noneBuiltIn,
+  typed,
+  home,
+  onPick,
+  onLookUp,
+}: {
+  suggestions: readonly Suggestion[];
+  offerLookUp: boolean;
+  /** The limited version, with nothing built in by that name: it says so, as there's no looking it up anywhere. */
+  noneBuiltIn: boolean;
+  /** What the suggestions are for. */
+  typed: string;
+  home: string | null;
+  onPick: (hit: Suggestion) => void;
+  onLookUp: () => void;
+}) {
+  return (
+    <View style={styles.suggestions} {...searchList('explore')}>
+      {suggestions.map((hit) => {
+        const row = suggestionRow(hit, home);
+        return (
+          <Pressable
+            key={suggestionKey(hit)}
+            onPress={() => onPick(hit)}
+            style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: color.fill }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${row.title}, ${row.label}`}
+          >
+            {hit.kind === 'gym' ? (
+              <GymGlyph location={hit.record.location} />
+            ) : (
+              <View style={styles.suggestionGlyph}>
+                <Icon name="pin" size={16} color={color.onBrand} />
+              </View>
+            )}
+            <View style={styles.suggestionText}>
+              <Txt variant="body" numberOfLines={2}>
+                {row.title}
+              </Txt>
+              <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
+                {row.detail}
+              </Txt>
+            </View>
+          </Pressable>
+        );
+      })}
+      {offerLookUp && (
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            onLookUp();
+          }}
+          style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: color.fill }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Look up ${typed} anywhere in the world`}
+        >
+          <View style={[styles.suggestionGlyph, styles.lookGlyph]}>
+            <Icon name="search" size={16} color={color.labelSecondary} />
+          </View>
+          <View style={styles.suggestionText}>
+            <Txt variant="body" numberOfLines={2}>
+              {`Look up “${typed}”`}
+            </Txt>
+            <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
+              {suggestions.length ? 'Not listed? Find it anywhere in the world' : 'Find it anywhere in the world'}
+            </Txt>
+          </View>
+        </Pressable>
+      )}
+      {noneBuiltIn && (
+        <View style={styles.suggestion}>
+          <View style={[styles.suggestionGlyph, styles.lookGlyph]}>
+            <Icon name="search" size={16} color={color.labelSecondary} />
+          </View>
+          <View style={styles.suggestionText}>
+            <Txt variant="body" numberOfLines={2}>
+              {`Nothing built in called “${typed}”`}
+            </Txt>
+            <Txt variant="footnote" color={color.labelSecondary}>
+              Finding places anywhere comes with the full version of GymGO.
+            </Txt>
+          </View>
+        </View>
+      )}
     </View>
   );
 });

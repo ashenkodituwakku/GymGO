@@ -393,6 +393,14 @@ function MapScreen() {
    */
   const findPlace = useCallback(async (text: string, orGym?: string) => {
     const from = latestFilters.current.centre;
+    // The limited version has no server to find places with: only what's built in, which the suggestions have looked
+    // through already. From two letters, the line under the box says nothing built in is called that (ResultsContent).
+    if (LIMITED) {
+      if (orGym) return openGymRef.current(orGym);
+      haptic.warn();
+      if (text.length < 2) setNotice(`Nothing built in is called “${text}”. Finding places anywhere comes with the full version of GymGO.`);
+      return;
+    }
     try {
       // Your own country's match first: "10001" is Manhattan to an American, not Cáceres.
       const places = (await api.places(text)).places;

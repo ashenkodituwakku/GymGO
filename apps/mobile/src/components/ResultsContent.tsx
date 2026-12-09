@@ -584,6 +584,7 @@ const SuggestionList = memo(function SuggestionList({
   onPick: (hit: Suggestion) => void;
   onLookUp: () => void;
 }) {
+  useGlassRedraw();
   return (
     <View style={styles.suggestions} {...searchList('explore')}>
       {suggestions.map((hit) => {

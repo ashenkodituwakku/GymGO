@@ -26,6 +26,7 @@ import { resultsById } from '@/lib/results';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
+import { andWeekAway } from '@/lib/weekAway';
 
 export default function Saved() {
   useGlassRedraw();
@@ -293,14 +294,14 @@ export default function Saved() {
           )}
           <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
             {LIMITED
-              ? 'Saved on this device.'
+              ? andWeekAway('Saved on this device.')
               : account.state === 'signed_in'
               ? 'Synced to your account.'
               : account.state === 'unreachable'
                 ? 'Couldn’t connect to GymGO. Showing gyms saved on this device. New saves will sync later.'
                 : (
                   <>
-                    Saved on this device.{' '}
+                    {andWeekAway('Saved on this device.')}{' '}
                     <Text style={[{ color: color.brand }, face('semibold')]} accessibilityRole="link" onPress={() => router.push('/sign-in')}>
                       Sign in
                     </Text>{' '}

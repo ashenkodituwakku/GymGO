@@ -127,7 +127,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `NoAccountsHere` (app/sign-in.tsx), Explore's pill treats its data as
   normal (`builtInNormal`), Find a machine says reports come with the full
   version. What's kept only here says "in this browser" on the web
-  (`Platform.OS === 'web'`), "on this phone" in the app. The browser's bar
+  (`Platform.OS === 'web'`), "on this phone" in the app, and passes the
+  line through `andWeekAway` (lib/weekAway.ts), which adds that an
+  iPhone, iPad or Mac Safari can clear it after a week without a visit. The browser's bar
   colour (`theme-color`) follows the top of the page: LimitedBanner.tsx's
   `useBrowserBarColour`. A gym's distance under 50 m is left out
   (`gymDistanceLabel`, lib/places.ts). Entering and exiting animations

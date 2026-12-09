@@ -6,10 +6,11 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import { priceLabel, type GymRecord } from '@gymgo/domain';
 import { dateLabel } from '@/lib/copy';
+import { focusNextWhenGone } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { comparePrices, type PriceChange } from '@/lib/priceWatch';
 import { priceWatch } from '@/lib/priceWatchStore';
@@ -20,6 +21,7 @@ import { PrimaryButton, Txt } from './ui';
 
 export function PriceChanges({ saved, records, loaded }: { saved: readonly string[]; records: readonly GymRecord[]; loaded: boolean }) {
   const router = useRouter();
+  const card = useRef<ViewInstance>(null);
   const watch = priceWatch.use();
 
   // Once the gym data has loaded: compare, keep any new notes, and remember the prices as they are now.
@@ -43,7 +45,7 @@ export function PriceChanges({ saved, records, loaded }: { saved: readonly strin
 
   if (watch.notes.length === 0) return null;
   return (
-    <View style={styles.card} aria-live="polite">
+    <View ref={card} style={styles.card} aria-live="polite">
       <View style={styles.head}>
         <Icon name="money" size={17} color={color.brand} />
         <Txt variant="headline" style={styles.flex}>
@@ -75,6 +77,8 @@ export function PriceChanges({ saved, records, loaded }: { saved: readonly strin
         tone="quiet"
         onPress={() => {
           haptic.select();
+          // The card goes, and in a browser focus went with its button, to the page itself: the next thing takes it.
+          if (Platform.OS === 'web') focusNextWhenGone(card.current);
           priceWatch.update((now) => ({ ...now, notes: [] }));
         }}
       />

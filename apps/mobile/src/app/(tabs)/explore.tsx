@@ -75,6 +75,7 @@ import { LIMITED } from '@/lib/limited';
 import { releaseKeyboard } from '@/lib/keyboardHold';
 import { TAP } from '@/lib/pointer';
 import { tuckGymPal } from '@/lib/gymPalBus';
+import { inDialog } from '@/lib/inDialog';
 
 const PEEK = 150;
 
@@ -826,10 +827,9 @@ function MapScreen() {
       if (Platform.OS !== 'web') return;
       const onKey = (event: KeyboardEvent) => {
         // Not an Escape meant for a dialog over this tab (GymPal, the sort and time choices): one Escape
-        // closed GymPal and Filters under it together. Those don't mark their Escape as handled, so it's
-        // where the key was pressed that tells.
-        const inDialog = (event.target as HTMLElement | null)?.closest?.('[aria-modal="true"]');
-        if (event.key === 'Escape' && !event.defaultPrevented && !inDialog && escape.current()) event.preventDefault();
+        // closed GymPal and Filters, or the gym's card, under it together. Those don't mark their Escape as
+        // handled, so it's where the key was pressed that tells (lib/inDialog.ts).
+        if (event.key === 'Escape' && !event.defaultPrevented && !inDialog(event.target) && escape.current()) event.preventDefault();
         // "/" jumps to the search box, as on most sites, unless you're already typing somewhere.
         const target = event.target as HTMLElement | null;
         const typing = target !== null && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));

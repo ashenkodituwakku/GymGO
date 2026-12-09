@@ -49,6 +49,7 @@ import { PageGround } from './pageGround';
 import { PIcon, type PhosphorName } from './PIcon';
 import { useThemeVersion } from './Redrawn';
 import { SteadyTxt, Txt } from './ui';
+import { inDialog } from '@/lib/inDialog';
 
 /** Minimal's sidebar: plain, as its cards are. False in every other look, which draws it in its glass or plate. */
 const plainSide = () => currentTheme().look === 'minimal';
@@ -401,8 +402,8 @@ function DockedSidebar({ foldable, open, opening }: { foldable: boolean; open: b
   useEffect(() => {
     if (Platform.OS !== 'web' || !foldable || !open || typeof window === 'undefined') return;
     const onKey = (event: KeyboardEvent) => {
-      // A gym's card or Filters, if open, takes Escape first (explore.tsx marks it handled).
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // A gym's card or Filters, if open, takes Escape first (explore.tsx marks it handled); a dialog (GymPal) keeps its own.
+      if (event.key !== 'Escape' || event.defaultPrevented || inDialog(event.target)) return;
       event.preventDefault();
       const inside = (frame.current as unknown as HTMLElement | null)?.contains(document.activeElement);
       if (inside) handOff.current = 'unfold';

@@ -47,6 +47,7 @@ import { rememberOpeningLink, takeWanted } from '@/lib/afterSignIn';
 import { installProblemLog } from '@/lib/problemLog';
 import { SHEET_DONE } from '@/components/SheetDone';
 import { installTooltips } from '@/components/tooltips';
+import { inDialog } from '@/lib/inDialog';
 
 // A link opened while signed out goes there once you've signed in (lib/afterSignIn.ts).
 void rememberOpeningLink();
@@ -529,7 +530,8 @@ function useEscapeClosesSheets() {
   useEffect(() => {
     if (Platform.OS !== 'web' || !SHEET_PATHS.has(pathname)) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // An Escape for a dialog over the page (GymPal) closes only that.
+      if (event.key !== 'Escape' || event.defaultPrevented || inDialog(event.target)) return;
       const field = document.activeElement;
       const typed =
         field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement && field.type !== 'checkbox' && field.type !== 'radio');

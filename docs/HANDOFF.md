@@ -192,6 +192,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   FOCUS_FROM_CODE), or `useFocusOnArrival` on a new form's heading.
   Redrawn puts focus back on the control drawn in the used one's place
   after a change of colours.
+  Whether a key press or focus is a dialog's (GymPal, a sort or time
+  choice) rather than the page's under it: `inDialog(event.target)`
+  (lib/inDialog.ts), never `closest('[aria-modal="true"]')` alone, as a
+  Modal takes focus on its frame round the aria-modal element.
   The web's icon font is cut to ICONS' web names: after adding an icon to
   components/Icon.tsx, run `node scripts/icon-font.mjs` (needs Python's
   fonttools; PYTHON=python3.13 where pip put it there), or

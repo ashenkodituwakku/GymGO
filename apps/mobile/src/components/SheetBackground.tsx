@@ -12,6 +12,7 @@ import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanim
 import { color, radius, themed } from '@/lib/theme';
 import { Glass, HAS_LIQUID_GLASS } from './Glass';
 import { focusBack } from '@/lib/focusNext';
+import { inDialog } from '@/lib/inDialog';
 
 /** The gap between a floating sheet and the tab bar below it. */
 export const SHEET_GAP = 8;
@@ -109,7 +110,7 @@ function FocusedWhileOpen({ children, holds }: { children: ReactNode; holds?: st
     const onIn = (event: FocusEvent) => {
       const node = here.current as unknown as HTMLElement | null;
       const target = event.target as HTMLElement | null;
-      if (!node || !target || node.contains(target) || target.closest?.('[aria-modal="true"]')) return;
+      if (!node || !target || node.contains(target) || inDialog(target)) return;
       const stops = [...node.querySelectorAll<HTMLElement>(TABBABLE)].filter((e) => e.getClientRects().length > 0);
       if (!stops.length) return node.focus({ preventScroll: true });
       const after = (node.compareDocumentPosition(target) & 4) !== 0; // Node.DOCUMENT_POSITION_FOLLOWING

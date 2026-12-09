@@ -113,6 +113,7 @@ import { Icon, type IconName } from './Icon';
 import { ARRIVE_CURVE, POP_IN, Pressable, useCalm, usePressScale } from './motion';
 import { Toggle } from './Toggle';
 import { Txt, useAnnouncer } from './ui';
+import { inDialog } from '@/lib/inDialog';
 
 export const GREETING = 'Hi! I’m GymPal your personal assistant, ask me anything!';
 
@@ -355,7 +356,9 @@ export function GymPal() {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const onIn = (event: FocusEvent) => {
       const target = event.target as HTMLElement | null;
-      if (!target || typeof target.closest !== 'function' || target.closest('[aria-modal="true"]')) return;
+      // Not in the chat, nor the Modal's own frame round it (inDialog): either has gone once it closes, and focus
+      // went to GymPal's button rather than back to what opened it.
+      if (!target || inDialog(target)) return;
       lastOutside.current = target;
     };
     document.addEventListener('focusin', onIn);

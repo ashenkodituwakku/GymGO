@@ -70,13 +70,20 @@ export function startingY(memory: ScrollPlace | null): number {
 export type ScreenKind = 'tab' | 'page';
 
 /** What had focus as a screen was drawn again, by its role and name, to find what replaces it. A browser only. */
-type FocusMark = { role: string | null; label: string | null; text: string };
+type FocusMark = { role: string | null; label: string | null; placeholder: string | null; text: string };
 
 function markFocus(): FocusMark | null {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
   const element = document.activeElement as HTMLElement | null;
   if (!element || element === document.body) return null;
-  return { role: element.getAttribute('role'), label: element.getAttribute('aria-label'), text: (element.innerText ?? '').trim().slice(0, 80) };
+  const mark = {
+    role: element.getAttribute('role'),
+    label: element.getAttribute('aria-label'),
+    placeholder: element.getAttribute('placeholder'),
+    text: (element.innerText ?? '').trim().slice(0, 80),
+  };
+  // Nothing to know it again by: better left than put on the wrong control.
+  return mark.label === null && mark.placeholder === null && mark.text === '' ? null : mark;
 }
 
 /** Focus the control drawn in the marked one's place, if focus was lost with it (a frame or two later at most). */
@@ -85,7 +92,11 @@ function refocus(mark: FocusMark, frames = 0): void {
   if (document.activeElement && document.activeElement !== document.body) return;
   const candidates = [...document.querySelectorAll<HTMLElement>(mark.role ? `[role="${CSS.escape(mark.role)}"]` : 'button, a[href], input, textarea, [tabindex]')];
   const found = candidates.find((candidate) =>
-    mark.label !== null ? candidate.getAttribute('aria-label') === mark.label : (candidate.innerText ?? '').trim().slice(0, 80) === mark.text,
+    mark.label !== null
+      ? candidate.getAttribute('aria-label') === mark.label
+      : mark.placeholder !== null
+        ? candidate.getAttribute('placeholder') === mark.placeholder
+        : (candidate.innerText ?? '').trim().slice(0, 80) === mark.text,
   );
   if (found) found.focus({ preventScroll: true });
   else if (frames < 3) requestAnimationFrame(() => refocus(mark, frames + 1));

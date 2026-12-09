@@ -6,7 +6,7 @@
 
 import { useRouter } from 'expo-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { summariseWeek, type GymSearchResult, type Tri } from '@gymgo/domain';
 import { Icon } from '@/components/Icon';
@@ -28,6 +28,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { SheetDone } from '@/components/SheetDone';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { rubberBand } from '@/components/rubberBand';
+import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 
 /** `star`: a star before the text, seen but not said (the row's heading says it's a rating). */
 type Cell = { text: string; ink?: string; strong?: boolean; star?: boolean };
@@ -61,6 +62,22 @@ export default function Compare() {
   const scrolled = useRef(0);
   // Whether the names pin at all can change without a scroll (a window made wider or narrower).
   useEffect(() => setStuck(fits && scrolled.current > headAt.current), [fits]);
+  // Remove on one of two gyms takes the table away, and in a browser focus went with its button, to the page itself:
+  // the heading that takes its place ("Pick one more gym") takes focus instead, so a screen reader says where you are.
+  const comparing = gyms.length >= 2;
+  const pickTitle = useRef<ViewInstance>(null);
+  const hadTable = useRef(comparing);
+  useEffect(() => {
+    if (comparing) {
+      hadTable.current = true;
+      return;
+    }
+    if (!hadTable.current || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    hadTable.current = false;
+    if (document.activeElement === document.body || document.activeElement === null) {
+      (pickTitle.current as unknown as { focus?: (options?: { preventScroll?: boolean }) => void } | null)?.focus?.({ preventScroll: true });
+    }
+  }, [comparing]);
 
   // Every row is worked out for your visit and place, so a cold link waits for your settings.
   if (!prefsReady) {
@@ -80,9 +97,11 @@ export default function Compare() {
       <View style={styles.empty}>
         <ScreenOptions options={{ title: 'Compare' }} />
         <HeroMark icon="compare" />
-        <Txt variant="title2" style={styles.center}>
-          {only ? 'Pick one more gym' : `Pick ${billing.limits.compare === 2 ? 'two' : `two to ${NUMBER_WORD[billing.limits.compare] ?? billing.limits.compare}`} gyms`}
-        </Txt>
+        <View ref={pickTitle} {...FOCUS_FROM_CODE}>
+          <Txt variant="title2" style={styles.center}>
+            {only ? 'Pick one more gym' : `Pick ${billing.limits.compare === 2 ? 'two' : `two to ${NUMBER_WORD[billing.limits.compare] ?? billing.limits.compare}`} gyms`}
+          </Txt>
+        </View>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
           {pickable.length > 0
             ? only

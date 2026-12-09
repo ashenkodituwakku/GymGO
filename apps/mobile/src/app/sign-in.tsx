@@ -389,6 +389,10 @@ function SignInForm() {
               placeholder="Shown on your reviews"
               autoComplete="name"
               textContentType="name"
+              autoCapitalize="words"
+              // Autocorrect would turn a name it doesn't know into a word it does.
+              autoCorrect={false}
+              spellCheck={false}
               maxLength={40}
               returnKeyType="next"
               onSubmitEditing={() => emailRef.current?.focus()}
@@ -658,6 +662,8 @@ function BornField({
         keyboardType="number-pad"
         inputMode="numeric"
         autoComplete="off"
+        autoCorrect={false}
+        spellCheck={false}
         maxLength={9}
         autoFocus={autoFocus}
         returnKeyType={last ? 'go' : 'next'}

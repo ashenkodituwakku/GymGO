@@ -436,6 +436,10 @@ function NameForm({ current, onSave }: { current: string; onSave: (name: string)
         autoFocus
         maxLength={40}
         autoComplete="name"
+        autoCapitalize="words"
+        // Autocorrect would turn a name it doesn't know into a word it does.
+        autoCorrect={false}
+        spellCheck={false}
         style={styles.input}
         accessibilityLabel="Your name"
         placeholderTextColor={color.labelTertiary}

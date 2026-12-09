@@ -38,6 +38,9 @@ export const FeedCard = memo(function FeedCard({
   useGlassRedraw();
   const more = item.exercises.length - SHOWN;
   const liked = likedLine(item);
+  const whose = item.you ? 'your' : `${firstName(item.person)}’s`;
+  // Which workout, by name and when (as the card says it): in a feed, every Like and Comment was heard the same.
+  const which = `${whose} workout, ${item.name}, ${feedWhen(item.finishedAt)}`;
   return (
     <View style={styles.card}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${feedCardLabel(item)}. Open the workout`} style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
@@ -97,7 +100,7 @@ export const FeedCard = memo(function FeedCard({
             onPress={onLike}
             accessibilityRole="button"
             accessibilityState={{ selected: item.liked }}
-            accessibilityLabel={item.liked ? 'Liked. Take your like back' : item.you ? 'Like your workout' : `Like ${firstName(item.person)}’s workout`}
+            accessibilityLabel={item.liked ? `Liked ${which}. Take your like back` : `Like ${which}`}
             style={styles.action}
           >
             <PIcon name="heart" size={20} weight={item.liked ? 'fill' : 'regular'} color={item.liked ? color.danger : color.labelSecondary} />
@@ -105,7 +108,7 @@ export const FeedCard = memo(function FeedCard({
               {item.likes > 0 ? String(item.likes) : 'Like'}
             </Txt>
           </Pressy>
-          <Pressy onPress={onComment} accessibilityRole="button" accessibilityLabel={item.comments > 0 ? `${item.comments} comment${item.comments === 1 ? '' : 's'}. Read or add one` : 'Comment'} style={styles.action}>
+          <Pressy onPress={onComment} accessibilityRole="button" accessibilityLabel={item.comments > 0 ? `${item.comments} comment${item.comments === 1 ? '' : 's'} on ${which}. Read or add one` : `Comment on ${which}`} style={styles.action}>
             <PIcon name="chat-circle" size={20} weight="regular" color={color.labelSecondary} />
             <Txt variant="subhead" color={color.labelSecondary} style={face('semibold')}>
               {item.comments > 0 ? String(item.comments) : 'Comment'}

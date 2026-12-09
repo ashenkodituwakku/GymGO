@@ -301,6 +301,8 @@ export default function Compare() {
                 else router.replace('/saved');
               }}
               accessibilityRole="button"
+              // What it clears, heard on its own in the top bar (the visible word first, for Voice Control).
+              accessibilityLabel="Clear Compare"
               hitSlop={8}
               style={styles.clear}
             >

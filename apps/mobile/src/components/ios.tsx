@@ -297,12 +297,15 @@ function HeroGlow() {
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionHeader}>
-      <Txt variant="title2" style={styles.flex}>
+      {/* A heading, as a Group's is: a screen reader's headings list (VoiceOver's rotor) went from Home's title
+          straight past Near you, Saved, Recently viewed and the rest. */}
+      <Txt variant="title2" style={styles.flex} accessibilityRole="header" level={2}>
         {title}
       </Txt>
       {/* A full 44 points to tap, in a browser too (where hitSlop does nothing), without moving the words. */}
       {action && onAction ? (
-        <Pressable onPress={onAction} accessibilityRole="button" style={styles.sectionAction}>
+        // Named with its section: "Clear" alone, heard on its own, didn't say what it clears.
+        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} style={styles.sectionAction}>
           <Txt variant="body" color={color.brand}>
             {action}
           </Txt>

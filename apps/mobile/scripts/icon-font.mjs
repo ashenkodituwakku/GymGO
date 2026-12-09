@@ -2,8 +2,9 @@
  * Cut Material Symbols (Apache License 2.0, © Google) down to the icons GymGO draws in a browser, into
  * assets/fonts/MaterialSymbolsGymGO.ttf, with the list of them beside it. The whole font is almost a megabyte
  * (426 KB sent compressed), a fifth of what a first visit downloaded, for the hundred icons the app uses;
- * this is about 16 KB. lib/earlyFonts.web.ts loads it under the whole font's name, which expo-symbols'
- * SymbolView asks for and is answered from (if it ever failed, SymbolView would load the whole font itself).
+ * this is about 16 KB. In a browser, components/SymbolGlyph.web.tsx draws each icon from it by the character
+ * written beside it here (lib/iconFont.ts loads it), in place of expo-symbols' SymbolView and its table of
+ * every icon's character; a phone keeps SymbolView.
  *
  *   node scripts/icon-font.mjs
  *
@@ -54,6 +55,6 @@ execFileSync(
 );
 writeFileSync(
   join(app, 'assets', 'fonts', 'MaterialSymbolsGymGO.json'),
-  `${JSON.stringify({ about: 'The icons in MaterialSymbolsGymGO.ttf, written by scripts/icon-font.mjs.', names }, null, 2)}\n`,
+  `${JSON.stringify({ about: 'The icons in MaterialSymbolsGymGO.ttf, and each one\'s character, written by scripts/icon-font.mjs.', names, codepoints: Object.fromEntries(names.map((name) => [name, table[name]])) }, null, 2)}\n`,
 );
 console.log(`${names.length} icons, ${codepoints.length} characters → ${out}`);

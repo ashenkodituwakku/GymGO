@@ -6,8 +6,7 @@
  * Android user sees Material's — rather than one foreign icon set everywhere.
  */
 
-import { SymbolView } from 'expo-symbols';
-import type { ComponentProps } from 'react';
+import { SymbolGlyph, type GlyphName, type GlyphWeight } from './SymbolGlyph';
 import { Platform, View } from 'react-native';
 import { iconMotion } from '@/lib/iconHover';
 import { useSwapIn } from './motion';
@@ -20,7 +19,7 @@ import { PIcon } from './PIcon';
  */
 const FILLED_PAIRS = { save: false, saved: true } as const;
 
-type SymbolName = ComponentProps<typeof SymbolView>['name'];
+type SymbolName = GlyphName;
 
 const ICONS = {
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
@@ -143,7 +142,7 @@ export function Icon({
   name: IconName;
   size?: number;
   color: string;
-  weight?: ComponentProps<typeof SymbolView>['weight'];
+  weight?: GlyphWeight;
 }) {
   // Decoration: whatever the icon means is in the label beside it or on its
   // button. In a browser the symbol is a font glyph, whose character would
@@ -162,13 +161,7 @@ export function Icon({
   }
   return (
     <View ref={swap} {...hover} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SymbolView
-        name={ICONS[name] as unknown as SymbolName}
-        size={size}
-        tintColor={color}
-        weight={weight}
-        resizeMode="scaleAspectFit"
-      />
+      <SymbolGlyph name={ICONS[name] as unknown as SymbolName} size={size} color={color} weight={weight} />
     </View>
   );
 }

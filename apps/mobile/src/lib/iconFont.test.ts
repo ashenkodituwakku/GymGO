@@ -12,9 +12,11 @@ describe('the icon font, cut down', () => {
     const start = source.indexOf('const ICONS = {');
     const block = source.slice(start, source.indexOf('} as const', start));
     const drawn = [...new Set([...block.matchAll(/web:\s*'([a-z0-9_]+)'/g)].map((match) => match[1]!))];
-    const { names } = JSON.parse(Object.values(list)[0]!) as { names: string[] };
+    const { names, codepoints } = JSON.parse(Object.values(list)[0]!) as { names: string[]; codepoints: Record<string, number> };
     expect(drawn.length).toBeGreaterThan(50);
     // Missing ones: run `node scripts/icon-font.mjs`.
     expect(drawn.filter((name) => !names.includes(name))).toEqual([]);
+    // And each with the character a browser draws it by (components/SymbolGlyph.web.tsx).
+    expect(drawn.filter((name) => !Number.isInteger(codepoints[name]))).toEqual([]);
   });
 });

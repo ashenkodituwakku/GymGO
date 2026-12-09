@@ -193,7 +193,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   The web's icon font is cut to ICONS' web names: after adding an icon to
   components/Icon.tsx, run `node scripts/icon-font.mjs` (needs Python's
   fonttools; PYTHON=python3.13 where pip put it there), or
-  lib/iconFont.test.ts fails and the icon would draw nothing.
+  lib/iconFont.test.ts fails and the icon would draw nothing. A browser
+  draws icons with SymbolGlyph.web.tsx (the font and its characters, list
+  in assets/fonts/MaterialSymbolsGymGO.json); a phone with SymbolView.
   Asked, waiting on the owner (don't act on these without an answer):
   whether opening a gym from Explore's search should keep what was typed
   (openGym clears it, as it always has); GymPal's button over Explore's

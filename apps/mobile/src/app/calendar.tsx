@@ -32,6 +32,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, setCount, weekStreak, type TrainingSession } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
+import { LIMITED } from '@/lib/limited';
 
 /** Months shown at first, and added each time you ask for earlier ones. */
 const STEP = 6;
@@ -67,11 +68,14 @@ export default function CalendarScreen() {
           Calendar
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          Sign in to see every day you trained.
+          {LIMITED ? 'A calendar of the days you trained comes with the full version of GymGO.' : 'Sign in to see every day you trained.'}
         </Txt>
-        <View style={styles.button}>
-          <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-        </View>
+        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
+        {!LIMITED && (
+          <View style={styles.button}>
+            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+          </View>
+        )}
       </PageScroll>
     );
   }

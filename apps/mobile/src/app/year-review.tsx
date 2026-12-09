@@ -30,6 +30,7 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { fromKg, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { yearReview, yearShareText } from '@/lib/yearReview';
+import { LIMITED } from '@/lib/limited';
 
 const arrive = (index: number) => FadeInDown.duration(460).delay(Math.min(index, 6) * 80).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
@@ -57,11 +58,16 @@ export default function YearReviewScreen() {
         </Txt>
         {/* The log couldn't be loaded: that says nothing about your year, so it doesn't say "No workouts". */}
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {!account.token ? 'Sign in to see your year in review.' : log.error ?? `No workouts in ${year} yet. Your year fills in as you train.`}
+          {!account.token
+            ? LIMITED
+              ? 'A year in review comes with the full version of GymGO.'
+              : 'Sign in to see your year in review.'
+            : log.error ?? `No workouts in ${year} yet. Your year fills in as you train.`}
         </Txt>
         <View style={styles.button}>
           {!account.token ? (
-            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+            // The limited version has no accounts to sign in to (lib/limited.ts).
+            !LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
           ) : log.error ? (
             <PrimaryButton label="Try again" icon="refresh" tone="quiet" onPress={log.reload} />
           ) : (

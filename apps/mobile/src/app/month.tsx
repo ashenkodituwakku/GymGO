@@ -33,6 +33,7 @@ import { durationLabel, fromKg, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { exerciseName, type Muscle } from '@/lib/workout';
 import { formatDate } from '@/lib/dates';
+import { LIMITED } from '@/lib/limited';
 
 const dayOf = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
 
@@ -62,11 +63,14 @@ export default function MonthScreen() {
           Monthly report
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          Sign in to see monthly reports of your training.
+          {LIMITED ? 'Monthly reports come with the full version of GymGO.' : 'Sign in to see monthly reports of your training.'}
         </Txt>
-        <View style={styles.button}>
-          <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-        </View>
+        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
+        {!LIMITED && (
+          <View style={styles.button}>
+            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+          </View>
+        )}
       </PageScroll>
     );
   }

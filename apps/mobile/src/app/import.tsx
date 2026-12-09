@@ -30,6 +30,7 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { unitFor, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { formatDate } from '@/lib/dates';
+import { LIMITED } from '@/lib/limited';
 
 /** Matches listed before "Show all". */
 const SHOWN = 8;
@@ -137,8 +138,9 @@ export default function ImportScreen() {
 
       {!token ? (
         <View style={styles.card}>
-          <Txt variant="body">Sign in to import workouts into your log.</Txt>
-          <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+          <Txt variant="body">{LIMITED ? 'Importing workouts comes with the full version of GymGO.' : 'Sign in to import workouts into your log.'}</Txt>
+          {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
+          {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
         </View>
       ) : (
         <>

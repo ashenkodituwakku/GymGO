@@ -26,6 +26,7 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { MAX_SPOKEN, MaxBadge } from '@/components/MaxBadge';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
+import { LIMITED } from '@/lib/limited';
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -93,9 +94,10 @@ export default function ChallengesScreen() {
         ) : (
           <>
             <Txt variant="subhead" color={color.labelSecondary}>
-              Sign in to take on a monthly challenge with your friends.
+              {LIMITED ? 'Monthly challenges come with the full version of GymGO.' : 'Sign in to take on a monthly challenge with your friends.'}
             </Txt>
-            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+            {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
+            {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
           </>
         )}
       </PageScroll>

@@ -190,6 +190,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   FOCUS_FROM_CODE), or `useFocusOnArrival` on a new form's heading.
   Redrawn puts focus back on the control drawn in the used one's place
   after a change of colours.
+  The web's icon font is cut to ICONS' web names: after adding an icon to
+  components/Icon.tsx, run `node scripts/icon-font.mjs` (needs Python's
+  fonttools; PYTHON=python3.13 where pip put it there), or
+  lib/iconFont.test.ts fails and the icon would draw nothing.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

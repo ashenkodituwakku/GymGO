@@ -20,5 +20,8 @@ import { NEEDS_BUNDLED_FACES } from './typeface';
 export function startFonts(): void {
   // A failure here is left for the later request to meet and handle, as it always did.
   if (NEEDS_BUNDLED_FACES) void loadAsync(BUNDLED_FACES).catch(() => undefined);
-  void loadAsync({ [icons.name]: { uri: icons.font } }).catch(() => undefined);
+  // The icons: only the hundred GymGO draws, cut from Material Symbols (scripts/icon-font.mjs), 16 KB where the whole
+  // font was 426 KB sent, a fifth of a first visit. Under the whole font's name, so expo-symbols' SymbolView, asking
+  // for that name, is answered from this download; if it fails, SymbolView loads the whole font itself.
+  void loadAsync({ [icons.name]: require('../../assets/fonts/MaterialSymbolsGymGO.ttf') as number }).catch(() => undefined);
 }

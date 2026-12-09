@@ -21,9 +21,11 @@ import { color, radius, space, themed } from '@/lib/theme';
 import { problems } from '@/lib/problemLog';
 
 export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
-  // A screen's code that didn't arrive (lib/crashKind.ts): the connection, not a fault to report. Try again fetches it
-  // afresh (the loader forgets a failed one).
+  // A screen's code that didn't arrive (lib/crashKind.ts): the connection, not a fault to report. In a browser Try
+  // again loads the page afresh: the code may be gone for good, from before the website was last updated, and only a
+  // fresh page knows the new names.
   const lost = codeDidntArrive(error);
+  const again = () => (lost && Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.reload() : void retry());
   // Nowhere to send a report: the limited website has no server (lib/limited.ts).
   const canReport = !lost && apiBase() !== null;
   const [note, setNote] = useState('');
@@ -77,7 +79,7 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
           : 'Something went wrong. Trying again usually fixes it, and your saved gyms and workouts are safe.'}
       </Txt>
       <View style={styles.button}>
-        <PrimaryButton label="Try again" onPress={() => void retry()} />
+        <PrimaryButton label="Try again" onPress={again} />
       </View>
 
       {canReport && (

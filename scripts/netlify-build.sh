@@ -61,6 +61,11 @@ fi
   else
     echo "GYMGO_SERVER_URL isn't set: the website goes up on its own, with no server." >&2
   fi
+  # Code or a picture that isn't there (one from before the latest deploy, asked for by a page left open) is missing,
+  # not a screen: given the page instead, the browser ran it as a script and the screen broke. A 404 is a script
+  # that didn't load, which the app explains (components/CrashScreen.tsx). Files that are there are served first.
+  echo "/_expo/*  /index.html  404"
+  echo "/assets/*  /index.html  404"
   echo "/*  /index.html  200"
 } > dist/_redirects
 

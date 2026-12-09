@@ -69,6 +69,28 @@ export function startingY(memory: ScrollPlace | null): number {
 /** How a screen comes in: a tab, or a page of the stack. */
 export type ScreenKind = 'tab' | 'page';
 
+/** What had focus as a screen was drawn again, by its role and name, to find what replaces it. A browser only. */
+type FocusMark = { role: string | null; label: string | null; text: string };
+
+function markFocus(): FocusMark | null {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  const element = document.activeElement as HTMLElement | null;
+  if (!element || element === document.body) return null;
+  return { role: element.getAttribute('role'), label: element.getAttribute('aria-label'), text: (element.innerText ?? '').trim().slice(0, 80) };
+}
+
+/** Focus the control drawn in the marked one's place, if focus was lost with it (a frame or two later at most). */
+function refocus(mark: FocusMark, frames = 0): void {
+  if (typeof document === 'undefined') return;
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const candidates = [...document.querySelectorAll<HTMLElement>(mark.role ? `[role="${CSS.escape(mark.role)}"]` : 'button, a[href], input, textarea, [tabindex]')];
+  const found = candidates.find((candidate) =>
+    mark.label !== null ? candidate.getAttribute('aria-label') === mark.label : (candidate.innerText ?? '').trim().slice(0, 80) === mark.text,
+  );
+  if (found) found.focus({ preventScroll: true });
+  else if (frames < 3) requestAnimationFrame(() => refocus(mark, frames + 1));
+}
+
 export function Redrawn({ children, kind = 'page', focused, inView = true }: { children: ReactNode; kind?: ScreenKind; focused?: boolean; inView?: boolean }) {
   const themeNow = useThemeVersion();
   // A tab out of sight (or under a page opened over the tabs) takes new colours when it's next shown: a change of
@@ -79,10 +101,19 @@ export function Redrawn({ children, kind = 'page', focused, inView = true }: { c
   const memory = useRef<ScrollPlace>({ y: 0, restore: false }).current;
   // Drawn again for new colours: the page that comes back goes back to its place.
   const drawn = useRef(version);
+  // And what had focus gets it back: drawn from scratch, the control you'd just used (Dark, a text size, on
+  // Appearance) went, and focus with it, to the page itself, so a screen reader said nothing and Tab began again.
+  const focusMark = useRef<FocusMark | null>(null);
   if (drawn.current !== version) {
     drawn.current = version;
     memory.restore = true;
+    focusMark.current = markFocus();
   }
+  useLayoutEffect(() => {
+    const mark = focusMark.current;
+    focusMark.current = null;
+    if (mark) refocus(mark);
+  }, [version]);
   return (
     <ScrollMemory.Provider value={memory}>
       <ScreenIn kind={kind} focused={focused !== false}>

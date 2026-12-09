@@ -20,7 +20,7 @@ import { EscapeCancels } from '@/components/EscapeCancels';
 import { useApp } from '@/lib/app-state';
 import { dateLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
-import { focusNextWhenGone } from '@/lib/focusNext';
+import { FOCUS_FROM_CODE, focusNextWhenGone, useFocusOnArrival } from '@/lib/focusNext';
 import { usePageTitle } from '@/lib/pageTitle';
 import { spends } from '@/lib/spendStore';
 import { isRealDay, readAmount } from '@/lib/spendInput';
@@ -201,6 +201,9 @@ function AddSpend({ onDone }: { onDone: () => void }) {
   const [label, setLabel] = useState('');
   const [startedOn, setStartedOn] = useState(localDay(new Date().toISOString()));
   const [problem, setProblem] = useState<string | null>(null);
+  // The form takes the button's place, and in a browser focus went with the button, to the page itself: its heading
+  // takes focus as it opens, so a screen reader says what's there and Tab goes on into it.
+  const arrived = useFocusOnArrival<ViewInstance>();
 
   const save = () => {
     const value = readAmount(amount);
@@ -230,7 +233,9 @@ function AddSpend({ onDone }: { onDone: () => void }) {
   return (
     <EscapeCancels onCancel={onDone}>
     <Card style={styles.card}>
-      <Txt variant="headline">Add what you pay</Txt>
+      <View ref={arrived} {...FOCUS_FROM_CODE}>
+        <Txt variant="headline">Add what you pay</Txt>
+      </View>
       <Txt variant="footnote" color={color.labelSecondary}>
         For
       </Txt>

@@ -1,7 +1,8 @@
 /**
  * WebKit clears what a website keeps (its storage, photos and all) after a week of using Safari, or any browser on an
  * iPhone or iPad, without visiting it; a website opened from the Home Screen, or the Dock on a Mac, is spared. On the
- * limited website saved gyms and progress photos are kept only there, so where that applies they say so.
+ * limited website saved gyms, trips, measurements and progress photos are kept only there, so where that applies
+ * they say so.
  */
 
 import { Platform } from 'react-native';

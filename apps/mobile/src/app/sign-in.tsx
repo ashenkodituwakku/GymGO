@@ -36,6 +36,7 @@ import { endSignIn, signInUnderWay, startSignIn } from '@/lib/signInFlow';
 import { ACCOUNT_OPTIONAL } from '@/lib/accountRule';
 import { LIMITED } from '@/lib/limited';
 import { HeroMark } from '@/components/HeroMark';
+import { andWeekAway } from '@/lib/weekAway';
 
 type Mode = 'sign_in' | 'create';
 
@@ -72,8 +73,7 @@ function NoAccountsHere() {
         Accounts come with the full version
       </Txt>
       <Txt variant="subhead" color={color.labelSecondary} style={styles.limitedCenter}>
-        This is GymGO’s limited version, with no accounts. What you keep here, like saved gyms and trips, stays in this browser. Accounts,
-        reviews and your training log on every device come with the full version.
+        {`${andWeekAway('This is GymGO’s limited version, with no accounts. What you keep here, like saved gyms and trips, stays in this browser.')} Accounts, reviews and your training log on every device come with the full version.`}
       </Txt>
       <View style={styles.limitedButton}>
         <PrimaryButton label="Back to GymGO" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />

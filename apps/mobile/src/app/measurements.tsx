@@ -28,6 +28,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { unitFor } from '@/lib/training';
 import { useTapAgainOn, AGAIN } from '@/lib/tapAgain';
+import { andWeekAway } from '@/lib/weekAway';
 
 export default function MeasurementsScreen() {
   useGlassRedraw();
@@ -208,7 +209,7 @@ export default function MeasurementsScreen() {
         <View style={styles.privacy}>
           <Icon name="lock" size={12} color={color.labelTertiary} />
           <Txt variant="caption" color={color.labelSecondary} style={styles.flex}>
-            {`Stored ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only. Not uploaded to your account.`}
+            {andWeekAway(`Stored ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only. Not uploaded to your account.`)}
           </Txt>
         </View>
       </View>

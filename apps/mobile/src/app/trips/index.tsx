@@ -26,6 +26,7 @@ import { addDays, atPlace, atWorldCity, nowIn, type Whereabouts } from '@/lib/qu
 import { MAX_NIGHTS, todayThere, tripDatesLabel, tripWhen, useTrips } from '@/lib/trips';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { useTapAgainOn, AGAIN } from '@/lib/tapAgain';
+import { andWeekAway } from '@/lib/weekAway';
 
 /** Furthest ahead a trip can start: a year. */
 const MAX_AHEAD_DAYS = 365;
@@ -235,7 +236,7 @@ export default function TripsScreen() {
             onMore={stay < MAX_NIGHTS ? () => setStay(stay + 1) : undefined}
           />
           <Txt variant="footnote" color={color.labelSecondary}>
-            {`${tripDatesLabel({ from, to: addDays(from, stay) })}. Kept ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only.`}
+            {andWeekAway(`${tripDatesLabel({ from, to: addDays(from, stay) })}. Kept ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only.`)}
           </Txt>
           <PrimaryButton label="Add trip" icon="plus" disabled={!where} onPress={save} />
           <PrimaryButton label="Cancel" tone="quiet" onPress={cancelAdding} />

@@ -228,7 +228,11 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
         pull={pull}
         record={record}
         cover={data.covers[location.id] ?? null}
-        onClose={() => setPull(null)}
+        onClose={() => {
+          setPull(null);
+          // Back to the card it was collected from (its Collection button), not the page itself, as the reveal goes.
+          focusKeyWhenDrawn(buttonsKey);
+        }}
         onOpenCollection={() => {
           setPull(null);
           onOpenCollection();

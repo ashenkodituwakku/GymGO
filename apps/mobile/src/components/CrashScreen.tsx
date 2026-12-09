@@ -14,12 +14,18 @@ import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppBadge } from './BrandMark';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
-import { api, problemText } from '@/lib/api';
+import { api, apiBase, problemText } from '@/lib/api';
+import { codeDidntArrive } from '@/lib/crashKind';
 import { browserName } from '@/lib/bugReport';
 import { color, radius, space, themed } from '@/lib/theme';
 import { problems } from '@/lib/problemLog';
 
 export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
+  // A screen's code that didn't arrive (lib/crashKind.ts): the connection, not a fault to report. Try again fetches it
+  // afresh (the loader forgets a failed one).
+  const lost = codeDidntArrive(error);
+  // Nowhere to send a report: the limited website has no server (lib/limited.ts).
+  const canReport = !lost && apiBase() !== null;
   const [note, setNote] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [problem, setProblem] = useState<string | null>(null);
@@ -63,47 +69,51 @@ export function CrashScreen({ error, retry }: ErrorBoundaryProps) {
     <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
       <AppBadge size={56} />
       <Txt variant="title2" style={styles.center} accessibilityRole="header">
-        Something went wrong
+        {lost ? 'This part didn’t load' : 'Something went wrong'}
       </Txt>
       <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-        Something went wrong. Trying again usually fixes it, and your saved gyms and workouts are safe.
+        {lost
+          ? 'Part of GymGO didn’t arrive, usually because the connection dropped. Check it, then try again. Your saved gyms and workouts are safe.'
+          : 'Something went wrong. Trying again usually fixes it, and your saved gyms and workouts are safe.'}
       </Txt>
       <View style={styles.button}>
         <PrimaryButton label="Try again" onPress={() => void retry()} />
       </View>
 
-      <View style={styles.card}>
-        {state === 'sent' ? (
-          <Txt variant="subhead" color={color.goodInk} style={styles.center}>
-            Thanks, the team has the details.
-          </Txt>
-        ) : (
-          <>
-            <Txt variant="headline">Tell the team</Txt>
-            <Txt variant="footnote" color={color.labelSecondary}>
-              Sends the error, recent warnings, the app version and your device type. It doesn’t include your personal details, location or gyms.
+      {canReport && (
+        <View style={styles.card}>
+          {state === 'sent' ? (
+            <Txt variant="subhead" color={color.goodInk} style={styles.center}>
+              Thanks, the team has the details.
             </Txt>
-            <TextField
-              label="What were you doing? (optional)"
-              inSheet={false}
-              value={note}
-              onChangeText={setNote}
-              multiline
-              maxLength={1000}
-              style={styles.note}
-              textAlignVertical="top"
-            />
-            <LiveLine>
-              {problem && (
-                <Txt variant="footnote" color={color.dangerInk}>
-                  {problem}
-                </Txt>
-              )}
-            </LiveLine>
-            <PrimaryButton label={state === 'sending' ? 'Sending…' : 'Send a bug report'} icon="bug" tone="quiet" busy={state === 'sending'} onPress={() => void send()} />
-          </>
-        )}
-      </View>
+          ) : (
+            <>
+              <Txt variant="headline">Tell the team</Txt>
+              <Txt variant="footnote" color={color.labelSecondary}>
+                Sends the error, recent warnings, the app version and your device type. It doesn’t include your personal details, location or gyms.
+              </Txt>
+              <TextField
+                label="What were you doing? (optional)"
+                inSheet={false}
+                value={note}
+                onChangeText={setNote}
+                multiline
+                maxLength={1000}
+                style={styles.note}
+                textAlignVertical="top"
+              />
+              <LiveLine>
+                {problem && (
+                  <Txt variant="footnote" color={color.dangerInk}>
+                    {problem}
+                  </Txt>
+                )}
+              </LiveLine>
+              <PrimaryButton label={state === 'sending' ? 'Sending…' : 'Send a bug report'} icon="bug" tone="quiet" busy={state === 'sending'} onPress={() => void send()} />
+            </>
+          )}
+        </View>
+      )}
 
       {__DEV__ && error?.message ? (
         <Txt variant="caption" color={color.labelSecondary} style={styles.center}>

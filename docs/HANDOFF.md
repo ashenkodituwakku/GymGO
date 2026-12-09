@@ -213,9 +213,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
   get gyms, photos and reviews from the server (it answers only to an
   account now; opening read routes is a server change); publishing
   gymgo.site; and on a real iPhone, the timer's beeps and whether the
-  keyboard covers GymPal's message box. An idea, not asked for: the
-  built-in suburbs (about 115 KB sent) could load after Home shows, but
-  search and Home read them at once, so it's more than a polish.
+  keyboard covers GymPal's message box, and whether the Home Screen copy
+  of the site starts empty (the week-away note says so, from WebKit's bug
+  tracker). Also for the owner: the limited version caps saved gyms at
+  Free's 10 with no Pro to buy there. Ideas, not asked for: the built-in
+  suburbs (about 115 KB sent) could load after Home shows, but search and
+  Home read them at once, so it's more than a polish; a service worker
+  would let the Home Screen copy open offline, but changes how the site
+  updates. Not done: deploy/Caddyfile still answers a missing /_expo or
+  /assets file with index.html (and a year's caching), as Netlify did
+  before scripts/netlify-build.sh's 404 rules; untested here, no Caddy.
 - **Sign-up on an iPhone goes to the tour** (3 Dec, Update 317). The
   sign-in screen's `done(fresh, ours)`: only the sign-in it started
   (`ours`) moves you on while `signInUnderWay()` (lib/signInFlow.ts, a

@@ -44,6 +44,7 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { lastTime, setTags, unitFor, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { addsWeight, exerciseName, setMeasure, tracksDistance } from '@/lib/workout';
+import { LIMITED } from '@/lib/limited';
 
 interface Draft {
   name: string;
@@ -170,9 +171,10 @@ export default function SessionEditScreen() {
       <PageScroll style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: '' }} />
         <Txt variant="subhead" color={color.labelSecondary}>
-          {fresh ? 'Sign in to keep your workouts.' : 'Sign in to change your workouts.'}
+          {LIMITED ? 'Keeping your workouts comes with the full version of GymGO.' : fresh ? 'Sign in to keep your workouts.' : 'Sign in to change your workouts.'}
         </Txt>
-        <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
+        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
       </PageScroll>
     );
   }

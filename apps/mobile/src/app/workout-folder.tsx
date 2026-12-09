@@ -29,6 +29,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { libraryTitle } from '@/lib/savedWorkouts';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { folderNames, tidyFolder } from '@/lib/workoutFolders';
+import { LIMITED } from '@/lib/limited';
 
 export default function WorkoutFolderScreen() {
   useGlassRedraw();
@@ -78,9 +79,10 @@ export default function WorkoutFolderScreen() {
       <PageScroll style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: '' }} />
         <Txt variant="subhead" color={color.labelSecondary}>
-          Sign in to sort your workouts into folders.
+          {LIMITED ? 'Folders for your workouts come with the full version of GymGO.' : 'Sign in to sort your workouts into folders.'}
         </Txt>
-        <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
+        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
       </PageScroll>
     );
   }

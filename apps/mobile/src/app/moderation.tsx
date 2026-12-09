@@ -20,6 +20,7 @@ import { api, type ModerationCounts } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, radius, space, themed } from '@/lib/theme';
+import { LIMITED } from '@/lib/limited';
 
 type Tab = 'waiting' | 'owners' | 'reports';
 
@@ -49,7 +50,9 @@ export default function ModerationScreen() {
         <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
           {token
             ? 'This is where moderators check reported reviews, photos and gym claims. Your account isn’t one of them.'
-            : 'This is where moderators check reported reviews, photos and gym claims. Sign in with a moderator’s account to see it.'}
+            : LIMITED
+              ? 'This is where moderators check reported reviews, photos and gym claims, which come with the full version of GymGO.'
+              : 'This is where moderators check reported reviews, photos and gym claims. Sign in with a moderator’s account to see it.'}
         </Txt>
       </View>
     );

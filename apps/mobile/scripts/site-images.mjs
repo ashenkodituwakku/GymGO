@@ -91,8 +91,12 @@ for (const [name, size] of [
 }
 
 // --- The loading screen: the app's own splash picture (app.json), at twice the size it's shown
-// (public/index.html shows it while the app's code downloads).
+// (public/index.html shows it while the app's code downloads, so it's made small: it comes with that code on a first
+// visit). WebP for browsers that take it (all current ones, Safari 14 on), about 6 KB; a PNG of fewer colours, about
+// 13 KB, for any that don't. The full-colour PNG was 58 KB, for no difference to see at this size.
 
-await sharp(join(root, 'assets', 'images', 'splash-icon.png')).resize(240, 240).png({ compressionLevel: 9 }).toFile(join(OUT, 'icons', 'splash.png'));
+const splash = sharp(join(root, 'assets', 'images', 'splash-icon.png')).resize(240, 240);
+await splash.clone().webp({ quality: 90, alphaQuality: 100 }).toFile(join(OUT, 'icons', 'splash.webp'));
+await splash.clone().png({ compressionLevel: 9, palette: true, quality: 90 }).toFile(join(OUT, 'icons', 'splash.png'));
 
 console.log('Wrote public/og.png and public/icons/');

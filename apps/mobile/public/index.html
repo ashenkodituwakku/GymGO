@@ -48,8 +48,8 @@
     </style>
     <!-- The loading screen: what shows while the app's code downloads, as the phone app's splash
          screen does (app.json): its picture on the page's own colour, light or dark. The app takes
-         it away once it's drawn (src/app/_layout.tsx). The picture is public/icons/splash.png
-         (scripts/site-images.mjs). -->
+         it away once it's drawn (src/app/_layout.tsx). The picture is public/icons/splash.webp, or
+         splash.png where WebP isn't taken (scripts/site-images.mjs). -->
     <style id="gymgo-boot-style">
       body {
         margin: 0;
@@ -179,7 +179,10 @@
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
     <div id="boot" role="status">
-      <img src="/icons/splash.png" alt="Loading GymGO" width="120" height="120" />
+      <picture>
+        <source srcset="/icons/splash.webp" type="image/webp" />
+        <img src="/icons/splash.png" alt="Loading GymGO" width="120" height="120" />
+      </picture>
       <p class="boot-late">Still loading. The first visit can take a little while on a slow connection.</p>
       <p class="boot-failed" hidden>GymGO didn’t finish loading. Check your connection, then try again.</p>
       <button type="button" hidden onclick="location.reload()">Try again</button>

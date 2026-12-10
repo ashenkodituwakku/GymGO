@@ -40,7 +40,7 @@ import { Bone, Skeleton } from '@/components/Skeleton';
 import { LIMITED } from '@/lib/limited';
 import { CITY_LIST } from '@/lib/places';
 import { loadReminders, reminderDays } from '@/lib/reminders';
-import { TAP } from '@/lib/pointer';
+import { TAP, FINE_POINTER } from '@/lib/pointer';
 import { SearchField } from '@/components/SearchField';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { searchSettings, type SettingEntry, type SettingSwitch } from '@/lib/settingsSearch';
@@ -319,7 +319,7 @@ export default function Profile() {
             title="Sounds"
             subtitle={
               Platform.OS === 'web'
-                ? 'Card reveals, check-ins, new records and the timers, once you’ve tapped the page'
+                ? `Card reveals, check-ins, new records and the timers, once you’ve ${FINE_POINTER ? 'clicked' : 'tapped'} the page`
                 : 'Card reveals, check-ins, new records and the timers'
             }
             toggle={{ value: prefs.sounds, onChange: (value) => setPref('sounds', value) }}

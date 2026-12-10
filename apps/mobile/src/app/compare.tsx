@@ -29,6 +29,7 @@ import { SheetDone } from '@/components/SheetDone';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { rubberBand } from '@/components/rubberBand';
 import { FOCUS_FROM_CODE } from '@/lib/focusNext';
+import { TAP_LOWER } from '@/lib/pointer';
 
 /** `star`: a star before the text, seen but not said (the row's heading says it's a rating). */
 type Cell = { text: string; ink?: string; strong?: boolean; star?: boolean };
@@ -105,12 +106,12 @@ export default function Compare() {
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
           {pickable.length > 0
             ? only
-              ? `${only} is selected. Select another saved gym, or tap Compare on another gym’s page.`
-              : 'Select gyms from your saved list, or tap Compare on a gym’s page.'
+              ? `${only} is selected. Select another saved gym, or ${TAP_LOWER} Compare on another gym’s page.`
+              : `Select gyms from your saved list, or ${TAP_LOWER} Compare on a gym’s page.`
             : only
-              ? `${only} is selected. Select another in Saved, or tap Compare on another gym’s page.`
+              ? `${only} is selected. Select another in Saved, or ${TAP_LOWER} Compare on another gym’s page.`
               : // Pressing and holding a gym is the iPhone app's own menu (GymCard's Link.Menu): not on the website, an iPhone's included.
-                `Select gyms in Saved, or tap Compare on a gym’s page.${Platform.OS === 'ios' ? ' On iPhone, you can also press and hold a gym on Home.' : ''}`}
+                `Select gyms in Saved, or ${TAP_LOWER} Compare on a gym’s page.${Platform.OS === 'ios' ? ' On iPhone, you can also press and hold a gym on Home.' : ''}`}
         </Txt>
         {pickable.length > 0 && (
           <View style={styles.pickList}>

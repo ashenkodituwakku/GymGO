@@ -61,6 +61,7 @@ import { agoLabel, daysAgo, freshMuscles, lastTrained } from '@/lib/exerciseLibr
 import { useTrainingLog } from '@/lib/useTraining';
 import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { TAP } from '@/lib/pointer';
 
 type KitMode = 'gym' | 'typical';
 
@@ -227,7 +228,7 @@ export default function WorkoutScreen() {
             Build a workout
           </Txt>
           <Txt variant="subhead" color={color.labelSecondary}>
-            {gymName ? `For ${gymName}. ` : ''}Tap the muscles you want to train.
+            {`${gymName ? `For ${gymName}. ` : ''}${TAP} the muscles you want to train.`}
           </Txt>
         </View>
         <Pressable

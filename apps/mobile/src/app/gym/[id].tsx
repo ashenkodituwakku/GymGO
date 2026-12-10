@@ -8,7 +8,7 @@
  */
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useOptimistic, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { MOVE_CURVE, Pressable, damp, useArrival } from '@/components/motion';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
@@ -300,18 +300,18 @@ export default function GymPage() {
           headerRight: () => (
             <View style={styles.headerButtons}>
               {!location.isDemoData && <ShareButton record={result.record} />}
-              <HeaderButton
-                icon="compare"
-                label={comparing ? 'Remove from Compare' : 'Add to Compare'}
+              <HeaderToggle
                 on={comparing}
-                onPress={() => toggleCompare(location.id)}
+                icon={() => 'compare'}
+                label={(on) => (on ? 'Remove from Compare' : 'Add to Compare')}
+                onToggle={() => toggleCompare(location.id)}
               />
-              <HeaderButton
-                icon={saved ? 'saved' : 'save'}
-                label={saved ? 'Remove from Saved' : 'Save'}
+              <HeaderToggle
                 on={saved}
-                onPress={() => {
-                  if (!saved) haptic.success();
+                icon={(on) => (on ? 'saved' : 'save')}
+                label={(on) => (on ? 'Remove from Saved' : 'Save')}
+                onToggle={(turningOn) => {
+                  if (turningOn) haptic.success();
                   account.toggleSave(location.id);
                 }}
               />
@@ -322,6 +322,38 @@ export default function GymPage() {
       {page}
       <GoogleModal record={googleOpen ? result.record : undefined} onClose={() => setGoogleOpen(false)} />
     </>
+  );
+}
+
+/**
+ * Compare or Save, in the header: it changes under your finger at once (useOptimistic) and the change follows as a
+ * transition React can pause, as what it changes is the whole app's and redraws most of it (up to a fifth of a second
+ * before the button changed, with the CPU slowed).
+ */
+function HeaderToggle({
+  on,
+  icon,
+  label,
+  onToggle,
+}: {
+  on: boolean;
+  icon: (on: boolean) => IconName;
+  label: (on: boolean) => string;
+  onToggle: (turningOn: boolean) => void;
+}) {
+  const [onNow, show] = useOptimistic(on);
+  return (
+    <HeaderButton
+      icon={icon(onNow)}
+      label={label(onNow)}
+      on={onNow}
+      onPress={() =>
+        startTransition(() => {
+          show(!onNow);
+          onToggle(!onNow);
+        })
+      }
+    />
   );
 }
 

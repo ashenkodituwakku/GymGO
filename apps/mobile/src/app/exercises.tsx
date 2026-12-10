@@ -37,14 +37,19 @@ export default function ExercisesScreen() {
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<Muscle | null>(null);
   const [kit, setKit] = useState<KitFilter>('any');
-  // The list follows the search a moment behind it, so each letter shows as you type it and the list
-  // (up to 96 moves with their pictures) is drawn after, not before, the key appears.
+  // The list follows the search and the chips a moment behind them, so each letter shows as you type it, and a chip
+  // lights under your finger, before the list (up to 96 moves with their pictures) is drawn again.
   const listQuery = useDeferredValue(query);
-  const browsing = listQuery.trim() === '' && muscle === null && kit === 'any';
+  const listMuscle = useDeferredValue(muscle);
+  const listKit = useDeferredValue(kit);
+  const browsing = listQuery.trim() === '' && listMuscle === null && listKit === 'any';
   // Yours: listed at the top while browsing, found among GymGO's by a search or filter.
   const ownState = useOwnTraining();
   const mine = useMemo(() => ownExercises(), [ownState]);
-  const groups = useMemo(() => libraryGroups({ query: listQuery, muscle, kit }, browsing ? EXERCISES : [...mine, ...EXERCISES]), [listQuery, muscle, kit, browsing, mine]);
+  const groups = useMemo(
+    () => libraryGroups({ query: listQuery, muscle: listMuscle, kit: listKit }, browsing ? EXERCISES : [...mine, ...EXERCISES]),
+    [listQuery, listMuscle, listKit, browsing, mine],
+  );
   const count = groups.reduce((sum, group) => sum + group.exercises.length, 0);
   // In a browser, the count under the filters changed without a screen reader hearing it: once you pause
   // after searching or choosing a muscle or kit, it's read out.

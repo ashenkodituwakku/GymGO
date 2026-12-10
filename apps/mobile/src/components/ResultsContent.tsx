@@ -737,6 +737,9 @@ function GymGlyph({ location }: { location: GymLocation }) {
  * the panel again) leaves the rows alone. With them inside the panel, every key drew some 80 rows' animated
  * wrappers again, and typing a suburb lagged on a phone.
  */
+/** Rows drawn the first time before the rest (ResultGroups): more than a tall screen's worth. */
+const FIRST_ROWS = 20;
+
 const ResultGroups = memo(function ResultGroups({
   results,
   visitMinute,
@@ -753,13 +756,23 @@ const ResultGroups = memo(function ResultGroups({
   inSheet: boolean;
 }) {
   useGlassRedraw();
-  const groups = useMemo(
-    () => [
-      { key: 'fits', title: null, list: results.filter((result) => result.tier !== 'ruled_out') },
-      { key: 'misses', title: TIER.ruled_out.label, list: results.filter((result) => result.tier === 'ruled_out') },
-    ],
-    [results],
-  );
+  // Drawn the first time, the first screenfuls come at once and the rest a frame later, as a transition: drawing every
+  // row together (77 in a city centre, hundreds in a big city) kept Explore's first showing waiting for rows nobody can
+  // scroll to in that frame. After that, a new search draws them all, as before.
+  const [allRows, setAllRows] = useState(false);
+  useEffect(() => {
+    if (allRows) return;
+    const frame = requestAnimationFrame(() => startTransition(() => setAllRows(true)));
+    return () => cancelAnimationFrame(frame);
+  }, [allRows]);
+  const groups = useMemo(() => {
+    const fits = results.filter((result) => result.tier !== 'ruled_out');
+    const misses = results.filter((result) => result.tier === 'ruled_out');
+    return [
+      { key: 'fits', title: null, list: allRows ? fits : fits.slice(0, FIRST_ROWS), count: fits.length },
+      { key: 'misses', title: TIER.ruled_out.label, list: allRows ? misses : misses.slice(0, Math.max(0, FIRST_ROWS - fits.length)), count: misses.length },
+    ];
+  }, [results, allRows]);
   return (
     <>
       {groups.map((group) =>
@@ -771,7 +784,7 @@ const ResultGroups = memo(function ResultGroups({
                   {group.title}
                 </Txt>
                 <Txt variant="footnote" color={color.labelSecondary}>
-                  {group.list.length}
+                  {group.count}
                 </Txt>
               </View>
             )}

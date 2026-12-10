@@ -6,7 +6,7 @@
  * pin and placed the row, so the three can never disagree.
  */
 
-import { startTransition, useEffect, useState } from 'react';
+import { startTransition, useEffect, useOptimistic, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import {
@@ -297,15 +297,7 @@ export function PlaceCard({
         />
         {!saveAndShareElsewhere && (
           <>
-            <ActionButton
-              icon={saved ? 'saved' : 'save'}
-              label={saved ? 'Saved' : 'Save'}
-              on={saved}
-              onPress={() => {
-                if (!saved) haptic.success();
-                onToggleSave?.();
-              }}
-            />
+            <SaveAction saved={saved} onToggle={onToggleSave} />
             <ActionButton
               icon="share"
               label="Share"
@@ -866,6 +858,29 @@ function Sources({ sources }: { sources: Source[] }) {
         None of this was supplied by the gym.
       </Txt>
     </View>
+  );
+}
+
+/**
+ * The card's Save. It shows its new state at once (useOptimistic, in this small part alone, so only it is drawn
+ * straight away), and the save follows as a transition React can pause: the saved list is the whole app's, so saving
+ * redraws most of it, which held the button back by over a quarter of a second with the CPU slowed.
+ */
+function SaveAction({ saved, onToggle }: { saved: boolean; onToggle?: () => void }) {
+  const [savedNow, showSaved] = useOptimistic(saved);
+  return (
+    <ActionButton
+      icon={savedNow ? 'saved' : 'save'}
+      label={savedNow ? 'Saved' : 'Save'}
+      on={savedNow}
+      onPress={() => {
+        if (!savedNow) haptic.success();
+        startTransition(() => {
+          showSaved(!savedNow);
+          onToggle?.();
+        });
+      }}
+    />
   );
 }
 

@@ -12,7 +12,6 @@
  * cover an app.
  */
 
-import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibregl from 'maplibre-gl';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
@@ -29,6 +28,17 @@ import { motionReducedHere } from '@/lib/themePrefs';
 export type { GymMapHandle, MapPin } from './map-types';
 
 import { darkMapInLight, mapStyleUrl } from '@/lib/mapStyles';
+import { MAPLIBRE_CSS } from './maplibreCss';
+
+// The map's own styles, put in the page when the map's code first runs (scripts/maplibre-css.mjs). Imported as a CSS
+// file, they were linked in the head of every page of the website, and held up its first paint, the loading screen
+// included, on pages that have no map. First in the head, as that link was, so the app's own styles still win.
+if (typeof document !== 'undefined' && !document.getElementById('maplibre-css')) {
+  const style = document.createElement('style');
+  style.id = 'maplibre-css';
+  style.textContent = MAPLIBRE_CSS;
+  document.head.prepend(style);
+}
 
 /** A dumbbell, drawn as plain rounded shapes so the preview needs no icon font. */
 const DUMBBELL = (size: string) =>

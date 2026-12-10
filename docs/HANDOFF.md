@@ -210,6 +210,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
   lib/iconFont.test.ts fails and the icon would draw nothing. A browser
   draws icons with SymbolGlyph.web.tsx (the font and its characters, list
   in assets/fonts/MaterialSymbolsGymGO.json); a phone with SymbolView.
+  No CSS file imports in web code: the website's export links every one
+  in the head of every page, holding up its first paint. maplibre-gl's
+  are a string the map puts in the page (components/maplibreCss.ts, made
+  by `node scripts/maplibre-css.mjs` after updating maplibre-gl, or
+  lib/maplibreCss.test.ts fails).
   The body drawings (components/body/paths.ts) stay out of the website's
   first download: web code reaches them only through body/bodyPaths.ts
   (fetched when a body is first drawn, or ahead when idle), never an

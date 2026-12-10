@@ -347,7 +347,8 @@ export default function Profile() {
             tile={TILE.blue}
             title="Google content"
             subtitle="Load Street View and Google’s photos without asking"
-            toggle={{ value: alwaysGoogle, onChange: (value) => setAlwaysShowGoogle(value) }}
+            // Kept outside React (lib/googleConsent.ts), so it goes at once (Row's `now`).
+            toggle={{ value: alwaysGoogle, onChange: (value) => setAlwaysShowGoogle(value), now: true }}
           />
           {!LIMITED && (
             <Row

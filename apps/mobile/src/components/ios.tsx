@@ -4,7 +4,7 @@
  * coloured icon tile, a value and a chevron.
  */
 
-import { Children, createContext, isValidElement, useContext, useId, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, startTransition, useContext, useId, useOptimistic, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Pressable } from './motion';
 import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type AnimatedRef, type SharedValue } from 'react-native-reanimated';
@@ -412,7 +412,9 @@ export function Row({
   chevron?: boolean;
   destructive?: boolean;
   /** A switch on the right instead of a value. */
-  toggle?: { value: boolean; onChange: (value: boolean) => void };
+  /** `now`: the change goes at once, not as a transition: one kept outside React (useSyncExternalStore), which React
+   *  makes at once anyway, so drawing the switch first would only add a redraw. */
+  toggle?: { value: boolean; onChange: (value: boolean) => void; now?: boolean };
   /** For a row that opens something under it: whether it's open (its chevron turns down). */
   expanded?: boolean;
 }) {
@@ -436,17 +438,7 @@ export function Row({
           {value}
         </Txt>
       ) : null}
-      {toggle ? (
-        <Toggle
-          value={toggle.value}
-          onValueChange={(next) => {
-            toggle.onChange(next);
-            // After the change: the Haptics switch buzzed going off and was silent coming on.
-            haptic.select();
-          }}
-          accessibilityLabel={title}
-        />
-      ) : null}
+      {toggle ? <RowToggle value={toggle.value} onChange={toggle.onChange} now={toggle.now} label={title} /> : null}
       {chevron ? <RowChevron expanded={expanded} /> : null}
     </View>
   );
@@ -500,6 +492,33 @@ export function SearchButton({ placeholder, onPress }: { placeholder: string; on
         {placeholder}
       </Txt>
     </Pressable>
+  );
+}
+
+/**
+ * A row's switch. In a browser it moves under your finger at once (useOptimistic) and the change follows as a
+ * transition React can pause: most switches change the whole app's settings, which redraws most of it (GymPal's
+ * took up to a fifth of a second with the CPU slowed). A phone's switch is the system's own and moves at once anyway,
+ * and there the change stays immediate, so the haptic after it (below) knows Haptics has just come on.
+ */
+function RowToggle({ value, onChange, now = false, label }: { value: boolean; onChange: (value: boolean) => void; now?: boolean; label: string }) {
+  const [on, show] = useOptimistic(value);
+  const deferred = Platform.OS === 'web' && !now;
+  return (
+    <Toggle
+      value={deferred ? on : value}
+      onValueChange={(next) => {
+        if (deferred)
+          startTransition(() => {
+            show(next);
+            onChange(next);
+          });
+        else onChange(next);
+        // After the change: the Haptics switch buzzed going off and was silent coming on.
+        haptic.select();
+      }}
+      accessibilityLabel={label}
+    />
   );
 }
 

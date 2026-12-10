@@ -11,7 +11,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { RECAP_WIDTH, RecapCard } from '@/components/RecapCard';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ListSkeleton } from '@/components/Skeleton';
-import { PrimaryButton, Txt } from '@/components/ui';
+import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { weekRecap } from '@/lib/insights';
@@ -78,11 +78,13 @@ export default function RecapScreen() {
           </View>
           <View style={styles.actions}>
             <PrimaryButton label="Share as a picture" icon="share" busy={busy} onPress={() => void share()} />
-            {line && (
-              <Txt variant="footnote" color={color.labelSecondary} style={styles.centre}>
-                {line}
-              </Txt>
-            )}
+            <LiveLine>
+              {line && (
+                <Txt variant="footnote" color={color.labelSecondary} style={styles.centre}>
+                  {line}
+                </Txt>
+              )}
+            </LiveLine>
             <Txt variant="footnote" color={color.labelSecondary} style={styles.centre}>
               The picture shows the week’s totals and your best card. It doesn’t show which days you went.
             </Txt>

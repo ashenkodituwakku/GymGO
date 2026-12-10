@@ -14,7 +14,7 @@ import { HeroMark } from '@/components/HeroMark';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { SetReward } from '@/components/SetCard';
-import { PrimaryButton, Txt } from '@/components/ui';
+import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { useApp } from '@/lib/app-state';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -114,11 +114,13 @@ export default function CardScreen() {
       <View style={styles.actions}>
         <PrimaryButton label="Share as a picture" icon="share" busy={busy} onPress={() => void share()} />
         {entry && <PrimaryButton label="Open the gym" tone="quiet" icon="gym" onPress={() => router.push({ pathname: '/gym/[id]', params: { id: entry.id } })} />}
-        {line && (
-          <Txt variant="footnote" color={color.labelSecondary} style={styles.centre}>
-            {line}
-          </Txt>
-        )}
+        <LiveLine>
+          {line && (
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.centre}>
+              {line}
+            </Txt>
+          )}
+        </LiveLine>
         <Txt variant="footnote" color={color.labelSecondary} style={styles.centre}>
           {entry
             ? 'The picture shows the gym, its city and the card design. It doesn’t show when you went.'

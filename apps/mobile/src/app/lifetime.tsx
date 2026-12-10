@@ -20,7 +20,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { ListSkeleton } from '@/components/Skeleton';
-import { PrimaryButton, Txt } from '@/components/ui';
+import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { LIMITED } from '@/lib/limited';
 import { WEEKDAYS, heavyAs, lifetimeStats } from '@/lib/lifetime';
@@ -250,11 +250,13 @@ export default function LifetimeScreen() {
         <LifetimeCard life={life} unit={unit} width={cardWidth} />
       </View>
       <PrimaryButton label="Share as a picture" icon="share" busy={busy} onPress={() => void share()} />
-      {!!line && (
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
-          {line}
-        </Txt>
-      )}
+      <LiveLine>
+        {!!line && (
+          <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
+            {line}
+          </Txt>
+        )}
+      </LiveLine>
       <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
         The picture shows your totals, favourite exercise and the month you started. It doesn’t show when or where you trained.
       </Txt>

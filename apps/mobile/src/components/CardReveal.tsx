@@ -29,7 +29,7 @@ import { GemCard } from './GemCard';
 import { CARD_FRAMES, GLOW_ROOM } from '@/lib/cardShape';
 import { Icon } from './Icon';
 import { EASE_IN, EASE_OUT, Pressable, Pressy, damp } from './motion';
-import { PrimaryButton, Txt } from './ui';
+import { PrimaryButton, Txt, LiveLine } from './ui';
 import type { CollectedGym } from '@/lib/collection';
 import { useDialogName } from '@/lib/dialogName';
 import { haptic } from '@/lib/haptics';
@@ -221,11 +221,13 @@ function Reveal({ pull, record, cover, onClose, onOpenCollection }: {
                     {sharing ? 'Making the picture…' : 'Share card'}
                   </Txt>
                 </Pressy>
-                {shareLine && (
-                  <Txt variant="caption" color="rgba(255, 255, 255, 0.8)" style={styles.centreText}>
-                    {shareLine}
-                  </Txt>
-                )}
+                <LiveLine>
+                  {shareLine && (
+                    <Txt variant="caption" color="rgba(255, 255, 255, 0.8)" style={styles.centreText}>
+                      {shareLine}
+                    </Txt>
+                  )}
+                </LiveLine>
                 <Txt variant="caption" color="rgba(255, 255, 255, 0.62)" style={styles.centreText}>
                   Check in on another day to roll again. Cards keep their best roll. Rarity is random and isn’t a rating of the gym.
                 </Txt>

@@ -36,6 +36,10 @@ async function load(token: string) {
   }
 }
 
+/** No log yet (or none: signed out, the limited version): the same empty list each time, so what's worked out from
+ *  it (a screen's useMemo, a memoised list) isn't worked out again with every redraw. Frozen, as it's shared. */
+const NO_SESSIONS = Object.freeze([]) as unknown as TrainingSession[];
+
 export function useTrainingLog(token: string | null) {
   const snapshot = useSyncExternalStore(
     (listener) => {
@@ -71,7 +75,7 @@ export function useTrainingLog(token: string | null) {
 
   const current = snapshot.status !== 'signed-out' && snapshot.token === token ? snapshot : null;
   return {
-    sessions: current?.status === 'ready' ? current.sessions : [],
+    sessions: current?.status === 'ready' ? current.sessions : NO_SESSIONS,
     status: !token ? 'signed-out' : (current?.status ?? 'loading'),
     error: current?.status === 'error' ? current.message : null,
     add,

@@ -7,7 +7,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -73,7 +73,8 @@ export default function ExercisesScreen() {
         .map(([id, record]) => ({ id, name: exerciseName(id), sessions: record.sessions })),
     [done],
   );
-  const open = (id: string) => router.push({ pathname: '/progress/[exercise]', params: { exercise: id } });
+  // The same function from one letter to the next, for the memoised list (ExerciseGroups).
+  const open = useCallback((id: string) => router.push({ pathname: '/progress/[exercise]', params: { exercise: id } }), [router]);
   const makeOwn = () => (billing.isPro ? router.push('/exercise-edit') : openPro('exercises'));
 
   return (
@@ -183,6 +184,28 @@ export default function ExercisesScreen() {
         </View>
       )}
 
+      <ExerciseGroups groups={groups} done={done} onOpen={open} />
+    </PageScroll>
+  );
+}
+
+/**
+ * GymGO's moves, by muscle: up to 96 rows with their pictures. Memoised: a letter typed in the search redraws the box at
+ * once and this only when the search behind it (useDeferredValue) catches up. Drawn with every letter, the first ones
+ * took a quarter of a second each on a slowed-down iPhone.
+ */
+const ExerciseGroups = memo(function ExerciseGroups({
+  groups,
+  done,
+  onOpen,
+}: {
+  groups: ReturnType<typeof libraryGroups>;
+  done: ReturnType<typeof personalRecords>;
+  onOpen: (id: string) => void;
+}) {
+  useGlassRedraw();
+  return (
+    <>
       {groups.map((group) => (
         <View key={group.muscle} style={styles.section}>
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
@@ -194,7 +217,7 @@ export default function ExercisesScreen() {
               return (
                 <Pressable
                   key={exercise.id}
-                  onPress={() => open(exercise.id)}
+                  onPress={() => onOpen(exercise.id)}
                   accessibilityRole="button"
                   accessibilityLabel={`${exercise.name}. ${kitText(exercise)}${times ? `. Done ${times} time${times === 1 ? '' : 's'}` : ''}`}
                   style={({ pressed }) => [styles.row, index > 0 && styles.rowLine, pressed && { backgroundColor: color.fill }]}
@@ -222,9 +245,9 @@ export default function ExercisesScreen() {
           </View>
         </View>
       ))}
-    </PageScroll>
+    </>
   );
-}
+});
 
 const styles = themed(() =>
   StyleSheet.create({

@@ -1106,8 +1106,9 @@ function MapScreen() {
           { icon: 'locate', accessibilityLabel: locating ? 'Finding you' : 'Show gyms near me', onPress: () => void locate(), busy: locating },
         ]}
       />
-      {/* The weather where you're searching, under the buttons; nothing until there's a forecast. */}
-      {prefsReady && <WeatherBadge />}
+      {/* The weather where you're searching, under the buttons. Not on the limited version: it comes through GymGO's
+          server, which that hasn't, and Home leaves it out there too (lib/homeWidgets.ts). */}
+      {prefsReady && !LIMITED && <WeatherBadge />}
     </View>
   );
 

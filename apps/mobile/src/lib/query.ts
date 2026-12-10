@@ -33,7 +33,7 @@ import { AU_GYMS } from '@gymgo/au-data';
 import { US_GYMS } from '@gymgo/usa-data';
 import { EU_GYMS } from '@gymgo/eu-data';
 import { WORLD_GYMS } from '@gymgo/world-data';
-import { CITIES, DEFAULT_PLACE, type AppPlace, type WorldCity } from './places';
+import { CITIES, DEFAULT_PLACE, localBudget, type AppPlace, type WorldCity } from './places';
 
 /**
  * The records bundled into the app: real Melbourne first, then the other
@@ -426,6 +426,25 @@ export const TIME_PRESETS = [6 * 60, 9 * 60, 12 * 60, 17 * 60, 19 * 60, 21 * 60]
 export const BUDGET_PRESETS = [null, 1500, 2000, 2500, 3000, 4000] as const;
 /** The budget one tap sets, from Home's shortcut or Explore's chip: the same in both (in the country's own sizes, by localBudget). */
 export const QUICK_BUDGET = 3000;
+
+/** Explore's quick chips, each turned on or off: the filters it leaves. Kit: dumbbells off forgets their weight too. */
+export function withEquipmentToggled(current: Filters, id: string): Filters {
+  const has = current.equipment.includes(id);
+  return {
+    ...current,
+    equipment: has ? current.equipment.filter((item) => item !== id) : [...current.equipment, id],
+    dumbbellMinKg: id === 'dumbbells' && has ? null : current.dumbbellMinKg,
+  };
+}
+
+/** The budget chip: QUICK_BUDGET in the country's own sizes (A$30, but ¥3,000), or none. */
+export function withBudgetToggled(current: Filters): Filters {
+  return { ...current, budgetMinor: current.budgetMinor !== null ? null : localBudget(QUICK_BUDGET, current.countryCode) };
+}
+
+export function withHoursToggled(current: Filters, need: HoursNeed): Filters {
+  return { ...current, hours: current.hours === need ? null : need };
+}
 export const DUMBBELL_PRESETS = [null, 20, 30, 40, 50] as const;
 
 /** The equipment offered as quick chips, most-asked first. */

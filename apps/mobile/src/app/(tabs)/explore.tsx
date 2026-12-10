@@ -34,7 +34,7 @@ import { EMPTY, locatedNotice, placeWords } from '@/lib/copy';
 import { openingPlace } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
 import { focusBack } from '@/lib/focusNext';
-import { cityAt, cityNear, localBudget, type AppPlace, type WorldCity } from '@/lib/places';
+import { cityAt, cityNear, type AppPlace, type WorldCity } from '@/lib/places';
 import { useApp } from '@/lib/app-state';
 import { placeForEnter, suggestGyms } from '@/lib/gymSearch';
 import { foldNamesAhead, suggest, suggestionForEnter, type Suggestion } from '@/lib/suggest';
@@ -42,7 +42,7 @@ import { useRecentPlaces, type RecentPlace } from '@/lib/recentPlaces';
 import type { PackTown } from '@/lib/countryPack';
 import { useBottomClearance, useOverhang } from '@/lib/layout';
 import { resultFor } from '@/lib/results';
-import { QUICK_BUDGET, SORTS, THIS_AREA, YOUR_LOCATION, applyRelaxation, atPlace, atWorldCity, boxDrift, inArea, moveTo, nameForArea, runSearchShared } from '@/lib/query';
+import { SORTS, THIS_AREA, YOUR_LOCATION, applyRelaxation, atPlace, atWorldCity, boxDrift, inArea, moveTo, nameForArea, runSearchShared, withBudgetToggled, withEquipmentToggled, withHoursToggled } from '@/lib/query';
 import { checkTimeZoneSupport } from '@/lib/selfcheck';
 import { CHILD_TOUCH, NO_TOUCH, color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { FiltersContent } from '@/components/FiltersContent';
@@ -765,25 +765,10 @@ function MapScreen() {
 
   // --- Filters and account ----------------------------------------------------
 
-  const toggleEquipment = useCallback((id: string) => {
-    setFilters((current) => {
-      const has = current.equipment.includes(id);
-      return {
-        ...current,
-        equipment: has ? current.equipment.filter((item) => item !== id) : [...current.equipment, id],
-        dumbbellMinKg: id === 'dumbbells' && has ? null : current.dumbbellMinKg,
-      };
-    });
-  }, []);
-
-  const toggleBudget = useCallback(() => {
-    // In the country's own sizes: A$30, but ¥3,000.
-    setFilters((current) => ({ ...current, budgetMinor: current.budgetMinor !== null ? null : localBudget(QUICK_BUDGET, current.countryCode) }));
-  }, []);
-
-  const toggleHours = useCallback((need: HoursNeed) => {
-    setFilters((current) => ({ ...current, hours: current.hours === need ? null : need }));
-  }, []);
+  // The quick chips' changes (lib/query.ts), the same ones the chips show at once (ResultsContent).
+  const toggleEquipment = useCallback((id: string) => setFilters((current) => withEquipmentToggled(current, id)), []);
+  const toggleBudget = useCallback(() => setFilters(withBudgetToggled), []);
+  const toggleHours = useCallback((need: HoursNeed) => setFilters((current) => withHoursToggled(current, need)), []);
 
   const relax = useCallback(
     (index: number) => {

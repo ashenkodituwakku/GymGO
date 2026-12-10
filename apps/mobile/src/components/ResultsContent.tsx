@@ -5,7 +5,7 @@
  * rather than over the map, so the map is never covered by more than it needs.
  */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -17,7 +17,7 @@ import { MATCH, suggestionKey, title, type Suggestion } from '@/lib/suggest';
 import type { RecentPlace } from '@/lib/recentPlaces';
 import { EMPTY, PLACEHOLDER_SHORT, mapPrompt, TIER, lookupLine, searchPrompt, summaryLine, timeLabel, visitWhen } from '@/lib/copy';
 import type { Lookup } from '@/lib/app-state';
-import { QUICK_BUDGET, SORTS, activeFilterCount, nearLabel, visitIsLater, type Filters } from '@/lib/query';
+import { QUICK_BUDGET, SORTS, activeFilterCount, nearLabel, visitIsLater, withBudgetToggled, withEquipmentToggled, withHoursToggled, type Filters } from '@/lib/query';
 import { FIELD_FRAME, NO_WEB_OUTLINE, color, concentric, face, radius, shadow, space, themed } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
 import { MarkImage, useGymMark } from './BrandLogo';
@@ -349,6 +349,18 @@ export const ResultsContent = memo(function ResultsContent({
 
   // Quick filters, in a row that scrolls sideways.
   // Nothing typed changes the chips: kept as they are while you type, so each letter doesn't draw all of them again.
+  // A chip lights under your finger at once (useOptimistic), and the change itself follows as a transition React can
+  // pause: the filters are the whole app's, so changing them redraws most of it (about 480 parts on Explore), which held
+  // the chip back by up to a quarter of a second with the CPU slowed. The changes are lib/query.ts's, as Explore's.
+  const [chipFilters, showChips] = useOptimistic(filters, (current: Filters, change: (from: Filters) => Filters) => change(current));
+  const quick = useCallback(
+    (change: (from: Filters) => Filters, commit: () => void) =>
+      startTransition(() => {
+        showChips(change);
+        commit();
+      }),
+    [showChips],
+  );
   const chips = useMemo(
     () => (
       <ScrollView
@@ -378,21 +390,41 @@ export const ResultsContent = memo(function ResultsContent({
         {/* The budget that's on, set from anywhere (Home's tile, Filters); tapping it clears it. */}
         {tracksPrices(filters.countryCode) && (
           <Chip
-            label={`Under ${moneyLabel(filters.budgetMinor ?? localBudget(QUICK_BUDGET, filters.countryCode), filters.countryCode)}`}
-            selected={filters.budgetMinor !== null}
-            onPress={onToggleBudget}
+            label={`Under ${moneyLabel(chipFilters.budgetMinor ?? localBudget(QUICK_BUDGET, filters.countryCode), filters.countryCode)}`}
+            selected={chipFilters.budgetMinor !== null}
+            onPress={() => quick(withBudgetToggled, onToggleBudget)}
           />
         )}
-        <Chip label={HOURS_LABELS.late} selected={filters.hours === 'late'} onPress={() => onToggleHours('late')} />
-        <Chip label={HOURS_LABELS.allDay} selected={filters.hours === 'allDay'} onPress={() => onToggleHours('allDay')} />
-        <Chip label="Squat rack" selected={filters.equipment.includes('squat_rack')} onPress={() => onToggleEquipment('squat_rack')} />
-        <Chip label="Dumbbells" selected={filters.equipment.includes('dumbbells')} onPress={() => onToggleEquipment('dumbbells')} />
-        <Chip label="Cables" selected={filters.equipment.includes('cable_station')} onPress={() => onToggleEquipment('cable_station')} />
-        <Chip label="Platform" selected={filters.equipment.includes('lifting_platform')} onPress={() => onToggleEquipment('lifting_platform')} />
+        <Chip label={HOURS_LABELS.late} selected={chipFilters.hours === 'late'} onPress={() => quick((from) => withHoursToggled(from, 'late'), () => onToggleHours('late'))} />
+        <Chip
+          label={HOURS_LABELS.allDay}
+          selected={chipFilters.hours === 'allDay'}
+          onPress={() => quick((from) => withHoursToggled(from, 'allDay'), () => onToggleHours('allDay'))}
+        />
+        <Chip
+          label="Squat rack"
+          selected={chipFilters.equipment.includes('squat_rack')}
+          onPress={() => quick((from) => withEquipmentToggled(from, 'squat_rack'), () => onToggleEquipment('squat_rack'))}
+        />
+        <Chip
+          label="Dumbbells"
+          selected={chipFilters.equipment.includes('dumbbells')}
+          onPress={() => quick((from) => withEquipmentToggled(from, 'dumbbells'), () => onToggleEquipment('dumbbells'))}
+        />
+        <Chip
+          label="Cables"
+          selected={chipFilters.equipment.includes('cable_station')}
+          onPress={() => quick((from) => withEquipmentToggled(from, 'cable_station'), () => onToggleEquipment('cable_station'))}
+        />
+        <Chip
+          label="Platform"
+          selected={chipFilters.equipment.includes('lifting_platform')}
+          onPress={() => quick((from) => withEquipmentToggled(from, 'lifting_platform'), () => onToggleEquipment('lifting_platform'))}
+        />
       </ScrollView>
     ),
     // The glass level too: a change of it alone draws the panel again in place (useGlassRedraw), not afresh.
-    [filters, onSort, onOpenFilters, onToggleBudget, onToggleHours, onToggleEquipment, glassNow],
+    [filters, chipFilters, quick, onSort, onOpenFilters, onToggleBudget, onToggleHours, onToggleEquipment, glassNow],
   );
 
   const body = (

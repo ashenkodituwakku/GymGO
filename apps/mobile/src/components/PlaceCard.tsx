@@ -98,12 +98,7 @@ export function PlaceHeader({
   const buttons = (
     <>
       {onExpand && <RoundToggle icon="expand" label="Open full screen" onPress={onExpand} />}
-      <RoundToggle
-        icon="compare"
-        on={comparing}
-        label={comparing ? 'Remove from Compare' : 'Add to Compare'}
-        onPress={() => toggleCompare(location.id)}
-      />
+      <CompareToggle on={comparing} onToggle={() => toggleCompare(location.id)} />
       <CloseButton onPress={onClose} />
     </>
   );
@@ -858,6 +853,24 @@ function Sources({ sources }: { sources: Source[] }) {
         None of this was supplied by the gym.
       </Txt>
     </View>
+  );
+}
+
+/** The card's Add to Compare: on at once, the change following as a transition, as Save does (below). */
+function CompareToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  const [onNow, show] = useOptimistic(on);
+  return (
+    <RoundToggle
+      icon="compare"
+      on={onNow}
+      label={onNow ? 'Remove from Compare' : 'Add to Compare'}
+      onPress={() =>
+        startTransition(() => {
+          show(!onNow);
+          onToggle();
+        })
+      }
+    />
   );
 }
 

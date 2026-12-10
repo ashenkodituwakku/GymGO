@@ -7,7 +7,7 @@
 
 import { PriceChanges } from '@/components/PriceChanges';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { GymRow } from '@/components/GymRow';
 import { LIST_FADE_OUT, LIST_GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
@@ -360,14 +360,21 @@ const styles = themed(() => StyleSheet.create({
   unsave: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 }));
 
-/** The compare tick beside a saved gym: it sinks under a finger and pops when ticked. */
-function CompareTick({ on, name, onPress }: { on: boolean; name: string; onPress: () => void }) {
+/**
+ * The compare tick beside a saved gym: it sinks under a finger and pops when ticked. It ticks at once (useOptimistic)
+ * and the change follows as a transition: what's being compared is the whole app's, so changing it redraws most of it.
+ */
+function CompareTick({ on: chosen, name, onPress }: { on: boolean; name: string; onPress: () => void }) {
+  const [on, show] = useOptimistic(chosen);
   const pop = usePop(on);
   return (
     <Pressy
       onPress={() => {
         haptic.select();
-        onPress();
+        startTransition(() => {
+          show(!on);
+          onPress();
+        });
       }}
       accessibilityRole="checkbox"
       aria-checked={on}

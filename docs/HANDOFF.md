@@ -192,6 +192,14 @@ mobile 550, domain 191 and web 39 tests, all passing.
   FOCUS_FROM_CODE), or `useFocusOnArrival` on a new form's heading.
   Redrawn puts focus back on the control drawn in the used one's place
   after a change of colours.
+  A control that changes the whole app's state (the filters, saved gyms,
+  what's compared) shows its own new state at once with `useOptimistic`,
+  held in a small part of its own so only that draws straight away
+  (PlaceCard's SaveAction and CompareToggle, the gym page's HeaderToggle,
+  Saved's CompareTick, FiltersContent, ResultsContent's chips), and makes
+  the change in `startTransition`. A hook with nothing to give returns
+  the same empty value each time (useTrainingLog's NO_SESSIONS), never a
+  new `[]`, or every memo built on it runs again each redraw.
   Whether a key press or focus is a dialog's (GymPal, a sort or time
   choice) rather than the page's under it: `inDialog(event.target)`
   (lib/inDialog.ts), never `closest('[aria-modal="true"]')` alone, as a

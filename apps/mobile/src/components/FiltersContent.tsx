@@ -4,6 +4,7 @@
  * never a moment where the controls and the results disagree.
  */
 
+import { startTransition, useOptimistic } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from './motion';
 import { AMENITIES, HOURS_LABELS, equipmentLabel, type AmenityId, type HoursNeed, type Tri } from '@gymgo/domain';
@@ -28,8 +29,8 @@ import { Chip, PrimaryButton, Txt } from './ui';
 const ACCESS: Array<{ id: AmenityId; label: string }> = AMENITIES.filter((amenity) => amenity.group === 'accessibility').map((amenity) => ({ id: amenity.id, label: amenity.label }));
 
 export function FiltersContent({
-  filters,
-  onChange,
+  filters: committed,
+  onChange: commitFilters,
   counts,
   onDone,
 }: {
@@ -38,6 +39,15 @@ export function FiltersContent({
   counts: { confirmed: number; needs_confirmation: number };
   onDone: () => void;
 }) {
+  // What you pick shows at once (useOptimistic), and the change follows as a transition React can pause: the filters
+  // are the whole app's, and a new visit time, which recolours every gym, kept the time you tapped waiting up to half
+  // a second with the CPU slowed.
+  const [filters, show] = useOptimistic(committed, (_current: Filters, next: Filters) => next);
+  const onChange = (next: Filters) =>
+    startTransition(() => {
+      show(next);
+      commitFilters(next);
+    });
   const today = nowIn(filters.timezone).date;
   const country = filters.countryCode;
   const tomorrow = addDays(today, 1);

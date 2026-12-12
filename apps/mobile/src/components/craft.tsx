@@ -228,7 +228,9 @@ html[data-gg-calm] [data-gg-draw] path { animation: none; stroke-dasharray: none
 @media (hover: hover) {
   [data-gg-pile] > * { transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1); }
   [data-gg-pile] > *:hover { transform: translateY(-4px) scale(1.08); }
-  [data-gg-pile] > *:hover + *, [data-gg-pile] > *:has(+ *:hover) { transform: translateY(-2px); }
+  [data-gg-pile] > *:hover + * { transform: translateY(-2px); }
+  /* Its own rule: a browser without :has() drops a whole rule it can't read, and the face after would lose its lift too. */
+  [data-gg-pile] > *:has(+ *:hover) { transform: translateY(-2px); }
 }
 html[data-gg-calm] [data-gg-pile] > * { transition: none; transform: none !important; }
 @media (prefers-reduced-motion: reduce) { [data-gg-pile] > * { transition: none; transform: none !important; } }
@@ -255,7 +257,10 @@ html[data-gg-calm] [role="button"]:hover [data-gg-stack] > * { transform: none; 
 [data-gg-glow]::before {
   content: '';
   position: absolute;
-  inset: -3px;
+  top: -3px;
+  right: -3px;
+  bottom: -3px;
+  left: -3px;
   border-radius: inherit;
   z-index: -1;
   pointer-events: none;

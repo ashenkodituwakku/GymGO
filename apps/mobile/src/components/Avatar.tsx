@@ -15,7 +15,7 @@ import { color, currentPaint, face, radius, themed } from '@/lib/theme';
 import { BrandFill } from './BrandFill';
 import { Txt } from './ui';
 
-type Variant = 'largeTitle' | 'title' | 'headline' | 'subhead';
+type Variant = 'largeTitle' | 'title' | 'headline' | 'subhead' | 'caption';
 
 export function Avatar({
   account,
@@ -73,7 +73,7 @@ function Face({ account, size, variant, person }: { account: Pick<Account, 'disp
   return (
     <View style={[styles.initial, shape, person !== undefined && { backgroundColor: personColour(person) }]}>
       {person === undefined && <BrandFill />}
-      <Txt variant={variant} color={color.onBrand} style={variant === 'subhead' ? face('semibold') : undefined}>
+      <Txt variant={variant} color={color.onBrand} style={variant === 'subhead' || variant === 'caption' ? face('semibold') : undefined}>
         {account.displayName.slice(0, 1).toUpperCase()}
       </Txt>
     </View>

@@ -201,7 +201,7 @@ export function usePopDigits(key: string) {
   return ref;
 }
 
-const SHIMMER_CSS = `
+const CRAFT_CSS = `
 @keyframes gg-shimmer { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 [data-gg-shimmer] {
   -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.55) 40%, #000 50%, rgba(0, 0, 0, 0.55) 60%);
@@ -219,6 +219,15 @@ html[data-gg-calm] [data-gg-shimmer] { animation: none; -webkit-mask-image: none
 html[data-gg-calm] [data-gg-draw] path { animation: none; stroke-dasharray: none; }
 @media (prefers-reduced-motion: reduce) { [data-gg-draw] path { animation: none; stroke-dasharray: none; } }
 
+/* A pile of faces under the mouse: the face lifts, and its neighbours lift a little with it. */
+@media (hover: hover) {
+  [data-gg-pile] > * { transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+  [data-gg-pile] > *:hover { transform: translateY(-4px) scale(1.08); }
+  [data-gg-pile] > *:hover + *, [data-gg-pile] > *:has(+ *:hover) { transform: translateY(-2px); }
+}
+html[data-gg-calm] [data-gg-pile] > * { transition: none; transform: none !important; }
+@media (prefers-reduced-motion: reduce) { [data-gg-pile] > * { transition: none; transform: none !important; } }
+
 /* A cleared field's placeholder waiting while the words it had dissolve, then coming back. */
 @keyframes gg-placeholder-back { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
 input[data-gg-clearing]::placeholder { animation: gg-placeholder-back 520ms ease-out both; }
@@ -230,8 +239,19 @@ function installCss(): void {
   styled = true;
   const style = document.createElement('style');
   style.setAttribute('data-gymgo', 'craft');
-  style.textContent = SHIMMER_CSS;
+  style.textContent = CRAFT_CSS;
   document.head.appendChild(style);
+}
+
+/**
+ * A pile of faces (who liked a workout) that answers the mouse: the face
+ * under it lifts, its neighbours a little with it. Spread onto the view
+ * holding the faces. In a browser with a mouse; still with Reduce Motion.
+ */
+export function pileHover(): object {
+  if (Platform.OS !== 'web') return {};
+  installCss();
+  return { dataSet: { ggPile: '' } };
 }
 
 /**

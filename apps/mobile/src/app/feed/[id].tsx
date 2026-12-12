@@ -13,7 +13,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { ExerciseGlyph } from '@/components/ExerciseGlyph';
-import { FeedByline, FeedStats, LikeHeart } from '@/components/FeedCard';
+import { FacePile, FeedByline, FeedStats, LikeHeart } from '@/components/FeedCard';
 import { useBlurSwap } from '@/components/craft';
 import { Icon } from '@/components/Icon';
 import { Group, Row, TILE } from '@/components/ios';
@@ -299,6 +299,7 @@ export default function FeedWorkoutScreen() {
                 <LikeHeart liked={item.liked} asked={askedLike} />
                 <LikeWord liked={item.liked} />
               </Pressy>
+              {!!liked && <FacePile people={item.likedBy} total={item.likes} youFirst={item.liked} />}
               {!!liked && (
                 <Txt variant="footnote" color={color.labelSecondary} style={styles.flex}>
                   {liked}

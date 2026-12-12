@@ -133,8 +133,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
   success tick's heavier blur. `ChoiceSheet grow` makes a menu growing
   from the control just pressed (`pressedRect()`), on a wide web screen
   only; leave it off for the training screens' uses unless asked.
-  Owner questions: where the gooey + menu, the face pile, the card stack
-  and the organic glow should go, if anywhere.
+  `FacePile` (FeedCard.tsx) is who liked a workout; `pileHover()` gives a
+  row of faces its lift under the mouse.
+  Owner questions: where the gooey + menu, the card stack and the organic
+  glow should go, if anywhere.
 - **Polish: gymgo.site as an iPhone sees it** (3 Dec, Update 318). Hints
   about gestures say where they work: pressing and holding a gym is the
   iPhone app's `Link.Menu`, never the website. Check narrow phones at 375

@@ -13,7 +13,7 @@ import { ExerciseGlyph } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { PIcon } from './PIcon';
 import { Pressable, Pressy, usePop } from './motion';
-import { burst, usePopDigits } from './craft';
+import { burst, pileHover, usePopDigits } from './craft';
 import { useGlassRedraw } from './Redrawn';
 import { Txt } from './ui';
 import type { FeedItem } from '@/lib/api';
@@ -93,9 +93,12 @@ export const FeedCard = memo(function FeedCard({
       {/* Likes and comments. */}
       <View style={styles.foot}>
         {!!liked && (
-          <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1} style={styles.likedLine}>
-            {liked}
-          </Txt>
+          <View style={styles.likedRow}>
+            <FacePile people={item.likedBy} total={item.likes} youFirst={item.liked} />
+            <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1} style={styles.likedLine}>
+              {liked}
+            </Txt>
+          </View>
         )}
         <View style={styles.actions}>
           <LikeButton liked={item.liked} likes={item.likes} which={which} onLike={onLike} />
@@ -110,6 +113,39 @@ export const FeedCard = memo(function FeedCard({
     </View>
   );
 });
+
+/** Faces shown in a pile before the rest are counted. */
+const PILE = 3;
+const FACE = 22;
+
+/**
+ * Who liked it, as a small pile of faces before the line that names them
+ * (which says it all, so a screen reader skips these): up to three, then
+ * how many more. Under a mouse the face lifts, its neighbours with it
+ * (craft.tsx). Your own face first when you've liked it, as the line has
+ * You first.
+ */
+export function FacePile({ people, total, youFirst }: { people: FeedItem['likedBy']; total: number; youFirst: boolean }) {
+  const shown = people.slice(0, PILE);
+  if (shown.length === 0) return null;
+  const more = total - shown.length;
+  return (
+    <View style={styles.pile} {...pileHover()} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {shown.map((person, index) => (
+        <View key={person.id} style={[styles.face, index > 0 && styles.faceOver, { zIndex: PILE + 1 - index }]}>
+          <Avatar account={{ displayName: person.displayName, avatarUrl: person.avatarUrl }} size={FACE} variant="caption" person={youFirst && index === 0 ? undefined : person.displayName} />
+        </View>
+      ))}
+      {more > 0 && (
+        <View style={[styles.face, styles.faceOver, styles.moreFaces]}>
+          <Txt variant="caption" color={color.labelSecondary} style={face('semibold')} maxFontSizeMultiplier={1.2}>
+            +{more}
+          </Txt>
+        </View>
+      )}
+    </View>
+  );
+}
 
 /**
  * A Like's heart: it pops as it fills, and when you've just liked (`asked`
@@ -227,7 +263,13 @@ const styles = themed(() =>
     record: { flexDirection: 'row', alignItems: 'center', gap: 3, maxWidth: '40%', paddingHorizontal: space[2], paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.maybeTint },
     more: { paddingLeft: 44 + space[3] },
     foot: { paddingHorizontal: space[4], paddingBottom: space[2], gap: space[1], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator, paddingTop: space[2] },
-    likedLine: { paddingTop: 2 },
+    likedRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+    likedLine: { flex: 1, minWidth: 0 },
+    pile: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
+    // Each face ringed in the card's colour, so where they overlap reads as one in front of the next.
+    face: { borderRadius: (FACE + 4) / 2, borderWidth: 2, borderColor: color.card, backgroundColor: color.card },
+    faceOver: { marginLeft: -7 },
+    moreFaces: { minWidth: FACE + 4, height: FACE + 4, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
     actions: { flexDirection: 'row', gap: space[2], marginLeft: -space[2] },
     action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space[2], borderRadius: radius.md },
   }),

@@ -332,6 +332,8 @@ export function Chip({
    */
   action?: boolean;
 }) {
+  // Its words crossing over softly when they change (the sort order, the visit time).
+  const swap = useBlurSwap(label);
   return (
     <Pressy
       onPress={() => {
@@ -346,9 +348,11 @@ export function Chip({
     >
       {selected && <BrandFill />}
       {icon && <Icon name={icon} size={14} color={selected ? color.onBrand : color.label} />}
-      <Txt variant="subhead" color={selected ? color.onBrand : color.label} style={styles.chipText} trim>
-        {label}
-      </Txt>
+      <View ref={swap}>
+        <Txt variant="subhead" color={selected ? color.onBrand : color.label} style={styles.chipText} trim>
+          {label}
+        </Txt>
+      </View>
     </Pressy>
   );
 }

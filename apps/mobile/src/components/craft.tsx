@@ -105,8 +105,9 @@ export function useBlurSwap(key: string) {
       holder: element.offsetParent,
       left: element.offsetLeft,
       top: element.offsetTop,
-      width: element.offsetWidth,
-      height: element.offsetHeight,
+      // A point more than its size rounded down, so words that just fitted don't wrap in the copy.
+      width: element.offsetWidth + 1,
+      height: element.offsetHeight + 1,
     };
     if (!changed || !last || !moving(ref)) return;
     element.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 260, delay: 40, easing: OUT, fill: 'backwards' });
@@ -156,7 +157,7 @@ export function usePopDigits(key: string) {
     const words = element.querySelector('div, span') ?? element;
     const line = parseFloat(window.getComputedStyle(words).lineHeight);
     if (Number.isFinite(line) && element.offsetHeight > line * 1.6) return;
-    const ghost = overlay(element, { left: element.offsetLeft, top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight }, holder);
+    const ghost = overlay(element, { left: element.offsetLeft, top: element.offsetTop, width: element.offsetWidth + 1, height: element.offsetHeight + 1 }, holder);
     // On one line, as the number is: each character a piece of its own would otherwise let it break between any two.
     for (const part of [ghost, ...ghost.querySelectorAll<HTMLElement>('*')]) part.style.whiteSpace = 'nowrap';
     // Each character its own piece, so each can move; spaces stay as they are, to keep the line's spacing.

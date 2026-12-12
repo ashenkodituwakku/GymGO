@@ -7,7 +7,7 @@
  */
 
 import { useRouter } from 'expo-router';
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -194,6 +194,9 @@ export default function ExercisesScreen() {
   );
 }
 
+/** Moves drawn the first time before the rest (ExerciseGroups): more than a tall screen's worth. */
+const FIRST_ROWS = 20;
+
 /**
  * GymGO's moves, by muscle: up to 96 rows with their pictures. Memoised: a letter typed in the search redraws the box at
  * once and this only when the search behind it (useDeferredValue) catches up. Drawn with every letter, the first ones
@@ -209,12 +212,31 @@ const ExerciseGroups = memo(function ExerciseGroups({
   onOpen: (id: string) => void;
 }) {
   useGlassRedraw();
+  // The first time, the first screenfuls of moves come at once and the rest a frame later, as a transition (as
+  // Explore's list does): every move and its picture together held the page back on opening.
+  const [allRows, setAllRows] = useState(false);
+  useEffect(() => {
+    if (allRows) return;
+    const frame = requestAnimationFrame(() => startTransition(() => setAllRows(true)));
+    return () => cancelAnimationFrame(frame);
+  }, [allRows]);
+  const shown = useMemo(() => {
+    if (allRows) return groups;
+    let left = FIRST_ROWS;
+    const first: typeof groups = [];
+    for (const group of groups) {
+      if (left <= 0) break;
+      first.push({ ...group, exercises: group.exercises.slice(0, left) });
+      left -= group.exercises.length;
+    }
+    return first;
+  }, [groups, allRows]);
   return (
     <>
-      {groups.map((group) => (
+      {shown.map((group) => (
         <View key={group.muscle} style={styles.section}>
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
-            {`${groupLabel(group.muscle).toUpperCase()} · ${group.exercises.length}`}
+            {`${groupLabel(group.muscle).toUpperCase()} · ${(groups.find((full) => full.muscle === group.muscle) ?? group).exercises.length}`}
           </Txt>
           <View style={styles.group}>
             {group.exercises.map((exercise, index) => {

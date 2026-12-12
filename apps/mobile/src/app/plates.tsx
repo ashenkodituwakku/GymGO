@@ -8,6 +8,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/motion';
+import { usePopDigits } from '@/components/craft';
 import { BarDiagram, plateColour } from '@/components/BarDiagram';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Input, Segmented, Txt, LiveLine } from '@/components/ui';
@@ -177,9 +178,7 @@ export default function PlatesScreen() {
               ))}
             </View>
           )}
-          <Txt variant="subhead" color={color.labelSecondary}>
-            {formatWeight(load.bar, unit)} bar + {formatWeight(load.total - load.bar, unit)} of plates = {formatWeight(load.total, unit)}
-          </Txt>
+          <SumLine text={`${formatWeight(load.bar, unit)} bar + ${formatWeight(load.total - load.bar, unit)} of plates = ${formatWeight(load.total, unit)}`} />
           {load.short > 0 && (
             <Txt variant="footnote" color={color.maybeInk}>
               {custom
@@ -295,6 +294,18 @@ export default function PlatesScreen() {
         )}
       </View>
     </PageScroll>
+  );
+}
+
+/** The bar, the plates and the total, their new digits rising into place as the weight changes (craft.tsx). */
+function SumLine({ text }: { text: string }) {
+  const digits = usePopDigits(text);
+  return (
+    <View ref={digits}>
+      <Txt variant="subhead" color={color.labelSecondary}>
+        {text}
+      </Txt>
+    </View>
   );
 }
 

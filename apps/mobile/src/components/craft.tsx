@@ -152,6 +152,10 @@ export function usePopDigits(key: string) {
     shown.current = key;
     const holder = element?.offsetParent;
     if (!element || !holder || before === null || !moving(ref)) return;
+    // One line only: a number that wraps (a long sum on a narrow phone) just changes.
+    const words = element.querySelector('div, span') ?? element;
+    const line = parseFloat(window.getComputedStyle(words).lineHeight);
+    if (Number.isFinite(line) && element.offsetHeight > line * 1.6) return;
     const ghost = overlay(element, { left: element.offsetLeft, top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight }, holder);
     // On one line, as the number is: each character a piece of its own would otherwise let it break between any two.
     for (const part of [ghost, ...ghost.querySelectorAll<HTMLElement>('*')]) part.style.whiteSpace = 'nowrap';

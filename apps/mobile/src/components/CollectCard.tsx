@@ -32,6 +32,7 @@ import { TIER_METAL } from './GemCard';
 import { Icon } from './Icon';
 import { CardShapeIcon } from './CardShapeIcon';
 import { FADE_IN, FADE_OUT, GLIDE, POP_IN, Pressable, Pressy } from './motion';
+import { stackHover } from './craft';
 import { PrimaryButton, Txt } from './ui';
 
 /** The scan stays up at least this long, so an instant answer still reads as a check. */
@@ -250,10 +251,12 @@ export function CollectionStrip({ onPress, tile = false }: { onPress: () => void
   const metal = stats.topTier ? TIER_METAL[stats.topTier] : color.labelSecondary;
   const best = TIERS.find((item) => item.tier === stats.topTier)?.label;
   const line = `${stats.gyms} gym${stats.gyms === 1 ? '' : 's'} · ${stats.cities} cit${stats.cities === 1 ? 'y' : 'ies'} · ${stats.countries} countr${stats.countries === 1 ? 'y' : 'ies'}`;
-  const rarest = Object.values(gyms).reduce<Rarity | null>((top, entry) => {
-    const rarity = cardFor(entry).rarity;
-    return !top || rarityRank(rarity) > rarityRank(top) ? rarity : top;
-  }, null);
+  // Your three rarest cards, rarest last (in front of the stack); the rarest is the one named.
+  const best3 = Object.values(gyms)
+    .map((entry) => cardFor(entry).rarity)
+    .sort((a, b) => rarityRank(a) - rarityRank(b))
+    .slice(-3);
+  const rarest: Rarity | null = best3.at(-1) ?? null;
   if (tile) {
     // The gyms collected big, then the cities and countries, and your rarest card; the icon is the best tier's metal.
     const places = `${stats.cities} cit${stats.cities === 1 ? 'y' : 'ies'} · ${stats.countries} countr${stats.countries === 1 ? 'y' : 'ies'}`;
@@ -283,7 +286,7 @@ export function CollectionStrip({ onPress, tile = false }: { onPress: () => void
         </Txt>
         {rarest && (
           <View style={styles.tileBest}>
-            <CardShapeIcon rarity={rarest} height={14} />
+            <CardStack rarities={best3} height={14} />
             <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1} style={styles.tileShrink}>
               {/* The card's shape beside it says it's your best card (the label says so in words). */}
               {rarityLabel(rarest)}
@@ -357,6 +360,24 @@ export function HereNudge({ here, records, onOpen }: { here: Fix | null; records
   );
 }
 
+/**
+ * Your rarest cards as a small stack, the rarest in front: fanned a little,
+ * and further, with a spring, under the mouse (craft.tsx).
+ */
+function CardStack({ rarities, height }: { rarities: Rarity[]; height: number }) {
+  const width = (height * 120) / 160;
+  return (
+    // Room either side for the cards to fan into, so they never reach the words beside them.
+    <View style={[styles.stack, { width: width + (rarities.length > 1 ? 16 : 0), height: height + 2 }]} {...(rarities.length > 1 ? stackHover() : null)}>
+      {rarities.map((rarity, index) => (
+        <View key={index} style={[styles.stackCard, { left: rarities.length > 1 ? 8 : 0 }]}>
+          <CardShapeIcon rarity={rarity} height={height} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = themed(() =>
   StyleSheet.create({
     card: {
@@ -382,6 +403,8 @@ const styles = themed(() =>
     // A margin, as a leading space between two texts is dropped in a browser.
     tileShrink: { flexShrink: 1, marginLeft: 4 },
     tileBest: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+    stack: { position: 'relative' },
+    stackCard: { position: 'absolute', top: 1 },
     nudge: { borderWidth: 2, borderColor: color.brand },
     cardLine: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 2 },
     finished: { gap: space[2] },

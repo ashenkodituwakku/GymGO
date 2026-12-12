@@ -228,6 +228,22 @@ html[data-gg-calm] [data-gg-draw] path { animation: none; stroke-dasharray: none
 html[data-gg-calm] [data-gg-pile] > * { transition: none; transform: none !important; }
 @media (prefers-reduced-motion: reduce) { [data-gg-pile] > * { transition: none; transform: none !important; } }
 
+/* A small stack of cards fanning out under the mouse, with a little overshoot, and closing again. */
+[data-gg-stack] > * { transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 50% 90%; }
+[data-gg-stack] > :nth-child(1) { transform: translateX(-3px) rotate(-7deg); }
+[data-gg-stack] > :nth-child(2) { transform: translateX(3px) rotate(7deg); }
+@media (hover: hover) {
+  [role="button"]:hover [data-gg-stack] > :nth-child(1), [role="link"]:hover [data-gg-stack] > :nth-child(1) { transform: translateX(-7px) rotate(-16deg); }
+  [role="button"]:hover [data-gg-stack] > :nth-child(2), [role="link"]:hover [data-gg-stack] > :nth-child(2) { transform: translateX(7px) rotate(16deg); }
+  [role="button"]:hover [data-gg-stack] > :nth-child(3), [role="link"]:hover [data-gg-stack] > :nth-child(3) { transform: translateY(-2px); }
+}
+html[data-gg-calm] [data-gg-stack] > * { transition: none; }
+html[data-gg-calm] [role="button"]:hover [data-gg-stack] > * { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-gg-stack] > * { transition: none; }
+  [role="button"]:hover [data-gg-stack] > * { transform: none; }
+}
+
 /* A cleared field's placeholder waiting while the words it had dissolve, then coming back. */
 @keyframes gg-placeholder-back { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
 input[data-gg-clearing]::placeholder { animation: gg-placeholder-back 520ms ease-out both; }
@@ -252,6 +268,18 @@ export function pileHover(): object {
   if (Platform.OS !== 'web') return {};
   installCss();
   return { dataSet: { ggPile: '' } };
+}
+
+/**
+ * A small stack of cards that fans out when the mouse is over the button
+ * it's in, with a little overshoot, and closes again: spread onto a view
+ * holding up to three cards, the one in front last. In a browser; on a
+ * phone they sit squared up.
+ */
+export function stackHover(): object {
+  if (Platform.OS !== 'web') return {};
+  installCss();
+  return { dataSet: { ggStack: '' } };
 }
 
 /**

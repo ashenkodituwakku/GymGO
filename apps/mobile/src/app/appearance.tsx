@@ -24,6 +24,7 @@ import { FADE_IN, Pressable } from '@/components/motion';
 import { Glass } from '@/components/Glass';
 import { GYMPAL_KEYS, GymPalMark } from '@/components/GymPal';
 import { Icon } from '@/components/Icon';
+import { DrawnCheck } from '@/components/craft';
 import { PercentSlider } from '@/components/PercentSlider';
 import { PrimaryButton, SteadyTxt, Txt } from '@/components/ui';
 import { Toggle } from '@/components/Toggle';
@@ -663,7 +664,7 @@ export default function AppearanceScreen() {
                     {ACCENT_PAINTS[id] && <BrandFill paint={ACCENT_PAINTS[id]} />}
                     {on ? (
                       <Animated.View entering={FADE_IN}>
-                        <Icon name="check" size={18} color={color.onBrand} />
+                        <DrawnCheck size={18} color={color.onBrand} />
                       </Animated.View>
                     ) : locked ? (
                       <Icon name="crown" size={14} color={color.onBrandSoft} />

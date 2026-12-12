@@ -1045,6 +1045,8 @@ function MapScreen() {
           selected={filters.sort}
           onPick={(sort) => setFilters((current) => ({ ...current, sort }))}
           onClose={() => setSortOpen(false)}
+          // On a wide screen, a menu growing out of the sort chip.
+          grow
         />
       )}
     </>

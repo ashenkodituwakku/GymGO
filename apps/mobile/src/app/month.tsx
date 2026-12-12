@@ -320,7 +320,7 @@ export default function MonthScreen() {
 
       <PrimaryButton
         label={shared ?? 'Share this month'}
-        icon="share"
+        icon={shared === 'Copied to clipboard' ? 'check' : 'share'}
         tone="quiet"
         onPress={() =>
           void shareText(monthShareText(report, label, weight(totals.volumeKg)), `${label} on GymGO`).then((result) =>

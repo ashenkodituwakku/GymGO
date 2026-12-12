@@ -25,8 +25,8 @@
  * or the system's) every one of them just changes.
  */
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, type ViewInstance } from 'react-native';
+import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Platform, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { motionReducedHere } from '@/lib/themePrefs';
@@ -117,6 +117,19 @@ export function useBlurSwap(key: string) {
     away.onfinish = away.oncancel = () => ghost.remove();
   }, [key]);
   return ref;
+}
+
+/**
+ * `useBlurSwap` as a view of its own, for words in a screen that has no
+ * hook to spare for them: `<BlurSwap of={label}><Txt>{label}</Txt></BlurSwap>`.
+ */
+export function BlurSwap({ of, style, children }: { of: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const swap = useBlurSwap(of);
+  return (
+    <View ref={swap} style={style}>
+      {children}
+    </View>
+  );
 }
 
 /**
@@ -233,29 +246,54 @@ export function shimmer(on: boolean): object {
   return { dataSet: { ggShimmer: '' } };
 }
 
-/** When you last pressed or typed (in a browser), so a tick drawn because you did draws itself in, and one that's there as a page opens is simply there. */
+/** What you last pressed or typed into, and when (in a browser): a tick drawn because of it draws itself in. */
 let lastInput = -Infinity;
+let lastTarget: EventTarget | null = null;
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  const mark = () => {
+  const mark = (event: Event) => {
     lastInput = performance.now();
+    lastTarget = event.target;
   };
   for (const kind of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(kind, mark, { capture: true, passive: true });
 }
-const answering = () => Platform.OS === 'web' && performance.now() - lastInput < 800;
+
+/** Things you can press or tick. */
+const CONTROL = '[role="checkbox"], [role="button"], [role="switch"], [role="radio"], [role="menuitem"], [role="option"], a, button';
+
+/**
+ * Where the control you've just pressed (or pressed a key on) is, in the
+ * window, for a menu to grow out of it (ChoiceSheet's `grow`). In a browser,
+ * within a moment of pressing; null otherwise.
+ */
+export function pressedRect(): { x: number; y: number; width: number; height: number } | null {
+  if (Platform.OS !== 'web' || performance.now() - lastInput > 800 || typeof Element === 'undefined' || !(lastTarget instanceof Element)) return null;
+  const box = (lastTarget.closest(CONTROL) ?? lastTarget).getBoundingClientRect();
+  if (box.width === 0 && box.height === 0) return null;
+  return { x: box.left, y: box.top, width: box.width, height: box.height };
+}
 
 /**
  * A tick that draws itself in when it appears, from the short stroke to the
- * long one (a checkbox ticked, Compare chosen). Drawn at once on a phone,
- * with Reduce Motion, and when it's there as the page opens.
+ * long one (a checkbox ticked, Compare chosen): only when it appears in the
+ * very control you've just pressed. One that's there as a page opens (even
+ * a page you tapped your way to) is simply there, as it is on a phone and
+ * with Reduce Motion.
  */
 export function DrawnCheck({ size = 14, color: ink, weight = 2 }: { size?: number; color: string; /** Its stroke, in points. */ weight?: number }) {
   installCss();
-  // Drawn in only when it appears because you pressed something, not as a page opens with it ticked.
-  const [draw] = useState(answering);
+  const box = useRef<ViewInstance>(null);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || performance.now() - lastInput > 800) return;
+    const element = box.current as unknown as HTMLElement | null;
+    const control = element?.closest?.(CONTROL);
+    if (control && lastTarget instanceof Node && control.contains(lastTarget)) element?.setAttribute('data-gg-draw', '');
+  }, []);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" style={NO_TOUCH} {...(draw ? ({ 'data-gg-draw': '' } as object) : null)}>
-      <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={ink} strokeWidth={(weight * 24) / size} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </Svg>
+    <View ref={box} style={[NO_TOUCH, { width: size, height: size }]}>
+      <Svg width={size} height={size} viewBox="0 0 24 24" style={NO_TOUCH}>
+        <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={ink} strokeWidth={(weight * 24) / size} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </View>
   );
 }
 

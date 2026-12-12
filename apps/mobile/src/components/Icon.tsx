@@ -133,6 +133,9 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** Ticks for something done (Copied, Sent): they arrive out of a heavier blur. */
+const DONE: ReadonlySet<string> = new Set(['check', 'good', 'done']);
+
 export function Icon({
   name,
   size = 20,
@@ -147,8 +150,8 @@ export function Icon({
   // Decoration: whatever the icon means is in the label beside it or on its
   // button. In a browser the symbol is a font glyph, whose character would
   // otherwise be read out as part of the button's name.
-  // A new icon here (saved, ticked) blurs in, in a browser.
-  const swap = useSwapIn(name);
+  // A new icon here (saved, ticked) blurs in, in a browser; a tick for something done, out of a heavier blur.
+  const swap = useSwapIn(name, DONE.has(name));
   // Its motion when the mouse is on its button, in a browser (lib/iconHover.ts).
   const hover = Platform.OS === 'web' ? ({ dataSet: { ggIcon: iconMotion(name) } } as object) : null;
   if (Platform.OS !== 'ios' && name in FILLED_PAIRS) {

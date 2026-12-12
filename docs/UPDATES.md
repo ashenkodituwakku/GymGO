@@ -25,11 +25,15 @@ You sent a reel of 20 small transitions that make an app feel finished. GymGO ha
 - **A chevron opens into an arrow** under the mouse: its stem draws back from the point as it steps forward. This works on every row and link with one.
 - **Liking a workout** pops the heart as it fills, a few red specks scatter from it, and the count's new digit rises in. It works the same on the feed and on the workout's own page.
 - **Sending a review** throws a little confetti from Send as the form closes.
+- **A tick for something done arrives out of a heavy blur:** a green check from half its size settling with a touch of give, wherever an icon turns into a tick (Copied on a gym's Share, a gift code's Copied, the password rule's tick at sign-in, Share this month's Copied). Friends' Send your code now says Copied with a tick too.
+- **More ticks draw themselves in:** the sort chooser, Country, Appearance's choices, gym tags and the welcome setup. A tick draws only when it appears inside the very control you pressed, so ticks already on a page you tap your way to are simply there.
+- **A code or review that didn't go shakes:** Add a friend's row when the code isn't found, and a review's buttons when it couldn't be sent.
+- **Explore's sort menu grows out of its chip** on a wide screen in a browser, as a computer's menus do. It replaces the phone's sheet rising from the foot of the window, with no Cancel to reach for: a click outside or Escape closes it. The arrow keys move through the choices and Enter picks one. Phones and every other use of the chooser (the training screens' included) keep the sheet.
 - **The card in hand:** the glare on a card you tilt (its own page) now sits right under your finger or the mouse. Before, it stopped a little short.
 - The sign-in form's head shake, smaller each time, is now a shared `useShake`, ready for other forms.
 - Already in GymGO, so left alone: icons swap with a scale and a blur, and a toast leaves faster than it arrives (fades in 220 to 240 ms, out in 150 to 160).
-- Not built, because each needs something new on a screen: the + button that spreads into a ring of actions, a face pile whose neighbours lift, a stack of cards that fans out, a menu that grows out of its button, and a glowing organic blob. These are questions for you.
-- Checked in Chromium (desktop, and as an iPhone 13), with animations slowed to a tenth for the frames: each effect above; Reduce Motion (nothing moves, and no copies are left behind); 838 app tests; typecheck; the iPhone bundle builds. Not checked: Safari on a real iPhone.
+- Not built, because each needs something new on a screen: the + button that spreads into a ring of actions, a face pile whose neighbours lift, a stack of cards that fans out, and a glowing organic blob. These are questions for you.
+- Checked in Chromium (desktop, and as an iPhone 13), with animations slowed to a tenth for the frames: each effect above; Reduce Motion (nothing moves, and no copies are left behind); the sort menu by keyboard, and no accessibility faults with it open, light and dark (axe); 838 app tests; typecheck; the iPhone bundle builds. Not checked: Safari on a real iPhone.
 
 ## Update 325 · Log a past workout, two more charts, carries you make yourself, and fixes
 

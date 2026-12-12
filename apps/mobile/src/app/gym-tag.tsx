@@ -13,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/Icon';
+import { DrawnCheck } from '@/components/craft';
 import { Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -217,7 +218,7 @@ function GymRow({ gym, selected, disabled, onPress }: { gym: Choice; selected: b
           </Txt>
         )}
       </View>
-      {selected && <Icon name="check" size={18} color={color.brand} />}
+      {selected && <DrawnCheck size={18} color={color.brand} />}
     </Pressable>
   );
 }

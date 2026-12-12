@@ -80,8 +80,11 @@ export function useCalm(): boolean {
  * changes. In a browser only, where the browser runs it (the Web Animations
  * API) at no cost until it plays; a phone's icons swap as they always have.
  * Not with Reduce Motion, the system's or GymGO's.
+ *
+ * `success`: a tick for something done (Copied, Sent) arrives out of a
+ * heavier blur, from half its size, and settles with a touch of give.
  */
-export function useSwapIn(key: string) {
+export function useSwapIn(key: string, success = false) {
   const ref = useRef<ViewInstance>(null);
   const shown = useRef(key);
   useLayoutEffect(() => {
@@ -91,6 +94,17 @@ export function useSwapIn(key: string) {
     const element = ref.current as unknown as HTMLElement | null;
     if (!element || typeof element.animate !== 'function') return;
     if (motionReducedHere() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (success) {
+      element.animate(
+        [
+          { opacity: 0, filter: 'blur(8px)', transform: 'scale(0.5)' },
+          { opacity: 1, filter: 'blur(1px)', transform: 'scale(1.08)', offset: 0.6 },
+          { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+      return;
+    }
     element.animate(
       [
         { opacity: 0.25, filter: 'blur(3px)', transform: 'scale(0.8)' },
@@ -98,6 +112,8 @@ export function useSwapIn(key: string) {
       ],
       { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     );
+    // `success` goes with the key: the icon that's arriving decides it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return ref;
 }

@@ -29,7 +29,8 @@ import { Icon } from './Icon';
 import { PHOSPHOR } from './phosphor';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
 import { ReviewsSkeleton } from './Skeleton';
-import { burst, useBlurIn } from './craft';
+import { burst, useBlurIn, useShake } from './craft';
+import Animated from 'react-native-reanimated';
 import { EscapeCancels } from './EscapeCancels';
 
 type Load = { state: 'loading' } | { state: 'offline' } | { state: 'sign-in' } | { state: 'ready'; reviews: Review[]; mine: Review[] };
@@ -402,6 +403,8 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
         : null;
 
   const sendSpot = useRef<ViewInstance>(null);
+  // A review that didn't go shakes its buttons, smaller each time.
+  const { style: shakeStyle, shake } = useShake();
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -414,6 +417,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
       onDone();
     } catch (caught) {
       haptic.warn();
+      shake();
       setError(
         caught instanceof OfflineError
           ? 'Couldn’t connect to GymGO. Try again in a moment.'
@@ -473,14 +477,14 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
       <Txt variant="caption" color={color.labelSecondary}>
         {missing ?? 'A moderator reads every review before it appears.'}
       </Txt>
-      <View style={styles.buttons}>
+      <Animated.View style={[styles.buttons, shakeStyle]}>
         <View ref={sendSpot} style={styles.flex}>
           <PrimaryButton label={busy ? 'Sending…' : 'Send review'} onPress={() => void submit()} disabled={busy || missing !== null} />
         </View>
         <View style={styles.flex}>
           <PrimaryButton label="Cancel" tone="quiet" onPress={onCancel} />
         </View>
-      </View>
+      </Animated.View>
     </EscapeCancels>
   );
 }

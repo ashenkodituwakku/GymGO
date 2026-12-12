@@ -20,6 +20,7 @@ import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions 
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
+import { DrawnCheck } from './craft';
 import { ARRIVE_CURVE, Pressable } from './motion';
 import { PrimaryButton, Txt, useSaidWhenStill } from './ui';
 import { useApp } from '@/lib/app-state';
@@ -342,7 +343,7 @@ function Choice({ selected, onPress, label, note, lead, big = false }: { selecte
           </Txt>
         )}
       </View>
-      <View style={[styles.radio, selected && styles.radioOn]}>{selected && <Icon name="check" size={13} color={color.onBrand} />}</View>
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected && <DrawnCheck size={13} color={color.onBrand} weight={2.2} />}</View>
     </Pressable>
   );
 }

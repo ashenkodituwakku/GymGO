@@ -10,7 +10,7 @@ import { Platform, SectionList, StyleSheet, View } from 'react-native';
 import { BrandFill } from '@/components/BrandFill';
 import { Flag, hasFlag } from '@/components/Flag';
 import { Pressable } from '@/components/motion';
-import { Icon } from '@/components/Icon';
+import { DrawnCheck } from '@/components/craft';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { SearchField } from '@/components/SearchField';
 import { Txt, useSaidWhenStill } from '@/components/ui';
@@ -179,7 +179,7 @@ export default function CountryScreen() {
                     {detail}
                   </Txt>
                 </View>
-                {on && <Icon name="check" size={18} color={color.brand} />}
+                {on && <DrawnCheck size={18} color={color.brand} />}
                 {/* Inset like Settings' dividers: from the name, not the card's edge. */}
                 {index < section.data.length - 1 && <View style={styles.rule} />}
               </Pressable>

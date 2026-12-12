@@ -9,6 +9,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable, Pressy } from '@/components/motion';
+import { BlurSwap, useShake } from '@/components/craft';
+import Animated from 'react-native-reanimated';
 import { BrandFill } from '@/components/BrandFill';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -45,6 +47,8 @@ export default function FriendsScreen() {
   const [sent, setSent] = useState<'copied' | 'failed' | null>(null);
   // What the last add or answer did; a problem shows in red, and typing a new code clears it.
   const [note, setNote] = useState<{ text: string; problem: boolean } | null>(null);
+  // A code that didn't work shakes its row, smaller each time.
+  const { style: shakeStyle, shake } = useShake();
 
   const load = useCallback(() => {
     if (!token) return;
@@ -84,6 +88,7 @@ export default function FriendsScreen() {
       load();
     } catch (error) {
       haptic.warn();
+      shake();
       setNote({ text: problemText(error), problem: true });
     } finally {
       setAdding(false);
@@ -150,17 +155,19 @@ export default function FriendsScreen() {
           style={styles.send}
         >
           {/* The accent on white: white words on a faint wash of white read at under 4.5:1 here. */}
-          <Icon name="share" size={15} color={color.brandFill} />
-          {/* On a computer it's copied instead, and the button says so. */}
-          <Txt variant="subhead" color={color.brandFill} style={face('semibold')}>
-            {sent === 'copied' ? 'Copied, ready to paste' : sent === 'failed' ? 'Couldn’t share it' : 'Send your code'}
-          </Txt>
+          <Icon name={sent === 'copied' ? 'check' : 'share'} size={15} color={color.brandFill} />
+          {/* On a computer it's copied instead, and the button says so, its words crossing over. */}
+          <BlurSwap of={sent ?? 'send'}>
+            <Txt variant="subhead" color={color.brandFill} style={face('semibold')}>
+              {sent === 'copied' ? 'Copied, ready to paste' : sent === 'failed' ? 'Couldn’t share it' : 'Send your code'}
+            </Txt>
+          </BlurSwap>
         </Pressy>
       </View>
 
       <Card style={styles.card}>
         <Txt variant="headline">Add a friend</Txt>
-        <View style={styles.addRow}>
+        <Animated.View style={[styles.addRow, shakeStyle]}>
           <Input
             value={code}
             onChangeText={(text) => {
@@ -177,7 +184,7 @@ export default function FriendsScreen() {
             style={styles.input}
           />
           <PrimaryButton label="Add" busy={adding} disabled={!code.trim()} onPress={() => void add()} />
-        </View>
+        </Animated.View>
         {/* Said as it changes ("No one has that code", "You and Sam are friends now"): always there, so a screen reader hears it. */}
         <LiveLine>
           {note && (

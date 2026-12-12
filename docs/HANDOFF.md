@@ -129,9 +129,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
   when its animation finishes, never on a timer, so it stays in step when
   animations are slowed. Each one checks Reduce Motion as it starts. Row
   chevrons open into arrows through lib/iconHover.ts (motion `arrow`).
-  Owner questions: where the gooey + menu, the face pile, the card stack,
-  the menu growing from its button and the organic glow should go, if
-  anywhere.
+  `useSwapIn(key, true)` (Icon does it for check, good and done) is the
+  success tick's heavier blur. `ChoiceSheet grow` makes a menu growing
+  from the control just pressed (`pressedRect()`), on a wide web screen
+  only; leave it off for the training screens' uses unless asked.
+  Owner questions: where the gooey + menu, the face pile, the card stack
+  and the organic glow should go, if anywhere.
 - **Polish: gymgo.site as an iPhone sees it** (3 Dec, Update 318). Hints
   about gestures say where they work: pressing and holding a gym is the
   iPhone app's `Link.Menu`, never the website. Check narrow phones at 375

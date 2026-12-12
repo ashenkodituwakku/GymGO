@@ -29,6 +29,7 @@ import { Icon } from './Icon';
 import { PHOSPHOR } from './phosphor';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
 import { ReviewsSkeleton } from './Skeleton';
+import { burst, useBlurIn } from './craft';
 import { EscapeCancels } from './EscapeCancels';
 
 type Load = { state: 'loading' } | { state: 'offline' } | { state: 'sign-in' } | { state: 'ready'; reviews: Review[]; mine: Review[] };
@@ -98,11 +99,13 @@ export function ReviewsSection({
   }, [refresh]);
 
   const elsewhere = record && !record.location.isDemoData ? <Elsewhere record={record} /> : null;
+  // The reviews coming into focus where their skeleton stood.
+  const arrived = useBlurIn(load.state !== 'loading');
 
   if (load.state === 'loading') return <ReviewsSkeleton />;
   if (load.state === 'sign-in') {
     return (
-      <View style={styles.wrap}>
+      <View ref={arrived} style={styles.wrap}>
         <Txt variant="subhead" color={color.labelSecondary}>
           Sign in to read GymGO’s reviews of this gym, and write one.
         </Txt>
@@ -113,7 +116,7 @@ export function ReviewsSection({
   }
   if (load.state === 'offline') {
     return (
-      <View style={styles.wrap}>
+      <View ref={arrived} style={styles.wrap}>
         <Txt variant="subhead" color={color.labelSecondary}>
           Couldn’t load reviews right now.
         </Txt>
@@ -150,7 +153,7 @@ export function ReviewsSection({
     ) : null;
 
   return (
-    <View style={styles.wrap}>
+    <View ref={arrived} style={styles.wrap}>
       {load.reviews.length > 0 ? <Summary reviews={load.reviews} /> : <NoneYet />}
 
       {pending.map((review, index) => (
@@ -398,6 +401,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
         ? `Write at least 10 characters${written ? ` (${10 - written} to go)` : ''}.`
         : null;
 
+  const sendSpot = useRef<ViewInstance>(null);
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -405,6 +409,8 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
       const rated = Object.fromEntries(ASPECTS.map(({ id }) => [id, aspects[id] || null]));
       await api.postReview(token, gymId, { overall: stars, body, ...rated });
       haptic.success();
+      // A little confetti from Send as the review goes off (in a browser).
+      burst(sendSpot.current, [color.brand, color.good, color.maybe, color.danger], { count: 14, reach: 26, confetti: true });
       onDone();
     } catch (caught) {
       haptic.warn();
@@ -468,7 +474,7 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
         {missing ?? 'A moderator reads every review before it appears.'}
       </Txt>
       <View style={styles.buttons}>
-        <View style={styles.flex}>
+        <View ref={sendSpot} style={styles.flex}>
           <PrimaryButton label={busy ? 'Sending…' : 'Send review'} onPress={() => void submit()} disabled={busy || missing !== null} />
         </View>
         <View style={styles.flex}>

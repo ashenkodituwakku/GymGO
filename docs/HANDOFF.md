@@ -118,6 +118,20 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Twenty small transitions** (12 Dec, Update 326). Use
+  components/craft.tsx for motion on things that change in place:
+  `useBlurSwap(key)` on a view round changing words, `usePopDigits(key)`
+  round a number, `shimmer(busy)` spread on a view round words for work
+  under way, `DrawnCheck` for a checkbox's tick, `dissolveText(input)`
+  before clearing a search, `useLineReveal`, `useBlurIn`, `useShake` and
+  `burst`. In a browser they lay a copy over the real element (hidden from
+  screen readers and the pointer) and animate that. The copy is removed
+  when its animation finishes, never on a timer, so it stays in step when
+  animations are slowed. Each one checks Reduce Motion as it starts. Row
+  chevrons open into arrows through lib/iconHover.ts (motion `arrow`).
+  Owner questions: where the gooey + menu, the face pile, the card stack,
+  the menu growing from its button and the organic glow should go, if
+  anywhere.
 - **Polish: gymgo.site as an iPhone sees it** (3 Dec, Update 318). Hints
   about gestures say where they work: pressing and holding a gym is the
   iPhone app's `Link.Menu`, never the website. Check narrow phones at 375

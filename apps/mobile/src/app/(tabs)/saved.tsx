@@ -11,6 +11,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { GymRow } from '@/components/GymRow';
 import { LIST_FADE_OUT, LIST_GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
+import { DrawnCheck } from '@/components/craft';
 import Animated from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { HeroMark } from '@/components/HeroMark';
@@ -385,7 +386,7 @@ function CompareTick({ on: chosen, name, onPress }: { on: boolean; name: string;
       <View style={[styles.tick, on && styles.tickOn]}>
         {on && (
           <Animated.View style={pop}>
-            <Icon name="check" size={13} color={color.onBrand} weight="bold" />
+            <DrawnCheck size={13} color={color.onBrand} weight={2.2} />
           </Animated.View>
         )}
       </View>

@@ -22,6 +22,7 @@ import { FIELD_FRAME, color, radius, shadow, space, themed } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
 import { Icon } from './Icon';
 import { Pressable, useCalm } from './motion';
+import { dissolveText } from './craft';
 import { Input, Txt } from './ui';
 
 /** iOS's own easing for things settling into place: quick away, gentle to rest. */
@@ -73,6 +74,8 @@ export const SearchField = forwardRef(function SearchField(
   const slide = useAnimatedStyle(() => ({ opacity: open.value, transform: [{ translateX: (1 - open.value) * 16 }] }));
 
   const clear = () => {
+    // The words dissolve away as the field empties, in a browser.
+    dissolveText(input.current);
     onChange('');
     input.current?.focus();
   };
@@ -107,7 +110,10 @@ export const SearchField = forwardRef(function SearchField(
               ? (event) => {
                   const key = event.nativeEvent.key;
                   if (onKey?.(key) === true) return;
-                  if (key === 'Escape' && value) onChange('');
+                  if (key === 'Escape' && value) {
+                    dissolveText(input.current);
+                    onChange('');
+                  }
                 }
               : undefined
           }

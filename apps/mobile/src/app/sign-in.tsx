@@ -11,10 +11,11 @@ import { Keyboard, Platform, StyleSheet, TextInput, View, useWindowDimensions, t
 import { useGlassRedraw } from '@/components/Redrawn';
 import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { serverOfflineLine } from '@/lib/copy';
-import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AuthPerks, AuthShowcase } from '@/components/AuthShowcase';
 import { Aurora, auroraInk } from '@/components/Aurora';
 import { ARRIVE_CURVE, EASE_OUT, FADE_IN, FADE_OUT, GLIDE, Pressable } from '@/components/motion';
+import { DrawnCheck, useShake } from '@/components/craft';
 import { passwordStrength } from '@/lib/passwordStrength';
 import { emailSuggestion } from '@/lib/emailTypos';
 import { AppBadge } from '@/components/BrandMark';
@@ -161,8 +162,7 @@ function SignInForm() {
     Keyboard.dismiss();
     (termsRef.current as unknown as { focus?: () => void } | null)?.focus?.();
   };
-  const shake = useSharedValue(0);
-  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+  const { style: shakeStyle, shake } = useShake();
 
   // Once only: signing in here and the account noticing it both land here.
   const closed = useRef(false);
@@ -194,16 +194,8 @@ function SignInForm() {
     (message: string) => {
       haptic.warn();
       setError(message);
-      // A head shake, as a Mac's login window gives: side to side, smaller each time, 360 ms in all.
-      shake.value = withSequence(
-        withTiming(-8, { duration: 45, reduceMotion: ReduceMotion.System }),
-        withTiming(8, { duration: 60, reduceMotion: ReduceMotion.System }),
-        withTiming(-6, { duration: 60, reduceMotion: ReduceMotion.System }),
-        withTiming(5, { duration: 55, reduceMotion: ReduceMotion.System }),
-        withTiming(-3, { duration: 50, reduceMotion: ReduceMotion.System }),
-        withTiming(2, { duration: 45, reduceMotion: ReduceMotion.System }),
-        withTiming(0, { duration: 45, reduceMotion: ReduceMotion.System }),
-      );
+      // A head shake, as a Mac's login window gives: side to side, smaller each time.
+      shake();
     },
     [shake],
   );
@@ -602,7 +594,7 @@ function TermsBox({ boxRef, agreed, onChange }: { boxRef?: Ref<ViewInstance>; ag
         hitSlop={10}
         style={[styles.box, agreed && styles.boxOn]}
       >
-        {agreed ? <Icon name="check" size={15} color={color.onBrand} /> : null}
+        {agreed ? <DrawnCheck size={15} color={color.onBrand} weight={2.2} /> : null}
       </Pressable>
       <LegalText
         variant="footnote"

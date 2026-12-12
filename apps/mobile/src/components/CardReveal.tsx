@@ -29,6 +29,7 @@ import { GemCard } from './GemCard';
 import { CARD_FRAMES, GLOW_ROOM } from '@/lib/cardShape';
 import { Icon } from './Icon';
 import { EASE_IN, EASE_OUT, Pressable, Pressy, damp } from './motion';
+import { shimmer, useBlurSwap } from './craft';
 import { PrimaryButton, Txt, LiveLine } from './ui';
 import type { CollectedGym } from '@/lib/collection';
 import { useDialogName } from '@/lib/dialogName';
@@ -140,6 +141,7 @@ function Reveal({ pull, record, cover, onClose, onOpenCollection }: {
   const close = () => leave(onClose);
   const shot = useRef<ViewInstance>(null);
   const [sharing, setSharing] = useState(false);
+  const shareWords = useBlurSwap(sharing ? 'making' : 'share');
   const [shareLine, setShareLine] = useState<string | null>(null);
   const share = async () => {
     haptic.tap();
@@ -217,9 +219,11 @@ function Reveal({ pull, record, cover, onClose, onOpenCollection }: {
                 </View>
                 <Pressy onPress={() => void share()} accessibilityRole="button" disabled={sharing} style={[styles.ghost, styles.shareButton]}>
                   <Icon name="share" size={16} color="#FFFFFF" />
-                  <Txt variant="headline" color="#FFFFFF">
-                    {sharing ? 'Making the picture…' : 'Share card'}
-                  </Txt>
+                  <View ref={shareWords} {...shimmer(sharing)}>
+                    <Txt variant="headline" color="#FFFFFF">
+                      {sharing ? 'Making the picture…' : 'Share card'}
+                    </Txt>
+                  </View>
                 </Pressy>
                 <LiveLine>
                   {shareLine && (

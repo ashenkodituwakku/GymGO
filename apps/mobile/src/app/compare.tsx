@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { Pressable } from '@/components/motion';
+import { DrawnCheck } from '@/components/craft';
 import { summariseWeek, type GymSearchResult, type Tri } from '@gymgo/domain';
 import { Icon } from '@/components/Icon';
 import { membershipLine } from '@/components/JoinGym';
@@ -138,7 +139,7 @@ export default function Compare() {
                       {[result.record.location.address.suburb, TIER[result.tier].label].filter(Boolean).join(' · ')}
                     </Txt>
                   </View>
-                  <View style={[styles.pickTick, on && styles.pickTickOn]}>{on && <Icon name="check" size={13} color={color.onBrand} weight="bold" />}</View>
+                  <View style={[styles.pickTick, on && styles.pickTickOn]}>{on && <DrawnCheck size={13} color={color.onBrand} weight={2.2} />}</View>
                 </Pressable>
               );
             })}

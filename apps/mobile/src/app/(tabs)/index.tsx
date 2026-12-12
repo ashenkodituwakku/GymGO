@@ -720,6 +720,7 @@ export default function Home() {
     <View ref={shineZone} style={styles.flex}>
     <TabScreen
       glow
+      reveal
       gap={space[6]}
       // Editing: + and Done over the top, and the page held still under a widget being dragged.
       overlay={editing ? <EditBar onAdd={() => setGallery(true)} onDone={() => setEditing(false)} /> : null}

@@ -14,6 +14,7 @@ import { BrandFill } from './BrandFill';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { FADE_IN, FADE_OUT, FADE_OUT_MS, LIST_GLIDE, Pressable, Pressy, SETTLE, usePop, usePressScale } from './motion';
+import { shimmer, useBlurSwap } from './craft';
 
 // --- Text -------------------------------------------------------------------
 
@@ -703,6 +704,7 @@ export function ActionButton({
   const ink = unavailable ? color.labelTertiary : primary ? color.onBrand : color.brand;
   const press = usePressScale();
   const pop = usePop(on);
+  const swap = useBlurSwap(label);
   return (
     <Animated.View style={[styles.actionWrap, press.style]}>
       <Glass style={styles.action} tint={primary ? color.brandFill : undefined} interactive>
@@ -721,9 +723,12 @@ export function ActionButton({
           <Animated.View style={pop}>
             <Icon name={icon} size={19} color={ink} />
           </Animated.View>
-          <Txt variant="caption" color={ink} style={styles.actionLabel}>
-            {label}
-          </Txt>
+          {/* Its words crossing over softly when they change (Save to Saved). */}
+          <View ref={swap}>
+            <Txt variant="caption" color={ink} style={styles.actionLabel}>
+              {label}
+            </Txt>
+          </View>
         </Pressable>
       </Glass>
     </Animated.View>
@@ -883,6 +888,7 @@ export function PrimaryButton({
   // only saving), and focus went nowhere else meanwhile, focus comes back to it.
   const own = useRef<ViewInstance | null>(null);
   const hadFocus = useRef(false);
+  const swap = useBlurSwap(label);
   const setRef = useCallback(
     (node: ViewInstance | null) => {
       own.current = node;
@@ -916,10 +922,13 @@ export function PrimaryButton({
     >
       {tone === 'brand' && <BrandFill />}
       {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={tone === 'brand' ? 17 : 15} color={ink} /> : null}
-      {/* A quiet or danger button is a step down from the main one: shorter, its words lighter, so a page has one thing to press first. */}
-      <Txt variant={tone === 'brand' ? 'headline' : 'callout'} color={ink} trim style={tone === 'brand' ? undefined : face('semibold')}>
-        {label}
-      </Txt>
+      {/* Its words crossing over softly when they change (Send review to Sending…), with a light passing through them while it works. */}
+      <View ref={swap} {...shimmer(busy)}>
+        {/* A quiet or danger button is a step down from the main one: shorter, its words lighter, so a page has one thing to press first. */}
+        <Txt variant={tone === 'brand' ? 'headline' : 'callout'} color={ink} trim style={tone === 'brand' ? undefined : face('semibold')}>
+          {label}
+        </Txt>
+      </View>
     </Pressy>
   );
 }

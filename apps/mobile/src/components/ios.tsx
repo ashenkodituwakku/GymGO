@@ -4,9 +4,10 @@
  * coloured icon tile, a value and a chevron.
  */
 
-import { Children, createContext, isValidElement, startTransition, useContext, useId, useOptimistic, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, startTransition, useContext, useEffect, useId, useOptimistic, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Pressable } from './motion';
+import { useLineReveal } from './craft';
 import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type AnimatedRef, type SharedValue } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/lib/haptics';
@@ -50,6 +51,8 @@ export function TabScreen(props: {
   right?: ReactNode;
   /** A soft glow of the accent behind the title (Home), fading as the page scrolls. */
   glow?: boolean;
+  /** The date and the title arriving one after the other, the title trailing (Home's greeting): once a visit. */
+  reveal?: boolean;
   /** Room between the page's blocks, when they're groups of their own (Home). */
   gap?: number;
   overlay?: ReactNode;
@@ -62,6 +65,19 @@ export function TabScreen(props: {
     <SafeAreaProvider>
       <TabScreenInner {...props} />
     </SafeAreaProvider>
+  );
+}
+
+/** Whether Home's greeting has arrived yet this visit. */
+let greeted = false;
+
+/** A line of a title arriving after the one before it (craft.tsx), or simply there. */
+function RevealLine({ place, on, children }: { place: number; on: boolean; children: ReactNode }) {
+  const line = useLineReveal(place, on);
+  return (
+    <Animated.View ref={line.ref} style={line.style}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -81,6 +97,7 @@ function TabScreenInner({
   eyebrow,
   right,
   glow = false,
+  reveal: revealAsked = false,
   gap,
   overlay,
   bottomExtra = 0,
@@ -91,6 +108,7 @@ function TabScreenInner({
   eyebrow?: string;
   right?: ReactNode;
   glow?: boolean;
+  reveal?: boolean;
   gap?: number;
   overlay?: ReactNode;
   bottomExtra?: number;
@@ -99,6 +117,11 @@ function TabScreenInner({
 }) {
   const insets = useSafeAreaInsets();
   const clearance = useBottomClearance();
+  // The greeting arrives once a visit: not again when the tab is drawn afresh (a change of colours).
+  const [reveal] = useState(() => revealAsked && !greeted);
+  useEffect(() => {
+    if (reveal) greeted = true;
+  }, [reveal]);
   // Something floats at the foot (the tab bar, or a phone's Menu button), not just the screen's edge beside a docked sidebar;
   // and its scroll edge is drawn again when your Liquid Glass level changes.
   const tabBar = useContext(TabBarInset) > insets.bottom + 8;
@@ -216,13 +239,17 @@ function TabScreenInner({
         <View style={styles.titleRow} onLayout={(event) => setTitleBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}>
           <View style={styles.flex}>
             {eyebrow ? (
-              <Txt variant="eyebrow" color={color.labelSecondary}>
-                {eyebrow}
-              </Txt>
+              <RevealLine place={0} on={reveal}>
+                <Txt variant="eyebrow" color={color.labelSecondary}>
+                  {eyebrow}
+                </Txt>
+              </RevealLine>
             ) : null}
-            <Txt variant="largeTitle" accessibilityRole="header">
-              {title}
-            </Txt>
+            <RevealLine place={eyebrow ? 1 : 0} on={reveal}>
+              <Txt variant="largeTitle" accessibilityRole="header">
+                {title}
+              </Txt>
+            </RevealLine>
           </View>
           {right}
         </View>

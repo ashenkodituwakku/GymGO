@@ -13,12 +13,12 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { ExerciseGlyph } from '@/components/ExerciseGlyph';
-import { FeedByline, FeedStats } from '@/components/FeedCard';
+import { FeedByline, FeedStats, LikeHeart } from '@/components/FeedCard';
+import { useBlurSwap } from '@/components/craft';
 import { Icon } from '@/components/Icon';
 import { Group, Row, TILE } from '@/components/ios';
 import { Pressy } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
-import { PIcon } from '@/components/PIcon';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { HeroMark } from '@/components/HeroMark';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -67,6 +67,7 @@ export default function FeedWorkoutScreen() {
   // The copy kept in My workouts, so it can go into a folder from here.
   const [keptId, setKeptId] = useState<string | null>(null);
   const box = useRef<TextInputInstance>(null);
+  const askedLike = useRef(false);
   usePageTitle(item ? item.name : 'Workout');
 
   const load = useCallback(() => {
@@ -286,16 +287,17 @@ export default function FeedWorkoutScreen() {
             <FeedStats item={item} />
             <View style={styles.likeRow}>
               <Pressy
-                onPress={() => void like()}
+                onPress={() => {
+                  askedLike.current = !item.liked;
+                  void like();
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: item.liked }}
                 accessibilityLabel={item.liked ? 'Liked. Take your like back' : item.you ? 'Like your workout' : `Like ${firstName(item.person)}’s workout`}
                 style={[styles.likeButton, item.liked && styles.likeButtonOn]}
               >
-                <PIcon name="heart" size={20} weight={item.liked ? 'fill' : 'regular'} color={item.liked ? color.danger : color.labelSecondary} />
-                <Txt variant="subhead" color={item.liked ? color.dangerInk : color.label} style={face('semibold')}>
-                  {item.liked ? 'Liked' : 'Like'}
-                </Txt>
+                <LikeHeart liked={item.liked} asked={askedLike} />
+                <LikeWord liked={item.liked} />
               </Pressy>
               {!!liked && (
                 <Txt variant="footnote" color={color.labelSecondary} style={styles.flex}>
@@ -440,6 +442,18 @@ export default function FeedWorkoutScreen() {
 }
 
 /** Each set: its tag (W, 1, 2, D), the weight and reps (or a time or distance), how hard it was, and a trophy on the set that made a record. */
+/** Like or Liked, crossing over softly as it changes (craft.tsx). */
+function LikeWord({ liked }: { liked: boolean }) {
+  const swap = useBlurSwap(liked ? 'liked' : 'like');
+  return (
+    <View ref={swap}>
+      <Txt variant="subhead" color={liked ? color.dangerInk : color.label} style={face('semibold')}>
+        {liked ? 'Liked' : 'Like'}
+      </Txt>
+    </View>
+  );
+}
+
 function SetTable({ sets, unit, added, records }: { sets: LoggedSet[]; unit: WeightUnit; /** A body-weight move: weights were added to you ("+10 kg"). */ added: boolean; records: NewRecord[] }) {
   const tags = setTags(sets);
   const done = sets.map((set, at) => ({ set, tag: tags[at]! })).filter(({ set }) => isDoneSet(set));

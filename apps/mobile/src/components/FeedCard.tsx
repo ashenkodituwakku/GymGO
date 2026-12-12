@@ -5,13 +5,15 @@
  * workout and its comments (app/feed/[id].tsx).
  */
 
-import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { memo, useLayoutEffect, useRef } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Avatar } from './Avatar';
 import { ExerciseGlyph } from './ExerciseGlyph';
 import { Icon } from './Icon';
 import { PIcon } from './PIcon';
-import { Pressable, Pressy } from './motion';
+import { Pressable, Pressy, usePop } from './motion';
+import { burst, usePopDigits } from './craft';
 import { useGlassRedraw } from './Redrawn';
 import { Txt } from './ui';
 import type { FeedItem } from '@/lib/api';
@@ -96,18 +98,7 @@ export const FeedCard = memo(function FeedCard({
           </Txt>
         )}
         <View style={styles.actions}>
-          <Pressy
-            onPress={onLike}
-            accessibilityRole="button"
-            accessibilityState={{ selected: item.liked }}
-            accessibilityLabel={item.liked ? `Liked ${which}. Take your like back` : `Like ${which}`}
-            style={styles.action}
-          >
-            <PIcon name="heart" size={20} weight={item.liked ? 'fill' : 'regular'} color={item.liked ? color.danger : color.labelSecondary} />
-            <Txt variant="subhead" color={item.liked ? color.dangerInk : color.labelSecondary} style={face('semibold')}>
-              {item.likes > 0 ? String(item.likes) : 'Like'}
-            </Txt>
-          </Pressy>
+          <LikeButton liked={item.liked} likes={item.likes} which={which} onLike={onLike} />
           <Pressy onPress={onComment} accessibilityRole="button" accessibilityLabel={item.comments > 0 ? `${item.comments} comment${item.comments === 1 ? '' : 's'} on ${which}. Read or add one` : `Comment on ${which}`} style={styles.action}>
             <PIcon name="chat-circle" size={20} weight="regular" color={color.labelSecondary} />
             <Txt variant="subhead" color={color.labelSecondary} style={face('semibold')}>
@@ -119,6 +110,52 @@ export const FeedCard = memo(function FeedCard({
     </View>
   );
 });
+
+/**
+ * A Like's heart: it pops as it fills, and when you've just liked (`asked`
+ * set as you press) a few red specks scatter from it, in a browser
+ * (craft.tsx). The workout's own page has it too.
+ */
+export function LikeHeart({ liked, asked }: { liked: boolean; asked: { current: boolean } }) {
+  const heart = useRef<ViewInstance>(null);
+  const pop = usePop(liked);
+  // Once the like is drawn, from where the heart is then: liking can add the "likes this" line above it, which moves it down.
+  useLayoutEffect(() => {
+    if (liked && asked.current) burst(heart.current, [color.danger], { count: 7, reach: 20 });
+    asked.current = false;
+  }, [liked, asked]);
+  return (
+    <Animated.View ref={heart} style={pop}>
+      <PIcon name="heart" size={20} weight={liked ? 'fill' : 'regular'} color={liked ? color.danger : color.labelSecondary} />
+    </Animated.View>
+  );
+}
+
+/** Like: the heart (above), and the count's new digit rising into place. */
+function LikeButton({ liked, likes, which, onLike }: { liked: boolean; likes: number; which: string; onLike: () => void }) {
+  const count = likes > 0 ? String(likes) : 'Like';
+  const digits = usePopDigits(count);
+  const asked = useRef(false);
+  return (
+    <Pressy
+      onPress={() => {
+        asked.current = !liked;
+        onLike();
+      }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: liked }}
+      accessibilityLabel={liked ? `Liked ${which}. Take your like back` : `Like ${which}`}
+      style={styles.action}
+    >
+      <LikeHeart liked={liked} asked={asked} />
+      <View ref={digits}>
+        <Txt variant="subhead" color={liked ? color.dangerInk : color.labelSecondary} style={face('semibold')}>
+          {count}
+        </Txt>
+      </View>
+    </Pressy>
+  );
+}
 
 /** Who and when (and, on your own, whether your friends can see it). */
 export function FeedByline({ item, gym = true }: { item: FeedItem; /** The gym after the time (a page that shows it as a link of its own says false). */ gym?: boolean }) {

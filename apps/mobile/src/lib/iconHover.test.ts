@@ -3,7 +3,7 @@ import { ART_CSS, ART_NAMES, MOST, MOTION_CSS, TALL, iconHoverCss, iconMotion, i
 
 describe('icon hover', () => {
   it('gives each icon a motion that says what it does, and the rest a lift', () => {
-    expect(iconMotion('chevron')).toBe('forward');
+    expect(iconMotion('chevron')).toBe('arrow');
     expect(iconMotion('back')).toBe('back');
     expect(iconMotion('share')).toBe('up');
     expect(iconMotion('bell')).toBe('ring');

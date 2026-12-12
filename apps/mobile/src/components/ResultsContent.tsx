@@ -27,6 +27,7 @@ import { edgeFade } from './edgeFade';
 import { rubberBand } from './rubberBand';
 import { Icon } from './Icon';
 import { ClearDisc, FieldLift } from './SearchField';
+import { dissolveText, shimmer, useBlurSwap } from './craft';
 import { Chip, PrimaryButton, TIER_COLOUR, Txt, LiveLine, useAnnouncer } from './ui';
 import { AdSlot } from './AdSlot';
 import { Avatar } from './Avatar';
@@ -219,7 +220,10 @@ export const ResultsContent = memo(function ResultsContent({
               ? (event) => {
                   const key = event.nativeEvent.key;
                   if (key === 'ArrowDown') firstInList('explore');
-                  else if (key === 'Escape' && query) onQueryChange('');
+                  else if (key === 'Escape' && query) {
+                    dissolveText(searchRef?.current);
+                    onQueryChange('');
+                  }
                 }
               : undefined
           }
@@ -234,6 +238,8 @@ export const ResultsContent = memo(function ResultsContent({
         {query.length > 0 && (
           <ClearDisc
             onPress={() => {
+              // The words dissolve away as the box empties, in a browser.
+              dissolveText(searchRef?.current);
               onQueryChange('');
               (searchRef?.current as unknown as { focus?: () => void } | null)?.focus?.();
             }}
@@ -436,9 +442,9 @@ export const ResultsContent = memo(function ResultsContent({
             {nearLabel(filters.placeName)}
           </Txt>
         </View>
-        <Txt variant="subhead" color={color.labelSecondary}>
-          {locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters), outcome.counts.confirmed + outcome.counts.needs_confirmation)}
-        </Txt>
+        <SummaryLine
+          text={locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters), outcome.counts.confirmed + outcome.counts.needs_confirmation)}
+        />
       </View>
 
       {/* A place GymGO carries no city for: read only when asked ------------ */}
@@ -453,9 +459,10 @@ export const ResultsContent = memo(function ResultsContent({
       {!locked && total === 0 && lookup?.state === 'searching' && (
         <View style={styles.searching}>
           <View style={styles.notice} aria-live="polite">
-            <Txt variant="footnote" style={styles.noticeText}>
-              {lookupLine('searching', lookup.placeName)}
-            </Txt>
+            {/* A soft light passing through the words while it looks. */}
+            <View style={styles.noticeText} {...shimmer(true)}>
+              <Txt variant="footnote">{lookupLine('searching', lookup.placeName)}</Txt>
+            </View>
           </View>
           <GymRowsSkeleton count={3} label={lookupLine('searching', lookup.placeName)} />
         </View>
@@ -815,6 +822,18 @@ const ResultGroups = memo(function ResultGroups({
     </>
   );
 });
+
+/** How many places there are and how many are open, crossing over softly as it changes (a chip, a filter, the time). */
+function SummaryLine({ text }: { text: string }) {
+  const swap = useBlurSwap(text);
+  return (
+    <View ref={swap}>
+      <Txt variant="subhead" color={color.labelSecondary}>
+        {text}
+      </Txt>
+    </View>
+  );
+}
 
 const styles = themed(() => StyleSheet.create({
   // The list's own card, with the accent on the badge: on an accent wash the

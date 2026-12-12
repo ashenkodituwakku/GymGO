@@ -38,6 +38,7 @@ export type IconMotion =
   | 'up'
   | 'down'
   | 'out'
+  | 'arrow'
   | 'turn'
   | 'rewind'
   | 'quarter'
@@ -52,8 +53,8 @@ export type IconMotion =
 
 /** Each icon's motion, by its name in Icon.tsx or Phosphor's (PIcon.tsx). The rest lift. */
 const MOTIONS: Partial<Record<string, IconMotion>> = {
-  // Going on, going back.
-  chevron: 'forward',
+  // Going on, going back. A chevron steps on and opens into an arrow.
+  chevron: 'arrow',
   signOut: 'forward',
   chevronBack: 'back',
   back: 'back',
@@ -147,6 +148,7 @@ export const MOTION_CSS: Record<IconMotion, string> = {
   up: 'translate: 0 -2.5px;',
   down: 'translate: 0 2.5px;',
   out: 'translate: 2px -2px;',
+  arrow: 'translate: 2px 0;',
   turn: `rotate: 60deg; transition-duration: 520ms; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);`,
   rewind: `rotate: -120deg; transition-duration: 520ms; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);`,
   quarter: 'rotate: 90deg;',
@@ -282,6 +284,24 @@ export function iconHoverCss(): string {
 ${rules}
 [data-gg-art] [data-part] { transform-box: view-box; }
 ${scenes}
+/* A chevron opening into an arrow (Icon.tsx draws it as a glyph in a box): its stem drawing back from the point. */
+[data-gg-icon="arrow"] > div > div { display: block; position: relative; }
+[data-gg-icon="arrow"] > div > div::before {
+  content: '';
+  position: absolute;
+  left: 23%;
+  right: 37%;
+  top: 50%;
+  height: 9.5%;
+  margin-top: -4.75%;
+  border-radius: 999px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 280ms ${SPRING};
+}
+[data-gg-icon="arrow"][data-gg-hover] > div > div::before { transform: scaleX(1); }
+html[data-gg-calm] [data-gg-icon="arrow"] > div > div::before { display: none; }
 @keyframes gg-art-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes gg-pop-in { 0% { transform: scale(0); } 60% { transform: scale(1.4); } 100% { transform: scale(1); } }
 @keyframes gg-icon-ring { 0%, 100% { rotate: 0deg; } 20% { rotate: -14deg; } 40% { rotate: 12deg; } 60% { rotate: -8deg; } 80% { rotate: 4deg; } }
@@ -291,6 +311,7 @@ ${scenes}
 html[data-gg-calm] [data-gg-icon], html[data-gg-calm] [data-gg-icon] * { transition: none; animation: none !important; translate: none !important; rotate: none !important; scale: none !important; }
 @media (prefers-reduced-motion: reduce) {
   [data-gg-icon], [data-gg-icon] * { transition: none; animation: none !important; translate: none !important; rotate: none !important; scale: none !important; }
+  [data-gg-icon="arrow"] > div > div::before { display: none; }
 }
 `;
 }
@@ -300,7 +321,7 @@ export const TALL = 100;
 /** More icons than this in one control, and none moves. */
 export const MOST = 3;
 /** The motions a card's arrow may make. */
-const ARROWS: ReadonlySet<IconMotion> = new Set(['forward', 'back', 'out']);
+const ARROWS: ReadonlySet<IconMotion> = new Set(['forward', 'back', 'out', 'arrow']);
 
 /** Which of a control's own icons move, given their motions and the control's height. */
 export function movingIcons(motions: IconMotion[], height: number): boolean[] {

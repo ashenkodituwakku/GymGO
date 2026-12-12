@@ -25,6 +25,7 @@ import { useWeather, type WeatherState } from '@/lib/weather';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { ARRIVE_CURVE, LEAVE_CURVE, PRESS_SCALE, Pressable } from './motion';
+import { shimmer } from './craft';
 import { Txt } from './ui';
 
 /**
@@ -104,9 +105,12 @@ export function WeatherCompact() {
         <View style={styles.missingIcon}>
           <Icon name="thermometer" size={18} color={color.labelSecondary} />
         </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.flex}>
-          {missingLine(state)}
-        </Txt>
+        {/* A soft light passing through the words while the forecast is on its way. */}
+        <View style={styles.flex} {...shimmer(state.status === 'loading')}>
+          <Txt variant="footnote" color={color.labelSecondary}>
+            {missingLine(state)}
+          </Txt>
+        </View>
       </View>
     );
   }
@@ -226,9 +230,11 @@ export function WeatherBadge() {
                 </Txt>
               </>
             ) : (
-              <Txt variant="caption" color={color.label} numberOfLines={4}>
-                {missingLine(state)}
-              </Txt>
+              <View {...shimmer(state.status === 'loading')}>
+                <Txt variant="caption" color={color.label} numberOfLines={4}>
+                  {missingLine(state)}
+                </Txt>
+              </View>
             )}
           </Glass>
         </Animated.View>

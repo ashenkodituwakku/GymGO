@@ -419,8 +419,8 @@ function Shine({ id, width }: { id: string; width: number }) {
 
 /**
  * The light on a card held in the hand (its own page, in a TiltCard), as a
- * holographic trading card catches it: a soft glare that slides the way the
- * card turns, brighter the further it leans, and on a Foil, Epic or
+ * holographic trading card catches it: a soft glare under the finger or
+ * the pointer, following it as the card turns, brighter the further it leans, and on a Foil, Epic or
  * Legendary card a band of rainbow foil that slides across the other way.
  * Nothing at rest, nowhere else, and not with Reduce Motion (TiltCard then
  * shares no lean). Over the picture's window only, like the timed shine,
@@ -434,7 +434,8 @@ function TiltLight({ ids, prism, width, height }: { ids: ReturnType<typeof useSv
     const down = -tilt.rotateX.value / MOST_TILT;
     return {
       opacity: Math.min(1, Math.hypot(across, down)) * 0.85,
-      transform: [{ translateX: across * width * 0.45 }, { translateY: down * height * 0.45 }],
+      // Its centre right under the finger or the pointer (the lean is the point held, as lib/tilt.ts has it).
+      transform: [{ translateX: across * width * 0.5 }, { translateY: down * height * 0.5 }],
     };
   });
   const foil = useAnimatedStyle(() => {

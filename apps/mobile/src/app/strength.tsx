@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/motion';
+import { usePopDigits } from '@/components/craft';
 import { BrandFill } from '@/components/BrandFill';
 import { Icon } from '@/components/Icon';
 import { PageScroll } from '@/components/PageScroll';
@@ -135,9 +136,7 @@ export default function StrengthScreen() {
           <Txt variant="label" color={color.onBrandSoft}>
             Estimated 1-rep max
           </Txt>
-          <Txt variant="largeTitle" color={color.onBrand}>
-            ≈ {formatWeight(nearest(max, unit), unit)}
-          </Txt>
+          <MaxNumber text={`≈ ${formatWeight(nearest(max, unit), unit)}`} />
           <Txt variant="footnote" color={color.onBrandSoft}>
             {reps === 1
               ? 'A single is your 1-rep max already.'
@@ -241,6 +240,18 @@ export default function StrengthScreen() {
   );
 }
 
+/** The estimate, its new digits rising into place one after another as the weight or reps change. */
+function MaxNumber({ text }: { text: string }) {
+  const digits = usePopDigits(text);
+  return (
+    <View ref={digits} style={styles.number}>
+      <Txt variant="largeTitle" color={color.onBrand}>
+        {text}
+      </Txt>
+    </View>
+  );
+}
+
 const styles = themed(() =>
   StyleSheet.create({
     ghost: {
@@ -266,6 +277,7 @@ const styles = themed(() =>
     weight: { minWidth: 84, fontVariant: ['tabular-nums'] },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     cell: { flexBasis: '22%', flexGrow: 1, alignItems: 'center', gap: 2, paddingVertical: space[2], borderRadius: radius.md, backgroundColor: color.fill },
+    number: { alignSelf: 'flex-start' },
     hero: { gap: space[1], padding: space[4], paddingTop: space[4] + 2, borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.brandFill },
   }),
 );

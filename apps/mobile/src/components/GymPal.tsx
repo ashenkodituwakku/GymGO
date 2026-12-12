@@ -111,6 +111,7 @@ import { BrandFill } from './BrandFill';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ARRIVE_CURVE, POP_IN, Pressable, useCalm, usePressScale } from './motion';
+import { shimmer } from './craft';
 import { Toggle } from './Toggle';
 import { Txt, useAnnouncer } from './ui';
 import { inDialog } from '@/lib/inDialog';
@@ -1292,9 +1293,11 @@ function Typing({ building }: { building: boolean }) {
             <Dot key={index} index={index} calm={calm} />
           ))}
         </View>
-        <Txt variant="footnote" color={color.labelSecondary}>
-          {doing}
-        </Txt>
+        <View {...shimmer(!calm)}>
+          <Txt variant="footnote" color={color.labelSecondary}>
+            {doing}
+          </Txt>
+        </View>
       </View>
     </View>
   );

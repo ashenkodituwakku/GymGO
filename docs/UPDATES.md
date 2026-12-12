@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 326 · Twenty small transitions, done properly
+
+*12 Dec 2026 · commits listed at the end*
+
+You sent a reel of 20 small transitions that make an app feel finished. GymGO had some already. Most of the rest are now built in, through one shared file, components/craft.tsx. In a browser (gymgo.site) they run on the browser's own animations, so nothing redraws while they play. A screen reader always reads the real words, never the moving copies. With Reduce Motion on (yours in Appearance, or the system's), each one just changes.
+
+- **Words that change cross over softly.** The old words blur away as the new ones come into focus. This covers Save to Saved, every main button's label (Send review to Sending…), Share card to Making the picture…, Like to Liked on a workout's page, and Explore's summary ("77 gyms nearby" to "22 gyms nearby") when a chip or filter changes it.
+- **Numbers bring their new digits in one after another.** Each new digit rises into place with a little give; the digits that didn't change stay still. Used on Strength's estimated 1-rep max and a feed card's like count. lib/digits.ts works out which characters changed, and has tests.
+- **A soft light passes through words while something is under way:** a busy main button, Making the picture…, Getting the forecast…, GymPal's Thinking…, and Searching for… in Explore.
+- **Ticks draw themselves in** (Saved's and Compare's compare ticks, and the terms box at sign-in), from the short stroke to the long one. They draw only when your tap made them appear. A tick that's already there as the page opens is simply shown.
+- **Clearing a search dissolves the words.** Each word lifts and blurs away a moment after the one before, with a soft shadow under it. The field empties at once, and its placeholder waits until the words have gone. This covers the clear button and Escape in every search field, Explore's included.
+- **Home's greeting arrives line by line.** The date comes first and the greeting follows a moment later, each rising out of a soft blur. It plays once per visit, not again when the colours change.
+- **Reviews come into focus where their skeleton stood,** with a short blur while the skeleton fades away over them.
+- **A chevron opens into an arrow** under the mouse: its stem draws back from the point as it steps forward. This works on every row and link with one.
+- **Liking a workout** pops the heart as it fills, a few red specks scatter from it, and the count's new digit rises in. It works the same on the feed and on the workout's own page.
+- **Sending a review** throws a little confetti from Send as the form closes.
+- **The card in hand:** the glare on a card you tilt (its own page) now sits right under your finger or the mouse. Before, it stopped a little short.
+- The sign-in form's head shake, smaller each time, is now a shared `useShake`, ready for other forms.
+- Already in GymGO, so left alone: icons swap with a scale and a blur, and a toast leaves faster than it arrives (fades in 220 to 240 ms, out in 150 to 160).
+- Not built, because each needs something new on a screen: the + button that spreads into a ring of actions, a face pile whose neighbours lift, a stack of cards that fans out, a menu that grows out of its button, and a glowing organic blob. These are questions for you.
+- Checked in Chromium (desktop, and as an iPhone 13), with animations slowed to a tenth for the frames: each effect above; Reduce Motion (nothing moves, and no copies are left behind); 838 app tests; typecheck; the iPhone bundle builds. Not checked: Safari on a real iPhone.
+
 ## Update 325 · Log a past workout, two more charts, carries you make yourself, and fixes
 
 *8 Dec 2026 · the commit "Log a past workout; Most reps and Pace charts; own exercises by distance; sled push in metres; radio chips"*

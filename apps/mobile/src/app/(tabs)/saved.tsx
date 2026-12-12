@@ -11,7 +11,7 @@ import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { GymRow } from '@/components/GymRow';
 import { LIST_FADE_OUT, LIST_GLIDE, Pressable, Pressy, usePop } from '@/components/motion';
-import { DrawnCheck } from '@/components/craft';
+import { DrawnCheck, usePopDigits } from '@/components/craft';
 import Animated from 'react-native-reanimated';
 import { Icon } from '@/components/Icon';
 import { HeroMark } from '@/components/HeroMark';
@@ -88,9 +88,7 @@ export default function Saved() {
             accessibilityRole="button"
             style={({ pressed }) => [styles.compareButton, pressed && { opacity: 0.7 }]}
           >
-            <Txt variant="subhead" color={color.onBrand} style={face('semibold')}>
-              Compare {picked.length}
-            </Txt>
+            <CompareCount count={picked.length} />
           </Pressable>
         ) : undefined
       }
@@ -365,6 +363,18 @@ const styles = themed(() => StyleSheet.create({
  * The compare tick beside a saved gym: it sinks under a finger and pops when ticked. It ticks at once (useOptimistic)
  * and the change follows as a transition: what's being compared is the whole app's, so changing it redraws most of it.
  */
+/** Compare and how many, the number's new digit rising into place as you tick another (craft.tsx). */
+function CompareCount({ count }: { count: number }) {
+  const digits = usePopDigits(String(count));
+  return (
+    <View ref={digits}>
+      <Txt variant="subhead" color={color.onBrand} style={face('semibold')}>
+        Compare {count}
+      </Txt>
+    </View>
+  );
+}
+
 function CompareTick({ on: chosen, name, onPress }: { on: boolean; name: string; onPress: () => void }) {
   const [on, show] = useOptimistic(chosen);
   const pop = usePop(on);

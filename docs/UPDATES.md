@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 326 · Twenty small transitions, done properly
 
-*12 Dec 2026 · `03060ed`, `f7fde91`, `9f6921e`, `ff25073`, `52786f9`, `c0632fc`, `60387ce`*
+*12 Dec 2026 · `03060ed`, `f7fde91`, `9f6921e`, `ff25073`, `52786f9`, `c0632fc`, `60387ce`, `a88b201`*
 
 You sent a reel of 20 small transitions that make an app feel finished. GymGO had some already. Most of the rest are now built in, through one shared file, components/craft.tsx. In a browser (gymgo.site) they run on the browser's own animations, so nothing redraws while they play. A screen reader always reads the real words, never the moving copies. With Reduce Motion on (yours in Appearance, or the system's), each one just changes.
 

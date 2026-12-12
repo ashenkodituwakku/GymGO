@@ -244,6 +244,26 @@ html[data-gg-calm] [role="button"]:hover [data-gg-stack] > * { transform: none; 
   [role="button"]:hover [data-gg-stack] > * { transform: none; }
 }
 
+/* A soft glow of colour round something at work (GymPal thinking), slowly turning and breathing. */
+@property --gg-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+[data-gg-glow] { position: relative; isolation: isolate; }
+[data-gg-glow]::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(from var(--gg-turn), #7b6cff, #e879f9, #fdba74, #67e8f9, #7b6cff);
+  filter: blur(8px);
+  opacity: 0.5;
+  animation: gg-glow-turn 4s linear infinite, gg-glow-breathe 2.4s ease-in-out infinite alternate;
+}
+@keyframes gg-glow-turn { to { --gg-turn: 360deg; } }
+@keyframes gg-glow-breathe { from { opacity: 0.32; } to { opacity: 0.6; } }
+html[data-gg-calm] [data-gg-glow]::before { display: none; }
+@media (prefers-reduced-motion: reduce) { [data-gg-glow]::before { display: none; } }
+
 /* A cleared field's placeholder waiting while the words it had dissolve, then coming back. */
 @keyframes gg-placeholder-back { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
 input[data-gg-clearing]::placeholder { animation: gg-placeholder-back 520ms ease-out both; }
@@ -280,6 +300,18 @@ export function stackHover(): object {
   if (Platform.OS !== 'web') return {};
   installCss();
   return { dataSet: { ggStack: '' } };
+}
+
+/**
+ * A soft glow of colour round something at work (GymPal thinking): it
+ * slowly turns and breathes at the edge, behind what's inside. Spread onto
+ * a view that wraps the thing, with the same corners. In a browser; none
+ * on a phone or with Reduce Motion.
+ */
+export function glow(on: boolean): object {
+  if (Platform.OS !== 'web' || !on) return {};
+  installCss();
+  return { dataSet: { ggGlow: '' } };
 }
 
 /**

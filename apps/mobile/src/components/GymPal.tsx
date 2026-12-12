@@ -111,7 +111,7 @@ import { BrandFill } from './BrandFill';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ARRIVE_CURVE, POP_IN, Pressable, useCalm, usePressScale } from './motion';
-import { shimmer } from './craft';
+import { glow, shimmer } from './craft';
 import { Toggle } from './Toggle';
 import { Txt, useAnnouncer } from './ui';
 import { inDialog } from '@/lib/inDialog';
@@ -1287,16 +1287,19 @@ function Typing({ building }: { building: boolean }) {
       <View style={styles.avatar}>
         <GymPalMark size={26} still />
       </View>
-      <View style={[styles.bubble, styles.theirs, styles.typing]} accessible accessibilityLabel={`GymPal: ${doing}`}>
-        <View style={styles.dots}>
-          {[0, 1, 2].map((index) => (
-            <Dot key={index} index={index} calm={calm} />
-          ))}
-        </View>
-        <View {...shimmer(!calm)}>
-          <Txt variant="footnote" color={color.labelSecondary}>
-            {doing}
-          </Txt>
+      {/* A soft glow of colour turning at its edge while GymPal works, in a browser. */}
+      <View style={styles.glowWrap} {...glow(!calm)}>
+        <View style={[styles.bubble, styles.theirs, styles.typing, styles.glowBubble]} accessible accessibilityLabel={`GymPal: ${doing}`}>
+          <View style={styles.dots}>
+            {[0, 1, 2].map((index) => (
+              <Dot key={index} index={index} calm={calm} />
+            ))}
+          </View>
+          <View {...shimmer(!calm)}>
+            <Txt variant="footnote" color={color.labelSecondary}>
+              {doing}
+            </Txt>
+          </View>
         </View>
       </View>
     </View>
@@ -1433,6 +1436,9 @@ const styles = themed(() =>
     refusedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
     aboutLine: { marginTop: 3, marginRight: space[1] },
     typing: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: space[2] + 2 },
+    // The glow's corners are the bubble's; the bubble inside it is as wide as it needs.
+    glowWrap: { flexShrink: 1, maxWidth: '86%', borderRadius: radius.lg, borderBottomLeftRadius: 6, borderCurve: 'continuous' },
+    glowBubble: { maxWidth: '100%' },
     dots: { flexDirection: 'row', gap: 5 },
     cardFoot: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
     another: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: space[2] },

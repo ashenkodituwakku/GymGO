@@ -15,6 +15,7 @@ import { HeroMark } from '@/components/HeroMark';
 import { FeedCard } from '@/components/FeedCard';
 import { HeadToHead } from '@/components/HeadToHead';
 import { Pressy } from '@/components/motion';
+import { useBlurIn } from '@/components/craft';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { GymCardsSkeleton } from '@/components/Skeleton';
@@ -46,6 +47,8 @@ export default function FriendScreen() {
   const columns = Math.min(width, COLUMN) >= 560 ? 3 : 2;
   const cardWidth = (Math.min(width, COLUMN) - space[4] * 2 - space[3] * (columns - 1)) / columns;
   const [friend, setFriend] = useState<{ name: string; totals: CollectionTotals; cards: FriendCard[] } | null>(null);
+  // Their cards coming into focus where the skeleton stood (craft.tsx).
+  const cardsArrived = useBlurIn(friend !== null);
   const [problem, setProblem] = useState<string | null>(null);
   // The server doesn't know them as your friend (a link from before you stopped being friends, or to someone else).
   const [notFriends, setNotFriends] = useState(false);
@@ -291,7 +294,7 @@ export default function FriendScreen() {
           No cards yet. Invite them to train, and they can collect their first.
         </Txt>
       )}
-      <View style={styles.grid}>
+      <View ref={cardsArrived} style={styles.grid}>
         {friend?.cards.map((card) => {
           const props = friendCardProps(card);
           return (

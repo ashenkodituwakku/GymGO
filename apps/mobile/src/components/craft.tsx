@@ -515,12 +515,18 @@ export function useBlurIn(ready = true) {
   const done = useRef(false);
   useLayoutEffect(() => {
     if (!ready || done.current) return;
+    const element = moving(ref);
+    if (!element) return;
     done.current = true;
-    moving(ref)?.animate(
-      [
-        { opacity: 0, filter: 'blur(8px)' },
-        { opacity: 1, filter: 'blur(0px)' },
-      ],
+    // Much taller than the window (a long list), a blur across all of it costs a phone more than it's worth: it just fades in.
+    const tall = element.offsetHeight > window.innerHeight * 1.5;
+    element.animate(
+      tall
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { opacity: 0, filter: 'blur(8px)' },
+            { opacity: 1, filter: 'blur(0px)' },
+          ],
       { duration: 320, easing: OUT, fill: 'backwards' },
     );
   }, [ready]);

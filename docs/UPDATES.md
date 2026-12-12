@@ -21,7 +21,7 @@ You sent a reel of 20 small transitions that make an app feel finished. GymGO ha
 - **Ticks draw themselves in** (Saved's and Compare's compare ticks, and the terms box at sign-in), from the short stroke to the long one. They draw only when your tap made them appear. A tick that's already there as the page opens is simply shown.
 - **Clearing a search dissolves the words.** Each word lifts and blurs away a moment after the one before, with a soft shadow under it. The field empties at once, and its placeholder waits until the words have gone. This covers the clear button and Escape in every search field, Explore's included.
 - **Home's greeting arrives line by line.** The date comes first and the greeting follows a moment later, each rising out of a soft blur. It plays once per visit, not again when the colours change.
-- **Reviews come into focus where their skeleton stood,** with a short blur while the skeleton fades away over them.
+- **Reviews come into focus where their skeleton stood,** with a short blur while the skeleton fades away over them. So do the leaderboard and a friend's cards. A list much taller than the window just fades in, as a blur across all of it would cost a phone more than it's worth.
 - **A chevron opens into an arrow** under the mouse: its stem draws back from the point as it steps forward. This works on every row and link with one.
 - **Liking a workout** pops the heart as it fills, a few red specks scatter from it, and the count's new digit rises in. It works the same on the feed and on the workout's own page.
 - **Sending a review** throws a little confetti from Send as the form closes.

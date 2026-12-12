@@ -19,6 +19,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { ListSkeleton } from '@/components/Skeleton';
 import { Card, PrimaryButton, Segmented, Txt, LiveLine } from '@/components/ui';
+import { useBlurIn } from '@/components/craft';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { api, problemText, type Board, type BoardEntry } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
@@ -42,6 +43,8 @@ export default function LeaderboardScreen() {
   const [scope, setScope] = useState<'everyone' | 'friends'>('everyone');
   const [area, setArea] = useState<'all' | 'city'>('all');
   const [board, setBoard] = useState<Board | null>(null);
+  // The board coming into focus where its skeleton stood (craft.tsx).
+  const arrived = useBlurIn(board !== null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // The city being searched; none when the search has no city's name ("your location" far from any).
@@ -173,7 +176,7 @@ export default function LeaderboardScreen() {
         </View>
       ) : (
         board && (
-          <View style={styles.list}>
+          <View ref={arrived} style={styles.list}>
             {board.rows.map((row, index) => (
               <Row key={`${row.rank}-${index}`} row={row} />
             ))}

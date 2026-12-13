@@ -20,7 +20,7 @@
  *
  * Each part holds still while your scrolling plays it. A strip at the top
  * names the chapters (Find, Train, Collect) and fills as you go; tap one to
- * go there. Next plays the next part; Skip goes straight to the questions.
+ * go there (or tap the opening's tokens, which bounce first). Next plays the next part; Skip goes straight to the questions.
  * Behind it all, pools of soft colour (components/Aurora.tsx), washed in
  * each chapter's own light. With Reduce Motion (the phone's or
  * Appearance's) nothing holds, moves or counts: each part is shown finished.
@@ -214,7 +214,7 @@ export default function WelcomeScreen() {
           >
             {screen > 0 && (
               <>
-                <Opening screen={screen} scrollY={motionY} calm={calm} width={width} onPlace={place('opening')} />
+                <Opening screen={screen} scrollY={motionY} calm={calm} width={width} onPlace={place('opening')} onToken={goChapter} />
                 <Statement screen={screen} scrollY={motionY} calm={calm} width={width} onPlace={place('statement')} />
                 <FindPart screen={screen} scrollY={motionY} calm={calm} width={width} wide={wide} onPlace={place('find')} />
                 <TrainPart screen={screen} scrollY={motionY} calm={calm} width={width} wide={wide} onPlace={place('train')} />

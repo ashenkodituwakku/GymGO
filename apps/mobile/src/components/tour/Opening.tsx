@@ -4,7 +4,10 @@
  * The opening: the badge, GymGO's name and its three words, with three
  * tokens (a door, a lifter, a card) floating round it. Scrolling flies you
  * through it: the badge grows past you, the tokens scatter outward and the
- * name lifts away.
+ * name lifts away. Tap a token and it bounces, then takes you to its
+ * chapter (Find, Train, Collect); tap the badge and it spins. Both are for a
+ * finger or a mouse only: the chapters across the top do the same for the
+ * keyboard and a screen reader.
  *
  * The statement: what GymGO does, in one large paragraph whose words light
  * up one after another as you scroll, the key ones in GymGO's violet.
@@ -13,7 +16,9 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WEB_GROUP } from './kit';
-import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Pressable } from 'react-native';
+import { haptic } from '@/lib/haptics';
 import { AppBadge } from '../BrandMark';
 import { Icon, type IconName } from '../Icon';
 import { ARRIVE_CURVE, EASE_IN_OUT, EASE_OUT } from '../motion';
@@ -28,15 +33,33 @@ const TOKENS: Array<{ icon: IconName; angle: number }> = [
   { icon: 'cards', angle: 90 },
 ];
 
-export function Opening({ screen, scrollY, calm, width, onPlace }: { screen: number; scrollY: SharedValue<number>; calm: boolean; width: number; onPlace: (top: number, height: number) => void }) {
+export function Opening({
+  screen,
+  scrollY,
+  calm,
+  width,
+  onPlace,
+  onToken,
+}: {
+  screen: number;
+  scrollY: SharedValue<number>;
+  calm: boolean;
+  width: number;
+  onPlace: (top: number, height: number) => void;
+  /** A token tapped: its chapter, Find (0), Train (1) or Collect (2). */
+  onToken: (chapter: number) => void;
+}) {
   return (
     <Pinned screen={screen} scrollY={scrollY} calm={calm} length={1.35} onPlace={onPlace}>
-      {({ progress }) => <OpeningStage progress={progress} calm={calm} width={width} screen={screen} />}
+      {({ progress }) => <OpeningStage progress={progress} calm={calm} width={width} screen={screen} onToken={onToken} />}
     </Pinned>
   );
 }
 
-function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue<number>; calm: boolean; width: number; screen: number }) {
+/** For a finger or a mouse only (the chapters do it for everyone else): out of the keyboard's way and a screen reader's. */
+const POINTER_ONLY = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, focusable: false, tabIndex: -1, 'aria-hidden': true } as object;
+
+function OpeningStage({ progress, calm, width, screen, onToken }: { progress: SharedValue<number>; calm: boolean; width: number; screen: number; onToken: (chapter: number) => void }) {
   const big = width >= 700;
   const titleSize = big ? 84 : width >= 380 ? 50 : 42;
   const orbit = big ? 170 : Math.min(130, width * 0.32);
@@ -60,6 +83,9 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
     if (!calm) nod.value = withDelay(1600, withRepeat(withSequence(withTiming(7, { duration: 650, easing: EASE_OUT }), withTiming(0, { duration: 650 })), -1));
   }, [calm, nod]);
   const nodding = useAnimatedStyle(() => ({ transform: [{ translateY: nod.value }] }));
+  // A tap on the badge spins it once round.
+  const spin = useSharedValue(0);
+  const spinning = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const arrive = FadeInDown.duration(700).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
   const words = ['Find a gym.', 'Train.', 'Collect it.'];
 
@@ -67,13 +93,23 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
     <View style={styles.stage}>
       <View style={[styles.core, { height: orbit * 2 + 40 }]}>
         {TOKENS.map((token, index) => (
-          <Token key={token.icon} icon={token.icon} angle={token.angle} orbit={orbit} index={index} progress={progress} calm={calm} />
+          <Token key={token.icon} icon={token.icon} angle={token.angle} orbit={orbit} index={index} progress={progress} calm={calm} onPress={() => onToken(index)} />
         ))}
         {/* Its arrival and its scroll-driven grow and fade on two views, as each token's: on one, the arrival
             could overwrite the other's opacity and scale (Reanimated warned as much). */}
         <Animated.View entering={arrive}>
           <Animated.View style={[styles.badge, badge]}>
-            <AppBadge size={big ? 120 : 96} />
+            <Pressable
+              onPress={() => {
+                haptic.success();
+                if (!calm) spin.value = withTiming(spin.value + 360, { duration: 720, easing: EASE_IN_OUT });
+              }}
+              {...POINTER_ONLY}
+            >
+              <Animated.View style={spinning}>
+                <AppBadge size={big ? 120 : 96} />
+              </Animated.View>
+            </Pressable>
           </Animated.View>
         </Animated.View>
       </View>
@@ -108,9 +144,10 @@ function OpeningStage({ progress, calm, width, screen }: { progress: SharedValue
   );
 }
 
-/** One of the three tokens round the badge: floating gently, then scattering outward as you scroll. */
-function Token({ icon, angle, orbit, index, progress, calm }: { icon: IconName; angle: number; orbit: number; index: number; progress: SharedValue<number>; calm: boolean }) {
+/** One of the three tokens round the badge: floating gently, then scattering outward as you scroll. A tap bounces it and goes to its chapter. */
+function Token({ icon, angle, orbit, index, progress, calm, onPress }: { icon: IconName; angle: number; orbit: number; index: number; progress: SharedValue<number>; calm: boolean; onPress: () => void }) {
   const bob = useSharedValue(0);
+  const boop = useSharedValue(0);
   useEffect(() => {
     if (!calm) bob.value = withDelay(index * 400, withRepeat(withTiming(1, { duration: 2600, easing: EASE_IN_OUT }), -1, true));
   }, [bob, calm, index]);
@@ -122,14 +159,25 @@ function Token({ icon, angle, orbit, index, progress, calm }: { icon: IconName; 
     const out = smooth(progress.value, 0, 0.7);
     return {
       opacity: 1 - eased(progress.value, 0.25, 0.65),
-      transform: [{ translateX: x * (1 + out * 1.8) }, { translateY: y * (1 + out * 1.8) - bob.value * 8 }, { scale: 1 + out * 0.6 }],
+      transform: [{ translateX: x * (1 + out * 1.8) }, { translateY: y * (1 + out * 1.8) - bob.value * 8 }, { scale: (1 + out * 0.6) * (1 + boop.value * 0.22) }, { rotate: `${boop.value * 14}deg` }],
     };
   });
   return (
     <Animated.View entering={FadeInDown.duration(600).delay(250 + index * 120).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={styles.tokenSlot}>
-      <Animated.View style={[styles.token, style]}>
-        <Icon name={icon} size={24} color={color.brand} />
-      </Animated.View>
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          if (calm) return onPress();
+          boop.value = withSequence(withTiming(1, { duration: 120 }), withSpring(0, { damping: 7, stiffness: 240 }));
+          // Away once the bounce has peaked.
+          setTimeout(onPress, 240);
+        }}
+        {...POINTER_ONLY}
+      >
+        <Animated.View style={[styles.token, style]}>
+          <Icon name={icon} size={24} color={color.brand} />
+        </Animated.View>
+      </Pressable>
     </Animated.View>
   );
 }

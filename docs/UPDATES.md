@@ -9,6 +9,34 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 328 · Continue with Google, a hands-on setup, and a calmer first look
+
+*13 Dec 2026 · the commit "Continue with Google always on sign-in; hands-on setup questions; tappable tour opening; calmer sign-up"*
+
+You asked for the app to look sleeker and more premium, for the onboarding to be more interactive and fun, and for Google sign-in on the login and sign-up page, with the API added later.
+
+1. **Continue with Google** is on the sign-in and create-account page, and on Profile's sign-in card when you're signed out: Google's own button, with "or use email" under it. Sign in with Google was already built (the server checks Google's token, apps/server/src/identity.ts), but the button only showed once the server had a Google client id. Now it's always there. Until you add the id, pressing it says "Sign in with Google isn't on yet. Use your email for now." under it, without shaking the form. Once `GYMGO_GOOGLE_CLIENT_ID_WEB` (and `_IOS`, `_ANDROID`) are in the server's settings, the same button signs people in, with nothing else to change. The README's "Sign in with Google and Apple" has the steps; for gymgo.site, add `https://gymgo.site` to the web client's origins and redirect URIs. Connecting Google from Account still waits for the id, and Apple's button still shows only in an iPhone build that has it.
+2. **The setup questions after the tour are hands-on:**
+   - **What do you train for?** Each goal's figure acts it out as the question comes (a squat, a curl, a rower), and the one you pick goes on through a few reps.
+   - **How many days a week?** Tap the days you usually train on a week strip. Each day pops as it fills, and the count rises in big digits ("3 days a week"). How many is your weekly goal, as before.
+   - **Find gyms near you:** a radar pulses round you, and once location is on, pins drop in round you before it moves on. They're only the idea of gyms: no names or places.
+   - **You're all set:** a green tick that draws itself, a little confetti (in a browser), and your answers popping in one after another.
+   - The bars at the top fill as you go. With Reduce Motion nothing moves.
+3. **The tour's opening is tappable.** Tap one of the three tokens round the badge and it bounces, then takes you to its chapter (Find, Train or Collect). Tap the badge and it spins once. They're for a finger or a mouse; the chapters across the top do the same with a keyboard or screen reader.
+4. **A calmer first look:**
+   - The sign-up page on a phone drops the row of three small chips under its heading (the line above says the same), so it reads heading, line, then the panel with Google's button first.
+   - Home's city lists show a flag on a city only where it tells cities apart (Europe's). A country's list has its flag once, by its name, rather than on every city.
+   - Welcome back's "This week" stays on one line ("0 done"), as "In a row" does beside it; "workouts" wrapped under the number.
+
+- GymPal's guide (apps/server/src/gymPalGuide.ts) now says Google and Apple sign-in work where they're switched on, and that Continue with Google says so when it isn't. Nothing else in GymPal changed.
+- Worth deciding, not changed: GymGO's default accent is Apple's own indigo, which reads as stock. A colour of GymGO's own would do more for a premium feel than anything here. GymPal's round button also sits over the bottom of most pages (the other session looks after GymPal).
+- Checked:
+  - domain 209, server 448 and app 850 tests, typecheck, lint, unused names in the changed files and the empty-text scan;
+  - in a browser at 390 light and dark, 1280 light, and with Reduce Motion (scratchpad onb328.mjs, tokens328.mjs, signed-out.mjs, wb328.mjs): a new account made, Google's button there and its line under it when pressed, the tour skipped, Australia, Get stronger (its squat moving), Monday, Wednesday, Friday and Saturday tapped (4 days a week, Continue off until one was), location on with the pins landing, the tick, the confetti (none with Reduce Motion) and the answers, then Home, with all four answers kept; the Train token tapped, bouncing, and the tour landing on Train; the tokens and the badge out of the Tab order; the sign-in tab and Profile's signed-out card with Google's button;
+  - the sweep of 57 screens at 390 light: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 327 · Reorder by dragging, add several at once, superset with any exercise
 
 *13 Dec 2026 · the commit "Reorder exercises by dragging; add several at once; superset with any exercise; tidier cards"*

@@ -641,7 +641,8 @@ export default function Home() {
                                     accessibilityLabel={`${item.name}, ${where}${mayExplore(item.country) ? '' : ', with GymGO Pro'}`}
                                     style={({ pressed }) => [styles.suburb, styles.cityChip, pressed && { opacity: 0.7 }]}
                                   >
-                                    <Flag code={item.country} size={18} />
+                                    {/* Its flag where its group is a continent (Europe's cities apart); a country's group has it once, by its name. */}
+                                    {!country && <Flag code={item.country} size={18} />}
                                     <Txt variant="subhead" style={face('medium')}>
                                       {item.name}
                                     </Txt>

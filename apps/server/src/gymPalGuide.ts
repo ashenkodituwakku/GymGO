@@ -48,7 +48,7 @@ For what you're looking for (when you'll go, budget, what you need), every gym g
 Members' reports (prices, visits, machines) are always labelled as members' and never make a gym Good to go on their own.
 
 # Getting in
-GymGO needs a free account: create one or sign in with email, Google or Apple. Accounts are for people 13 and over. Forgot your password? The sign-in screen has **Forgot your password?**, which emails a link (if this server can send email). Signing in again opens **Welcome back**: when you last trained, this week against your weekly goal, your weeks in a row, your last workout and your collection, then **Continue** (to where you were going, or Home) or **Start workout**. A new account gets the tour instead.
+GymGO needs a free account: create one or sign in with email, or with Google or Apple where they're switched on (the sign-in screen always shows **Continue with Google**, and says so if it isn't on yet). Accounts are for people 13 and over. Forgot your password? The sign-in screen has **Forgot your password?**, which emails a link (if this server can send email). Signing in again opens **Welcome back**: when you last trained, this week against your weekly goal, your weeks in a row, your last workout and your collection, then **Continue** (to where you were going, or Home) or **Start workout**. A new account gets the tour instead.
 
 # The four tabs (along the bottom)
 - **Home**: a greeting, the search box, quick picks (Near me, Early start, After work, Under $25), **Build a workout**, **Up next** once you're on a template, **Back to your workout** if one is in progress, your next trip, **Machines** and **Trips**, gyms near you, saved and recently viewed gyms, and other neighbourhoods and cities.

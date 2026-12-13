@@ -5,23 +5,43 @@
  *   1. Where do you train? Your country (chooseCountry), so GymGO opens
  *      there and Home doesn't ask again.
  *   2. What do you train for? `prefs.goal`, where the workout builder and
- *      programmes start.
+ *      programmes start. Each goal's figure acts it out (a squat, a curl, a
+ *      rower), and the one you pick goes on through a few reps.
  *   3. How many days a week? `prefs.weeklyGoal`, the week Home and Progress
- *      count towards.
+ *      count towards: tap the days you train, and the count pops up.
  *   4. Find gyms near you? Asks the phone (or browser) for your location
- *      now, while it's clear why. Only while location is on in Settings.
+ *      now, while it's clear why, beside a radar that finds pins once it's
+ *      on. Only while location is on in Settings.
  *
- * Then what you said, and Get started. Skipping a question leaves it as it
- * was: the country is asked for again on Home, as before.
+ * Then what you said, with a tick that draws itself and a little confetti,
+ * and Get started. Skipping a question leaves it as it was: the country is
+ * asked for again on Home, as before. With Reduce Motion nothing moves.
+ * Nothing drawn here stands in for a real gym.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import Animated, {
+  FadeInLeft,
+  FadeInRight,
+  Keyframe,
+  ReduceMotion,
+  ZoomIn,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import { ExerciseTile } from './ExerciseGlyph';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
-import { DrawnCheck } from './craft';
-import { ARRIVE_CURVE, Pressable } from './motion';
+import { DrawnCheck, burst, usePopDigits } from './craft';
+import { ARRIVE_CURVE, Pressable, useCalm } from './motion';
 import { PrimaryButton, Txt, useSaidWhenStill } from './ui';
 import { useApp } from '@/lib/app-state';
 import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
@@ -34,12 +54,15 @@ import { GOALS, type Goal } from '@/lib/workout';
 
 type Step = 'country' | 'goal' | 'days' | 'location' | 'done';
 
-/** Each goal, as the builder plans it (lib/workout.ts DOSE). */
-const GOAL_ABOUT: Record<Goal, { icon: IconName; title: string; line: string }> = {
-  muscle: { icon: 'body', title: 'Build muscle', line: '8 to 15 reps, 60 to 90 s rest' },
-  strength: { icon: 'trophy', title: 'Get stronger', line: 'Heavier weights, sets of 5, longer rests' },
-  endurance: { icon: 'bolt', title: 'Endurance', line: '15 to 20 reps, short rests' },
+/** Each goal, as the builder plans it (lib/workout.ts DOSE), and the move its figure acts out. */
+const GOAL_ABOUT: Record<Goal, { icon: IconName; title: string; line: string; figure: string }> = {
+  muscle: { icon: 'body', title: 'Build muscle', line: '8 to 15 reps, 60 to 90 s rest', figure: 'db-curl' },
+  strength: { icon: 'trophy', title: 'Get stronger', line: 'Heavier weights, sets of 5, longer rests', figure: 'back-squat' },
+  endurance: { icon: 'bolt', title: 'Endurance', line: '15 to 20 reps, short rests', figure: 'row-intervals' },
 };
+
+/** The days of the week, Monday first, as tapped and as said. */
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
 export function WelcomeSetup({ onDone }: { onDone: () => void }) {
   const { prefs, chooseCountry, setPref, locate, billing } = useApp();
@@ -51,7 +74,9 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
   const [country, setCountry] = useState<string | null>(prefs.country ?? suggested);
   const [query, setQuery] = useState('');
   const [goal, setGoal] = useState<Goal | null>(prefs.goal);
-  const [days, setDays] = useState<number | null>(prefs.weeklyGoal);
+  // The days tapped, Monday first; how many is the weekly goal. Opens on your goal's usual days, if you have one.
+  const [picked, setPicked] = useState<boolean[]>(() => (prefs.weeklyGoal ? spreadDays(prefs.weeklyGoal) : Array.from({ length: 7 }, () => false)));
+  const days = picked.filter(Boolean).length || null;
   const [where, setWhere] = useState<'idle' | 'asking' | 'on' | 'denied' | 'unavailable'>('idle');
   // What was answered (not skipped), for the summary at the end.
   const [answered, setAnswered] = useState<Partial<Record<Step, boolean>>>({});
@@ -94,7 +119,8 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
       setWhere('on');
       haptic.success();
       setAnswered((current) => ({ ...current, location: true }));
-      setTimeout(() => go(1), 650);
+      // Long enough to see the pins land.
+      setTimeout(() => go(1), 1100);
     }
   };
 
@@ -134,7 +160,7 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
           aria-valuetext={step === 'done' ? 'All questions done' : `Question ${at + 1} of ${questions}`}
         >
           {Array.from({ length: questions }, (_, index) => (
-            <View key={index} style={[styles.progressBar, index <= at && styles.progressOn]} />
+            <StepBar key={index} on={index <= at} />
           ))}
         </View>
         {step !== 'done' ? (
@@ -186,20 +212,28 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
             <>
               <Heading title="What do you train for?" line="Your workouts start from this. Change it any time." />
               <View style={styles.list} role="radiogroup" accessibilityLabel="Your goal">
-                {GOALS.map((item) => {
+                {GOALS.map((item, index) => {
                   const about = GOAL_ABOUT[item.id];
+                  const chosen = goal === item.id;
                   return (
                     <Choice
                       key={item.id}
                       big
-                      selected={goal === item.id}
+                      selected={chosen}
                       onPress={() => setGoal(item.id)}
                       label={about.title}
                       note={about.line}
                       lead={
-                        <View style={[styles.goalIcon, goal === item.id && styles.goalIconOn]}>
-                          <Icon name={about.icon} size={22} color={goal === item.id ? color.onBrand : color.brand} />
-                        </View>
+                        // Each acts its goal out once as the question comes (one after another); the one picked
+                        // goes on through a few reps. Keyed, so picking it again starts it afresh.
+                        <ExerciseTile
+                          key={chosen ? `on-${item.id}` : goal === null ? 'hello' : 'still'}
+                          exerciseId={about.figure}
+                          size={52}
+                          moving={chosen || goal === null}
+                          reps={chosen ? 3 : 1}
+                          delay={chosen ? 0 : 300 + index * 650}
+                        />
                       }
                     />
                   );
@@ -210,52 +244,28 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
 
           {step === 'days' && (
             <>
-              <Heading title="How many days a week?" line="Sets your weekly goal on Home and Progress." />
-              <View style={styles.days} role="radiogroup" accessibilityLabel="Days a week">
-                {[1, 2, 3, 4, 5, 6, 7].map((count) => (
-                  <Pressable
-                    key={count}
-                    onPress={() => {
-                      haptic.select();
-                      setDays(count);
-                    }}
-                    accessibilityRole="radio"
-                    aria-checked={days === count}
-                    accessibilityState={{ selected: days === count }}
-                    accessibilityLabel={`${count} ${count === 1 ? 'day' : 'days'} a week`}
-                    style={[styles.day, { width: dot, height: dot, borderRadius: dot / 2 }, days === count && styles.dayOn]}
-                  >
-                    <Txt variant="headline" color={days === count ? color.onBrand : color.label}>
-                      {String(count)}
-                    </Txt>
-                  </Pressable>
+              <Heading title="How many days a week?" line="Tap the days you usually train." />
+              <DaysCount days={days ?? 0} />
+              <View style={styles.weekPick} role="group" accessibilityLabel="The days you train">
+                {WEEKDAYS.map((day, index) => (
+                  <DayToggle
+                    key={day}
+                    day={day}
+                    size={dot}
+                    on={picked[index] ?? false}
+                    onPress={() => setPicked((current) => current.map((value, at) => (at === index ? !value : value)))}
+                  />
                 ))}
               </View>
-              {days !== null && (
-                <Animated.View key={days} entering={FadeInRight.duration(220).reduceMotion(ReduceMotion.System)} style={styles.week} accessible accessibilityLabel={`${days} ${days === 1 ? 'day' : 'days'} a week. ${daysLine(days)}`} {...(Platform.OS === 'web' ? ({ role: 'group' } as object) : null)}>
-                  <View style={styles.weekRow}>
-                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, index) => (
-                      <View key={index} style={styles.weekDay}>
-                        <View style={[styles.weekDot, spreadDays(days)[index] && styles.weekDotOn]} />
-                        <Txt variant="caption" color={auroraInk()}>
-                          {letter}
-                        </Txt>
-                      </View>
-                    ))}
-                  </View>
-                  <Txt variant="subhead" color={auroraInk()} style={styles.center}>
-                    {daysLine(days)}
-                  </Txt>
-                </Animated.View>
-              )}
+              <Txt variant="subhead" color={auroraInk()} style={styles.center}>
+                {days ? daysLine(days) : 'Tap one or more.'}
+              </Txt>
             </>
           )}
 
           {step === 'location' && (
             <>
-              <View style={styles.locateMark}>
-                <Icon name="locate" size={40} color={color.brand} />
-              </View>
+              <Radar found={where === 'on'} />
               <Heading
                 title="Find gyms near you"
                 line={`See the closest gyms first and check in when you arrive. Your exact location stays on your ${Platform.OS === 'web' ? 'device' : 'phone'} and is never saved or sent to GymGO.`}
@@ -268,15 +278,22 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
 
           {step === 'done' && (
             <>
-              <View style={styles.doneMark}>
-                <Icon name="check" size={40} color={color.onBrand} />
-              </View>
+              <DoneMark />
               <Heading title="You’re all set" line="You can change these any time." />
               <View style={styles.summary}>
-                {answered.country && country && countryByCode(country) && <Chip lead={<Flag code={country} size={16} />} label={countryByCode(country)!.name} />}
-                {answered.goal && goal && <Chip icon={GOAL_ABOUT[goal].icon} label={GOAL_ABOUT[goal].title} />}
-                {answered.days && days && <Chip icon="calendar" label={`${days} ${days === 1 ? 'day' : 'days'} a week`} />}
-                {answered.location && <Chip icon="locate" label="Gyms near you" />}
+                {[
+                  answered.country && country && countryByCode(country) ? <Chip key="country" lead={<Flag code={country} size={16} />} label={countryByCode(country)!.name} /> : null,
+                  answered.goal && goal ? <Chip key="goal" icon={GOAL_ABOUT[goal].icon} label={GOAL_ABOUT[goal].title} /> : null,
+                  answered.days && days ? <Chip key="days" icon="calendar" label={`${days} ${days === 1 ? 'day' : 'days'} a week`} /> : null,
+                  answered.location ? <Chip key="where" icon="locate" label="Gyms near you" /> : null,
+                ]
+                  .filter((chip) => chip !== null)
+                  // One after another, as the tick finishes drawing.
+                  .map((chip, index) => (
+                    <Animated.View key={chip!.key} entering={chipPop(420 + index * 110)}>
+                      {chip}
+                    </Animated.View>
+                  ))}
               </View>
             </>
           )}
@@ -302,6 +319,153 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
         )}
       </View>
     </View>
+  );
+}
+
+/** A summary chip popping in: from small to a touch over its size, and settling (a spring overshot far more). */
+const chipPop = (delay: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.6 }] },
+    60: { opacity: 1, transform: [{ scale: 1.06 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }] },
+  })
+    .duration(340)
+    .delay(delay)
+    .reduceMotion(ReduceMotion.System);
+
+/** One question's bar at the top, filling from the left as you reach it. */
+function StepBar({ on }: { on: boolean }) {
+  const calm = useCalm();
+  const fill = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    fill.value = calm ? (on ? 1 : 0) : withTiming(on ? 1 : 0, { duration: 380 });
+  }, [on, calm, fill]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
+  return (
+    <View style={styles.progressBar}>
+      <Animated.View style={[styles.progressFill, style]} />
+    </View>
+  );
+}
+
+/** How many days are tapped, big, its new digit rising into place (craft.tsx). */
+function DaysCount({ days }: { days: number }) {
+  const digits = usePopDigits(String(days));
+  return (
+    <View style={styles.countRow}>
+      <View ref={digits}>
+        <Txt variant="largeTitle" style={styles.count}>
+          {String(days)}
+        </Txt>
+      </View>
+      <Txt variant="headline" color={auroraInk()}>
+        {days === 1 ? 'day a week' : 'days a week'}
+      </Txt>
+    </View>
+  );
+}
+
+/** A day of the week to tap: it fills with your accent, with a little pop. */
+function DayToggle({ day, on, size, onPress }: { day: string; on: boolean; size: number; onPress: () => void }) {
+  const calm = useCalm();
+  const pop = useSharedValue(1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (!calm) pop.value = withSequence(withTiming(on ? 1.16 : 0.9, { duration: 110 }), withSpring(1, { damping: 11, stiffness: 260 }));
+  }, [on, calm, pop]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      accessibilityRole="checkbox"
+      aria-checked={on}
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={day}
+      hitSlop={4}
+    >
+      <Animated.View style={[styles.dayPick, { width: size, height: size, borderRadius: size / 2 }, on && styles.dayPickOn, style]}>
+        <Txt variant="headline" color={on ? color.onBrand : color.label}>
+          {day[0]}
+        </Txt>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Where pins land on the radar, as a share of its size from its middle: no real gyms, just the idea. */
+const PINS = [
+  { x: -0.3, y: -0.22 },
+  { x: 0.27, y: -0.3 },
+  { x: 0.36, y: 0.12 },
+  { x: -0.36, y: 0.18 },
+  { x: 0.06, y: 0.34 },
+];
+
+/** You in the middle, rings going out; once location's on, gyms' pins drop in round you. */
+function Radar({ found }: { found: boolean }) {
+  const calm = useCalm();
+  const size = 168;
+  return (
+    <View style={[styles.radar, { width: size, height: size }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.radarDisc, { width: size, height: size, borderRadius: size / 2 }]} />
+      {!calm && [0, 1].map((ring) => <RadarRing key={ring} size={size} delay={ring * 1300} />)}
+      <View style={[styles.radarRing, { width: size * 0.56, height: size * 0.56, borderRadius: size * 0.28 }]} />
+      <View style={styles.you}>
+        <View style={styles.youDot} />
+      </View>
+      {found &&
+        PINS.map((pin, index) => (
+          <Animated.View
+            key={index}
+            entering={ZoomIn.delay(index * 110).springify().damping(12).reduceMotion(ReduceMotion.System)}
+            style={[styles.pin, { left: size / 2 + pin.x * size - 15, top: size / 2 + pin.y * size - 15 }]}
+          >
+            <Icon name="pin" size={15} color={color.onBrand} />
+          </Animated.View>
+        ))}
+    </View>
+  );
+}
+
+function RadarRing({ size, delay }: { size: number; delay: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: 2600 }), -1, false));
+  }, [t, delay]);
+  const style = useAnimatedStyle(() => ({ opacity: (1 - t.value) * 0.55, transform: [{ scale: 0.25 + t.value * 0.75 }] }));
+  return <Animated.View style={[styles.radarRing, styles.radarPulse, { width: size, height: size, borderRadius: size / 2 }, style]} />;
+}
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+/** The tick's length in its 24-point drawing, for drawing it in. */
+const TICK = 20;
+
+/** All set: a green disc that springs in, its tick drawing itself, and a little confetti from it (in a browser). */
+function DoneMark() {
+  const calm = useCalm();
+  const drawn = useSharedValue(calm ? 1 : 0);
+  const mark = useRef<ViewInstance>(null);
+  useEffect(() => {
+    haptic.success();
+    if (calm) return;
+    drawn.value = withDelay(260, withTiming(1, { duration: 420 }));
+    const timer = setTimeout(() => burst(mark.current, [color.brand, color.good, color.maybe, color.onBrand], { count: 18, reach: 64, confetti: true }), 520);
+    return () => clearTimeout(timer);
+  }, [calm, drawn]);
+  const tick = useAnimatedProps(() => ({ strokeDashoffset: TICK * (1 - drawn.value) }));
+  return (
+    <Animated.View ref={mark} entering={ZoomIn.springify().damping(13).reduceMotion(ReduceMotion.System)} style={styles.doneMark}>
+      <Svg width={44} height={44} viewBox="0 0 24 24">
+        <AnimatedPath d="M5 12.5l4.5 4.5L19 7.5" stroke={color.onBrand} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray={TICK} animatedProps={tick} />
+      </Svg>
+    </Animated.View>
   );
 }
 
@@ -378,8 +542,8 @@ const styles = themed(() =>
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], height: 48, width: '100%', maxWidth: 640, alignSelf: 'center' },
     headButton: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     progress: { flex: 1, flexDirection: 'row', gap: 6 },
-    progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.fill },
-    progressOn: { backgroundColor: color.brand },
+    progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.fill, overflow: 'hidden' },
+    progressFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.brand, transformOrigin: 'left' },
     body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[6], paddingVertical: space[6] },
     step: { gap: space[4], width: '100%', maxWidth: 520, alignSelf: 'center' },
     heading: { gap: space[2], marginBottom: space[2] },
@@ -402,20 +566,22 @@ const styles = themed(() =>
     choiceOn: { borderColor: color.brand, backgroundColor: color.brandWash },
     radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.separator, alignItems: 'center', justifyContent: 'center' },
     radioOn: { backgroundColor: color.brand, borderColor: color.brand },
-    goalIcon: { width: 44, height: 44, borderRadius: 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandWash },
-    goalIconOn: { backgroundColor: color.brand },
+
     search: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: 46, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill },
     searchInput: { flex: 1, minWidth: 0, height: '100%', fontSize: 16, color: color.label, ...NO_WEB_OUTLINE, ...face('regular') },
-    days: { flexDirection: 'row', justifyContent: 'center', gap: space[2] },
-    day: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.plate, borderWidth: 1.5, borderColor: color.separator },
-    dayOn: { backgroundColor: color.brand, borderColor: color.brand, transform: [{ scale: 1.08 }] },
-    week: { gap: space[3], marginTop: space[2], padding: space[4], borderRadius: radius.lg, backgroundColor: color.plate, ...dropShadow(0.06, 10, 3, 2) },
-    weekRow: { flexDirection: 'row', justifyContent: 'space-between' },
-    weekDay: { alignItems: 'center', gap: 6, width: 28 },
-    weekDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: color.fill },
-    weekDotOn: { backgroundColor: color.brand },
-    locateMark: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandWash },
-    doneMark: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: color.good },
+    countRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: space[2] },
+    count: { fontSize: 56, lineHeight: 64, fontVariant: ['tabular-nums'] },
+    weekPick: { flexDirection: 'row', justifyContent: 'center', gap: space[2] },
+    dayPick: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.plate, borderWidth: 1.5, borderColor: color.separator, ...dropShadow(0.05, 6, 2, 1) },
+    dayPickOn: { backgroundColor: color.brand, borderColor: color.brand },
+    radar: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+    radarDisc: { position: 'absolute', backgroundColor: color.brandWash },
+    radarRing: { position: 'absolute', borderWidth: 1.5, borderColor: color.brandBorder },
+    radarPulse: { borderColor: color.brand },
+    you: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: color.card, ...dropShadow(0.18, 8, 2, 3) },
+    youDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: color.brand },
+    pin: { position: 'absolute', width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brand, borderWidth: 2, borderColor: color.card, ...dropShadow(0.2, 6, 2, 3) },
+    doneMark: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: color.good, ...dropShadow(0.16, 16, 6, 4) },
     note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], padding: space[3], borderRadius: radius.md },
     summary: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
     chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.plate, ...dropShadow(0.06, 8, 2, 2) },

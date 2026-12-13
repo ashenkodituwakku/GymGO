@@ -16,7 +16,7 @@ import { Icon, type IconName } from './Icon';
 import { ARRIVE_CURVE, EASE_IN_OUT, useCalm } from './motion';
 import { SAMPLE_CARDS, SampleCard } from './SampleCard';
 import { Txt } from './ui';
-import { color, face, radius, space, themed } from '@/lib/theme';
+import { face, radius, space, themed } from '@/lib/theme';
 
 const THINGS: Array<{ icon: IconName; title: string; line: string }> = [
   { icon: 'door', title: 'Gyms that let you in', line: 'Visit prices, guest hours and what to bring.' },
@@ -96,27 +96,6 @@ function Drifting({ index, label, colors }: { index: number; label: string; colo
   );
 }
 
-/** On a phone, making an account: what comes with one, free, in three. */
-export function AuthPerks() {
-  const perks: Array<{ icon: IconName; label: string }> = [
-    { icon: 'saved', label: 'Save gyms' },
-    { icon: 'workout', label: 'Log workouts' },
-    { icon: 'cards', label: 'Collect cards' },
-  ];
-  return (
-    <View style={styles.perks} accessible accessibilityLabel="Free with an account. Save gyms, log workouts and collect cards.">
-      {perks.map((perk, index) => (
-        <Animated.View key={perk.label} entering={FadeInDown.duration(420).delay(120 + index * 110).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System)} style={styles.perk}>
-          <Icon name={perk.icon} size={13} color={color.brand} />
-          <Txt variant="caption" color={color.label} style={face('semibold')}>
-            {perk.label}
-          </Txt>
-        </Animated.View>
-      ))}
-    </View>
-  );
-}
-
 const styles = themed(() =>
   StyleSheet.create({
     panel: { flex: 1, minHeight: 600, padding: space[8], gap: space[6], borderRadius: radius.xl * 1.5, borderCurve: 'continuous', overflow: 'hidden' },
@@ -128,8 +107,5 @@ const styles = themed(() =>
     flex: { flex: 1, minWidth: 0 },
     cards: { height: 200, alignItems: 'center', justifyContent: 'center' },
     card: { position: 'absolute' },
-    perks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: space[1] },
-    // Three to a line on a 360-point phone.
-    perk: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandWash },
   }),
 );

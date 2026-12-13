@@ -12,7 +12,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
 import { serverOfflineLine } from '@/lib/copy';
 import Animated, { FadeInDown, ReduceMotion, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { AuthPerks, AuthShowcase } from '@/components/AuthShowcase';
+import { AuthShowcase } from '@/components/AuthShowcase';
 import { Aurora, auroraInk } from '@/components/Aurora';
 import { ARRIVE_CURVE, EASE_OUT, FADE_IN, FADE_OUT, GLIDE, Pressable } from '@/components/motion';
 import { DrawnCheck, useShake } from '@/components/craft';
@@ -20,7 +20,7 @@ import { passwordStrength } from '@/lib/passwordStrength';
 import { emailSuggestion } from '@/lib/emailTypos';
 import { AppBadge } from '@/components/BrandMark';
 import { Icon, type IconName } from '@/components/Icon';
-import { OrDivider, SocialButtons, useAnySocial, type TokenHandler } from '@/components/SocialSignIn';
+import { OrDivider, SocialButtons, type TokenHandler } from '@/components/SocialSignIn';
 import { PrimaryButton, Segmented, Txt } from '@/components/ui';
 import { ApiError, OfflineError, api, serverHosted } from '@/lib/api';
 import { UNEXPECTED } from '@/lib/apiErrors';
@@ -335,7 +335,6 @@ function SignInForm() {
               : 'It’s free. Find gyms that let you in, save them on every device and log your training.'
             : 'Pick up your saved gyms, workouts and training log.'}
         </Txt>
-        {mode === 'create' && !wide && <AuthPerks />}
       </Animated.View>
 
       <View style={[styles.panel, frosted]}>
@@ -606,20 +605,19 @@ function TermsBox({ boxRef, agreed, onChange }: { boxRef?: Ref<ViewInstance>; ag
   );
 }
 
-/** "or use email", only when there's something above it to be an alternative to. */
+/** "or use email", under Google's button (always there to sign in with). */
 function SocialDivider() {
-  return useAnySocial() ? <OrDivider /> : null;
+  return <OrDivider />;
 }
 
-/** How sign-in details are kept; Apple and Google only where their buttons show. */
+/** How sign-in details are kept. */
 function PrivacyNote() {
-  const social = useAnySocial() ? ' With Apple or Google, GymGO gets your name and email from them, never your password.' : '';
   return (
     <LegalText
       variant="caption"
       tint={auroraInk()}
       style={styles.small}
-      text={`Passwords are kept only as a salted hash, never readable.${social} The [Privacy Policy](privacy) says what GymGO keeps and why.`}
+      text="Passwords are kept only as a salted hash, never readable. With Apple or Google, GymGO gets your name and email from them, never your password. The [Privacy Policy](privacy) says what GymGO keeps and why."
     />
   );
 }

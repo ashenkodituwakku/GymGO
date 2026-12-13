@@ -755,6 +755,30 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Continue with Google and a hands-on setup** (13 Dec, Update 328).
+  components/SocialSignIn.tsx: in `continue` intent (sign-in page, Profile's
+  SignInCard) Google's button always shows; without a client id for this
+  platform it's `GoogleSoon`, the same button whose press shows a line under
+  it (not the form's error or shake). `connect` (Account) still needs the
+  id; `useAnySocial` is gone, so sign-in's divider and privacy line always
+  show. components/WelcomeSetup.tsx: GOAL_ABOUT has a `figure` (back-squat,
+  db-curl, row-intervals) for ExerciseTile `moving` (each once as the
+  question comes, the picked one 3 reps, keyed to restart); days are
+  `picked` booleans (DayToggle checkboxes with a pop; DaysCount with
+  usePopDigits), `days` derived, still saved as weeklyGoal only; Radar
+  (RadarRing pulses, PINS ZoomIn once located; auto-advance at 1100 ms);
+  DoneMark (drawn tick by strokeDashoffset, burst confetti on web after 520
+  ms, haptic.success); StepBar fills by scaleX; summary chips use `chipPop`
+  (a Keyframe: a spring overshot to about 1.4x).
+  components/tour/Opening.tsx: tokens and the badge are Pressables with
+  POINTER_ONLY (aria-hidden, tabIndex -1: React Native Web ignores
+  focusable={false}); a token boops then calls onToken(index), wired to
+  welcome.tsx goChapter; the badge spins 360. The tour's scroller is a
+  <section aria-label="The tour">, and a token's Pressable box sits at the
+  centre under the badge (its visible child is translated): measure the
+  child in tests. AuthPerks is gone (AuthShowcase keeps the wide panel).
+  Home's city chips show a Flag only when the group has no country. Welcome
+  back's week unit is "done".
 - **Reorder exercises and more** (13 Dec, Update 327).
   components/ReorderSheet.tsx places its rows absolutely from a `positions`
   shared value (exerciseId → slot), so a drop needs no redraw to land: the

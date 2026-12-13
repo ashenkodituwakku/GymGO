@@ -1237,12 +1237,15 @@ counts up, a shelf of features slides sideways, a pack of cards turns over,
 and the numbers in GymGO (exercises, cities, countries, rarities, from its
 own lists) count up. Each part holds still while your scrolling plays it; a
 strip names the chapters (Find, Train, Collect) and the page takes each
-one's colour.
+one's colour; tap one of the opening's three tokens and it bounces, then
+goes to its chapter (and the badge spins when tapped).
 **Next** plays the next part, and with Reduce Motion every part is simply
 shown. Then a few quick questions, each skippable, which GymGO uses: your
 country, what you train for (where the workout builder and programmes
-start), days a week (your weekly goal) and, while location is on, whether
-to find gyms near you. Then on to where you were going. Behind the tour and
+start; each goal's figure acts it out), the days you train (tap them on a
+week strip: how many is your weekly goal) and, while location is on,
+whether to find gyms near you (a radar finds pins once it's on). Then a tick
+that draws itself, your answers, and on to where you were going. Behind the tour and
 the sign-in page are slow pools of soft colour (still with Reduce Motion). The sign-up
 page has a brand panel beside the form on a wide screen, and a password
 strength meter (advice only; 8 characters is the rule). Each field keeps
@@ -2165,7 +2168,11 @@ set `GYMGO_WEATHER=off`.
 ### Sign in with Google and Apple
 
 Both are built, and both are **off until you set them up**, because each
-needs you to register GymGO with Google or Apple. GymGO checks every
+needs you to register GymGO with Google or Apple. **Continue with Google**
+shows on the sign-in and create-account page (and Profile's sign-in card)
+all the same: until the server has a Google client id, pressing it says
+"Sign in with Google isn't on yet. Use your email for now." Once you add
+the client id below, the same button signs people in. GymGO checks every
 sign-in on the server: the token's signature against Google's or Apple's
 published keys, that it was made for your app, that it's in date, and a
 one-time code against replay. It never learns a Google or Apple password.
@@ -2182,7 +2189,8 @@ account's owner connects Google or Apple from **Account** instead.
 2. Credentials → Create credentials → OAuth client ID, once per place you
    run GymGO:
    - **Web application**, for the browser: add `http://localhost:8081` under
-     both Authorized JavaScript origins and Authorized redirect URIs.
+     both Authorized JavaScript origins and Authorized redirect URIs, and
+     `https://gymgo.site` the same way for the live website.
    - **iOS**, for the Xcode build: the bundle ID is your app id
      (`com.yourname.gymgo`; the Mac launcher prints it).
    - **Android**: package `app.gymgo.local` and your debug key's SHA-1.
@@ -2206,8 +2214,8 @@ capability, and the server accepts tokens for your app id. Apple's button
 shows on iPhone only (Apple's sign-in on the web and Android needs a
 separate Services ID, not set up here).
 
-Until then, email and password work as before, and the buttons simply
-don't show.
+Until then, email and password work as before. Apple's button doesn't
+show; Google's does, and says it isn't on yet when pressed.
 
 ### GymGO Pro (subscriptions, through Stripe)
 

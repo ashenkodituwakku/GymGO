@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 328 · Continue with Google, a hands-on setup, and a calmer first look
 
-*13 Dec 2026 · the commit "Continue with Google always on sign-in; hands-on setup questions; tappable tour opening; calmer sign-up"*
+*13 Dec 2026 · `0fbe976`, and the commit that adds the desktop sweep's result*
 
 You asked for the app to look sleeker and more premium, for the onboarding to be more interactive and fun, and for Google sign-in on the login and sign-up page, with the API added later.
 
@@ -33,7 +33,7 @@ You asked for the app to look sleeker and more premium, for the onboarding to be
 - Checked:
   - domain 209, server 448 and app 850 tests, typecheck, lint, unused names in the changed files and the empty-text scan;
   - in a browser at 390 light and dark, 1280 light, and with Reduce Motion (scratchpad onb328.mjs, tokens328.mjs, signed-out.mjs, wb328.mjs): a new account made, Google's button there and its line under it when pressed, the tour skipped, Australia, Get stronger (its squat moving), Monday, Wednesday, Friday and Saturday tapped (4 days a week, Continue off until one was), location on with the pins landing, the tick, the confetti (none with Reduce Motion) and the answers, then Home, with all four answers kept; the Train token tapped, bouncing, and the tour landing on Train; the tokens and the badge out of the Tab order; the sign-in tab and Profile's signed-out card with Google's button;
-  - the sweep of 57 screens at 390 light: no errors or broken words;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
   - the Android and iOS bundles built.
 - Not checked: on a phone.
 

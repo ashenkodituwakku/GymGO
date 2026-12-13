@@ -365,23 +365,23 @@ describe('the free trial', () => {
       body: { interval: 'month', currency: 'aud', returnUrl: 'gymgo://pro', ...(trial === undefined ? {} : { trial }) },
     });
 
-  it('is offered to a new account: 3 days, until 30 days after it was made', async () => {
+  it('is offered to a new account: 7 days, until 30 days after it was made', async () => {
     const { token } = await signUp();
     const me = await call(withStripe.base, 'GET', '/api/billing', { token });
-    expect(me.body.trial).toEqual({ days: 3, offerEndsAt: new Date(clock.getTime() + 30 * DAY).toISOString() });
+    expect(me.body.trial).toEqual({ days: 7, offerEndsAt: new Date(clock.getTime() + 30 * DAY).toISOString() });
   });
 
-  it('starts free, with a card taken now and the monthly price after 3 days', async () => {
+  it('starts free, with a card taken now and the monthly price after 7 days', async () => {
     const { token } = await signUp();
     fake.calls.length = 0;
     const result = await monthly(token, true);
     expect(result.status).toBe(200);
     const created = fake.calls.find((item) => item.method === 'checkout.sessions.create')!.params as Record<string, any>;
-    expect(created.subscription_data.trial_period_days).toBe(3);
+    expect(created.subscription_data.trial_period_days).toBe(7);
     expect(created.subscription_data.trial_settings).toEqual({ end_behavior: { missing_payment_method: 'cancel' } });
     expect(created.payment_method_collection).toBe('always');
     expect(created.line_items[0].price).toBe(`price_${PRO_PRICES.findIndex((p) => p.lookupKey === 'gymgo_pro_month_aud')}`);
-    expect(created.custom_text.submit.message).toMatch(/^Free for 3 days, then A\$3\.99 a month until you cancel\. Cancel before the trial ends .* you aren’t charged\./);
+    expect(created.custom_text.submit.message).toMatch(/^Free for 7 days, then A\$3\.99 a month until you cancel\. Cancel before the trial ends .* you aren’t charged\./);
   });
 
   it('is only added when the app asked for it, having shown it', async () => {

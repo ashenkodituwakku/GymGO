@@ -1,27 +1,40 @@
 /**
- * The welcome tour's questions, after its story (app/welcome.tsx): only the
- * ones whose answers change something, one to a screen, each skippable.
+ * The welcome tour's questions, after its story (app/welcome.tsx), one to a
+ * screen, each skippable, then a first workout built from the answers, and
+ * Pro's free trial to finish:
  *
  *   1. Where do you train? Your country (chooseCountry), so GymGO opens
  *      there and Home doesn't ask again.
- *   2. What do you train for? `prefs.goal`, where the workout builder and
+ *   2. Gym or home? At home, the kit you have, ticked.
+ *   3. What do you train for? `prefs.goal`, where the workout builder and
  *      programmes start. Each goal's figure acts it out (a squat, a curl, a
  *      rower), and the one you pick goes on through a few reps.
- *   3. How many days a week? `prefs.weeklyGoal`, the week Home and Progress
+ *   4. How long have you trained? Bars that rise for the one you pick.
+ *   5. How many days a week? `prefs.weeklyGoal`, the week Home and Progress
  *      count towards: tap the days you train, and the count pops up.
- *   4. Find gyms near you? Asks the phone (or browser) for your location
+ *   6. How long is a session? A dial that fills to the minutes you pick.
+ *   7. What should it work? The body, front and back, lit where it will.
+ *   8. Find gyms near you? Asks the phone (or browser) for your location
  *      now, while it's clear why, beside a radar that finds pins once it's
  *      on. Only while location is on in Settings.
  *
- * Then what you said, with a tick that draws itself and a little confetti,
- * and Get started. Skipping a question leaves it as it was: the country is
- * asked for again on Home, as before. With Reduce Motion nothing moves.
- * Nothing drawn here stands in for a real gym.
+ * Then your first workout is built (lib/firstWorkout.ts): by GymPal, once
+ * for each account, when it's on (the server's POST /api/gympal/starter),
+ * else by GymGO's own builder, and the screen says which. Start it now, or
+ * later from Home. Last, for a free account where Pro is on sale here, Pro:
+ * its free trial when the account has one (the server decides), and Not now.
+ *
+ * Skipping a question leaves it as it was: the country is asked for again
+ * on Home, as before; the workout is built as if for a gym, for the whole
+ * body, to build muscle. With Reduce Motion nothing moves. Nothing drawn here
+ * stands in for a real gym.
  */
 
+import { proPrice, formatPlanPrice, type BillingCurrency } from '@gymgo/domain';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import Animated, {
+  FadeIn,
   FadeInLeft,
   FadeInRight,
   Keyframe,
@@ -40,19 +53,43 @@ import Svg, { Path } from 'react-native-svg';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
-import { DrawnCheck, burst, usePopDigits } from './craft';
+import { MuscleFigures } from './MuscleFigures';
+import { BuildingFigures, FirstWorkoutCard, KitChip, LevelBars, MinutesDial, Pill, ProCrown, ProRows } from './WelcomeSetupParts';
+import { DrawnCheck, burst, shimmer, usePopDigits } from './craft';
 import { ARRIVE_CURVE, Pressable, useCalm } from './motion';
 import { PrimaryButton, Txt, useSaidWhenStill } from './ui';
+import { startSession } from '@/lib/activeSession';
+import { api, apiBase } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
+import {
+  FOCUS_MUSCLES,
+  FOCUS_NAME,
+  HOME_KIT,
+  MINUTES,
+  buildLocally,
+  lengthFor,
+  starterAnswers,
+  starterCatalogue,
+  type FirstWorkoutPlan,
+  type Focus,
+  type HomeKit,
+  type Level,
+  type Minutes,
+  type Place,
+  type SetupAnswers,
+} from '@/lib/firstWorkout';
+import { firstWorkoutStore } from '@/lib/firstWorkoutStore';
 import { haptic } from '@/lib/haptics';
 import { LIMITED } from '@/lib/limited';
+import { CAN_BUY_HERE } from '@/lib/purchase';
 import { FIELD_FRAME, NO_WEB_OUTLINE, color, dropShadow, face, radius, space, themed } from '@/lib/theme';
+import { unitFor } from '@/lib/training';
 import { auroraInk } from '@/components/Aurora';
 import { daysLine, spreadDays } from '@/lib/onboarding';
-import { GOALS, type Goal } from '@/lib/workout';
+import { GOALS, KIT_LABEL, type Goal } from '@/lib/workout';
 
-type Step = 'country' | 'goal' | 'days' | 'location' | 'done';
+type Step = 'country' | 'place' | 'goal' | 'level' | 'days' | 'length' | 'focus' | 'location' | 'build' | 'workout' | 'pro';
 
 /** Each goal, as the builder plans it (lib/workout.ts DOSE), and the move its figure acts out. */
 const GOAL_ABOUT: Record<Goal, { icon: IconName; title: string; line: string; figure: string }> = {
@@ -61,40 +98,96 @@ const GOAL_ABOUT: Record<Goal, { icon: IconName; title: string; line: string; fi
   endurance: { icon: 'bolt', title: 'Endurance', line: '15 to 20 reps, short rests', figure: 'row-intervals' },
 };
 
+/** How long you've trained, and how many of the bars that says. */
+const LEVEL_ABOUT: Array<{ id: Level; title: string; line: string; bars: 1 | 2 | 3 }> = [
+  { id: 'new', title: 'Just starting', line: 'New to lifting, or back after a break', bars: 1 },
+  { id: 'some', title: 'A year or two', line: 'You know the main lifts', bars: 2 },
+  { id: 'lots', title: 'Years', line: 'Training is part of your week', bars: 3 },
+];
+
+const PLACE_ABOUT: Array<{ id: Place; icon: IconName; title: string; line: string }> = [
+  { id: 'gym', icon: 'gym', title: 'At a gym', line: 'Racks, machines and cables' },
+  { id: 'home', icon: 'home', title: 'At home', line: 'With what you have, or nothing at all' },
+];
+
+const FOCUS_ABOUT: Array<{ id: Focus; line: string }> = [
+  { id: 'full', line: 'Legs, push, pull and core' },
+  { id: 'upper', line: 'Chest, back, shoulders and arms' },
+  { id: 'lower', line: 'Quads, hamstrings, glutes and calves' },
+  { id: 'core', line: 'Abs, obliques and lower back' },
+];
+
 /** The days of the week, Monday first, as tapped and as said. */
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
-export function WelcomeSetup({ onDone }: { onDone: () => void }) {
-  const { prefs, chooseCountry, setPref, locate, billing } = useApp();
+/** Long enough to see the workout come together, even when it's built at once (calm: barely). */
+const BUILD_AT_LEAST = 1700;
+/** How long GymPal may take before Skip the wait shows. */
+const WAIT_BEFORE_SKIP = 8000;
+
+/** Where the tour goes once it's done: a workout started, Pro's screen, or wherever you were going. */
+export type SetupEnd = '/train' | '/pro' | null;
+
+export function WelcomeSetup({ onDone }: { onDone: (to: SetupEnd) => void }) {
+  const { prefs, chooseCountry, setPref, locate, billing, account } = useApp();
   const { width } = useWindowDimensions();
-  const steps = useMemo<Step[]>(() => ['country', 'goal', 'days', ...(prefs.location ? (['location'] as const) : []), 'done'], [prefs.location]);
+  const calm = useCalm();
+  // Asked once: location on now stays on for this tour (a step that went away would move every later one).
+  const [withLocation] = useState(prefs.location);
+  // Pro, last: a free account, where Pro can be bought here and the server sells it.
+  const offerPro = !LIMITED && Boolean(account.token) && billing.planKnown && !billing.isPro && CAN_BUY_HERE && billing.sale === 'on';
+  const steps = useMemo<Step[]>(
+    () => ['country', 'place', 'goal', 'level', 'days', 'length', 'focus', ...(withLocation ? (['location'] as const) : []), 'build', 'workout', ...(offerPro ? (['pro'] as const) : [])],
+    [withLocation, offerPro],
+  );
   const [at, setAt] = useState(0);
   const [forward, setForward] = useState(true);
   const suggested = useMemo(() => deviceCountry() ?? FOCUS_COUNTRY, []);
   const [country, setCountry] = useState<string | null>(prefs.country ?? suggested);
   const [query, setQuery] = useState('');
   const [goal, setGoal] = useState<Goal | null>(prefs.goal);
+  const [level, setLevel] = useState<Level | null>(null);
+  const [place, setPlace] = useState<Place | null>(null);
+  const [kit, setKit] = useState<HomeKit[]>([]);
+  const [minutes, setMinutes] = useState<Minutes | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
   // The days tapped, Monday first; how many is the weekly goal. Opens on your goal's usual days, if you have one.
   const [picked, setPicked] = useState<boolean[]>(() => (prefs.weeklyGoal ? spreadDays(prefs.weeklyGoal) : Array.from({ length: 7 }, () => false)));
   const days = picked.filter(Boolean).length || null;
   const [where, setWhere] = useState<'idle' | 'asking' | 'on' | 'denied' | 'unavailable'>('idle');
   // What was answered (not skipped), for the summary at the end.
   const [answered, setAnswered] = useState<Partial<Record<Step, boolean>>>({});
-  const step = steps[at]!;
-  const questions = steps.length - 1;
+  const step = steps[Math.min(at, steps.length - 1)]!;
+  const questions = steps.indexOf('build');
+  const asking = at < questions;
   // In a browser, each question's heading takes focus as it comes (and the first, as the tour hands over):
   // focus went to the page itself as Continue, until it's answered, can't be pressed, so a screen reader
   // heard nothing of the new question. From there Tab goes on into its answers.
+  // It's hidden until its entrance starts, and a hidden element can't take focus: tried again until it can
+  // (once was too soon, and focus stayed on the page). Never taken from something in the question they've
+  // moved to meanwhile.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const frame = requestAnimationFrame(() => {
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const attempt = () => {
       const heading = document.querySelector<HTMLElement>('[data-setup-step] [role="heading"]');
-      if (!heading) return;
-      heading.tabIndex = -1;
-      heading.setAttribute('data-quiet-focus', '');
-      heading.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.setAttribute('data-quiet-focus', '');
+        const from = document.activeElement;
+        if (from === heading || from?.closest('[data-setup-step]')) return;
+        heading.focus({ preventScroll: true });
+        if (document.activeElement === heading) return;
+      }
+      tries += 1;
+      if (tries < 30) timer = setTimeout(attempt, 50);
+    };
+    const frame = requestAnimationFrame(attempt);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer) clearTimeout(timer);
+    };
   }, [step]);
 
   const go = (delta: number) => {
@@ -124,6 +217,100 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
     }
   };
 
+  // What the workout is built from: the answers given; a question skipped is as if unasked.
+  const answers: SetupAnswers = {
+    goal: answered.goal ? goal : null,
+    level: answered.level ? level : null,
+    place: answered.place ? place : null,
+    kit: answered.place && place === 'home' ? kit : [],
+    minutes: answered.length ? minutes : null,
+    focus: answered.focus ? focus : null,
+    days: answered.days ? days : null,
+  };
+  const answersNow = useRef(answers);
+  answersNow.current = answers;
+
+  // Whether GymPal can build this account's first workout: asked while the questions are answered.
+  const [gymPalReady, setGymPalReady] = useState(false);
+  useEffect(() => {
+    if (LIMITED || !account.token || apiBase() === null) return;
+    let live = true;
+    api
+      .gymPal()
+      .then((status) => live && setGymPalReady(Boolean(status.on) && status.starter !== false))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [account.token]);
+
+  // Building: GymPal's, when it can; GymGO's own when it can't, or takes too long for you.
+  const [built, setBuilt] = useState<FirstWorkoutPlan | null>(null);
+  const [byGymPal, setByGymPal] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const stopWaiting = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (step !== 'build') return;
+    let live = true;
+    const began = Date.now();
+    const now = answersNow.current;
+    const viaGymPal = gymPalReady;
+    setByGymPal(viaGymPal);
+    setSlow(false);
+    const waited = setTimeout(() => live && setSlow(true), WAIT_BEFORE_SKIP);
+    void (async () => {
+      let plan: FirstWorkoutPlan | null = null;
+      if (viaGymPal) {
+        const controller = new AbortController();
+        stopWaiting.current = controller;
+        try {
+          const { workout } = await api.gymPalStarter({ answers: starterAnswers(now), exercises: starterCatalogue(now) }, controller.signal);
+          if (workout.items.length > 0) plan = { ...workout, by: 'gympal' };
+        } catch {
+          // GymGO's own, below.
+        }
+        stopWaiting.current = null;
+      }
+      plan ??= buildLocally(now, began % 100_000);
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, (calm ? 300 : BUILD_AT_LEAST) - (Date.now() - began))));
+      if (!live) return;
+      clearTimeout(waited);
+      setBuilt(plan);
+      setForward(true);
+      setAt((current) => current + 1);
+    })();
+    return () => {
+      live = false;
+      clearTimeout(waited);
+      stopWaiting.current?.abort();
+    };
+    // Built once, as the step comes; what it's built from is read then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  // Away: the workout started, or kept for Home; then Pro's screen, the workout, or wherever you were going.
+  const [choice, setChoice] = useState<'start' | 'later' | null>(null);
+  const hasWorkout = built !== null && built.items.length > 0;
+  const finish = (picked: 'start' | 'later' | null, toPro: boolean) => {
+    if (built && hasWorkout && picked === 'start') {
+      startSession({ name: built.name, workoutId: null, gymId: null, gymName: null, unit: unitFor(prefs.country ?? country), items: built.items });
+    } else if (built && hasWorkout && picked === 'later') {
+      firstWorkoutStore.set({ ...built, accountId: account.account?.id ?? null, madeAt: new Date().toISOString() });
+    }
+    onDone(toPro ? '/pro' : picked === 'start' ? '/train' : null);
+  };
+  const choose = (picked: 'start' | 'later' | null) => {
+    setChoice(picked);
+    if (steps.includes('pro')) go(1);
+    else finish(picked, false);
+  };
+
+  // Pro's price as the Pro screen shows it: A$ in Australia and New Zealand, US$ elsewhere.
+  const home = prefs.country ?? country;
+  const currency: BillingCurrency = home === 'AU' || home === 'NZ' ? 'aud' : 'usd';
+  const monthly = proPrice('month', currency, billing.prices);
+  const trial = billing.trial;
+
   // The countries to pick from: a search's matches, else those with cities built in (the limited website has only those).
   const offered = useMemo(() => {
     const builtIn = builtInCountries().map((code) => countryByCode(code)).filter((item): item is Country => item !== null);
@@ -137,10 +324,32 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
 
   const enter = (forward ? FadeInRight : FadeInLeft).duration(320).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
+  // What was answered, as chips: on the way to the workout, and in the summary when there's none.
+  const chips = [
+    answered.country && country && countryByCode(country) ? <Chip key="country" lead={<Flag code={country} size={16} />} label={countryByCode(country)!.name} /> : null,
+    answers.place ? <Chip key="place" icon={answers.place === 'home' ? 'home' : 'gym'} label={answers.place === 'home' ? 'At home' : 'At a gym'} /> : null,
+    answers.goal ? <Chip key="goal" icon={GOAL_ABOUT[answers.goal].icon} label={GOAL_ABOUT[answers.goal].title} /> : null,
+    answers.level ? <Chip key="level" icon="chart" label={LEVEL_ABOUT.find((item) => item.id === answers.level)!.title} /> : null,
+    answers.days ? <Chip key="days" icon="calendar" label={`${answers.days} ${answers.days === 1 ? 'day' : 'days'} a week`} /> : null,
+    answers.minutes ? <Chip key="minutes" icon="timer" label={`${answers.minutes} min`} /> : null,
+    answers.focus ? <Chip key="focus" icon="body" label={FOCUS_NAME[answers.focus]} /> : null,
+    answered.location ? <Chip key="where" icon="locate" label="Gyms near you" /> : null,
+  ].filter((chip) => chip !== null);
+  const poppingChips = (from: number) => (
+    <View style={styles.summary}>
+      {chips.map((chip, index) => (
+        // One after another.
+        <Animated.View key={chip!.key} entering={chipPop(from + index * 110)}>
+          {chip}
+        </Animated.View>
+      ))}
+    </View>
+  );
+
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        {at > 0 && step !== 'done' ? (
+        {at > 0 && asking ? (
           <Pressable onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel="Back to the last question" hitSlop={10} style={styles.headButton}>
             <Icon name="chevronBack" size={18} color={color.brand} />
           </Pressable>
@@ -153,17 +362,17 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel="Questions"
-          accessibilityValue={{ min: 0, max: questions, now: Math.min(at + 1, questions), text: step === 'done' ? 'All questions done' : `Question ${at + 1} of ${questions}` }}
+          accessibilityValue={{ min: 0, max: questions, now: Math.min(at + 1, questions), text: asking ? `Question ${at + 1} of ${questions}` : 'All questions done' }}
           aria-valuemin={0}
           aria-valuemax={questions}
           aria-valuenow={Math.min(at + 1, questions)}
-          aria-valuetext={step === 'done' ? 'All questions done' : `Question ${at + 1} of ${questions}`}
+          aria-valuetext={asking ? `Question ${at + 1} of ${questions}` : 'All questions done'}
         >
           {Array.from({ length: questions }, (_, index) => (
             <StepBar key={index} on={index <= at} />
           ))}
         </View>
-        {step !== 'done' ? (
+        {asking ? (
           <Pressable onPress={() => go(1)} accessibilityRole="button" accessibilityLabel="Skip this question" hitSlop={10} style={styles.headButton}>
             <Txt variant="body" color={color.brand} style={face('semibold')}>
               Skip
@@ -208,6 +417,49 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
             </>
           )}
 
+          {step === 'place' && (
+            <>
+              <Heading title="Gym or home?" line="Your first workout uses the kit you have." />
+              <View style={styles.list} role="radiogroup" accessibilityLabel="Where you train">
+                {PLACE_ABOUT.map((item) => (
+                  <Choice
+                    key={item.id}
+                    big
+                    selected={place === item.id}
+                    onPress={() => setPlace(item.id)}
+                    label={item.title}
+                    note={item.line}
+                    lead={
+                      <View style={[styles.iconTile, place === item.id && styles.iconTileOn]}>
+                        <Icon name={item.icon} size={26} color={place === item.id ? color.onBrand : color.brand} />
+                      </View>
+                    }
+                  />
+                ))}
+              </View>
+              {place === 'home' && (
+                <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)} style={styles.kitBlock}>
+                  <Txt variant="headline" accessibilityRole="header" level={3}>
+                    What do you have?
+                  </Txt>
+                  <View style={styles.kitRow} role="group" accessibilityLabel="Your kit at home">
+                    {HOME_KIT.map((item) => (
+                      <KitChip
+                        key={item}
+                        label={KIT_LABEL[item]}
+                        on={kit.includes(item)}
+                        onPress={() => setKit((current) => (current.includes(item) ? current.filter((other) => other !== item) : [...current, item]))}
+                      />
+                    ))}
+                  </View>
+                  <Txt variant="footnote" color={auroraInk()}>
+                    Body-weight moves are always in.
+                  </Txt>
+                </Animated.View>
+              )}
+            </>
+          )}
+
           {step === 'goal' && (
             <>
               <Heading title="What do you train for?" line="Your workouts start from this. Change it any time." />
@@ -242,6 +494,25 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
             </>
           )}
 
+          {step === 'level' && (
+            <>
+              <Heading title="How long have you trained?" line="Your first workout starts at the right level." />
+              <View style={styles.list} role="radiogroup" accessibilityLabel="How long you’ve trained">
+                {LEVEL_ABOUT.map((item) => (
+                  <Choice
+                    key={item.id}
+                    big
+                    selected={level === item.id}
+                    onPress={() => setLevel(item.id)}
+                    label={item.title}
+                    note={item.line}
+                    lead={<LevelBars key={level === item.id ? 'lit' : 'still'} level={item.bars} lit={level === item.id} />}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+
           {step === 'days' && (
             <>
               <Heading title="How many days a week?" line="Tap the days you usually train." />
@@ -263,6 +534,36 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
             </>
           )}
 
+          {step === 'length' && (
+            <>
+              <Heading title="How long is a session?" line="Pick the time you usually have." />
+              <MinutesDial minutes={minutes} />
+              <View style={styles.pills} role="radiogroup" accessibilityLabel="Minutes a session">
+                {MINUTES.map((each) => (
+                  <Pill key={each} label={String(each)} spoken={`${each} minutes`} selected={minutes === each} onPress={() => setMinutes(each)} />
+                ))}
+              </View>
+              <Txt variant="subhead" color={auroraInk()} style={styles.center}>
+                {minutes ? `Room for about ${lengthFor(minutes)} exercises.` : 'Tap one.'}
+              </Txt>
+            </>
+          )}
+
+          {step === 'focus' && (
+            <>
+              <Heading title="What should it work?" line="For your first workout. Pick any muscles later." />
+              {/* The body, lit where the workout will work it. */}
+              <Animated.View key={focus ?? 'none'} entering={FadeIn.duration(240).reduceMotion(ReduceMotion.System)} style={styles.figures}>
+                <MuscleFigures primary={focus ? FOCUS_MUSCLES[focus] : []} secondary={[]} width={64} />
+              </Animated.View>
+              <View style={styles.list} role="radiogroup" accessibilityLabel="What it works">
+                {FOCUS_ABOUT.map((item) => (
+                  <Choice key={item.id} selected={focus === item.id} onPress={() => setFocus(item.id)} label={FOCUS_NAME[item.id]} note={item.line} />
+                ))}
+              </View>
+            </>
+          )}
+
           {step === 'location' && (
             <>
               <Radar found={where === 'on'} />
@@ -276,25 +577,50 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
             </>
           )}
 
-          {step === 'done' && (
+          {step === 'build' && (
             <>
-              <DoneMark />
-              <Heading title="You’re all set" line="You can change these any time." />
-              <View style={styles.summary}>
-                {[
-                  answered.country && country && countryByCode(country) ? <Chip key="country" lead={<Flag code={country} size={16} />} label={countryByCode(country)!.name} /> : null,
-                  answered.goal && goal ? <Chip key="goal" icon={GOAL_ABOUT[goal].icon} label={GOAL_ABOUT[goal].title} /> : null,
-                  answered.days && days ? <Chip key="days" icon="calendar" label={`${days} ${days === 1 ? 'day' : 'days'} a week`} /> : null,
-                  answered.location ? <Chip key="where" icon="locate" label="Gyms near you" /> : null,
-                ]
-                  .filter((chip) => chip !== null)
-                  // One after another, as the tick finishes drawing.
-                  .map((chip, index) => (
-                    <Animated.View key={chip!.key} entering={chipPop(420 + index * 110)}>
-                      {chip}
-                    </Animated.View>
-                  ))}
+              <BuildingFigures focus={answers.focus} />
+              <View style={styles.heading}>
+                <Txt variant="largeTitle" accessibilityRole="header" level={2} style={styles.center} {...shimmer(!calm)}>
+                  Building your workout
+                </Txt>
+                <Txt variant="body" color={auroraInk()} style={styles.center}>
+                  {byGymPal ? 'GymPal, GymGO’s AI, is building it from your answers.' : 'Putting it together from your answers.'}
+                </Txt>
               </View>
+              {poppingChips(300)}
+            </>
+          )}
+
+          {step === 'workout' &&
+            (built && hasWorkout ? (
+              <>
+                <DoneMark small />
+                <Heading title="Your first workout" line={built.by === 'gympal' ? 'Built by GymPal, GymGO’s AI, from your answers.' : 'Built from your answers.'} />
+                <FirstWorkoutCard plan={built} />
+              </>
+            ) : (
+              <>
+                <DoneMark />
+                <Heading title="You’re all set" line="You can change these any time." />
+                {poppingChips(420)}
+              </>
+            ))}
+
+          {step === 'pro' && (
+            <>
+              <ProCrown />
+              <Heading
+                title={trial ? `Try Pro free for ${trial.days} days` : 'Get more with GymGO Pro'}
+                line={
+                  monthly
+                    ? `${trial ? 'Then ' : ''}${formatPlanPrice(monthly.amountMinor, currency)} a month. Cancel anytime.`
+                    : trial
+                      ? `Free for ${trial.days} days, then monthly. Cancel anytime.`
+                      : 'Monthly or yearly. Cancel anytime.'
+                }
+              />
+              <ProRows />
             </>
           )}
         </Animated.View>
@@ -308,12 +634,35 @@ export function WelcomeSetup({ onDone }: { onDone: () => void }) {
               <PrimaryButton label="Not now" tone="quiet" onPress={() => go(1)} />
             </>
           )
-        ) : step === 'done' ? (
-          <PrimaryButton label="Get started" icon="check" onPress={onDone} />
+        ) : step === 'build' ? (
+          // GymPal taking its time: GymGO's own, now (and GymPal's one isn't used up).
+          byGymPal && slow ? <PrimaryButton label="Skip the wait" tone="quiet" onPress={() => stopWaiting.current?.abort()} /> : null
+        ) : step === 'workout' ? (
+          hasWorkout ? (
+            <>
+              <PrimaryButton label="Start workout" icon="play" onPress={() => choose('start')} />
+              <PrimaryButton label="Start later" tone="quiet" onPress={() => choose('later')} />
+            </>
+          ) : (
+            <PrimaryButton label={steps.includes('pro') ? 'Continue' : 'Get started'} icon={steps.includes('pro') ? undefined : 'check'} onPress={() => choose(null)} />
+          )
+        ) : step === 'pro' ? (
+          <>
+            <PrimaryButton label={trial ? 'Try Pro free' : 'See Pro'} icon="crown" onPress={() => finish(choice, true)} />
+            <PrimaryButton label="Not now" tone="quiet" onPress={() => finish(choice, false)} />
+          </>
         ) : (
           <PrimaryButton
             label="Continue"
-            disabled={(step === 'country' && !country) || (step === 'goal' && !goal) || (step === 'days' && !days)}
+            disabled={
+              (step === 'country' && !country) ||
+              (step === 'place' && !place) ||
+              (step === 'goal' && !goal) ||
+              (step === 'level' && !level) ||
+              (step === 'days' && !days) ||
+              (step === 'length' && !minutes) ||
+              (step === 'focus' && !focus)
+            }
             onPress={keep}
           />
         )}
@@ -448,7 +797,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const TICK = 20;
 
 /** All set: a green disc that springs in, its tick drawing itself, and a little confetti from it (in a browser). */
-function DoneMark() {
+/** `small` above the first workout, so it and its list fit a phone. */
+function DoneMark({ small = false }: { small?: boolean }) {
   const calm = useCalm();
   const drawn = useSharedValue(calm ? 1 : 0);
   const mark = useRef<ViewInstance>(null);
@@ -461,8 +811,8 @@ function DoneMark() {
   }, [calm, drawn]);
   const tick = useAnimatedProps(() => ({ strokeDashoffset: TICK * (1 - drawn.value) }));
   return (
-    <Animated.View ref={mark} entering={ZoomIn.springify().damping(13).reduceMotion(ReduceMotion.System)} style={styles.doneMark}>
-      <Svg width={44} height={44} viewBox="0 0 24 24">
+    <Animated.View ref={mark} entering={ZoomIn.springify().damping(13).reduceMotion(ReduceMotion.System)} style={[styles.doneMark, small && styles.doneMarkSmall]}>
+      <Svg width={small ? 32 : 44} height={small ? 32 : 44} viewBox="0 0 24 24">
         <AnimatedPath d="M5 12.5l4.5 4.5L19 7.5" stroke={color.onBrand} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray={TICK} animatedProps={tick} />
       </Svg>
     </Animated.View>
@@ -582,8 +932,15 @@ const styles = themed(() =>
     youDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: color.brand },
     pin: { position: 'absolute', width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brand, borderWidth: 2, borderColor: color.card, ...dropShadow(0.2, 6, 2, 3) },
     doneMark: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: color.good, ...dropShadow(0.16, 16, 6, 4) },
+    doneMarkSmall: { width: 60, height: 60, borderRadius: 30 },
     note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], padding: space[3], borderRadius: radius.md },
     summary: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
+    iconTile: { width: 52, height: 52, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandWash },
+    iconTileOn: { backgroundColor: color.brand },
+    kitBlock: { gap: space[3], paddingTop: space[2] },
+    kitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+    pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
+    figures: { alignSelf: 'center' },
     chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.plate, ...dropShadow(0.06, 8, 2, 2) },
     actions: { gap: space[2], paddingHorizontal: space[4], paddingTop: space[2], width: '100%', maxWidth: 480, alignSelf: 'center' },
   }),

@@ -755,6 +755,34 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **More setup questions, a first workout, Pro's 7-day trial** (13 Dec, Update 329).
+  components/WelcomeSetup.tsx: steps are now country, place (gym/home; home
+  shows `KitChip`s for `HOME_KIT`), goal, level (`LevelBars`), days, length
+  (`MinutesDial` + `Pill`s over `MINUTES`), focus (`MuscleFigures` lit by
+  `FOCUS_MUSCLES`), location (as before, kept on for the tour once asked),
+  then `build`, `workout` and, when `offerPro` (free, `CAN_BUY_HERE`, sale on),
+  `pro`. A skipped question is null in `answers` (built as a gym, full body,
+  build muscle, 6 exercises). Build: `api.gymPal()` is asked at mount
+  (`on && starter !== false` → `gymPalReady`); then `api.gymPalStarter(...,
+  signal)` with `starterAnswers`/`starterCatalogue`, else `buildLocally`; at
+  least 1.7 s shown; Skip the wait aborts after 8 s (the request helper now
+  takes `signal` and `timeoutMs`; a stop doesn't call `serverMissed`).
+  `finish(choice, toPro)` starts the session (Start workout) or keeps it in
+  `firstWorkoutStore` with the account id (Start later), then `onDone`
+  ('/train', '/pro' or null → next or Home; welcome.tsx `finish(to)`). Home
+  (`first`) shows it in the Up next card after a programme, before a
+  template's next day. Server: gymPalStarter.ts writes the request from the
+  answers' enums only; app.ts route checks `gymPal.onFor(pro)` (503),
+  `starter_workout_at` (409 `starter_used`), the tier's limiters, reads with
+  `cleanCatalogue`/`workoutTask`/`readWorkout` + `guard.checkReply`, skips
+  recording when `res` closed first (`gone`), and records with `where
+  starter_workout_at is null`. `TRIAL_DAYS` = 7; legal.ts Terms sentence and
+  a Privacy sentence (first workout) changed, `LEGAL_VERSION` 2026-12-13.1:
+  the owner hasn't approved that wording yet. patches/react-native-
+  reanimated@4.7.1.patch: `setElementAnimation`'s cleanup no longer pins an
+  ENTERING custom keyframe (`setElementPosition`, position absolute), which
+  took POP_IN/stepIn/chip entrances out of the flow on the web. The setup's
+  heading focus retries (50 ms, 30 times) while the entrance hides it.
 - **Continue with Google and a hands-on setup** (13 Dec, Update 328).
   components/SocialSignIn.tsx: in `continue` intent (sign-in page, Profile's
   SignInCard) Google's button always shows; without a client id for this

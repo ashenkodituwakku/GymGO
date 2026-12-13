@@ -141,7 +141,8 @@
  *   GET    /api/weather?south=&west=      { weather }: MET Norway's forecast for the middle of that block's own map square (weather.ts), the next 12 hours
  *   POST   /api/gympal/workout            Max: { request, exercises: [{ id, name, measure }], useLog? } -> { workout: { name, note, items } }, built by GymPal from those exercises only
  *   POST   /api/gympal/note               Max: { sessionId } -> { note }: GymPal's coach's note on a workout you logged, beside your recent ones
- *   GET    /api/gympal                    { on, pro, max, perDay, service, actions }: whether GymPal, the chat, can answer you on this server, your plan's questions a day, the AI service your chats go to, and whether it can build workouts for you
+ *   POST   /api/gympal/starter            signed in, once per account: { answers: { goal, level, place, kit, minutes, focus, days }, exercises } -> { workout }: GymPal's one free workout, from the welcome tour's answers (gymPalStarter.ts)
+ *   GET    /api/gympal                    { on, pro, max, perDay, service, actions, starter }: whether GymPal, the chat, can answer you on this server, your plan's questions a day, the AI service your chats go to, whether it can build workouts for you, and whether it can still build your one free workout
  *   POST   /api/gympal                    { messages: [{ role, content, sig? }], context?, useLog?, exercises? } -> { reply, sig, refused?, action? }: Pro and Max from the paid service (with actions: a workout built from `exercises`), Free from the free models; behind the guard (gymPalGuard.ts)
  *   DELETE /api/moderation/member-reports/:kind/:gymId/:userId   moderators: remove one
  *
@@ -239,6 +240,7 @@ import { REFUSAL, GymPalGuard, refusalFor, screen } from './gymPalGuard';
 import { GYMPAL_RULES } from './gymPalGuide';
 import { PAID_TOOLS, workoutBrief } from './gymPalTools';
 import { NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, workoutTask, type BuiltWorkout } from './gymPalMax';
+import { readStarterAnswers, starterRequest } from './gymPalStarter';
 import { Social, SocialError } from './social';
 import { OwnerError, Owners } from './owners';
 import { PerkError, Perks } from './perks';
@@ -2878,6 +2880,8 @@ export function createApp(options: AppOptions) {
         service: gymPal.serviceFor(pro),
         // Building workouts in the chat: Pro and Max, once the paid service is set up.
         actions: pro && gymPal.paidOn,
+        // Whether GymPal can still build this account's one free workout (POST /api/gympal/starter).
+        starter: !(db.prepare('select starter_workout_at from users where id = ?').get(account.id) as { starter_workout_at: string | null } | undefined)?.starter_workout_at,
       });
     }
 
@@ -2923,6 +2927,42 @@ export function createApp(options: AppOptions) {
           canary: guard.canary,
         });
         return send(res, 200, { note: cleanNote(answer) });
+      } catch (error) {
+        if (error instanceof GymPalError) throw new HttpError(error.status, error.message, error.code);
+        throw error;
+      }
+    }
+
+    // GymPal's one free workout (gymPalStarter.ts): once per account, from the welcome tour's answers. Free accounts get it
+    // from the free models, Pro and Max from the paid service when it's set up. It counts as one of the day's questions.
+    if (method === 'POST' && path === '/api/gympal/starter') {
+      const { account } = requireAccount(req);
+      const pro = billing.isPro(account.id);
+      if (!gymPal.onFor(pro)) throw new HttpError(503, 'GymPal isn’t available on this server yet.', 'gympal_off');
+      const built = (db.prepare('select starter_workout_at from users where id = ?').get(account.id) as { starter_workout_at: string | null } | undefined)?.starter_workout_at;
+      if (built) throw new HttpError(409, 'GymPal has already built your first workout.', 'starter_used');
+      const tier = pro && billing.isMax(account.id) ? 'max' : pro ? 'pro' : 'free';
+      const at = now().getTime();
+      const limits = gymPalLimiters[tier];
+      if (!limits.minute.allow(account.id, at)) throw new HttpError(429, 'Too many questions at once. Wait a minute and try again.');
+      if (!limits.day.allow(account.id, at)) throw new HttpError(429, `You’ve used all ${GYMPAL_PLANS[tier].perDay} questions for today. Try again tomorrow.`, 'gympal_limit');
+      // The app stopped waiting before the answer came: then it isn't their one.
+      let gone = false;
+      res.once('close', () => {
+        if (!res.writableFinished) gone = true;
+      });
+      try {
+        const body = (await readJson(req, 64 * 1024)) as Record<string, unknown> | null;
+        const answers = readStarterAnswers(body?.answers);
+        const catalogue = cleanCatalogue(body?.exercises);
+        const answer = await gymPal.ask([{ role: 'user', content: starterRequest(answers) }], { task: workoutTask(catalogue), replyTokens: 900, paid: pro, canary: guard.canary });
+        const workout = readWorkout(answer, catalogue);
+        if (!workout || guard.checkReply(`${workout.name}\n${workout.note ?? ''}`) !== null) throw new HttpError(502, 'GymPal couldn’t build your workout this time.', 'gympal_unreadable');
+        if (gone) return;
+        // Theirs now, and only once (two at the same moment: the first to finish).
+        const kept = db.prepare('update users set starter_workout_at = ? where id = ? and starter_workout_at is null').run(now().toISOString(), account.id);
+        if (kept.changes === 0) throw new HttpError(409, 'GymPal has already built your first workout.', 'starter_used');
+        return send(res, 200, { workout });
       } catch (error) {
         if (error instanceof GymPalError) throw new HttpError(error.status, error.message, error.code);
         throw error;

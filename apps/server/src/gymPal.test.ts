@@ -409,7 +409,7 @@ describe('/api/gympal', () => {
 
   it('says whether it’s on, and answers', async () => {
     const token = await signUp();
-    expect((await call('GET', '/api/gympal', { token })).body).toEqual({ on: true, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: 'OpenRouter', actions: false });
+    expect((await call('GET', '/api/gympal', { token })).body).toEqual({ on: true, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: 'OpenRouter', actions: false, starter: true });
     const answer = await call('POST', '/api/gympal', { token, body: { messages: [{ role: 'user', content: 'Where are my records?' }] } });
     expect(answer.status).toBe(200);
     expect(answer.body.reply).toBe('You asked: Where are my records?');
@@ -444,7 +444,7 @@ describe('/api/gympal', () => {
       });
       const token = ((await signed.json()) as { token: string }).token;
       const state = await fetch(`${offBase}/api/gympal`, { headers: { authorization: `Bearer ${token}` } });
-      expect(await state.json()).toEqual({ on: false, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: null, actions: false });
+      expect(await state.json()).toEqual({ on: false, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: null, actions: false, starter: true });
       const asked = await fetch(`${offBase}/api/gympal`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -490,7 +490,7 @@ describe('/api/gympal', () => {
     expect(refused.body.code).toBe('pro_required');
 
     const pro = await signUpPro();
-    expect((await call('GET', '/api/gympal', { token: pro })).body).toEqual({ on: true, pro: true, max: false, perDay: GYMPAL_PLANS.pro.perDay, service: 'OpenRouter', actions: false });
+    expect((await call('GET', '/api/gympal', { token: pro })).body).toEqual({ on: true, pro: true, max: false, perDay: GYMPAL_PLANS.pro.perDay, service: 'OpenRouter', actions: false, starter: true });
     const finished = new Date(Date.now() - 3600_000);
     const logged = await call('POST', '/api/training', {
       token: pro,

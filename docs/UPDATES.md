@@ -9,6 +9,38 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 329 · More questions, a first workout built for you, and Pro's 7-day trial
+
+*13 Dec 2026 · the commit "Onboarding asks more and builds your first workout, GymPal's one free; Pro's 7-day trial to finish"*
+
+You asked for the onboarding to be more interactive and ask more questions, to build a personalised workout from the answers, to use the AI for one free workout on a free account, and to end by asking whether they want GymGO Pro, with a 7-day trial.
+
+1. **More questions after the tour, each hands-on and skippable** (8 in all, 7 without location):
+   - **Gym or home?** At home, tick what you have: dumbbells, barbell, bench, power rack, treadmill, rower, air bike. Body-weight moves are always in.
+   - **How long have you trained?** Just starting, A year or two, or Years, each with bars that rise as you pick it.
+   - **How long is a session?** 30, 45, 60 or 90 minutes: a dial fills to it, the minutes rise in big digits, and it says how many exercises fit.
+   - **What should it work?** Full body, upper body, lower body or core, with the body lit front and back where it will work.
+   - These join where you train, what you train for, the days you train and finding gyms near you, as before.
+2. **Your first workout, built from the answers** (apps/mobile/src/lib/firstWorkout.ts). "Building your workout": three figures go through reps while your answers pop in. Then "Your first workout", with the tick and confetti: its name, how many exercises and about how long, and each exercise with its sets, reps and rest. Someone new to lifting gets a set fewer of each, and no barbell or squat rack yet at a gym; at home it uses only their kit. **Start workout** starts it; **Start later** keeps it on Home as **Your first workout** (Start, or × to remove it), on that device until it's started.
+3. **GymPal builds it, once per account, free.** When GymPal is on, it builds the first workout from the exercises the person's kit allows, and the screen says "Built by GymPal, GymGO's AI, from your answers." A free account's comes from the free models, Pro's and Max's from the paid service when it's set up, and it counts as one of the day's GymPal questions. When GymPal is off, has built one already, can't be read, or is slow (**Skip the wait** shows after 8 seconds, and the app stops waiting at 45), GymGO's own builder makes it instead ("Built from your answers"), and the free one isn't used up: the server counts it only once it has answered while the app still waits.
+   - The server's new `POST /api/gympal/starter` (apps/server/src/gymPalStarter.ts) writes the request to the model itself, from the answers' fixed choices, so nothing typed reaches it. The workout is read back as Build with GymPal's is: only exercises the app offered, numbers within bounds. It keeps only when it was built (`users.starter_workout_at`), and `GET /api/gympal` says whether it's still there (`starter`).
+4. **Pro, last, with a 7-day free trial.** For a free account where Pro is on sale: "Try Pro free for 7 days. Then A$3.99 a month. Cancel anytime." (Stripe's own price, in A$ or US$), the three things Pro leads with (gyms in every country, no limit on saved gyms, a chart for every exercise), then **Try Pro free**, which opens the Pro screen to start the trial with its usual terms, or **Not now**. With no trial to offer it says "Get more with GymGO Pro" and **See Pro**. If you'd chosen Start workout, Not now goes straight into it.
+5. **The free trial is 7 days instead of 3** (`TRIAL_DAYS` in packages/domain/src/plans.ts). Stripe's checkout, PayPal's plan, the Pro screen (its fine print too, which said 3), Profile, the sidebar card and the reminder all follow it.
+   - **For you to approve:** the Terms of Service now say 7 days, and the Privacy Policy now says GymPal builds a new account's first workout from its welcome answers (what's sent, without name or email, and that GymGO keeps only the date it was built). The legal version is now 2026-12-13.1 (13 December 2026), so people already signed in see the updated-terms card on Profile once. The changed sentences are in packages/domain/src/legal.ts; tell me if you'd word them differently.
+6. **Fixes found on the way:**
+   - In a browser, anything that popped or slid in (a stepped-to month on the monthly report, a programme's day, a set's reward card, GymPal's replies, the setup's answer chips) was pinned in place by Reanimated once in. The page around it no longer made room: the end of a stepped-to monthly report couldn't be scrolled to, and the chips piled up. A small patch to Reanimated (patches/react-native-reanimated@4.7.1.patch, beside the expo and bottom-sheet patches) leaves an entrance where it belongs.
+   - Each setup question's heading takes focus again as it arrives, for keyboards and screen readers in a browser. Its entrance hid it for a moment, so focus stayed on the page.
+   - The app gave Build with GymPal and coach's notes 8 seconds, though GymPal can take longer on its free models; they now get as long as the chat.
+
+- GymPal's guide knows about the first workout and the trial's length (from the same constants as the checkout).
+- Checked:
+  - domain 209, server 456 and app 858 tests (new: the starter route, once per account, not used up by a stopped or unreadable answer, off with no key; the answers read strictly; the local build, kit and length; the kept workout read back), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and dark, 1280 dark and with Reduce Motion (scratchpad onb329.mjs, homecard.mjs, keys329.mjs, arrive329.mjs): every question answered, GymPal's answer stood in for (this server has no AI keys) and GymGO's own build, Skip the wait stopping the request, the Pro step with a stood-in Stripe offer, Try Pro free opening the Pro screen, Not now going on into the workout, the Home card's Start and ×, every question's heading taking focus, the kit chips by keyboard;
+  - the monthly report stepped to another month and still scrolling to its end;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone; GymPal itself answering (the tests use a stand-in model); Stripe's checkout with 7 days (no Stripe here; its tests use a stand-in).
+
 ## Update 328 · Continue with Google, a hands-on setup, and a calmer first look
 
 *13 Dec 2026 · `0fbe976`, and the commit that adds the desktop sweep's result*

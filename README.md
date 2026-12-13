@@ -1241,11 +1241,21 @@ one's colour; tap one of the opening's three tokens and it bounces, then
 goes to its chapter (and the badge spins when tapped).
 **Next** plays the next part, and with Reduce Motion every part is simply
 shown. Then a few quick questions, each skippable, which GymGO uses: your
-country, what you train for (where the workout builder and programmes
-start; each goal's figure acts it out), the days you train (tap them on a
-week strip: how many is your weekly goal) and, while location is on,
-whether to find gyms near you (a radar finds pins once it's on). Then a tick
-that draws itself, your answers, and on to where you were going. Behind the tour and
+country, gym or home (at home, tick the kit you have), what you train for
+(where the workout builder and programmes start; each goal's figure acts it
+out), how long you've trained (bars that rise), the days you train (tap them
+on a week strip: how many is your weekly goal), how long a session is (a
+dial fills to the minutes), what to work (the body lights up where it
+will) and, while location is on, whether to find gyms near you (a radar
+finds pins once it's on). Then **your first workout**, built from the
+answers (lib/firstWorkout.ts): by GymPal, once per account, when it's on
+(see GymPal below), else by GymGO's own builder, and the screen says which.
+Someone new to lifting gets a set fewer of each, and no barbell or squat
+rack yet at a gym; at home, only their kit. Start it now, or **Start later**
+to keep it on Home as **Your first workout** (on that device, until it's
+started or removed with ×). Last, on a free account where Pro is sold, Pro:
+its free trial when the account has one, the three things Pro leads with,
+**Try Pro free** (the Pro screen) or **Not now**. Behind the tour and
 the sign-in page are slow pools of soft colour (still with Reduce Motion). The sign-up
 page has a brand panel beside the form on a wide screen, and a password
 strength meter (advice only; 8 characters is the rule). Each field keeps
@@ -1512,11 +1522,27 @@ workout" line, show locked and open the Pro screen. **Max** adds 300
 questions a day, a longer memory still, **Build with GymPal** (its own
 screen) and coach's notes.
 
+**Your first workout.** Once for each account, as the welcome questions
+end, GymPal builds a first workout from the answers (`POST
+/api/gympal/starter`, apps/server/src/gymPalStarter.ts): on Free from the
+free models, on Pro and Max from the paid service when it's set up. The
+request is written on the server from the answers' fixed choices (nothing
+typed goes to the model), and the workout is read back as Build with
+GymPal's is: only the exercises the app offered (those the person's kit
+allows), numbers within bounds. It counts as one of the day's questions, and
+it's only used up once it has answered while the app still waits: GymPal off,
+already used, too slow (the app offers **Skip the wait** after 8 seconds and
+stops at 45) or unreadable, and GymGO's own builder makes the workout
+instead. The server keeps only when it was built (`users.starter_workout_at`);
+`GET /api/gympal` says whether it's still there (`starter`).
+
 **Privacy.** What someone types, and the chat so far, goes to the AI
 service (OpenAI for Pro and Max; OpenRouter or Groq for Free) and the
 model's provider to be answered; free models' providers may keep it and use
 it to improve their models. With Pro or Max the names of GymGO's exercises
-and the person's own go too, to build workouts from. The note under the
+and the person's own go too, to build workouts from. For a new account's
+first workout, its answers to the welcome questions and the names of the
+exercises its kit allows go the same way. The note under the
 message box names the services. GymGO keeps none of it. The chat asks
 people to leave out personal details, and the Privacy Policy and Terms say
 all of this (version 2026-11-28.1 names GymPal and OpenAI; each new version
@@ -2327,7 +2353,8 @@ money):
    test mode`. Sign in, open Profile → GymGO Pro, pick a plan, and pay with
    Stripe's test card **4242 4242 4242 4242**, any future date, any CVC.
 
-**Free trial.** A new account can try monthly Pro free for 3 days, once, in
+**Free trial.** A new account can try monthly Pro free for 7 days (3 until
+13 Dec 2026), once, in
 its first 30 days (`TRIAL_DAYS` and `TRIAL_OFFER_DAYS` in
 `packages/domain/src/plans.ts`). The server decides who's offered it (the
 account's age, and that it has never had a subscription, a trial included);

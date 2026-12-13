@@ -92,7 +92,7 @@ export function authHeaders(): Record<string, string> {
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
-async function request<T>(method: string, path: string, options: { token?: string | null; body?: unknown } = {}): Promise<T> {
+async function request<T>(method: string, path: string, options: { token?: string | null; body?: unknown; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
   // A call made without saying whose it is goes as the signed-in account's.
   const token = options.token ?? tokenSource();
   const base = apiBase();
@@ -101,9 +101,17 @@ async function request<T>(method: string, path: string, options: { token?: strin
   // Photos upload slowly; billing waits on Stripe; an area search may wait on the map service.
   // A bug report waits (a few seconds at most) for its email to go.
   const slow = (method === 'POST' && (path.endsWith('/photos') || path === '/api/bug-reports')) || path === '/api/me/avatar' || path.startsWith('/api/billing');
-  // GymPal's answer comes from a free AI model, which can take a while (the server gives it 45 seconds).
-  const thinking = method === 'POST' && path === '/api/gympal';
-  const timer = setTimeout(() => controller.abort(), path.startsWith('/api/area') ? 75000 : thinking ? 95000 : slow || path.startsWith('/api/places') ? 30000 : 8000);
+  // GymPal's answers (the chat, a workout it builds, a coach's note) can come from a free AI model, which can take a
+  // while: the server gives each model 45 seconds.
+  const thinking = method === 'POST' && path.startsWith('/api/gympal');
+  const timer = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs ?? (path.startsWith('/api/area') ? 75000 : thinking ? 95000 : slow || path.startsWith('/api/places') ? 30000 : 8000),
+  );
+  // Whoever asked stopped waiting: so does the request (and the server knows).
+  const stop = () => controller.abort();
+  options.signal?.addEventListener('abort', stop);
+  if (options.signal?.aborted) controller.abort();
   let response: Response;
   try {
     response = await fetch(`${base}${path}`, {
@@ -116,11 +124,14 @@ async function request<T>(method: string, path: string, options: { token?: strin
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
+    // Stopped on purpose: nothing's wrong with the server.
+    if (options.signal?.aborted) throw new OfflineError('Stopped.');
     // On the website, maybe its server has just gone off (lib/website.ts).
     serverMissed();
     throw new OfflineError('Couldn’t connect to GymGO.');
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener('abort', stop);
   }
   const text = await response.text();
   const data = readBody(response.status, text);
@@ -850,7 +861,7 @@ export const api = {
    * to, and whether it can build workouts for you (Pro and Max, once the
    * owner has set up the paid service).
    */
-  gymPal: () => request<{ on: boolean; pro?: boolean; perDay?: number; service?: string | null; actions?: boolean }>('GET', '/api/gympal'),
+  gymPal: () => request<{ on: boolean; pro?: boolean; perDay?: number; service?: string | null; actions?: boolean; starter?: boolean }>('GET', '/api/gympal'),
   /**
    * GymPal's answer to the last question in the conversation (the latest 10,
    * or 30 with Pro), with what the screen shows, and, for Pro with the switch
@@ -871,6 +882,12 @@ export const api = {
     request<{ workout: BuiltWorkout }>('POST', '/api/gympal/workout', { body }),
   /** GymGO Max: GymPal's coach's note on a workout you logged, beside your recent ones. */
   gymPalNote: (sessionId: string) => request<{ note: string }>('POST', '/api/gympal/note', { body: { sessionId } }),
+  /**
+   * GymPal's one free workout, once per account, from the welcome tour's answers (lib/firstWorkout.ts) and the
+   * exercises their kit allows. Given up after 45 seconds, or when `signal` says stop: then it isn't used up.
+   */
+  gymPalStarter: (body: { answers: Record<string, unknown>; exercises: Array<{ id: string; name: string; measure: 'reps' | 'time' | 'distance' }> }, signal?: AbortSignal) =>
+    request<{ workout: BuiltWorkout }>('POST', '/api/gympal/starter', { body, signal, timeoutMs: 45_000 }),
 };
 
 /** A workout GymPal built (GymGO Max). */

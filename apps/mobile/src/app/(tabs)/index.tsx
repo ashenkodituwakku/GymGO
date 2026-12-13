@@ -55,6 +55,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { templateDayName, upNext } from '@/lib/templates';
 import { unitFor } from '@/lib/training';
 import { exercisePreview } from '@/lib/workout';
+import { firstWorkoutStore } from '@/lib/firstWorkoutStore';
 import { LIMITED } from '@/lib/limited';
 import { edgeFade } from '@/components/edgeFade';
 import { rubberBand } from '@/components/rubberBand';
@@ -99,7 +100,10 @@ export default function Home() {
   const programme = useProgramme();
   const programmeNow = programme && activeName === null ? programmeProgress(programme, log.sessions, new Date()) : null;
   const onProgramme = programme && programmeNow && !programmeNow.finished ? { programme, progress: programmeNow, day: nextProgrammeDay(programme, log.sessions) } : null;
-  const plan = activeName !== null || onProgramme ? null : upNext(log.sessions);
+  // The workout the welcome tour built, kept for later (lib/firstWorkout.ts): after a programme, before a template's next day.
+  const keptFirst = firstWorkoutStore.use();
+  const first = keptFirst && activeName === null && !onProgramme && (keptFirst.accountId === null || keptFirst.accountId === (account.account?.id ?? null)) ? keptFirst : null;
+  const plan = activeName !== null || onProgramme || first ? null : upNext(log.sessions);
   const planDay = plan ? plan.template.days[plan.day]! : null;
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const homeWidgets = useHomeWidgets();
@@ -315,7 +319,7 @@ export default function Home() {
                   )}
                 </Pressy>
                 {/* Up next and the other templates: one card, two actions; alone, the templates are a plain link. */}
-                <View style={!roomy || (plan && planDay) || onProgramme ? styles.planCard : undefined}>
+                <View style={!roomy || (plan && planDay) || onProgramme || first ? styles.planCard : undefined}>
                 {onProgramme && (
                   <ProgrammeUpNext
                     programme={onProgramme.programme}
@@ -329,6 +333,42 @@ export default function Home() {
                     }}
                     onOpen={() => router.push('/programme')}
                   />
+                )}
+                {first && (
+                  <View style={styles.firstRow}>
+                    <Pressy
+                      onPress={() => {
+                        haptic.success();
+                        startSession({ name: first.name, workoutId: null, gymId: null, gymName: null, unit: unitFor(prefs.country), items: first.items });
+                        firstWorkoutStore.set(null);
+                        router.push('/train');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Start ${first.name}, your first workout`}
+                      style={[styles.upNext, styles.flex]}
+                    >
+                      <View style={styles.flex}>
+                        <Txt variant="caption" color={color.brand} style={face('semibold')} numberOfLines={1}>
+                          {first.by === 'gympal' ? 'Your first workout · by GymPal' : 'Your first workout'}
+                        </Txt>
+                        <Txt variant="headline" numberOfLines={1}>
+                          {first.name}
+                        </Txt>
+                        <Txt variant="footnote" color={color.labelSecondary}>
+                          {exercisePreview(first.items.map((item) => item.exerciseId))}
+                        </Txt>
+                      </View>
+                      <View style={styles.startPill}>
+                        <Txt variant="footnote" color={color.onBrand} style={face('semibold')}>
+                          Start
+                        </Txt>
+                      </View>
+                    </Pressy>
+                    {/* Not wanted after all: away for good. */}
+                    <Pressable onPress={() => firstWorkoutStore.set(null)} accessibilityRole="button" accessibilityLabel="Remove your first workout from Home" hitSlop={6} style={styles.firstAway}>
+                      <Icon name="close" size={14} color={color.labelTertiary} />
+                    </Pressable>
+                  </View>
                 )}
                 {plan && planDay && (
                   <Pressy
@@ -366,7 +406,7 @@ export default function Home() {
                   accessibilityLabel="Templates and programmes"
                   style={({ pressed }) => [
                     styles.templatesRow,
-                    (!!plan && planDay) || !!onProgramme ? styles.templatesUnder : roomy ? styles.templatesAlone : null,
+                    (!!plan && planDay) || !!onProgramme || !!first ? styles.templatesUnder : roomy ? styles.templatesAlone : null,
                     pressed && (roomy ? { opacity: 0.6 } : { backgroundColor: color.fill }),
                   ]}
                 >
@@ -1032,6 +1072,9 @@ const styles = themed(() => StyleSheet.create({
   templatesAlone: { paddingVertical: space[1], paddingHorizontal: space[1], marginVertical: -9, alignSelf: 'flex-start' },
   templatesUnder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
   startPill: { paddingHorizontal: space[3], paddingVertical: 7, borderRadius: radius.pill, backgroundColor: color.brandFill },
+  firstRow: { flexDirection: 'row', alignItems: 'center' },
+  // At least 44 points to tap, beside Start.
+  firstAway: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -space[2] },
   finderNarrow: { flexDirection: 'column', gap: space[2] },
   finderTextNarrow: { alignSelf: 'stretch' },
   finder: {

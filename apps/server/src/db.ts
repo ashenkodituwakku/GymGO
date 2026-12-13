@@ -419,6 +419,8 @@ function migrate(db: Db): void {
   if (!userColumns.some((column) => column.name === 'terms_accepted_at')) db.exec('alter table users add column terms_accepted_at text');
   // Whether your friends see the workouts you log, in the feed (feed.ts); off until you turn it on (added 23 Nov 2026).
   if (!userColumns.some((column) => column.name === 'share_workouts')) db.exec('alter table users add column share_workouts integer not null default 0');
+  // When GymPal built the account's one free workout, on the welcome tour (gymPalStarter.ts; added 13 Dec 2026).
+  if (!userColumns.some((column) => column.name === 'starter_workout_at')) db.exec('alter table users add column starter_workout_at text');
   // The folder a saved workout is kept in, or none (added 25 Nov 2026).
   const workoutColumns = db.prepare('pragma table_info(workouts)').all() as Array<{ name: string }>;
   if (!workoutColumns.some((column) => column.name === 'folder')) db.exec('alter table workouts add column folder text');

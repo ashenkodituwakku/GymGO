@@ -1,7 +1,8 @@
 /**
  * Editing a plan of your own, a workout or a day of a split
- * (components/PlanEditor.tsx): adding, moving and removing exercises,
- * their sets, reps and rest, and supersets, kept tidy as you go. What's
+ * (components/PlanEditor.tsx): adding, replacing and removing exercises,
+ * their sets, reps and rest, and supersets, kept tidy as you go (moving
+ * them is Reorder exercises: lib/supersets.ts, dragTo). What's
  * kept is checked by the same rules the server uses (@gymgo/domain
  * cleanPlanItems).
  *
@@ -11,7 +12,7 @@
 import { cleanPlanItems, cleanReps, type SplitItem } from '@gymgo/domain';
 import { addedPlan } from './exerciseLibrary';
 import { tidyGroups } from './supersets';
-import type { Exercise } from './workout';
+import { exerciseById, setMeasure, type Exercise } from './workout';
 
 export type PlanItem = SplitItem;
 
@@ -26,28 +27,21 @@ export function planItemFor(exercise: Exercise): PlanItem {
   return { exerciseId: exercise.id, sets, reps: cleanReps(reps) ?? '10', restSeconds };
 }
 
-/**
- * One place up or down. Within its superset it only changes places in it;
- * past the end of it, it leaves, and what's left stays grouped only where
- * it still joins.
- */
-export function moveItem(items: readonly PlanItem[], at: number, by: -1 | 1): PlanItem[] {
-  const to = at + by;
-  if (at < 0 || to < 0 || at >= items.length || to >= items.length) return [...items];
-  const moved = items.map((item) => ({ ...item }));
-  const item = moved[at]!;
-  const within = item.group !== undefined && moved[to]!.group === item.group;
-  moved[at] = moved[to]!;
-  if (within) moved[to] = item;
-  else {
-    const { group: _left, ...rest } = item;
-    moved[to] = rest;
-  }
-  return tidyGroups(moved);
-}
-
 export function removeItem(items: readonly PlanItem[], at: number): PlanItem[] {
   return tidyGroups(items.filter((_, other) => other !== at));
+}
+
+/**
+ * Another exercise in this one's place (Replace exercise in the builder).
+ * It keeps the sets and the superset, and the reps and rest too when it's
+ * counted the same way (reps, a time or a distance). A finisher, or one
+ * replacing a finisher, starts from its own plan.
+ */
+export function replacePlanItem(old: PlanItem, exercise: Exercise): PlanItem {
+  const fresh = planItemFor(exercise);
+  if (exercise.cardio || exerciseById(old.exerciseId)?.cardio) return fresh;
+  const same = setMeasure(exercise.id) === setMeasure(old.exerciseId, old.reps);
+  return { ...fresh, sets: old.sets, ...(same ? { reps: old.reps, restSeconds: old.restSeconds } : {}), ...(old.group ? { group: old.group } : {}) };
 }
 
 /** Sets from 1 to 10. */

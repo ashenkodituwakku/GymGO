@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveItem } from './activeSession';
 import { recentExercises, replacementsFor } from './exerciseLibrary';
-import { canMove, moveExercise, removeExercise, removeSet, replaceExercise } from './liveEdits';
+import { canMove, inOrderOf, moveExercise, removeExercise, removeSet, replaceExercise } from './liveEdits';
 import { exerciseById } from './workout';
 
 const item = (exerciseId: string, group?: string): ActiveItem => ({
@@ -57,6 +57,23 @@ describe('moving an exercise in a workout in progress', () => {
   it('keeps letters in order after a group moves', () => {
     const moved = moveExercise([item('a', 'A'), item('b', 'A'), item('c', 'B'), item('d', 'B')], 2, 'up');
     expect(ids(moved.items)).toEqual(['c:A', 'd:A', 'a:B', 'b:B']);
+  });
+});
+
+describe('a new order from Reorder exercises', () => {
+  it('takes its order and groups, with the sets as they are now', () => {
+    const now = [item('a'), item('b'), item('c')];
+    now[0] = { ...now[0]!, sets: [{ weight: '60', reps: '8', done: true }] };
+    const ordered = inOrderOf(now, [{ exerciseId: 'c', group: 'A' }, { exerciseId: 'a', group: 'A' }, { exerciseId: 'b' }]);
+    expect(ids(ordered)).toEqual(['c:A', 'a:A', 'b']);
+    expect(ordered[1]!.sets[0]!.done).toBe(true);
+  });
+
+  it('drops a group left with one, and changes nothing if exercises came or went', () => {
+    const now = [item('a', 'A'), item('b', 'A'), item('c')];
+    expect(ids(inOrderOf(now, [{ exerciseId: 'a', group: 'A' }, { exerciseId: 'c' }, { exerciseId: 'b', group: 'A' }]))).toEqual(['a', 'c', 'b']);
+    expect(ids(inOrderOf(now, [{ exerciseId: 'b' }, { exerciseId: 'a' }]))).toEqual(['a:A', 'b:A', 'c']);
+    expect(ids(inOrderOf(now, [{ exerciseId: 'x' }, { exerciseId: 'a' }, { exerciseId: 'b' }]))).toEqual(['a:A', 'b:A', 'c']);
   });
 });
 

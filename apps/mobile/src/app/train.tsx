@@ -22,6 +22,8 @@ import { HeroMark } from '@/components/HeroMark';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Chip, Input, PrimaryButton, Segmented, Txt, LiveLine, useAnnouncer } from '@/components/ui';
 import { ChoiceSheet, askActionsNatively, type SheetAction } from '@/components/ChoiceSheet';
+import { PairSheet } from '@/components/PairSheet';
+import { ReorderSheet } from '@/components/ReorderSheet';
 import { KIND_INK, KIND_MESSAGE, KIND_OPTIONS, REMOVE_SET, RpePicker, askSetKindNatively, RpeCell, RpeHead } from '@/components/SetKinds';
 import { ExerciseNote, focusKeyed as noteFocusKey } from '@/components/ExerciseNote';
 import { useExerciseNote } from '@/lib/exerciseNotes';
@@ -98,11 +100,11 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { useOverhang, type Measurable } from '@/lib/layout';
 import { libraryDetails, libraryTitle, startSavedWorkout } from '@/lib/savedWorkouts';
 import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpdate';
-import { canMove, moveExercise, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
+import { inOrderOf, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
 import { useTrainingLog } from '@/lib/useTraining';
 import { TYPICAL_KIT, addsWeight, exerciseName, knownKit, paceMetres, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
-import { groupName, groupOf, linkWithNext, nextUp, restAfter, unlink, type GroupInfo } from '@/lib/supersets';
-import { GroupControls, groupTag, joinableNext } from '@/components/GroupControls';
+import { groupName, groupOf, leaveGroup, nextUp, restAfter, supersetCandidates, supersetWith, type GroupInfo } from '@/lib/supersets';
+import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -485,12 +487,6 @@ export default function TrainScreen() {
   const changeRest = useCallback((index: number, restSeconds: number) => {
     updateSession((current) => ({ ...current, items: current.items.map((other, at) => (at === index ? { ...other, restSeconds } : other)) }));
   }, []);
-  const linkNext = useCallback((index: number) => {
-    updateSession((current) => ({ ...current, items: linkWithNext(current.items, index) }));
-  }, []);
-  const unlinkOne = useCallback((index: number) => {
-    updateSession((current) => ({ ...current, items: unlink(current.items, index) }));
-  }, []);
   // What a swap can use: the gym's machines when it lists enough of them, else a typical gym's (as the builder starts).
   const gymRecord = session?.gymId ? (data.records.find((record) => record.location.id === session.gymId) ?? null) : null;
   const available = useMemo<Kit[]>(() => {
@@ -520,22 +516,20 @@ export default function TrainScreen() {
   // What you've done lately, at the top of the exercise picker.
   const recent = useMemo(() => recentExercises(log.sessions, inWorkout), [log.sessions, inWorkout]);
   // Its rest is your default for exercises you add (Workout settings), else its own; a cardio finisher has none.
-  const addExercise = useCallback((exercise: Exercise) => {
-    const suggested = addedPlan(exercise);
-    const plan = restDefault === null || exercise.cardio ? suggested : { ...suggested, restSeconds: restDefault };
-    updateSession((current) => ({
-      ...current,
-      items: [
-        ...current.items,
-        {
-          exerciseId: exercise.id,
-          planned: plan.sets,
-          reps: plan.reps,
-          restSeconds: plan.restSeconds,
-          sets: Array.from({ length: Math.max(1, plan.sets) }, () => ({ weight: '', reps: '', done: false })),
-        },
-      ],
-    }));
+  // Those ticked in the picker join the end, in the order ticked, each planned as the builder would.
+  const addExercises = useCallback((exercises: Exercise[]) => {
+    const added = exercises.map((exercise): ActiveItem => {
+      const suggested = addedPlan(exercise);
+      const plan = restDefault === null || exercise.cardio ? suggested : { ...suggested, restSeconds: restDefault };
+      return {
+        exerciseId: exercise.id,
+        planned: plan.sets,
+        reps: plan.reps,
+        restSeconds: plan.restSeconds,
+        sets: Array.from({ length: Math.max(1, plan.sets) }, () => ({ weight: '', reps: '', done: false })),
+      };
+    });
+    updateSession((current) => ({ ...current, items: [...current.items, ...added] }));
   }, [restDefault]);
   const unitNow = session?.unit ?? 'kg';
   const openPlates = useCallback(
@@ -546,9 +540,13 @@ export default function TrainScreen() {
   const showWarmUpPro = useCallback(() => openPro('warmup'), [openPro]);
   // An exercise's page: how to do it, what it works, swaps (the workout keeps going).
   const openHowTo = useCallback((exerciseId: string) => router.push({ pathname: '/progress/[exercise]', params: { exercise: exerciseId } }), [router]);
-  // An exercise's menu (its ⋯ button): move it, put another in its place, or take it out (lib/liveEdits.ts).
+  // An exercise's menu (its ⋯ button): reorder the list, make a superset, put another in its place, or take it out (lib/liveEdits.ts).
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [replacing, setReplacing] = useState<number | null>(null);
+  // Superset with…: the one whose menu it was, while you pick which to pair it with.
+  const [pairing, setPairing] = useState<number | null>(null);
+  // Reorder exercises: open from this exercise's menu, which focus goes back to.
+  const [reordering, setReordering] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const renameOpen = useRef(false);
   // What Replace exercise put in, for focus to find its menu once the picker closes.
@@ -565,26 +563,44 @@ export default function TrainScreen() {
       const name = exerciseName(item.exerciseId);
       if (action === 'replace') return setReplacing(index);
       if (action === 'history') return openHowTo(item.exerciseId);
+      if (action === 'superset') return setPairing(index);
+      if (action === 'reorder') return setReordering(item.exerciseId);
       haptic.select();
       // A picker open for another exercise would now point at the wrong one.
       setReplacing(null);
       // In a browser the menu hands focus back to its button as it closes, but a
-      // moved card is drawn again and a removed one is gone: focus goes to the
-      // moved exercise's menu, or to the next one's (the one before, when it
+      // card taken out of its group is drawn again and a removed one is gone:
+      // focus goes to its menu, or to the next one's (the one before, when it
       // was the last; the menu never removes the only one).
-      if (action === 'remove') {
-        const next = items[index + 1] ?? items[index - 1];
-        updateSession((current) => ({ ...current, items: removeExercise(current.items, index) }));
-        if (next) focusKeyWhenDrawn(`exercise-menu-${next.exerciseId}`);
-        return say(`${name} removed`);
+      if (action === 'unlink') {
+        const group = groupOf(items, index);
+        updateSession((current) => ({ ...current, items: leaveGroup(current.items, index) }));
+        focusKeyWhenDrawn(`exercise-menu-${item.exerciseId}`);
+        return say(`${name} taken out of ${group ? groupName(group) : 'its group'}`);
       }
-      const moved = moveExercise(items, index, action);
-      updateSession((current) => ({ ...current, items: moveExercise(current.items, index, action).items }));
-      focusKeyWhenDrawn(`exercise-menu-${item.exerciseId}`);
-      const group = groupOf(items, index);
-      say(`${moved.group && group ? `${groupName(group)}, with ${name},` : name} moved to ${moved.at + 1} of ${items.length}`);
+      const next = items[index + 1] ?? items[index - 1];
+      updateSession((current) => ({ ...current, items: removeExercise(current.items, index) }));
+      if (next) focusKeyWhenDrawn(`exercise-menu-${next.exerciseId}`);
+      say(`${name} removed`);
     },
     [say, openHowTo],
+  );
+  // The exercise picked comes to sit beside the one whose menu it was, and they're done back to back.
+  const pairWith = useCallback(
+    (index: number, other: number) => {
+      const items = itemsNow.current;
+      const item = items[index];
+      const partner = items[other];
+      if (!item || !partner) return;
+      haptic.select();
+      setReplacing(null);
+      const joined = supersetWith(items, index, other);
+      updateSession((current) => ({ ...current, items: supersetWith(current.items, index, other) }));
+      const group = groupOf(joined, other < index ? index - 1 : index);
+      focusKeyWhenDrawn(`exercise-menu-${partner.exerciseId}`);
+      say(`${exerciseName(partner.exerciseId)} moved beside ${exerciseName(item.exerciseId)}${group ? `, ${groupName(group)}` : ''}`);
+    },
+    [say],
   );
   const openMenu = useCallback(
     (index: number) => {
@@ -835,9 +851,6 @@ export default function TrainScreen() {
               onRestChange={changeRest}
               easier={easierWeek}
               group={groupInfos[index] ?? null}
-              nextName={joinableNext(session.items, index, (at) => exerciseName(session.items[at]!.exerciseId))}
-              onLink={linkNext}
-              onUnlink={unlinkOne}
               swapTo={item.sets.some((set) => set.done) ? null : (swapFor(session.items, index, available)?.name ?? null)}
               onSwap={swapExercise}
               onMenu={openMenu}
@@ -856,9 +869,26 @@ export default function TrainScreen() {
             onClose={() => setMenuFor(null)}
           />
         )}
+        {pairing !== null && session.items[pairing] && (
+          <PairSheet items={session.items} index={pairing} onPick={(other) => pairWith(pairing, other)} onClose={() => setPairing(null)} />
+        )}
+        {reordering !== null && (
+          <ReorderSheet
+            items={session.items}
+            detail={setsDone}
+            onDone={(ordered) => {
+              updateSession((current) => ({ ...current, items: inOrderOf(current.items, ordered) }));
+              say('Exercises reordered');
+            }}
+            onClose={() => {
+              focusKeyWhenDrawn(`exercise-menu-${reordering}`);
+              setReordering(null);
+            }}
+          />
+        )}
 
         {/* Started empty: the picker's already open. */}
-        <AddExercise inWorkout={inWorkout} onAdd={addExercise} startOpen={session.items.length === 0} recent={recent} />
+        <AddExercise inWorkout={inWorkout} onAdd={addExercises} startOpen={session.items.length === 0} recent={recent} />
 
         <View style={styles.finish}>
           {finishAnyway && unticked > 0 && (
@@ -905,16 +935,20 @@ export default function TrainScreen() {
 
 // --- An exercise's menu ------------------------------------------------------------
 
-type MenuAction = 'up' | 'down' | 'replace' | 'history' | 'remove';
+type MenuAction = 'reorder' | 'superset' | 'unlink' | 'replace' | 'history' | 'remove';
 
 /** What its ⋯ menu offers: only what can be done to it now. */
 function menuActions(items: ActiveItem[], index: number): Array<SheetAction<MenuAction>> {
   const item = items[index];
   if (!item) return [];
   const ticked = item.sets.some((set) => set.done);
+  const group = groupOf(items, index);
   return [
-    ...(canMove(items, index, 'up') ? [{ key: 'up' as const, label: 'Move up' }] : []),
-    ...(canMove(items, index, 'down') ? [{ key: 'down' as const, label: 'Move down' }] : []),
+    // Every exercise in a list to drag into a new order.
+    ...(items.length > 1 ? [{ key: 'reorder' as const, label: 'Reorder exercises' }] : []),
+    // Back to back with another (any of them: it comes to sit beside this one), or out of its group.
+    ...(supersetCandidates(items, index).length > 0 ? [{ key: 'superset' as const, label: group ? `Add another to ${groupName(group)}` : 'Superset with…' }] : []),
+    ...(group ? [{ key: 'unlink' as const, label: `Take out of ${groupName(group)}` }] : []),
     // Another in its place starts blank, so not once a set is ticked (Swap's rule too).
     ...(ticked ? [] : [{ key: 'replace' as const, label: 'Replace exercise' }]),
     // Its page: every time you've done it, its records, how to do it (the picture opens it too).
@@ -922,6 +956,13 @@ function menuActions(items: ActiveItem[], index: number): Array<SheetAction<Menu
     // The last one stays: Discard workout is for ending it.
     ...(items.length > 1 ? [{ key: 'remove' as const, label: 'Remove exercise', destructive: true }] : []),
   ];
+}
+
+/** Under each name in Reorder exercises: how far it's got. */
+function setsDone(item: ActiveItem): string {
+  const done = item.sets.filter((set) => set.done).length;
+  const all = item.sets.length;
+  return done ? `${done} of ${all} sets done` : `${all} ${all === 1 ? 'set' : 'sets'}`;
 }
 
 /** Under the menu's title: the ticked sets that removing it would take too. */
@@ -953,9 +994,6 @@ const ExerciseLog = memo(function ExerciseLog({
   onRestChange,
   easier,
   group,
-  nextName,
-  onLink,
-  onUnlink,
   swapTo,
   onSwap,
   onMenu,
@@ -990,12 +1028,8 @@ const ExerciseLog = memo(function ExerciseLog({
   onRest: (index: number, at: number) => void;
   /** Its rest, changed for this workout. */
   onRestChange: (index: number, restSeconds: number) => void;
-  /** Its superset or circuit, if it's in one. */
+  /** Its superset or circuit, if it's in one (made, joined and left from its ⋯ menu). */
   group: GroupInfo | null;
-  /** The next exercise, when it could be paired with this one. */
-  nextName: string | null;
-  onLink: (index: number) => void;
-  onUnlink: (index: number) => void;
   /** What Swap would put here: only before any of its sets is ticked. */
   swapTo: string | null;
   onSwap: (index: number) => void;
@@ -1251,54 +1285,18 @@ const ExerciseLog = memo(function ExerciseLog({
             reps={CUE_REPS}
           />
         </Pressable>
-        {/* The name gets the card's full width; Swap and Plates sit on the line under it. */}
+        {/* How far it's got, its name and its plan; Swap, Rest and Plates sit in a row of their own under all this. */}
         <View style={styles.flex}>
           <Txt variant="label" color={color.brand} numberOfLines={1}>
             {`${group ? `${groupTag(group)} · ` : ''}${item.sets.filter((set) => set.done).length} of ${item.sets.length} sets done`}
           </Txt>
           <Txt variant="headline">{name}</Txt>
-          <View style={styles.metaRow}>
-            {/* The plan stays on one line; Swap and Plates go under it when they don't fit beside it. */}
-            <Txt variant="footnote" color={color.labelSecondary} style={styles.meta}>
-              {/* A finisher's plan is its cue ("6 × 250 m hard"), never "3 × see cue". */}
-              {(timed && item.planned <= 1) || item.reps === 'see cue' ? exercise?.cue ?? item.reps : `${item.planned} × ${item.reps}${item.restSeconds ? ` · ${restLabel(item.restSeconds)} rest` : ''}`}
-            </Txt>
-            <View style={styles.metaButtons}>
-              {swapTo && <SwapButton name={name} swapTo={swapTo} onSwap={() => onSwap(index)} />}
-              <Pressable
-                onPress={() => {
-                  haptic.select();
-                  setResting((open) => !open);
-                }}
-                accessibilityRole="button"
-                aria-expanded={resting}
-                accessibilityLabel={`Rest after each set of ${name}: ${item.restSeconds ? restLabel(item.restSeconds) : 'none'}. Change it`}
-                hitSlop={8}
-                style={({ pressed }) => [styles.platesButton, pressed && { opacity: 0.6 }]}
-              >
-                <Icon name="timer" size={15} color={color.brandOnTint} />
-                <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                  Rest
-                </Txt>
-              </Pressable>
-              {barbell && (
-                <Pressable
-                  onPress={() => onPlates(item.sets.find((set) => set.weight.trim())?.weight ?? (weightGuess !== null ? String(weightGuess) : null))}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Plates to load on the bar for ${name}`}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.platesButton, pressed && { opacity: 0.6 }]}
-                >
-                  <Icon name="plates" size={15} color={color.brandOnTint} />
-                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                    Plates
-                  </Txt>
-                </Pressable>
-              )}
-            </View>
-          </View>
+          <Txt variant="footnote" color={color.labelSecondary} style={styles.meta}>
+            {/* A finisher's plan is its cue ("6 × 250 m hard"), never "3 × see cue". */}
+            {(timed && item.planned <= 1) || item.reps === 'see cue' ? exercise?.cue ?? item.reps : `${item.planned} × ${item.reps}${item.restSeconds ? ` · ${restLabel(item.restSeconds)} rest` : ''}`}
+          </Txt>
         </View>
-        {/* Its menu: move it, put another exercise in its place, or take it out. */}
+        {/* Its menu: reorder the list, make a superset, put another exercise in its place, or take it out. */}
         <Pressable
           onPress={() => {
             haptic.select();
@@ -1312,6 +1310,40 @@ const ExerciseLog = memo(function ExerciseLog({
         >
           <Icon name="more" size={20} color={color.labelSecondary} />
         </Pressable>
+      </View>
+      {/* Its tools, in one row across the card: what to swap it for, its rest, the plates for the bar. */}
+      <View style={styles.tools}>
+        {swapTo && <SwapButton name={name} swapTo={swapTo} onSwap={() => onSwap(index)} />}
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            setResting((open) => !open);
+          }}
+          accessibilityRole="button"
+          aria-expanded={resting}
+          accessibilityLabel={`Rest after each set of ${name}: ${item.restSeconds ? restLabel(item.restSeconds) : 'none'}. Change it`}
+          hitSlop={8}
+          style={({ pressed }) => [styles.platesButton, pressed && { opacity: 0.6 }]}
+        >
+          <Icon name="timer" size={15} color={color.brandOnTint} />
+          <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+            Rest
+          </Txt>
+        </Pressable>
+        {barbell && (
+          <Pressable
+            onPress={() => onPlates(item.sets.find((set) => set.weight.trim())?.weight ?? (weightGuess !== null ? String(weightGuess) : null))}
+            accessibilityRole="button"
+            accessibilityLabel={`Plates to load on the bar for ${name}`}
+            hitSlop={8}
+            style={({ pressed }) => [styles.platesButton, pressed && { opacity: 0.6 }]}
+          >
+            <Icon name="plates" size={15} color={color.brandOnTint} />
+            <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+              Plates
+            </Txt>
+          </Pressable>
+        )}
       </View>
 
       {resting && (
@@ -1394,11 +1426,11 @@ const ExerciseLog = memo(function ExerciseLog({
           )}
           {/* With a time and a distance, both boxes show last time's, so no Previous column to squeeze them. */}
           {last && !distanceToo ? (
-            <Txt variant="caption" color={color.labelSecondary} style={[styles.flex, styles.previous]}>
+            <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]}>
               PREVIOUS
             </Txt>
           ) : (
-            <View style={styles.flex} />
+            <View style={styles.previousCol} />
           )}
           <View style={styles.tickCol} />
         </View>
@@ -1417,11 +1449,11 @@ const ExerciseLog = memo(function ExerciseLog({
           </Txt>
           {/* Last time's set at the same place, in the room before the tick (not beside RPE's column: no room). */}
           {!rpeColumn && last ? (
-            <Txt variant="caption" color={color.labelSecondary} style={[styles.flex, styles.previous]}>
+            <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]}>
               PREVIOUS
             </Txt>
           ) : (
-            <View style={styles.flex} />
+            <View style={styles.previousCol} />
           )}
           {rpeColumn && <RpeHead />}
           <View style={styles.tickCol} />
@@ -1586,7 +1618,7 @@ const ExerciseLog = memo(function ExerciseLog({
           {(() => {
             const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight) : null;
             // A hold's Previous is a time, a carry's a distance; last time's reps don't go in their boxes.
-            if (!previous || distanceToo || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.flex} />;
+            if (!previous || distanceToo || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
             // Tap to copy last time's set in, while the set's still to do.
             const copy = timed
               ? measure === 'time'
@@ -1600,7 +1632,7 @@ const ExerciseLog = memo(function ExerciseLog({
                 accessibilityRole="button"
                 accessibilityLabel={`${name}, ${tags[at]!.spoken}: last time ${previous.label}${set.done ? '' : '. Use it'}`}
                 hitSlop={4}
-                style={({ pressed }) => [styles.flex, styles.previousCell, pressed && { opacity: 0.5 }]}
+                style={({ pressed }) => [styles.previousCol, styles.previousCell, pressed && { opacity: 0.5 }]}
               >
                 <Txt variant="footnote" color={color.labelTertiary} numberOfLines={1} style={styles.previous}>
                   {previous.label}
@@ -1708,7 +1740,6 @@ const ExerciseLog = memo(function ExerciseLog({
         )}
       </View>
 
-      <GroupControls name={name} group={group} nextName={nextName} onLink={() => onLink(index)} onUnlink={() => onUnlink(index)} />
       {typing !== null && item.sets[typing] && (
         <ChoiceSheet
           title={`${name}, ${tags[typing]!.spoken}`}
@@ -2038,9 +2069,13 @@ function Summary({
     <View style={styles.page}>
     <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.summary]}>
       <ScreenOptions options={{ title: '' }} />
-      <Animated.View entering={records.length ? POP_IN : FADE_IN}>
-        <HeroMark icon={records.length ? 'trophy' : 'check'} tint={records.length ? color.maybe : color.good} size={72} />
-      </Animated.View>
+      {/* A slot of the mark's own height, which it pops in inside: in a browser an entrance can be lifted out of the
+          page's flow once a celebration over it ends, and the title slid up under the trophy. */}
+      <View style={styles.heroSlot}>
+        <Animated.View entering={records.length ? POP_IN : FADE_IN}>
+          <HeroMark icon={records.length ? 'trophy' : 'check'} tint={records.length ? color.maybe : color.good} size={72} />
+        </Animated.View>
+      </View>
       <View ref={heading} {...FOCUS_FROM_CODE}>
         <Txt variant="largeTitle" style={styles.center} accessibilityRole="header" level={1}>
           {records.length ? `${records.length} new record${records.length === 1 ? '' : 's'}` : 'Workout done'}
@@ -2358,12 +2393,13 @@ const styles = themed(() => StyleSheet.create({
   unitRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   unitSwitch: { width: 140 },
   card: { backgroundColor: color.plate, borderRadius: radius.xl, borderCurve: 'continuous', padding: space[4], gap: space[2], ...shadow.plate },
-  groupRail: { position: 'absolute', left: 0, top: space[4], bottom: space[4], width: 4, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: color.brand },
+  heroSlot: { height: 72, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  // Inside the card's edge, clear of its rounded corners, with rounded ends.
+  groupRail: { position: 'absolute', left: 6, top: radius.xl, bottom: radius.xl, width: 3, borderRadius: 2, backgroundColor: color.brand },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[1] },
   moreButton: { alignSelf: 'flex-start', width: 44, height: 44, marginRight: -space[2] - 4, marginTop: -space[1] - 4, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], rowGap: space[1], marginTop: 2 },
-  meta: { flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
-  metaButtons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], maxWidth: '100%' },
+  meta: { marginTop: 2 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
   barTrack: { height: 6, borderRadius: 3, backgroundColor: color.fill, overflow: 'hidden', marginTop: space[2] },
   barFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 3, backgroundColor: color.brandFill },
   platesButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: space[2] + 2, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
@@ -2388,7 +2424,9 @@ const styles = themed(() => StyleSheet.create({
   watchBar: { position: 'absolute', left: 0, bottom: 0, height: 3 },
   // Last time's set, right up against the tick: read across, it says "beat this".
   previous: { textAlign: 'right', fontVariant: ['tabular-nums'] },
-  previousCell: { alignSelf: 'stretch', justifyContent: 'center', paddingRight: space[1] },
+  // The same box in every row, filled or not, and the heading's: the boxes beside it line up down the card.
+  previousCol: { flex: 1, minWidth: 0, paddingRight: space[1] },
+  previousCell: { alignSelf: 'stretch', justifyContent: 'center' },
   setNumber: { width: 36, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3 },
   setTag: { minWidth: 22, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   setTagKind: { backgroundColor: color.fill },

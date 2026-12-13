@@ -755,6 +755,32 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Reorder exercises and more** (13 Dec, Update 327).
+  components/ReorderSheet.tsx places its rows absolutely from a `positions`
+  shared value (exerciseId → slot), so a drop needs no redraw to land: the
+  handle's Pan (minDistance 0) moves the held row, `shifted` moves the
+  others, and on release `dragTo` (lib/supersets.ts: dropped between two of
+  a group it joins; it keeps its own only while beside it) sets the list.
+  Keyboard and screen-reader moves use liveEdits `moveExercise` (a group
+  moves as one). The up and down buttons stay hidden by CSS until
+  focus-visible is inside the row (`data-reorder-row`, as HomeEditor's), the
+  handle carries `data-reorder-handle`, and the list is a plain View unless
+  taller than the screen (then a ScrollView, still while dragging); it
+  sits in its own GestureHandlerRootView (Android modals need one). Under
+  360 points the heading is "Reorder". Users: train.tsx (menu 'reorder'
+  replaces up and down; onDone goes through `inOrderOf`, keeping the live
+  sets), PlanEditor.tsx (a new ⋯ menu, `planActions`; Replace opens
+  ExercisePicker and uses planEdit `replacePlanItem`; `moveItem` removed;
+  the inset rail) and session-edit.tsx (⋯: Reorder, Remove; focus keys
+  `edit-menu-<id>`). components/PairSheet.tsx is Superset with… for the
+  workout and the builder (supersets `supersetCandidates`, `supersetWith`,
+  `leaveGroup`). AddExercise `onAdd(exercises[])`; ExercisePicker
+  `onAddMany` ticks rows (checkboxes), shows chips and Add N. train.tsx:
+  Swap, Rest and Plates in `tools`; `heroSlot` holds the finish trophy (on
+  the web, Reanimated's `entering` wrapper went position: absolute when the
+  celebration ended and the title slid under it); every Previous cell is
+  `previousCol`, so the boxes line up. sessionEdit `pastWorkoutName`.
+  nextTarget's and programmeTarget's `why` reworded.
 - **Log a past workout and more** (8 Dec, Update 325). app/session-edit.tsx
   with no `id` is "fresh": `day` param (Calendar passes the day's key), a
   draft from lib/sessionEdit.ts `pastWorkoutWhen` (middle of the last 20

@@ -283,7 +283,7 @@ export default function FriendScreen() {
       )}
 
       {/* Your best lifts beside theirs (Pro), from the workouts they share. */}
-      {token && id && <HeadToHead token={token} friendId={id} friendName={friend?.name ?? name ?? null} pro={billing.isPro} unit={unitFor(prefs.country)} />}
+      {token && id ? <HeadToHead token={token} friendId={id} friendName={friend?.name ?? name ?? null} pro={billing.isPro} unit={unitFor(prefs.country)} /> : null}
 
       <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
         THEIR CARDS

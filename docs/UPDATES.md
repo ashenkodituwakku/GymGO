@@ -9,6 +9,35 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 327 · Reorder by dragging, add several at once, superset with any exercise
+
+*13 Dec 2026 · the commit "Reorder exercises by dragging; add several at once; superset with any exercise; tidier cards"*
+
+You asked for more Hevy features, for bugs to be fixed, and for everything to feel sleek and premium. In GymGO's own look:
+
+1. **Reorder exercises.** An exercise's ⋯ menu opens every exercise as a short list, in a workout, in the builder, and when you log or change a past workout. Drag one by its handle and the others glide out of the way; **Done** keeps the new order and **Cancel** doesn't. A superset keeps its rail in the list. Drop an exercise between two of a superset and it joins; drag one away and it leaves. With a keyboard, each row's up and down buttons show once you Tab to it, and a screen reader on a phone has Move up and Move down on each row. In a workout it takes the place of Move up and Move down.
+2. **Add several exercises at once.** The picker's rows are ticks now. Tick as many as you like, across searches and kit filters; they gather as chips under the filters, each one easy to untick; then **Add 3 exercises**. Replace exercise still takes one tap.
+3. **Superset with any exercise.** ⋯ → **Superset with…** lists every other exercise, and the one you pick moves beside this one. **Add another to Superset A** grows it into a circuit. **Take out of Superset A** takes one out; from the middle of a circuit it moves just after it, so the others stay together.
+4. **The builder's cards are tidier.** Each has a ⋯ menu (Reorder exercises, Superset with…, Take out, Replace exercise, Remove exercise) in place of the × beside its name and the "Superset with the next" button and arrows under it. Replace keeps the sets and the superset, and the reps and rest when the new one is counted the same way. A superset's cards have the same inset rail as in a workout.
+5. **A workout's cards are tidier too.** Swap, Rest and Plates sit in one row under the name, and the superset buttons under each card are in the ⋯ menu.
+6. **Logging a past workout:** its name follows the start time (Morning workout, Evening workout) until you change it, and its cards have the same ⋯ menu (Reorder exercises, Remove exercise) in place of the arrows and Remove.
+
+Fixed:
+
+- **The finish screen's trophy covered "1 new record"** about a second and a half after it appeared, when the celebration ended. The title now stays put.
+- **The set boxes didn't line up down a card.** A row showing last time's numbers had slightly narrower weight and reps boxes than a row without. Every row's boxes are the same width now.
+- **The next-set aim chained its reasons with colons.** It now reads "You hit 8 on every set at 60 kg. Add 2.5 kg.", "Stay at this weight until every set reaches 8." or, in an easier week, "An easier week, about 10% lighter than last time."
+- **A friend's page** had one place where an empty value could reach the screen as bare text, which the phone apps refuse. The empty-text scan caught it before it could happen.
+
+- GymPal's guide (apps/server/src/gymPalGuide.ts) now describes the ⋯ menu's Superset with…, Reorder exercises, and the builder's Replace and Remove; nothing else in GymPal changed.
+- Checked:
+  - domain 209, server 448 and app 850 tests (new: dragging into a new order, joining and leaving groups; the order kept with the sets as they are now; Superset with any, Take out from a circuit's middle; Replace in the builder; a past workout's name from its time), typecheck, lint, unused names in the changed files and the empty-text scan;
+  - in a browser at 390 and 320, light and dark (scratchpad r327.mjs, p327.mjs, e327.mjs, b327.mjs, herocheck.mjs): dragging Hammer curl to the top and Plank into a superset (it became a circuit of three), a keyboard move inside it, Done saving that order with the ticked set kept and focus back on the menu it came from, Cancel changing nothing; the builder's Superset with…, Reorder, Take out, Replace (Barbell row to Upright row) and Remove, focus landing on the next menu each time; a past workout's Reorder and Remove, down to none, with focus on Add an exercise; four exercises ticked and added at once; the trophy and title holding still for 10 seconds; the set boxes at the same left edge and width in every row;
+  - a finger drag on a phone-sized page (touch events, as a phone's browser sends them; scratchpad touch327.mjs): Hammer curl to the top and saved (the handle is set not to scroll the page, `touch-action: none`);
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: in the iPhone and Android apps on a real phone. The drag uses the same gesture library as Customise Home, with its own gesture root inside the sheet, as Android needs in a modal.
+
 ## Update 326 · Twenty small transitions, done properly
 
 *12 Dec 2026 · `03060ed`, `f7fde91`, `9f6921e`, `ff25073`, `52786f9`, `c0632fc`, `60387ce`, `a88b201`, `821ea07`, `404a6c6`*

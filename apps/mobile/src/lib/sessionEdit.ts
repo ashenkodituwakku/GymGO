@@ -25,6 +25,7 @@ import {
   type TrainingSession,
   type WeightUnit,
 } from './training';
+import { emptyWorkoutName } from './again';
 import { exerciseName, setMeasure, tracksDistance } from './workout';
 
 export interface EditedExercise {
@@ -239,4 +240,14 @@ export function fillBlanks(drafts: readonly EditedExercise[], hint: (exercise: n
       };
     }),
   }));
+}
+
+/**
+ * A name for a workout logged afterwards, from the start typed, as a
+ * workout started empty is named ("Evening workout"); "Workout" while the
+ * start doesn't read as a time.
+ */
+export function pastWorkoutName(start: string): string {
+  const clock = parseClock(start);
+  return clock ? emptyWorkoutName(new Date(2000, 0, 1, clock.hours, clock.minutes)) : 'Workout';
 }

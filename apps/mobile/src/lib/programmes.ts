@@ -199,7 +199,7 @@ export function programmeTarget(last: Parameters<typeof nextTarget>[0], reps: st
   const top = Math.max(...last.sets.map((set) => (set.weight !== null && set.weight > 0 ? fromKg(toKg(set.weight, last.unit), unit) : 0)));
   const step = unit === 'kg' ? 2.5 : 5;
   const lighter = Math.max(step, Math.round((top * EASIER_SHARE) / step) * step);
-  return { weight: lighter, reps: target.reps, why: `Easier week: about 10% under last time, at ${formatWeight(lighter, unit)}.` };
+  return { weight: lighter, reps: target.reps, why: 'An easier week, about 10% lighter than last time.' };
 }
 
 /** The rule, in words, for everyone. */

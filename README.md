@@ -652,12 +652,22 @@ adjust it** answers from your training log. **Swap** changes an exercise
 for the rest of the programme. The programme is kept on the device; its
 workouts go to your log.
 
-- **Supersets and circuits.** In the builder or during a workout,
-  **Superset with the next** joins an exercise with the one after it; **Add
-  the next to this group** makes it a circuit (three or more), and **Take
-  out of Superset A** splits it. You do one set of each in turn: the rest
-  timer starts only once each has had its set, for the longest of their
-  rests, and not after the last round. Saved workouts keep them.
+- **Supersets and circuits.** In the builder or during a workout, an
+  exercise's ⋯ menu has **Superset with…**: pick any other exercise and it
+  moves beside this one. **Add another to Superset A** makes it a circuit
+  (three or more), and **Take out of Superset A** takes one out. You do
+  one set of each in turn: the rest timer starts only once each has had
+  its set, for the longest of their rests, and not after the last round.
+  Saved workouts keep them.
+- **Reorder exercises.** From an exercise's ⋯ menu in a workout, the
+  builder, or a past workout you're logging or changing: every exercise in
+  a list, to drag by its handle into a new order while the others glide
+  out of the way. **Done** keeps it. Dropped between two of a superset, an
+  exercise joins it; dragged away, it leaves. With a keyboard, each row
+  has up and down buttons; a screen reader on a phone has Move up and Move
+  down.
+- **Add several at once.** The exercise picker's rows are ticks: tick as
+  many as you like, untick one from its chip, then **Add 3 exercises**.
 - **Can I do my workout here?** (a gym's page, signed in): one of your
   saved workouts checked against what the gym is known to have, from its
   own list and members' equipment reports. Each exercise is **there**,
@@ -666,8 +676,8 @@ workouts go to your log.
   **Swap** the known kit allows; **Start it here** starts the workout at
   that gym with the swaps you chose.
 - **An exercise's menu.** The ⋯ on an exercise in a workout in progress
-  can **Move up** or **Move down** (a superset moves as one, and a line
-  down its cards' edge shows the group), **See history**, **Replace
+  can **Reorder exercises**, make a superset (a line down its cards' edge
+  shows the group), **See history**, **Replace
   exercise** with any other (moves for the same muscles first; only before
   a set is ticked) or **Remove exercise** (it says first if ticked sets go
   with it). The pencil beside the workout's name renames it, except a
@@ -1182,7 +1192,8 @@ fewer sets, a new order) and the summary offers **Update Push to match**
 Name it, give it **notes** if you like (seat heights, cues: they show on
 its page and at the top of the workout while you train it), add exercises with the picker (GymGO's and your own), then set
 each one's sets (− and +), reps ("8", "8–10" or "30 s"; anything else is
-said under it) and rest, move them up and down, and make supersets. A
+said under it) and rest; each one's ⋯ menu reorders them, makes
+supersets, replaces one or removes it. A
 built plan's **Change** opens it there to do the same. **Start workout**
 is free, like the builder; **Keep in My workouts** is Pro, and a kept
 workout has **Change this workout** to change it in place. Leaving with

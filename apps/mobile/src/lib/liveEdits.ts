@@ -88,6 +88,22 @@ export function replaceExercise(item: ActiveItem, exercise: Exercise): ActiveIte
   };
 }
 
+/**
+ * The workout in the order Reorder exercises left it (each exercise's place
+ * and group), each with its sets as they are now. Unchanged if exercises
+ * came or went while it was open.
+ */
+export function inOrderOf<T extends Groupable & { exerciseId: string }>(current: readonly T[], ordered: ReadonlyArray<Groupable & { exerciseId: string }>): T[] {
+  const byId = new Map(current.map((item) => [item.exerciseId, item]));
+  if (ordered.length !== current.length || ordered.some((item) => !byId.has(item.exerciseId))) return [...current];
+  return tidyGroups(
+    ordered.map(({ exerciseId, group }) => {
+      const { group: _old, ...rest } = byId.get(exerciseId)!;
+      return (group ? { ...rest, group } : rest) as T;
+    }),
+  );
+}
+
 /** One exercise's sets without the one at `at`; never fewer than one. */
 export function removeSet<S>(sets: readonly S[], at: number): S[] {
   if (sets.length <= 1) return [...sets];

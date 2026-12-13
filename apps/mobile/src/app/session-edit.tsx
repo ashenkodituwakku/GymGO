@@ -6,7 +6,8 @@
  *
  * Changing a workout after it's logged (Progress → a workout → Edit): its
  * name, how long it took, the unit, and every set: weight, reps, kind and
- * RPE, sets added or removed, exercises added or removed. Saved to your
+ * RPE, sets added or removed, exercises added, reordered (each one's ⋯
+ * menu) or removed. Saved to your
  * account (PATCH /api/training/:id), checked as a new workout is, and your
  * records and totals follow, since they're worked out from the log. The day
  * and start time can change too, picked on a small calendar and typed, so
@@ -21,12 +22,13 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AddExercise } from '@/components/AddExercise';
 import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
-import { ChoiceSheet } from '@/components/ChoiceSheet';
+import { ChoiceSheet, askActionsNatively, type SheetAction } from '@/components/ChoiceSheet';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
 import { MonthGrid } from '@/components/MonthGrid';
 import { FADE_IN, Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
+import { ReorderSheet } from '@/components/ReorderSheet';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { KIND_INK, KIND_MESSAGE, KIND_OPTIONS, RpeCell, RpeHead, RpePicker, askSetKindNatively } from '@/components/SetKinds';
@@ -38,7 +40,7 @@ import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { calendarMonth, dayFromKey, dayKey, dayWords, shiftMonth, shortDay } from '@/lib/calendar';
-import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, minutesOf, pastWorkoutWhen, whenFor, type EditedExercise, type SetHint } from '@/lib/sessionEdit';
+import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, minutesOf, pastWorkoutName, pastWorkoutWhen, whenFor, type EditedExercise, type SetHint } from '@/lib/sessionEdit';
 import { previousSet } from '@/lib/previous';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { lastTime, setTags, unitFor, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
@@ -88,13 +90,18 @@ export default function SessionEditScreen() {
   const [original, setOriginal] = useState<string | null>(null);
   // Saved, or discarded on purpose: leaving no longer asks.
   const [leaving, setLeaving] = useState(false);
+  // An exercise's ⋯ menu, and Reorder exercises, opened from it.
+  const [menuFor, setMenuFor] = useState<number | null>(null);
+  const [reordering, setReordering] = useState<string | null>(null);
 
   // Filled from the log once it's there; never again, so typing isn't undone by a reload.
   // One being logged afterwards starts empty, as you usually train, in the unit you last used.
   useEffect(() => {
     if (draft) return;
     if (fresh && log.status !== 'loading') {
-      const filled: Draft = { name: 'Workout', unit: log.sessions[0]?.unit ?? unitFor(prefs.country), ...pastWorkoutWhen(log.sessions, dayParam), exercises: [], workoutId: null };
+      const when = pastWorkoutWhen(log.sessions, dayParam);
+      // Named for its time of day, as a workout started empty is ("Evening workout").
+      const filled: Draft = { name: pastWorkoutName(when.start), unit: log.sessions[0]?.unit ?? unitFor(prefs.country), ...when, exercises: [], workoutId: null };
       setDraft(filled);
       setOriginal(JSON.stringify(filled));
     } else if (session) {
@@ -225,6 +232,20 @@ export default function SessionEditScreen() {
   const pickKind = (where: SetAt, title: string) => {
     if (!askSetKindNatively(title, (kind) => setKind(where, kind))) setTyping(where);
   };
+  const onExerciseAction = (exerciseAt: number, action: ExerciseAction) => {
+    const item = draft.exercises[exerciseAt];
+    if (!item) return;
+    if (action === 'reorder') return setReordering(item.exerciseId);
+    haptic.select();
+    // In a browser, focus goes to the menu of the one now in its place (the one before, if it was the
+    // last); with none left, on past its card to Add an exercise.
+    const after = draft.exercises[exerciseAt + 1] ?? draft.exercises[exerciseAt - 1];
+    const card = typeof document === 'undefined' ? null : document.querySelector(`[data-focus-key="edit-menu-${item.exerciseId}"]`)?.closest('[data-exercise-card]');
+    setDraft({ ...draft, exercises: draft.exercises.filter((_, at) => at !== exerciseAt) });
+    if (after) focusKeyWhenDrawn(`edit-menu-${after.exerciseId}`);
+    else if (card) focusNextWhenGone(card);
+    say(`${exerciseName(item.exerciseId)} removed`);
+  };
 
   const save = async () => {
     setProblem(null);
@@ -303,7 +324,8 @@ export default function SessionEditScreen() {
               label="Start time"
               inSheet={false}
               value={draft.start}
-              onChangeText={(start) => setDraft({ ...draft, start })}
+              // A name still as it was given follows the start ("Morning workout" once it's 7 am).
+              onChangeText={(start) => setDraft({ ...draft, start, ...(fresh && draft.name === pastWorkoutName(draft.start) ? { name: pastWorkoutName(start) } : {}) })}
               placeholder="6:30 pm"
               autoCapitalize="none"
               autoCorrect={false}
@@ -419,63 +441,22 @@ export default function SessionEditScreen() {
               <Txt variant="headline" style={styles.flex}>
                 {name}
               </Txt>
-              {/* The order you did them in: up and down, one place at a time. */}
-              {draft.exercises.length > 1 &&
-                ([-1, 1] as const).map((by) => {
-                  const to = exerciseAt + by;
-                  const can = to >= 0 && to < draft.exercises.length;
-                  return (
-                    <Pressable
-                      key={by}
-                      disabled={!can}
-                      onPress={() => {
-                        haptic.select();
-                        setRating(null);
-                        setTyping(null);
-                        const next = [...draft.exercises];
-                        [next[exerciseAt], next[to]] = [next[to]!, next[exerciseAt]!];
-                        setDraft({ ...draft, exercises: next });
-                        say(`${name} moved to ${to + 1} of ${next.length}`);
-                        // Its card is drawn again in its new place: focus stays with it, on
-                        // the same arrow, or the other one once it can go no further.
-                        const again = to + by >= 0 && to + by < next.length;
-                        focusKeyWhenDrawn(`move-${item.exerciseId}-${again ? by : -by}`);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Move ${name} ${by < 0 ? 'up' : 'down'}`}
-                      {...({ dataSet: { focusKey: `move-${item.exerciseId}-${by}` } } as object)}
-                      accessibilityState={{ disabled: !can }}
-                      hitSlop={4}
-                      style={({ pressed }) => [styles.move, !can && styles.moveOff, pressed && { opacity: 0.6 }]}
-                    >
-                      <View style={by < 0 ? styles.chevronUp : styles.chevronDown}>
-                        <Icon name="chevron" size={12} color={color.labelSecondary} />
-                      </View>
-                    </Pressable>
-                  );
-                })}
+              {/* Its menu: Reorder exercises, or take it out. */}
               <Pressable
-                onPress={(event) => {
+                onPress={() => {
                   haptic.select();
                   setRating(null);
                   setTyping(null);
-                  setDraft({ ...draft, exercises: draft.exercises.filter((_, at) => at !== exerciseAt) });
-                  // The cards after it are drawn again: focus goes to the Remove of the one now in
-                  // its place (the one before, if it was the last), not to the page.
-                  const after = draft.exercises[exerciseAt + 1] ?? draft.exercises[exerciseAt - 1];
-                  if (after) focusKeyWhenDrawn(`remove-exercise-${after.exerciseId}`);
-                  // The only one: on past its card (its own Add set goes with it), to Add an exercise.
-                  else focusNextWhenGone((event.currentTarget as unknown as { closest?: (selector: string) => unknown }).closest?.('[data-exercise-card]') ?? event.currentTarget);
+                  // iPhone: Apple's own action sheet. Elsewhere GymGO's (below).
+                  if (!askActionsNatively(name, exerciseActions(draft.exercises.length), (action) => onExerciseAction(exerciseAt, action))) setMenuFor(exerciseAt);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${name} from this workout`}
-                {...({ dataSet: { focusKey: `remove-exercise-${item.exerciseId}` } } as object)}
-                hitSlop={8}
-                style={({ pressed }) => [styles.textButton, pressed && { opacity: 0.6 }]}
+                accessibilityLabel={`More for ${name}`}
+                {...({ dataSet: { focusKey: `edit-menu-${item.exerciseId}` } } as object)}
+                hitSlop={6}
+                style={({ pressed }) => [styles.more, pressed && { backgroundColor: color.fill }]}
               >
-                <Txt variant="footnote" color={color.dangerInk} style={face('semibold')}>
-                  Remove
-                </Txt>
+                <Icon name="more" size={20} color={color.labelSecondary} />
               </Pressable>
             </View>
             {item.sets.length > 0 && (
@@ -628,8 +609,11 @@ export default function SessionEditScreen() {
       )}
       <AddExercise
         inWorkout={inWorkout}
-        onAdd={(exercise) =>
-          setDraft({ ...draft, exercises: [...draft.exercises, { exerciseId: exercise.id, measure: setMeasure(exercise.id), sets: fresh ? blankSets(exercise.id) : [{ weight: '', reps: '', done: true }] }] })
+        onAdd={(exercises) =>
+          setDraft({
+            ...draft,
+            exercises: [...draft.exercises, ...exercises.map((exercise) => ({ exerciseId: exercise.id, measure: setMeasure(exercise.id), sets: fresh ? blankSets(exercise.id) : [{ weight: '', reps: '', done: true }] }))],
+          })
         }
       />
 
@@ -668,9 +652,38 @@ export default function SessionEditScreen() {
           onClose={() => setTyping(null)}
         />
       )}
+      {menuFor !== null && draft.exercises[menuFor] && (
+        <ChoiceSheet
+          title={exerciseName(draft.exercises[menuFor]!.exerciseId)}
+          actions={exerciseActions(draft.exercises.length)}
+          onAction={(action) => onExerciseAction(menuFor, action)}
+          onClose={() => setMenuFor(null)}
+        />
+      )}
+      {reordering !== null && (
+        <ReorderSheet
+          items={draft.exercises}
+          detail={(item) => `${item.sets.length} ${item.sets.length === 1 ? 'set' : 'sets'}`}
+          onDone={(exercises) => {
+            setDraft({ ...draft, exercises });
+            say('Exercises reordered');
+          }}
+          onClose={() => {
+            focusKeyWhenDrawn(`edit-menu-${reordering}`);
+            setReordering(null);
+          }}
+        />
+      )}
       {region}
     </PageScroll>
   );
+}
+
+type ExerciseAction = 'reorder' | 'remove';
+
+/** An exercise's ⋯ menu here: Reorder exercises once there are two, and Remove. */
+function exerciseActions(count: number): Array<SheetAction<ExerciseAction>> {
+  return [...(count > 1 ? [{ key: 'reorder' as const, label: 'Reorder exercises' }] : []), { key: 'remove' as const, label: 'Remove exercise', destructive: true }];
 }
 
 const styles = themed(() =>
@@ -694,6 +707,7 @@ const styles = themed(() =>
     unit: { gap: 6, width: 120 },
     unitLabel: { marginLeft: space[1] },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+    more: { width: 36, height: 36, marginVertical: -4, marginRight: -space[1], borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     // 44 points to tap (Apple's default; they were 26, under its 28-point smallest), the extra in negative margins so nothing moves.
     textButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: space[1], minHeight: 44, marginVertical: -9 },
     addSet: { alignSelf: 'flex-start' },
@@ -706,10 +720,6 @@ const styles = themed(() =>
     times: { width: 10, textAlign: 'center' },
     removeCol: { width: 30 },
     remove: { height: 30, alignItems: 'center', justifyContent: 'center' },
-    move: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
-    moveOff: { opacity: 0.3 },
-    chevronUp: { transform: [{ rotate: '-90deg' }] },
-    chevronDown: { transform: [{ rotate: '90deg' }] },
     tag: { minWidth: 22, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
     tagKind: { backgroundColor: color.fill },
     input: {

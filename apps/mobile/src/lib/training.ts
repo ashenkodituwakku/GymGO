@@ -286,11 +286,11 @@ export function nextTarget(last: { sets: LoggedSet[]; unit: WeightUnit } | null,
     return {
       weight: inUnit + INCREMENT[unit],
       reps: range.low,
-      why: `Every set at ${formatWeight(inUnit, unit)} reached ${range.high}: add ${formatWeight(INCREMENT[unit], unit)}.`,
+      why: `You hit ${range.high} on every set at ${formatWeight(inUnit, unit)}. Add ${formatWeight(INCREMENT[unit], unit)}.`,
     };
   }
   const aim = Math.min(range.high, Math.min(...atTop.map((set) => set.reps)) + 1);
-  return { weight: inUnit, reps: aim, why: `Same weight; aim for ${aim} reps on every set, then add weight at ${range.high}.` };
+  return { weight: inUnit, reps: aim, why: `Stay at this weight until every set reaches ${range.high}.` };
 }
 
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;

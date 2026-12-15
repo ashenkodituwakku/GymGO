@@ -778,7 +778,8 @@ mobile 550, domain 191 and web 39 tests, all passing.
   recording when `res` closed first (`gone`), and records with `where
   starter_workout_at is null`. `TRIAL_DAYS` = 7; legal.ts Terms sentence and
   a Privacy sentence (first workout) changed, `LEGAL_VERSION` 2026-12-13.1:
-  the owner hasn't approved that wording yet. patches/react-native-
+  the owner approved the Terms wording on 15 Dec; the Privacy sentence
+  still waits for their word. patches/react-native-
   reanimated@4.7.1.patch: `setElementAnimation`'s cleanup no longer pins an
   ENTERING custom keyframe (`setElementPosition`, position absolute), which
   took POP_IN/stepIn/chip entrances out of the flow on the web. The setup's

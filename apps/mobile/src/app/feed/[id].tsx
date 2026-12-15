@@ -468,7 +468,7 @@ function SetTable({ sets, unit, added, records }: { sets: LoggedSet[]; unit: Wei
   return (
     <View style={styles.sets}>
       {done.map(({ set, tag }, at) => (
-        <View key={at} style={[styles.set, at % 2 === 0 && styles.setShaded]} accessible accessibilityLabel={`${tag.spoken}: ${isTimedSet(set) ? setLine(set, unit) : `${set.weight ? `${added ? 'body weight plus ' : ''}${formatWeight(set.weight, unit)}, ` : ''}${set.reps} reps`}${set.rpe ? `, RPE ${set.rpe}` : ''}${made.has(set) ? `. ${made.get(set)}` : ''}`}>
+        <View key={at} style={[styles.set, at % 2 === 0 && styles.setShaded]} accessible accessibilityLabel={`${tag.spoken}: ${isTimedSet(set) ? setLine(set, unit) : `${set.weight ? (set.weight < 0 ? `${formatWeight(-set.weight, unit)} of help, ` : `${added ? 'body weight plus ' : ''}${formatWeight(set.weight, unit)}, `) : ''}${set.reps} reps`}${set.rpe ? `, RPE ${set.rpe}` : ''}${made.has(set) ? `. ${made.get(set)}` : ''}`}>
           <Txt variant="subhead" color={set.kind ? color.maybeInk : color.labelSecondary} style={[styles.setTag, face('semibold')]}>
             {tag.tag}
           </Txt>

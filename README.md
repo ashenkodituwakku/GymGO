@@ -762,6 +762,14 @@ workouts go to your log.
   pull-up, a bench dip) a weight is what you added, so it reads
   "+10 kg × 8" there, in Previous (which copies it in), the aim, summaries
   and a workout's page.
+- **Assisted moves.** An assisted pull-up, chin-up or dip (on an assisted
+  machine, which takes some of your weight) has a **HELP** column for how
+  much the machine gives. It reads "−20 kg × 8" in Last time, Previous,
+  summaries and a workout's page, and less help is the record (**Least help
+  yet**). The aim takes 5 kg (10 lb) of help away once every set reaches
+  the top of its reps, then "Try it with none". The exercise's page charts
+  the least help each day, lower being better. A set with the help left
+  blank is done at body weight.
 - **Plates.** On barbell exercises, **Plates** shows what to load on each
   side of the bar for the weight you typed (45, 35, 25, 10, 5 and 2.5 lb
   plates, or 25 down to 1.25 kg), and says if standard plates can't make it
@@ -1210,7 +1218,8 @@ template's name, and the server checks each day as it checks a workout.
 **Your own exercises** (Exercises → Make your own exercise, or "Not here?"
 in the picker; Pro): a name, the one or two muscles it mainly works and up
 to four it works second, what it needs (none is body weight), whether
-it's counted in reps or for a time, how to do it, and which of GymGO's
+it's counted in reps, for a time, by distance or in reps with help (an
+assisted machine's, less help being better), how to do it, and which of GymGO's
 moving icons it borrows (or a plain one). It's offered beside GymGO's
 wherever you pick an exercise, has its own page with records and history,
 counts in your muscle balance, recovery map and monthly report, and GymPal

@@ -15,7 +15,9 @@ import {
   parseDistance,
   parseReps,
   parseTime,
+  loggedWeight,
   parseWeight,
+  typedWeight,
   repRange,
   setTags,
   type DraftSet,
@@ -51,7 +53,8 @@ export function draftsOf(session: TrainingSession): EditedExercise[] {
     exerciseId: logged.exerciseId,
     measure: loggedMeasure(logged.exerciseId, logged.sets),
     sets: logged.sets.filter(isDoneSet).map((set) => ({
-      weight: set.weight === null ? '' : String(set.weight),
+      // Help (kept below zero on an assisted exercise) as the amount you'd type.
+      weight: set.weight === null ? '' : String(typedWeight(set.weight)),
       reps: isTimedSet(set) ? '' : String(set.reps),
       done: true,
       ...(set.seconds ? { time: clockLabel(set.seconds) } : {}),
@@ -96,8 +99,8 @@ export function checkEdits(drafts: readonly EditedExercise[], unit: WeightUnit, 
       if (reps === undefined || reps === 0) return { ok: false, problem: `${where}: type how many reps, or remove the set.` };
       const weight = parseWeight(set.weight);
       if (weight === undefined) return { ok: false, problem: `${where}: that weight doesn’t read as a number of ${unit}.` };
-      // A warm-up carries no RPE (one given before it was made a warm-up is dropped).
-      sets.push({ weight, reps, ...(set.kind ? { kind: set.kind } : {}), ...(set.rpe !== undefined && set.kind !== 'warmup' ? { rpe: set.rpe } : {}) });
+      // A warm-up carries no RPE (one given before it was made a warm-up is dropped). Help is kept below zero.
+      sets.push({ weight: loggedWeight(draft.exerciseId, weight), reps, ...(set.kind ? { kind: set.kind } : {}), ...(set.rpe !== undefined && set.kind !== 'warmup' ? { rpe: set.rpe } : {}) });
     }
     if (sets.length > 0) exercises.push({ exerciseId: draft.exerciseId, sets });
   }

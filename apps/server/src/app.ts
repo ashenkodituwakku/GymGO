@@ -560,7 +560,14 @@ export function cleanTrainingSession(input: unknown, now: Date) {
       exerciseId,
       sets: sets.map((rawSet) => {
         const set = (rawSet ?? {}) as Record<string, unknown>;
-        const weight = set.weight === null ? null : typeof set.weight === 'number' && Number.isFinite(set.weight) && set.weight > 0 && set.weight <= 1500 ? Math.round(set.weight * 100) / 100 : undefined;
+        // Blank (null) is body weight; below zero, help from an assisted machine (an assisted pull-up: -20 is 20 kg of help).
+        const weight =
+          set.weight === null
+            ? null
+            : typeof set.weight === 'number' && Number.isFinite(set.weight) && set.weight !== 0 && Math.abs(set.weight) <= 1500
+              ? Math.round(set.weight * 100) / 100
+              : undefined;
+        if (weight === 0) throw bad();
         const reps = typeof set.reps === 'number' && Number.isInteger(set.reps) && set.reps >= 0 && set.reps <= 200 ? set.reps : undefined;
         if (weight === undefined || reps === undefined) throw bad();
         // A warm-up, drop set or set to failure (the app's lib/training.ts); none for an ordinary set.

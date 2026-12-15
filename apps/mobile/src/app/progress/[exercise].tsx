@@ -22,6 +22,7 @@ import { useApp } from '@/lib/app-state';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { RECORD_WORD, recordHistory } from '@/lib/records';
 import {
+  ASSIST_METRICS,
   BODY_METRICS,
   EXERCISE_METRICS,
   TIMED_METRICS,
@@ -44,7 +45,7 @@ import {
 import { useOwnTraining } from '@/lib/ownTraining';
 import { useTrainingLog } from '@/lib/useTraining';
 import { alternativesFor, kitText } from '@/lib/exerciseLibrary';
-import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, paceMetres, setMeasure, tracksDistance } from '@/lib/workout';
+import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, isAssisted, paceMetres, setMeasure, tracksDistance } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
 import { MuscleFigures } from '@/components/MuscleFigures';
 import { PageScroll } from '@/components/PageScroll';
@@ -89,9 +90,13 @@ export default function ExerciseProgressScreen() {
   // A move done at body weight (a pull-up, a push-up) charts its reps, and its weights too once one's been added.
   const bodyWeight = measure === 'reps' && (addsWeight(exerciseId) || (record !== null && record.heaviestKg === null && record.mostReps !== null));
   const weighted = record?.heaviestKg != null;
+  // A move on an assisted machine charts its help, lower being better, and its reps.
+  const assisted = measure === 'reps' && (isAssisted(exerciseId) || record?.leastAssistKg != null);
   const metrics =
     measure === 'reps'
-      ? bodyWeight
+      ? assisted
+        ? ASSIST_METRICS
+        : bodyWeight
         ? [...BODY_METRICS, ...(weighted ? EXERCISE_METRICS.filter((item) => item.id !== 'reps') : [])]
         : EXERCISE_METRICS
       : TIMED_METRICS.filter((item) => (both ? true : item.id === (measure === 'time' ? 'longest' : 'furthest')));
@@ -105,12 +110,16 @@ export default function ExerciseProgressScreen() {
         ? 'furthest'
         : picked && metrics.some((item) => item.id === picked)
           ? picked
-          : bodyWeight
-            ? 'bestReps'
-            : 'e1rm';
+          : assisted
+            ? record?.leastAssistKg != null || !record
+              ? 'help'
+              : 'bestReps'
+            : bodyWeight
+              ? 'bestReps'
+              : 'e1rm';
   const [noting, setNoting] = useState(false);
   const series = useMemo(() => exerciseSeries(log.sessions, exerciseId, metric, chartPer), [log.sessions, exerciseId, metric, chartPer]);
-  const shownMetric = [...EXERCISE_METRICS, ...BODY_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
+  const shownMetric = [...EXERCISE_METRICS, ...BODY_METRICS, ...ASSIST_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
   const reps = useMemo(() => repRecords(log.sessions, exerciseId), [log.sessions, exerciseId]);
   // Each record it's broken, newest first (lib/records.ts).
   // Every record, for the trophies on Every time; the latest ten for Record history.
@@ -258,6 +267,15 @@ export default function ExerciseProgressScreen() {
             // Done at body weight (push-ups, say): there's no heaviest or 1-rep max, so its best set instead.
             record.mostReps !== null && <Fact label="Most reps" value={String(record.mostReps)} detail="in one set" />
           )}
+          {/* Done with help (an assisted pull-up): the least help is the record, below zero as it's logged. */}
+          {record.leastAssistKg !== null && record.leastAssistSet && (
+            <Fact
+              label="Least help"
+              value={`\u2212${formatWeight(Number(fromKg(record.leastAssistKg, unit).toFixed(1)), unit)}`}
+              detail={`for ${record.leastAssistSet.reps} rep${record.leastAssistSet.reps === 1 ? '' : 's'}`}
+              spoken={`Least help: ${formatWeight(Number(fromKg(record.leastAssistKg, unit).toFixed(1)), unit)} for ${record.leastAssistSet.reps} reps`}
+            />
+          )}
           {record.e1rmKg !== null && <Fact label="1-rep max" value={formatWeight(Math.round(fromKg(record.e1rmKg, unit)), unit)} detail="estimated" />}
           {/* By the clock or the tape: the longest or furthest set. */}
           {record.longestSeconds !== null && <Fact label="Longest" value={secondsLabel(record.longestSeconds)} detail="in one set" />}
@@ -391,7 +409,7 @@ export default function ExerciseProgressScreen() {
               count={metric === 'reps' || metric === 'bestReps' ? 'reps' : metric === 'longest' ? 's' : metric === 'furthest' ? 'm' : undefined}
               format={metric === 'pace' ? (value) => paceLabel(value, chartPer) : undefined}
               axis={metric === 'pace' ? (value) => clockLabel(Math.round(value)) : undefined}
-              lowerBetter={metric === 'pace'}
+              lowerBetter={metric === 'pace' || metric === 'help'}
             />
           ) : (
             <Txt variant="subhead" color={color.labelSecondary}>
@@ -399,9 +417,11 @@ export default function ExerciseProgressScreen() {
                 ? 'This chart needs a weighted set of 12 reps or fewer.'
                 : metric === 'pace'
                   ? 'This chart needs a set with both a time and a distance.'
-                  : metric === 'reps' || metric === 'bestReps' || metric === 'longest' || metric === 'furthest'
-                    ? 'Nothing logged yet.'
-                    : 'This chart needs a set with a weight on it.'}
+                  : metric === 'help'
+                    ? 'This chart needs a set done with help.'
+                    : metric === 'reps' || metric === 'bestReps' || metric === 'longest' || metric === 'furthest'
+                      ? 'Nothing logged yet.'
+                      : 'This chart needs a set with a weight on it.'}
             </Txt>
           )}
           <Txt variant="footnote" color={color.labelSecondary}>

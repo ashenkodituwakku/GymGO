@@ -243,6 +243,8 @@ export interface HeadToHeadBest {
   heaviestKg: number | null;
   e1rmKg: number | null;
   mostReps: number | null;
+  /** The least help on an assisted exercise, in kg: less is better (missing from older servers). */
+  leastAssistKg?: number;
   longestSeconds?: number;
   furthestMetres?: number;
 }

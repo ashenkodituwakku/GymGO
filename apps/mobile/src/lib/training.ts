@@ -54,6 +54,7 @@ export {
   type WeightUnit,
 } from '@gymgo/domain';
 import { formatDate } from './dates';
+import { isAssisted } from './workout';
 
 /** Pounds where gyms load in pounds (the US and the two others that don't use metric); kilograms everywhere else. */
 export function unitFor(country: string | null | undefined): WeightUnit {
@@ -67,6 +68,15 @@ export function unitFor(country: string | null | undefined): WeightUnit {
  */
 export function formatWeight(weight: number, unit: WeightUnit): string {
   return `${Number(weight.toFixed(2))}\u00a0${unit}`;
+}
+
+/**
+ * A set's weight as a line says it: "100 kg"; "+10 kg" when it's added to
+ * body weight (`added`: lib/workout.ts addsWeight); "\u221220 kg" below zero,
+ * help from an assisted machine (an assisted pull-up).
+ */
+export function weightShown(weight: number, unit: WeightUnit, added = false): string {
+  return weight < 0 ? `\u2212${formatWeight(-weight, unit)}` : `${added ? '+' : ''}${formatWeight(weight, unit)}`;
 }
 
 // --- What a session is ---------------------------------------------------------
@@ -190,7 +200,7 @@ export function timedSetLine(set: LoggedSet, unit: WeightUnit, clock = false): s
 /** Any one set, as a line: "100 kg × 5", "12 reps", "+10 kg × 8" (`added` to body weight), "1:30", "24 kg × 40 m". */
 export function setLine(set: LoggedSet, unit: WeightUnit, added = false): string {
   if (isTimedSet(set)) return timedSetLine(set, unit);
-  return set.weight !== null && set.weight > 0 ? `${added ? '+' : ''}${formatWeight(set.weight, unit)} × ${set.reps}` : repsWords([set.reps]);
+  return set.weight !== null && set.weight !== 0 ? `${weightShown(set.weight, unit, added)} × ${set.reps}` : repsWords([set.reps]);
 }
 
 /**
@@ -217,8 +227,8 @@ export function setsSummary(sets: LoggedSet[], unit: WeightUnit, added = false):
     else groups.push({ weight: set.weight, sets: [set] });
   }
   const parts = groups.map((group) => {
-    // On a body-weight move (lib/workout.ts addsWeight), the weight is what you added: "+10 kg × 8".
-    if (group.weight) return `${added ? '+' : ''}${formatWeight(group.weight, unit)} × ${group.sets.map(repsOf).join(', ')}`;
+    // On a body-weight move (lib/workout.ts addsWeight), the weight is what you added: "+10 kg × 8"; help (an assisted pull-up) is below zero: "\u221220 kg × 8".
+    if (group.weight) return `${weightShown(group.weight, unit, added)} × ${group.sets.map(repsOf).join(', ')}`;
     const plain = group.sets.every((set) => !set.kind);
     return plain ? repsWords(group.sets.map((set) => set.reps)) : `${group.sets.map(repsOf).join(', ')} reps`;
   });
@@ -258,6 +268,9 @@ export function repRange(reps: string): { low: number; high: number } | null {
 /** The smallest jump most gyms load: 2.5 kg (two 1.25 kg plates) or 5 lb (two 2.5 lb plates). */
 export const INCREMENT: Record<WeightUnit, number> = { kg: 2.5, lb: 5 };
 
+/** An assisted machine's step of help: its stack moves by about 5 kg or 10 lb. */
+export const HELP_STEP: Record<WeightUnit, number> = { kg: 5, lb: 10 };
+
 export interface Target {
   weight: number | null;
   reps: number;
@@ -275,6 +288,21 @@ export function nextTarget(last: { sets: LoggedSet[]; unit: WeightUnit } | null,
   const done = last.sets.filter((set) => set.reps > 0);
   if (!done.length) return null;
   const weighted = done.filter((set) => set.weight !== null && set.weight > 0);
+  // With help (an assisted pull-up, kept below zero): less help once every set reaches the top of the range.
+  const helped = done.filter((set) => set.weight !== null && set.weight < 0);
+  if (!weighted.length && helped.length) {
+    const least = Math.max(...helped.map((set) => set.weight!));
+    const atLeast = helped.filter((set) => set.weight === least);
+    const help = roundTo(fromKg(toKg(-least, last.unit), unit), unit === 'kg' ? 0.25 : 0.5);
+    if (atLeast.every((set) => set.reps >= range.high)) {
+      const less = help - HELP_STEP[unit];
+      return less <= 0
+        ? { weight: null, reps: range.low, why: `You hit ${range.high} on every set with ${formatWeight(help, unit)} of help. Try it with none.` }
+        : { weight: -less, reps: range.low, why: `You hit ${range.high} on every set with ${formatWeight(help, unit)} of help. Take off ${formatWeight(HELP_STEP[unit], unit)}.` };
+    }
+    const aim = Math.min(range.high, Math.min(...atLeast.map((set) => set.reps)) + 1);
+    return { weight: -help, reps: aim, why: `Stay at this much help until every set reaches ${range.high}.` };
+  }
   if (!weighted.length) {
     const best = Math.max(...done.map((set) => set.reps));
     return { weight: null, reps: best + 1, why: `Last time your best set was ${best}. One more rep.` };
@@ -453,7 +481,7 @@ export const paceLabel = (secondsPer: number, per: 500 | 1000) => `${clockLabel(
 // --- Over time -------------------------------------------------------------------
 
 /** What an exercise's chart can follow over time. */
-export type ExerciseMetric = 'e1rm' | 'heaviest' | 'setVolume' | 'sessionVolume' | 'reps' | 'bestReps' | 'longest' | 'furthest' | 'pace';
+export type ExerciseMetric = 'e1rm' | 'heaviest' | 'setVolume' | 'sessionVolume' | 'reps' | 'bestReps' | 'help' | 'longest' | 'furthest' | 'pace';
 
 export const EXERCISE_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
   { id: 'e1rm', label: '1-rep max', title: 'Estimated 1-rep max', about: 'Each point is your best set that day, as an estimated 1-rep max (sets of 12 reps or fewer).' },
@@ -465,6 +493,13 @@ export const EXERCISE_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string
 
 /** The charts for a move done at body weight (a pull-up, a push-up): the reps, as there's no weight to follow. */
 export const BODY_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
+  { id: 'bestReps', label: 'Most reps', title: 'Most reps in a set', about: 'Each point is your biggest set that day, in reps.' },
+  { id: 'reps', label: 'Reps', title: 'Reps that day', about: 'Each point is every working rep you did that day.' },
+];
+
+/** The charts for a move on an assisted machine: the help it needed, falling as you get stronger, and the reps. */
+export const ASSIST_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
+  { id: 'help', label: 'Least help', title: 'Least help in a set', about: 'Each point is the least help the machine gave you that day. Lower is better.' },
   { id: 'bestReps', label: 'Most reps', title: 'Most reps in a set', about: 'Each point is your biggest set that day, in reps.' },
   { id: 'reps', label: 'Reps', title: 'Reps that day', about: 'Each point is every working rep you did that day.' },
 ];
@@ -495,6 +530,11 @@ function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetri
       return working.reduce((sum, set) => sum + set.reps, 0);
     case 'bestReps':
       return Math.max(0, ...working.map((set) => set.reps));
+    case 'help': {
+      // An assisted set's weight is below zero: the help, in kg here. The least of it is the day's best.
+      const helped = working.filter((set) => set.weight !== null && set.weight < 0).map((set) => toKg(-(set.weight as number), unit));
+      return helped.length ? Math.min(...helped) : 0;
+    }
     case 'pace':
       return bestPace(working, per)?.secondsPer ?? 0;
     case 'longest':
@@ -508,13 +548,14 @@ function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetri
  * A metric on each day you did the exercise, oldest first: the line on its
  * chart. Two sessions on one day (a morning and an evening) make one point,
  * so the line never doubles back on itself: the day's best for a best
- * (1-rep max, heaviest, best set, most reps; the quickest for pace), the
- * two added up for a total (volume, reps). A day with nothing to count (no
- * weight, for a weight) is left out. Pace is per `per` metres.
+ * (1-rep max, heaviest, best set, most reps; the quickest for pace, the
+ * least for help), the two added up for a total (volume, reps). A day with
+ * nothing to count (no weight, for a weight) is left out. Pace is per `per`
+ * metres.
  */
 export function exerciseSeries(sessions: TrainingSession[], exerciseId: string, metric: ExerciseMetric = 'e1rm', per: 500 | 1000 = 500): Array<{ date: string; kg: number }> {
   const total = metric === 'sessionVolume' || metric === 'reps';
-  const lower = metric === 'pace';
+  const lower = metric === 'pace' || metric === 'help';
   const points: Array<{ date: string; kg: number; day: string }> = [];
   for (const session of [...sessions].sort(byDate)) {
     const logged = session.exercises.find((item) => item.exerciseId === exerciseId);
@@ -842,9 +883,18 @@ export function parseReps(text: string): number | undefined {
  * recordsBroken: an exercise's first time sets a baseline, not a record,
  * and a heavier weight counts first, then a stronger set.
  */
-export function bestSoFar(sets: DraftSet[], unit: WeightUnit, before: ExerciseRecords | undefined, measure: SetMeasure = 'reps'): Array<NewRecord['kind'] | null> {
+export function bestSoFar(
+  sets: DraftSet[],
+  unit: WeightUnit,
+  before: ExerciseRecords | undefined,
+  measure: SetMeasure = 'reps',
+  /** An assisted exercise: what's typed is the help, and less is the record. */
+  assisted = false,
+): Array<NewRecord['kind'] | null> {
   if (!before || before.sessions === 0) return sets.map(() => null);
   let { heaviestKg, e1rmKg, mostReps, setVolumeKg, longestSeconds, furthestMetres } = before;
+  // Older records (from before help was counted) have none.
+  let leastAssistKg = before.leastAssistKg ?? null;
   return sets.map((set) => {
     // A warm-up is never a record.
     if (!set.done || set.kind === 'warmup') return null;
@@ -869,6 +919,12 @@ export function bestSoFar(sets: DraftSet[], unit: WeightUnit, before: ExerciseRe
       mostReps = reps;
       return 'reps';
     }
+    if (assisted) {
+      const help = toKg(weight, unit);
+      if (leastAssistKg === null || help >= leastAssistKg - 1e-6) return null;
+      leastAssistKg = help;
+      return 'assist';
+    }
     const kg = toKg(weight, unit);
     const e1rm = oneRepMax(kg, reps);
     const volume = kg * reps;
@@ -882,6 +938,17 @@ export function bestSoFar(sets: DraftSet[], unit: WeightUnit, before: ExerciseRe
     return kind;
   });
 }
+
+/**
+ * A typed weight as it's kept: on an assisted exercise (lib/workout.ts
+ * isAssisted) what you type is the help, kept below zero; blank is no help.
+ */
+export function loggedWeight(exerciseId: string, typed: number | null): number | null {
+  return typed !== null && typed > 0 && isAssisted(exerciseId) ? -typed : typed;
+}
+
+/** A kept weight as it's typed back in a box: help (below zero) as the plain amount. */
+export const typedWeight = (weight: number | null): number | null => (weight !== null && weight < 0 ? -weight : weight);
 
 /** The sets you ticked, as they'll be kept. Sets left unticked, or unreadable, aren't logged. */
 export function draftToLogged(items: Array<{ exerciseId: string; sets: DraftSet[]; measure?: SetMeasure }>): LoggedExercise[] {
@@ -902,8 +969,9 @@ export function draftToLogged(items: Array<{ exerciseId: string; sets: DraftSet[
         }
         const reps = parseReps(set.reps);
         if (weight === undefined || reps === undefined || reps === 0) return [];
-        // A warm-up is meant to be easy: no RPE, even one given before it was made a warm-up.
-        return [{ weight, reps, ...(set.kind ? { kind: set.kind } : {}), ...(set.rpe !== undefined && isRpe(set.rpe) && set.kind !== 'warmup' ? { rpe: set.rpe } : {}) }];
+        // A warm-up is meant to be easy: no RPE, even one given before it was made a warm-up. Help (typed on an
+        // assisted exercise) is kept below zero.
+        return [{ weight: loggedWeight(item.exerciseId, weight), reps, ...(set.kind ? { kind: set.kind } : {}), ...(set.rpe !== undefined && isRpe(set.rpe) && set.kind !== 'warmup' ? { rpe: set.rpe } : {}) }];
       }),
     }))
     .filter((item) => item.sets.length > 0);

@@ -38,6 +38,17 @@ describe('an exercise of your own', () => {
     expect(value({ distance: 'yes' })).toEqual({ timed: false, distance: undefined });
   });
 
+  it('can be reps with help (an assisted machine), never with a time or distance', () => {
+    const value = (over: Record<string, unknown>) => {
+      const result = cleanOwnExercise({ ...good, ...over });
+      return result.ok ? { timed: result.value.timed, distance: result.value.distance, assisted: result.value.assisted } : null;
+    };
+    expect(value({ assisted: true, kit: ['assisted_machine'] })).toEqual({ timed: false, distance: undefined, assisted: true });
+    expect(value({ assisted: true, timed: true })).toEqual({ timed: true, distance: undefined, assisted: undefined });
+    expect(value({ assisted: true, distance: true })).toEqual({ timed: false, distance: true, assisted: undefined });
+    expect(value({ assisted: 'yes' })?.assisted).toBeUndefined();
+  });
+
   it('says what’s wrong rather than keeping something GymGO can’t use', () => {
     const problem = (over: Record<string, unknown>) => {
       const result = cleanOwnExercise({ ...good, ...over });

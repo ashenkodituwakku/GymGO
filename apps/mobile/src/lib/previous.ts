@@ -22,7 +22,7 @@ export interface PreviousSet {
   /** A set by the clock: its time as a clock ("1:30"); by the tape, its metres ("40"). */
   time?: string;
   distance?: string;
-  /** "95 × 5", "12 reps", "+10 × 8" (added to body weight), "1:30", "24 × 40 m". */
+  /** "95 × 5", "12 reps", "+10 × 8" (added to body weight), "\u221220 × 8" (help, typed in as 20), "1:30", "24 × 40 m". */
   label: string;
 }
 
@@ -54,6 +54,11 @@ export function previousSet(
       ...(then.metres ? { distance: String(then.metres) } : {}),
       label: weight === null ? what : `${weight} × ${what}`,
     };
+  }
+  // Help (an assisted pull-up, kept below zero): typed in as the amount, shown below zero.
+  if (then.weight !== null && then.weight < 0) {
+    const help = loadable(fromKg(toKg(-then.weight, last.unit), unit), unit);
+    return { weight: String(help), reps: String(then.reps), label: `\u2212${help} × ${then.reps}` };
   }
   return {
     weight: weight === null ? '' : String(weight),

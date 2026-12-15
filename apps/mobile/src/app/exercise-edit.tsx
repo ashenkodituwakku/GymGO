@@ -31,7 +31,7 @@ import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { SearchField } from '@/components/SearchField';
 
 /** The kit to pick from, the usual first. */
-const KIT_ORDER: Kit[] = ['dumbbells', 'barbells', 'bench', 'cable_station', 'squat_rack', 'power_rack', 'smith_machine', 'lat_pulldown', 'leg_press', 'hack_squat', 'lifting_platform', 'treadmill', 'rower', 'assault_bike', 'turf_sled'];
+const KIT_ORDER: Kit[] = ['dumbbells', 'barbells', 'bench', 'cable_station', 'squat_rack', 'power_rack', 'smith_machine', 'lat_pulldown', 'assisted_machine', 'leg_press', 'hack_squat', 'lifting_platform', 'treadmill', 'rower', 'assault_bike', 'turf_sled'];
 
 const BLANK: OwnExerciseFields = { name: '', primary: [], secondary: [], kit: [], timed: false, cue: '', drawnAs: null };
 
@@ -56,7 +56,7 @@ export default function ExerciseEditScreen() {
     if (draft) return;
     if (id && !existing) return;
     const filled: OwnExerciseFields = existing
-      ? { name: existing.name, primary: existing.primary, secondary: existing.secondary, kit: existing.kit, timed: existing.timed, ...(existing.distance ? { distance: true } : {}), cue: existing.cue, drawnAs: existing.drawnAs }
+      ? { name: existing.name, primary: existing.primary, secondary: existing.secondary, kit: existing.kit, timed: existing.timed, ...(existing.distance ? { distance: true } : {}), ...(existing.assisted ? { assisted: true } : {}), cue: existing.cue, drawnAs: existing.drawnAs }
       : BLANK;
     setDraft(filled);
     setOriginal(JSON.stringify(filled));
@@ -168,13 +168,18 @@ export default function ExerciseEditScreen() {
               { value: 'reps', label: 'Reps' },
               { value: 'time', label: 'Time' },
               { value: 'distance', label: 'Distance' },
+              { value: 'assisted', label: 'With help' },
             ]}
-            value={draft.timed ? 'time' : draft.distance ? 'distance' : 'reps'}
-            onChange={(value: string) => set({ timed: value === 'time', distance: value === 'distance' })}
+            value={draft.timed ? 'time' : draft.distance ? 'distance' : draft.assisted ? 'assisted' : 'reps'}
+            onChange={(value: string) => set({ timed: value === 'time', distance: value === 'distance', assisted: value === 'assisted' })}
           />
-          {(draft.timed || draft.distance) && (
+          {(draft.timed || draft.distance || draft.assisted) && (
             <Txt variant="footnote" color={color.labelSecondary}>
-              {draft.timed ? 'For a hold: each set is a time, with a stopwatch.' : 'For a carry or a push: each set is how far, in metres, with any weight.'}
+              {draft.timed
+                ? 'For a hold: each set is a time, with a stopwatch.'
+                : draft.distance
+                  ? 'For a carry or a push: each set is how far, in metres, with any weight.'
+                  : 'For an assisted machine: each set is how much help and how many reps. Less help is better.'}
             </Txt>
           )}
         </View>

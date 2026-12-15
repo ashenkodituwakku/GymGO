@@ -108,6 +108,38 @@ describe('strength', () => {
     expect(recordsBroken(same, [first, better, moreReps])).toEqual([]);
   });
 
+  it('takes less help as the record on an assisted exercise, never a weight lifted', () => {
+    // Help is logged below zero: -30 is 30 kg of help from the machine.
+    const first = session('2026-09-01T10:00:00Z', { 'assisted-pull-up': [[-30, 8], [-30, 6]] });
+    const less = session('2026-09-08T10:00:00Z', { 'assisted-pull-up': [[-25, 6]] });
+    const more = session('2026-09-15T10:00:00Z', { 'assisted-pull-up': [[-35, 10]] });
+    expect(personalRecords([first, less, more]).get('assisted-pull-up')).toMatchObject({
+      leastAssistKg: 25,
+      leastAssistSet: { weight: -25, reps: 6 },
+      heaviestKg: null,
+      e1rmKg: null,
+      setVolumeKg: null,
+      mostReps: null,
+      sessions: 3,
+    });
+    expect(recordsBroken(less, [first])).toEqual([{ exerciseId: 'assisted-pull-up', kind: 'assist' }]);
+    expect(recordsBroken(more, [first, less])).toEqual([]);
+    expect(volumeKg(first)).toBe(0);
+    // In pounds: 45 lb of help is 20.4 kg, less than 25.
+    const pounds = session('2026-09-22T10:00:00Z', { 'assisted-pull-up': [[-45, 5]] }, 'lb');
+    expect(recordsBroken(pounds, [first, less, more])).toEqual([{ exerciseId: 'assisted-pull-up', kind: 'assist' }]);
+    // No help at all is a body-weight set: its own record, from then on.
+    const alone = session('2026-09-29T10:00:00Z', { 'assisted-pull-up': [[null, 3]] });
+    expect(recordsBroken(alone, [first, less, more, pounds])).toEqual([]);
+    expect(personalRecords([first, alone]).get('assisted-pull-up')).toMatchObject({ mostReps: 3, leastAssistKg: 30 });
+    // Its chart: the least help each day, in kg; a day with none is left off.
+    expect(exerciseSeries([first, less, more, pounds, alone], 'assisted-pull-up', 'help').map((point) => Math.round(point.kg * 10) / 10)).toEqual([30, 25, 35, 20.4]);
+    expect(exerciseSeries([first, less], 'assisted-pull-up', 'bestReps').map((point) => point.kg)).toEqual([8, 6]);
+    // Two sessions on one day (two hours apart, the same day in any time zone) keep the lower.
+    const evening = session('2026-09-08T12:00:00Z', { 'assisted-pull-up': [[-20, 4]] });
+    expect(exerciseSeries([less, evening], 'assisted-pull-up', 'help').map((point) => point.kg)).toEqual([20]);
+  });
+
   it('finds every workout’s records in one pass, as recordsBroken does one at a time', () => {
     // A made-up log with ups, downs, body-weight sets and an exercise that comes and goes.
     const log = Array.from({ length: 40 }, (_, n) =>

@@ -76,6 +76,7 @@ export type Kit =
   | 'leg_press'
   | 'hack_squat'
   | 'lat_pulldown'
+  | 'assisted_machine'
   | 'treadmill'
   | 'rower'
   | 'assault_bike'
@@ -93,6 +94,7 @@ export const KIT_LABEL: Record<Kit, string> = {
   leg_press: 'Leg press',
   hack_squat: 'Hack squat',
   lat_pulldown: 'Lat pulldown',
+  assisted_machine: 'Assisted machine',
   treadmill: 'Treadmill',
   rower: 'Rower',
   assault_bike: 'Air bike',
@@ -149,6 +151,11 @@ export interface Exercise {
   timed?: boolean;
   /** Done for a distance (a carry, a push): one of yours says so (GymGO's own are listed in DISTANCE). */
   distance?: boolean;
+  /**
+   * Done with help that takes some of your weight (an assisted pull-up machine): the weight you log is the
+   * help, kept below zero (-20 is 20 kg of help), so less is better. Blank is no help: your full body weight.
+   */
+  assisted?: boolean;
   /** One you made (Pro): the GymGO exercise whose icon it borrows (null for a plain one), and whether you've deleted it. */
   own?: { drawnAs: string | null; archived: boolean };
 }
@@ -247,6 +254,7 @@ export const EXERCISES: Exercise[] = [
   { id: 'bb-curl', name: 'Barbell curl', primary: ['biceps'], secondary: ['forearm'], needs: [['barbells']], compound: false, cue: 'Shoulder-width grip, lower all the way down.' },
   { id: 'cable-curl', name: 'Cable curl', primary: ['biceps'], secondary: [], needs: [['cable_station']], compound: false, cue: 'Constant tension: pause at the top.' },
   { id: 'hammer-curl', name: 'Hammer curl', primary: ['biceps', 'forearm'], secondary: [], needs: [['dumbbells']], compound: false, cue: 'Palms facing each other the whole way.' },
+  { id: 'assisted-dip', name: 'Assisted dip', primary: ['chest', 'triceps'], secondary: ['deltoids'], needs: [['assisted_machine']], compound: true, assisted: true, cue: 'Kneel on the pad, lean a little forward and lower until your elbows reach 90°, then press up. Less help as you get stronger.' },
   { id: 'pushdown', name: 'Cable triceps pushdown', primary: ['triceps'], secondary: [], needs: [['cable_station']], compound: false, cue: 'Elbows by your ribs, straighten fully.' },
   { id: 'overhead-ext', name: 'Overhead dumbbell extension', primary: ['triceps'], secondary: [], needs: [['dumbbells']], compound: false, cue: 'Elbows point up; lower behind your head.' },
   { id: 'close-grip', name: 'Close-grip bench press', primary: ['triceps'], secondary: ['chest'], needs: [['barbells', 'bench']], compound: true, cue: 'Hands just inside shoulder width, elbows tucked.' },
@@ -266,6 +274,8 @@ export const EXERCISES: Exercise[] = [
   { id: 'bb-row', name: 'Barbell row', primary: ['upper-back'], secondary: ['lower-back', 'biceps'], needs: [['barbells']], compound: true, cue: 'Hinge to about 45°, flat back, bar to your belly.' },
   { id: 'chest-supported-row', name: 'Chest-supported dumbbell row', primary: ['upper-back'], secondary: ['biceps', 'deltoids'], needs: [['dumbbells', 'bench']], compound: true, cue: 'Chest on an incline bench; row both dumbbells to your hips, pause.' },
   { id: 'straight-arm-pulldown', name: 'Straight-arm pulldown', primary: ['upper-back'], secondary: ['triceps'], needs: [['cable_station'], ['lat_pulldown']], compound: false, cue: 'Arms long, elbows soft; sweep the bar down to your thighs.' },
+  { id: 'assisted-pull-up', name: 'Assisted pull-up', primary: ['upper-back'], secondary: ['biceps', 'forearm'], needs: [['assisted_machine']], compound: true, assisted: true, cue: 'Kneel on the pad and pick the help that gets your chin over the bar for your reps. Less help as you get stronger.' },
+  { id: 'assisted-chin-up', name: 'Assisted chin-up', primary: ['upper-back', 'biceps'], secondary: ['forearm'], needs: [['assisted_machine']], compound: true, assisted: true, cue: 'Palms facing you; pull until your chin clears your hands. Less help as you get stronger.' },
   { id: 'inverted-row', name: 'Inverted row', primary: ['upper-back'], secondary: ['biceps'], needs: [['smith_machine'], ['barbells', 'power_rack']], compound: true, cue: 'Bar at hip height, body straight, chest to the bar.' },
   { id: 'db-shrug', name: 'Dumbbell shrug', primary: ['trapezius'], secondary: ['forearm'], needs: [['dumbbells']], compound: false, cue: 'Straight up to your ears, hold a second.' },
   { id: 'bb-shrug', name: 'Barbell shrug', primary: ['trapezius'], secondary: ['forearm'], needs: [['barbells']], compound: false, cue: 'No rolling; straight up and down.' },
@@ -345,6 +355,7 @@ export function fromOwn(own: OwnExercise): Exercise {
     cue: own.cue,
     timed: own.timed,
     ...(own.distance ? { distance: true } : {}),
+    ...(own.assisted ? { assisted: true } : {}),
     own: { drawnAs: own.drawnAs, archived: own.archived },
   };
 }
@@ -370,6 +381,9 @@ export function addsWeight(exerciseId: string): boolean {
   const exercise = exerciseById(exerciseId);
   return exercise ? exercise.needs.length > 0 && exercise.needs.every((option) => option.every((kit) => SUPPORT_KIT.has(kit))) : false;
 }
+
+/** Done with help (an assisted pull-up): its weight is the help, logged below zero, and less is better. */
+export const isAssisted = (exerciseId: string): boolean => exerciseById(exerciseId)?.assisted === true;
 
 /** The exercises you made that you can still pick (not deleted), by name. */
 export const ownExercises = (): Exercise[] => [...OWN.values()].filter((exercise) => !exercise.own?.archived).sort((a, b) => a.name.localeCompare(b.name));

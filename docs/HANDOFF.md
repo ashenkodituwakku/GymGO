@@ -755,6 +755,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Assisted pull-ups, chin-ups and dips** (15 Dec, Update 330). A helped
+  set's weight is kept below zero (−20 is 20 kg of help), so nothing needs an
+  exercise list to read it: records (`leastAssistKg`, kind `assist`), volume
+  (only `weight > 0` counts), head-to-head, GymPal and the server all go by
+  the sign. The app types help as a plain amount: `loggedWeight` negates on
+  save for an `isAssisted` exercise, `typedWeight` reads it back, and
+  `weightShown` writes "−20 kg". `nextTarget` steps help down by `HELP_STEP`
+  (5 kg, 10 lb) when every set at the least help reaches the range's top,
+  then aims at none (weight null). `ASSIST_METRICS`' `help` chart is lower
+  better, as pace is. Own exercises take `assisted: true` ("With help").
 - **More setup questions, a first workout, Pro's 7-day trial** (13 Dec, Update 329).
   components/WelcomeSetup.tsx: steps are now country, place (gym/home; home
   shows `KitChip`s for `HOME_KIT`), goal, level (`LevelBars`), days, length

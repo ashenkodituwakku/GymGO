@@ -9,6 +9,29 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 330 · Assisted pull-ups, chin-ups and dips, where less help is progress
+
+*15 Dec 2026 · the commit "Assisted pull-ups, chin-ups and dips, with less help as the record"*
+
+You asked for more Hevy features. This adds assisted exercises: the machine that takes some of your weight for pull-ups and dips, where needing less help is how you get stronger.
+
+1. **Three new exercises**: Assisted pull-up, Assisted chin-up and Assisted dip. Each has its own moving figure (kneeling on the pad), cues and muscles, and they show under Machines in the library, in the picker, and in Swap for beside pull-ups, chin-ups and dips. "Assisted pull-up machine" is a new kind of gym equipment (packages/domain/src/equipment.ts), and "Assisted machine" something an exercise you make can need.
+2. **A HELP column.** In a live workout and when you change a logged one, the weight column reads **HELP** on these: type the help the machine gives (20 for 20 kg). Last time, Previous, the aim, a workout's page, summaries, feed cards and the share picture show it as "−20 kg × 8". Leave it blank for a set with no help, which is logged at body weight.
+3. **Less help is the record.** A set with less help than ever is **Least help yet**, with the trophy, as you tick it, in Record history and on the finish screen. The exercise's page has a **Least help** tile and a new **Least help** chart, beside Most reps and Reps, lower being better (so "−5 kg since Dec 1" shows green).
+4. **The aim takes help away.** Once every set reaches the top of its reps, the next aim has 5 kg (10 lb) less help ("Take off 5 kg."), and after the last step, "Try it with none.", with the help box left blank. Until then it says "Stay at this much help until every set reaches 8." A programme's easier week gives a little more help.
+5. **Your own exercises can be counted "With help"**, beside Reps, Time and Distance.
+6. **How it's kept:** a helped set's weight is saved below zero (−20 is 20 kg of help), so the server, records, head-to-head and GymPal know it without a list of exercises. It's never counted as weight lifted. The server takes help up to 1,500, as the app does, and still refuses a weight of 0 (blank means none). Head-to-head with a friend compares least help, lower winning, and GymPal reads it as "body weight with 20 kg of help (an assisted machine) × 8".
+7. **Small fixes:**
+   - A row of choices too wide for a small phone (Reps, Time, Distance, With help at 320 points) now wraps two and two, not three and one.
+   - An aim with no weight (a push-up's, or an assisted move's with no help) says "Aim: 6 reps." instead of "Aim: 6.", in a workout and on a programme.
+
+- Checked:
+  - domain 210, server 456 and app 859 tests (new: the least-help record, beaten in kg and lb, never volume; the help chart, a day's lower of two; the best-set line; head-to-head; the server's limits; GymPal's summary; own exercises with help), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and dark (scratchpad a330.mjs, none330.mjs, lib330.mjs, edit330.mjs), with two weeks of assisted pull-ups and dips logged: the HELP column, Previous "−25 × 8", the aims (stay, take off 5 kg, try it with none and its blank box), a 20 kg set marked Least help yet, the exercise page's tile, chart and Every time, Swap for, the library's search, and the own-exercise form at 320 wide;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 329 · More questions, a first workout built for you, and Pro's 7-day trial
 
 *13 Dec 2026 · the commit "Onboarding asks more and builds your first workout, GymPal's one free; Pro's 7-day trial to finish"*

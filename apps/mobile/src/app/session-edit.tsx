@@ -45,7 +45,7 @@ import { previousSet } from '@/lib/previous';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { lastTime, setTags, unitFor, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
-import { addsWeight, exerciseName, setMeasure, tracksDistance } from '@/lib/workout';
+import { addsWeight, exerciseName, isAssisted, setMeasure, tracksDistance } from '@/lib/workout';
 import { LIMITED } from '@/lib/limited';
 
 interface Draft {
@@ -467,7 +467,7 @@ export default function SessionEditScreen() {
                 {item.measure !== 'time' && (
                   <>
                     <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, rpeColumn && styles.narrow]}>
-                      {bodyWeight ? 'ADDED' : draft.unit.toUpperCase()}
+                      {bodyWeight ? 'ADDED' : isAssisted(item.exerciseId) ? 'HELP' : draft.unit.toUpperCase()}
                     </Txt>
                     <View style={styles.times} />
                   </>
@@ -517,7 +517,7 @@ export default function SessionEditScreen() {
                           keyboardType="decimal-pad"
                           inputMode="decimal"
                           style={[styles.input, rpeColumn && styles.narrow]}
-                          accessibilityLabel={`${spoken} weight in ${draft.unit}${hint?.weight ? `, blank for ${hint.weight}` : timed ? ', blank for none' : bodyWeight ? ', blank for body weight' : ''}`}
+                          accessibilityLabel={`${spoken} ${isAssisted(item.exerciseId) ? 'help' : 'weight'} in ${draft.unit}${hint?.weight ? `, blank for ${hint.weight}` : timed ? ', blank for none' : bodyWeight ? ', blank for body weight' : ''}`}
                         />
                         {/* Between the boxes, decoration: the headings above say weight and reps. */}
                         <Txt variant="subhead" color={color.labelTertiary} style={styles.times} aria-hidden>

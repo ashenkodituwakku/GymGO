@@ -461,6 +461,32 @@ function hinge(kind: 'deadlift' | 'rdl' | 'good-morning' | 'bb-row' | 'pull-thro
   return shapes;
 }
 
+/**
+ * On an assisted machine: kneeling on its pad, which rises and falls with you
+ * and takes some of your weight. A pull-up or chin-up hangs from the bar
+ * and rises to it; a dip pushes up from the handles and lowers between them.
+ */
+function assisted(kind: 'pull' | 'chin' | 'dip'): Shape[] {
+  const dip = kind === 'dip';
+  const hip: Pt = dip ? [22, 27 + 3.6 * rep()] : [22, 30 - 7 * rep()];
+  const shoulder = at(hip, dip ? 172 : 180, BODY.shoulder);
+  const top = still(() => at(dip ? [22, 27] : [22, 30], dip ? 172 : 180, BODY.shoulder));
+  const hold: Pt = dip ? [top[0] + 0.6, top[1] + BODY.upper + BODY.fore - 0.8] : [kind === 'chin' ? 25 : 26, 30 - BODY.shoulder - BODY.upper - BODY.fore + 0.4];
+  const arm = reachFor(shoulder, hold, BODY.upper, BODY.fore, -1);
+  const j = pose({ hip, torso: dip ? 172 : 180, arm, arm2: [arm[0] + 3, arm[1] + 3], leg: [4, -90], leg2: [0, -90] });
+  // The pad under the shins, on its arm down to the machine's foot.
+  const pad: Pt = [(j.knee[0] + j.foot[0]) / 2, j.knee[1] + THICK.shin / 2 + 1.2];
+  return [
+    dip
+      ? { k: 'line', pts: [[hold[0] - 3.6, hold[1] + 0.9], [hold[0] + 3.6, hold[1] + 0.9]], w: 2.2, tone: 'kit' }
+      : { k: 'line', pts: [[8, hold[1] - 1.3], [40, hold[1] - 1.3]], w: 2.2, tone: 'kit' },
+    { k: 'line', pts: [[pad[0], pad[1] + 1.2], [pad[0], 44]], w: 1.4, tone: 'frame' },
+    { k: 'box', c: pad, w: 10, h: 2.4, r: 1.1, a: 0, tone: 'frame' },
+    ...figure(j),
+    floor(6, 42),
+  ];
+}
+
 const DRAW: Record<string, Draw> = {
   // Chest
   'bench-press': () => benchPress('bar'),
@@ -863,6 +889,9 @@ const DRAW: Record<string, Draw> = {
     const j = pose({ hip, torso: 180, arm, arm2: [arm[0] + 3, arm[1] + 3], leg: [8, -18], leg2: [2, -12], toes: 24 });
     return [{ k: 'line', pts: [[8, bar[1] - 1.3], [40, bar[1] - 1.3]], w: 2.2, tone: 'kit' }, ...figure(j)];
   },
+  'assisted-pull-up': () => assisted('pull'),
+  'assisted-chin-up': () => assisted('chin'),
+  'assisted-dip': () => assisted('dip'),
   'chest-supported-row': () => {
     // Rowed up (the elbows high behind), then lowered to hang.
     const j = pose({ hip: [16, 26.6], torso: 128, head: 120, arm: [-110, 2], arm2: [-106, 4], leg: [-30, -8], leg2: [-24, -2], move: { arm: [112, -2], arm2: [112, -2] } });
@@ -1125,6 +1154,7 @@ const LOWER_FIRST = [
   'face-pull', 'db-curl', 'bb-curl', 'cable-curl', 'hammer-curl', 'pushdown', 'hanging-knee', 'cable-row', 'db-row', 'bb-row', 'superman', 'hip-thrust',
   'glute-bridge', 'cable-kickback', 'cable-crunch', 'pallof',
   'incline-bench', 'decline-push-up', 'db-pullover', 'arnold-press', 'skull-crusher', 'hanging-leg-raise', 'side-bend', 'chest-supported-row',
+  'assisted-dip',
 ];
 const CYCLES = ['farmer-carry', 'sled-push', 'dead-bug', 'russian-twist', 'row-intervals', 'incline-walk', 'mountain-climber', 'bicycle-crunch', 'treadmill-sprints', 'jumping-jack'];
 const SPINS = ['bike-intervals'];

@@ -23,7 +23,11 @@ export const fromKg = (kg: number, unit: WeightUnit) => (unit === 'kg' ? kg : kg
 export type SetKind = 'warmup' | 'drop' | 'failure';
 
 export interface LoggedSet {
-  /** In the session's unit; null is body weight (a push-up), not zero. */
+  /**
+   * In the session's unit; null is body weight (a push-up), not zero. Below
+   * zero it's help taken off your body weight (an assisted pull-up: -20 is
+   * 20 kg of help), so less is better.
+   */
   weight: number | null;
   reps: number;
   /** Absent for an ordinary working set. */
@@ -119,6 +123,9 @@ export interface ExerciseRecords {
   heaviestSet: RecordSet | null;
   /** The most reps in one body-weight set. */
   mostReps: number | null;
+  /** The least help in an assisted set (an assisted pull-up), in kg, and the set (its weight below zero). */
+  leastAssistKg: number | null;
+  leastAssistSet: RecordSet | null;
   /** The biggest single set by volume (weight × reps), in kg, and the set. */
   setVolumeKg: number | null;
   setVolumeSet: RecordSet | null;
@@ -145,6 +152,8 @@ function addToRecords(records: Map<string, ExerciseRecords>, session: TrainingSe
         heaviestKg: null,
         heaviestSet: null,
         mostReps: null,
+        leastAssistKg: null,
+        leastAssistSet: null,
         setVolumeKg: null,
         setVolumeSet: null,
         sessionVolumeKg: null,
@@ -168,6 +177,15 @@ function addToRecords(records: Map<string, ExerciseRecords>, session: TrainingSe
         if (set.metres && (record.furthestMetres === null || set.metres > record.furthestMetres)) {
           record.furthestMetres = set.metres;
           record.furthestDate = session.finishedAt;
+        }
+        continue;
+      }
+      // Helped (an assisted pull-up): less help is the record, and it's no weight lifted.
+      if (set.weight !== null && set.weight < 0) {
+        const help = toKg(-set.weight, session.unit);
+        if (record.leastAssistKg === null || help < record.leastAssistKg - 1e-9) {
+          record.leastAssistKg = help;
+          record.leastAssistSet = { weight: set.weight, reps: set.reps, unit: session.unit, date: session.finishedAt };
         }
         continue;
       }
@@ -210,8 +228,8 @@ export function personalRecords(sessions: TrainingSession[]): Map<string, Exerci
 
 export interface NewRecord {
   exerciseId: string;
-  /** Heaviest weight; strongest set (estimated 1-rep max); biggest set (weight × reps); most reps at body weight; longest by the clock; furthest. */
-  kind: 'heaviest' | 'e1rm' | 'volume' | 'reps' | 'longest' | 'furthest';
+  /** Heaviest weight; strongest set (estimated 1-rep max); biggest set (weight × reps); most reps at body weight; least help; longest by the clock; furthest. */
+  kind: 'heaviest' | 'e1rm' | 'volume' | 'reps' | 'assist' | 'longest' | 'furthest';
 }
 
 /**
@@ -251,16 +269,17 @@ function beaten(now: Map<string, ExerciseRecords>, before: Map<string, ExerciseR
     else if (mine.e1rmKg !== null && old.e1rmKg !== null && mine.e1rmKg > old.e1rmKg + 1e-6) broken.push({ exerciseId, kind: 'e1rm' });
     else if (mine.setVolumeKg !== null && old.setVolumeKg !== null && mine.setVolumeKg > old.setVolumeKg + 1e-6) broken.push({ exerciseId, kind: 'volume' });
     if (mine.mostReps !== null && old.mostReps !== null && mine.mostReps > old.mostReps) broken.push({ exerciseId, kind: 'reps' });
+    if (mine.leastAssistKg !== null && old.leastAssistKg !== null && mine.leastAssistKg < old.leastAssistKg - 1e-6) broken.push({ exerciseId, kind: 'assist' });
     if (mine.longestSeconds !== null && old.longestSeconds !== null && mine.longestSeconds > old.longestSeconds) broken.push({ exerciseId, kind: 'longest' });
     if (mine.furthestMetres !== null && old.furthestMetres !== null && mine.furthestMetres > old.furthestMetres) broken.push({ exerciseId, kind: 'furthest' });
   }
   return broken;
 }
 
-/** Everything lifted in a session, in kg (weight × reps, body weight left out). */
+/** Everything lifted in a session, in kg (weight × reps; body weight, and help from an assisted machine, left out). */
 export function volumeKg(session: TrainingSession): number {
   let sum = 0;
-  for (const logged of session.exercises) for (const set of workingSets(logged.sets)) if (set.weight) sum += toKg(set.weight, session.unit) * set.reps;
+  for (const logged of session.exercises) for (const set of workingSets(logged.sets)) if (set.weight !== null && set.weight > 0) sum += toKg(set.weight, session.unit) * set.reps;
   return sum;
 }
 

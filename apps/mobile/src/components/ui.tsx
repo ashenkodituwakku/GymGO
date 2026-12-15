@@ -503,8 +503,8 @@ function labelWidth(text: string, style: TextStyle): number {
  * An iOS segmented control: a grey track with the chosen segment raised.
  * When the longest label won't fit in an equal share (the largest text on a
  * small phone: "Endurance" was cut to "Endura…"), the segments flow onto
- * two rows instead, the chosen one raised where it is: a choice you can't
- * read isn't one.
+ * rows of even length instead, the chosen one raised where it is: a choice
+ * you can't read isn't one.
  */
 export function Segmented<T extends string | number>({
   options,
@@ -528,6 +528,10 @@ export function Segmented<T extends string | number>({
   const bold = StyleSheet.flatten([type.footnote, face('semibold')]) as TextStyle;
   const needed = Math.ceil(Math.max(0, ...options.map((option) => labelWidth(option.label, bold)))) + 2 * SEGMENT_PADDING + 2;
   if (width > 0 && slot < needed) {
+    // Rows of even length (two and two, not three and one), the segments sharing each row.
+    const fit = Math.max(1, Math.floor((width - 2) / (needed + 2)));
+    const perRow = Math.ceil(options.length / Math.ceil(options.length / fit));
+    const basis = Math.floor((width - 4 - (perRow - 1) * 2) / perRow);
     return (
       <View style={[styles.segmented, styles.segmentedWrap]} accessibilityRole="tablist" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {options.map((option) => {
@@ -542,7 +546,7 @@ export function Segmented<T extends string | number>({
               }}
               accessibilityRole="tab"
               aria-selected={on}
-              style={[styles.segment, styles.segmentWrapped, { flexBasis: needed }, on && styles.segmentOn]}
+              style={[styles.segment, styles.segmentWrapped, { flexBasis: basis }, on && styles.segmentOn]}
             >
               <SteadyTxt on={on} variant="footnote" color={color.label} style={[face('medium'), styles.segmentText]} numberOfLines={2} hyphens>
                 {option.label}

@@ -321,6 +321,8 @@ export default function ProgressScreen() {
                         ? `Heaviest ${keepTogether(`${formatWeight(Number(fromKg(record.heaviestKg!, unit).toFixed(1)), unit)} × ${best.reps}`)}`
                         : record.mostReps !== null
                           ? `Most reps ${record.mostReps}`
+                          : record.leastAssistKg !== null && record.leastAssistSet
+                            ? `Least help ${keepTogether(`${formatWeight(Number(fromKg(record.leastAssistKg, unit).toFixed(1)), unit)} × ${record.leastAssistSet.reps}`)}`
                           : record.longestSeconds !== null
                             ? `Longest ${secondsLabel(record.longestSeconds)}`
                             : record.furthestMetres !== null

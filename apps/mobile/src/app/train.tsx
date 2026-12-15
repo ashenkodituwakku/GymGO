@@ -62,6 +62,8 @@ import {
   draftToLogged,
   durationLabel,
   formatWeight,
+  typedWeight,
+  weightShown,
   fromKg,
   lastTime,
   parseReps,
@@ -102,7 +104,7 @@ import { libraryDetails, libraryTitle, startSavedWorkout } from '@/lib/savedWork
 import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpdate';
 import { inOrderOf, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
 import { useTrainingLog } from '@/lib/useTraining';
-import { TYPICAL_KIT, addsWeight, exerciseName, knownKit, paceMetres, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
+import { TYPICAL_KIT, addsWeight, exerciseName, isAssisted, knownKit, paceMetres, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
 import { groupName, groupOf, leaveGroup, nextUp, restAfter, supersetCandidates, supersetWith, type GroupInfo } from '@/lib/supersets';
 import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
@@ -642,7 +644,8 @@ export default function TrainScreen() {
         ? sum
         : sum +
           item.sets.reduce((total, set) => {
-            const weight = set.done && set.kind !== 'warmup' ? parseWeight(set.weight) : null;
+            // Help on an assisted exercise isn't weight lifted.
+            const weight = set.done && set.kind !== 'warmup' && !isAssisted(item.exerciseId) ? parseWeight(set.weight) : null;
             const reps = parseReps(set.reps);
             return typeof weight === 'number' && reps ? total + weight * reps : total;
           }, 0),
@@ -1045,12 +1048,14 @@ const ExerciseLog = memo(function ExerciseLog({
   const measure = measureOfItem(item);
   const timed = measure !== 'reps';
   const bodyWeight = addsWeight(item.exerciseId);
+  // Done with help (an assisted pull-up): what's typed is the help, and less is the record.
+  const assisted = isAssisted(item.exerciseId);
   const barbell = exercise ? exercise.needs.some((option) => option.includes('barbells')) : false;
   // Warm-ups: a barbell's ramp from the empty bar, or a shorter one for dumbbells or a machine.
   const warmKit = warmUpKit(exercise);
   // Last time in this saved workout first, when that's what you've asked for (Profile).
   const last = useMemo(() => lastTime(history, item.exerciseId, workoutId), [history, item.exerciseId, workoutId]);
-  const bests = useMemo(() => bestSoFar(item.sets, unit, before, measure), [item.sets, unit, before, measure]);
+  const bests = useMemo(() => bestSoFar(item.sets, unit, before, measure, assisted), [item.sets, unit, before, measure, assisted]);
   const target: Target | null = useMemo(() => (isPro && !timed ? programmeTarget(last, item.reps, unit, easier) : null), [isPro, timed, last, item.reps, unit, easier]);
   const [hint, setHint] = useState<string | null>(null);
   // The set whose type is being picked (a sheet), and the set asking how hard it was (a row of chips under it).
@@ -1065,8 +1070,11 @@ const ExerciseLog = memo(function ExerciseLog({
   const rpeColumn = rpeOn && !timed;
 
   // What to show until you type: the target, else last time, else the plan.
-  const lastWeight = last?.sets.find((set) => set.weight)?.weight ?? null;
-  const weightGuess = target?.weight ?? (lastWeight !== null && last ? Number(fromKg(toKg(lastWeight, last.unit), unit).toFixed(1)) : null);
+  // Help (kept below zero) stands as the amount you'd type.
+  const lastWeight = typedWeight(last?.sets.find((set) => set.weight)?.weight ?? null);
+  const targetWeight = typedWeight(target?.weight ?? null);
+  // An assisted move's aim of no help ("Try it with none") leaves the box blank, not last time's help.
+  const weightGuess = assisted && target ? targetWeight : (targetWeight ?? (lastWeight !== null && last ? Number(fromKg(toKg(lastWeight, last.unit), unit).toFixed(1)) : null));
   const repsGuess = target?.reps ?? repRange(item.reps)?.low ?? null;
   // By the clock or the tape, what a set stands for until you type: last time's at the same place,
   // else the nearest set above this time, else the plan's ("30–45 s" → 0:30).
@@ -1379,11 +1387,14 @@ const ExerciseLog = memo(function ExerciseLog({
               : `First time logging this one.${exercise?.cue ? ` ${exercise.cue}` : ''}`}
           </Txt>
           {target ? (
-            <View style={styles.target} accessible accessibilityLabel={`Next target: ${target.weight !== null ? `${bodyWeight ? 'body weight plus ' : ''}${formatWeight(target.weight, unit)} for ` : ''}${target.reps} reps. ${target.why}`}>
+            <View
+              style={styles.target}
+              accessible
+              accessibilityLabel={`Next target: ${target.weight !== null ? (target.weight < 0 ? `${formatWeight(-target.weight, unit)} of help for ` : `${bodyWeight ? 'body weight plus ' : ''}${formatWeight(target.weight, unit)} for `) : ''}${target.reps} reps. ${target.why}`}
+            >
               <Icon name="target" size={14} color={color.goodInk} />
               <Txt variant="footnote" color={color.goodInk} style={[styles.flex, face('medium')]}>
-                Aim: {target.weight !== null ? `${bodyWeight ? '+' : ''}${formatWeight(target.weight, unit)} × ` : ''}
-                {target.reps}. {target.why}
+                Aim: {target.weight !== null ? `${weightShown(target.weight, unit, bodyWeight)} × ${target.reps}` : `${target.reps} reps`}. {target.why}
               </Txt>
             </View>
           ) : (
@@ -1441,7 +1452,7 @@ const ExerciseLog = memo(function ExerciseLog({
             SET
           </Txt>
           <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, rpeColumn && styles.narrow]}>
-            {bodyWeight ? 'ADDED' : unit.toUpperCase()}
+            {bodyWeight ? 'ADDED' : assisted ? 'HELP' : unit.toUpperCase()}
           </Txt>
           <View style={styles.times} />
           <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, rpeColumn && styles.narrow]}>
@@ -1589,7 +1600,7 @@ const ExerciseLog = memo(function ExerciseLog({
                 inputMode="decimal"
                 editable={!set.done}
                 style={[styles.input, rpeColumn && styles.narrow, set.done && styles.inputDone]}
-                accessibilityLabel={`${name}, ${tags[at]!.spoken} weight in ${unit}${bodyWeight ? ', blank for body weight' : ''}`}
+                accessibilityLabel={assisted ? `${name}, ${tags[at]!.spoken} help in ${unit}, blank for none` : `${name}, ${tags[at]!.spoken} weight in ${unit}${bodyWeight ? ', blank for body weight' : ''}`}
               />
               {/* Between the boxes, decoration: the headings above say weight and reps. */}
               <Txt variant="subhead" color={color.labelTertiary} style={styles.times} aria-hidden>

@@ -28,7 +28,10 @@ const FILTER_KIT: Record<Exclude<KitFilter, 'any' | 'body'>, { allows: Kit[]; us
   dumbbells: { allows: ['dumbbells', 'bench'], uses: ['dumbbells'] },
   barbell: { allows: ['barbells', 'bench', 'squat_rack', 'power_rack', 'lifting_platform'], uses: ['barbells'] },
   cables: { allows: ['cable_station', 'bench'], uses: ['cable_station'] },
-  machines: { allows: ['leg_press', 'hack_squat', 'lat_pulldown', 'smith_machine', 'bench', 'treadmill', 'rower', 'assault_bike'], uses: ['leg_press', 'hack_squat', 'lat_pulldown', 'smith_machine', 'treadmill', 'rower', 'assault_bike'] },
+  machines: {
+    allows: ['leg_press', 'hack_squat', 'lat_pulldown', 'assisted_machine', 'smith_machine', 'bench', 'treadmill', 'rower', 'assault_bike'],
+    uses: ['leg_press', 'hack_squat', 'lat_pulldown', 'assisted_machine', 'smith_machine', 'treadmill', 'rower', 'assault_bike'],
+  },
 };
 
 /** Does the exercise fit the kit filter: doable with only that kit, and using it? */

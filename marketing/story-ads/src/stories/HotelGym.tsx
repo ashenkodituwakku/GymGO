@@ -407,7 +407,7 @@ const scenes: Record<string, Scene> = {
             { src: 'prices', at: 0 },
             { src: 'collect-ready', at: ask },
           ]}
-          zoom={(c) => (c.t < ask ? { s: 1.2, x: 200, y: 482 } : { s: 1.2, y: 330 })}
+          zoom={() => ({ s: 1.2, x: 200, y: 482 })}
           covers={[{ x: 12, y: 262, w: 300, h: 34, text: "Gym's own website ✓", bg: '#EEEDFB', color: INDIGO, size: 14, until: ask }]}
           rings={[
             { x: 14, y: 208, w: 356, h: 46, at: word(c, 0, 'cost'), until: ask, radius: 10 },

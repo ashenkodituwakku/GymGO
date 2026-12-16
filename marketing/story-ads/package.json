@@ -1,0 +1,25 @@
+{
+  "name": "gymgo-story-ads",
+  "private": true,
+  "description": "GymGO story ads: TikTok storytime skits with blocky 3D characters, a narrator and GymGO as the fix. Not part of the pnpm workspace.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.1",
+    "@remotion/bundler": "4.0.540",
+    "@remotion/cli": "4.0.540",
+    "@remotion/renderer": "4.0.540",
+    "@remotion/three": "4.0.540",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.540",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "@types/three": "0.186.0",
+    "typescript": "5.9.3"
+  }
+}

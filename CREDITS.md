@@ -216,3 +216,21 @@ synthetic speech from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
 (Apache License 2.0, voice `af_heart`), run locally through
 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) by
 `marketing/launch-ads/voice.py`.
+
+## Story ads (`marketing/story-ads`)
+
+The storytime skits use the same Remotion, Inter (`marketing/story-ads/public/fonts`),
+React, contact-sheet and probe scripts and app screenshots as the launch ads,
+plus [three.js](https://threejs.org) (MIT), [React Three Fiber](https://github.com/pmndrs/react-three-fiber)
+(MIT) and `@remotion/three` for the 3D. Every character, set and prop is built
+in code from boxes and painted faces; the stories and the gyms in them are
+made up. The music and effects are made from scratch by
+`marketing/story-ads/music.py` (numpy synthesis, no samples). The emoji are
+the rendering machine's Noto Color Emoji (SIL Open Font License 1.1). Every
+voice is synthetic speech from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+(Apache License 2.0; voices `af_heart`, `af_bella`, `af_sarah`, `bf_emma`,
+`am_michael`, `am_fenrir`, `am_puck`, `bm_george`), with word timings from the
+[onnx-community/Kokoro-82M-v1.0-ONNX-timestamped](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped)
+export (Apache License 2.0), run locally through
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) by
+`marketing/story-ads/voice.py`.

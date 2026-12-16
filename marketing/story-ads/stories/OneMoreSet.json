@@ -1,0 +1,32 @@
+{
+  "id": "OneMoreSet",
+  "about": "Storytime skit: 'last set' that never ends, until GymGO counts them. Spoken by voice.py; each shot's id is a scene in src/stories/OneMoreSet.tsx.",
+  "cast": {
+    "narrator": { "voice": "af_heart", "speed": 1.12 },
+    "you": { "voice": "am_michael", "speed": 1.0 },
+    "owner": { "voice": "am_fenrir", "speed": 0.95 },
+    "anchor": { "voice": "bm_george", "speed": 1.05 },
+    "mum": { "voice": "bf_emma", "speed": 1.0 },
+    "scientist": { "voice": "am_puck", "speed": 1.05 }
+  },
+  "shots": [
+    { "id": "bench", "lines": [{ "who": "narrator", "text": "You told yourself: last set." }] },
+    { "id": "rack", "lines": [{ "who": "narrator", "text": "You racked the bar. You sat up." }, { "who": "you", "text": "One more set.", "before": 0.35 }] },
+    { "id": "mirror", "lines": [{ "who": "narrator", "text": "Then you caught yourself in the mirror." }, { "who": "you", "text": "Hmm. One more." }] },
+    { "id": "waiting", "lines": [{ "who": "narrator", "text": "The guy waiting for the bench grew a beard." }, { "who": "narrator", "text": "Then the beard went grey." }] },
+    { "id": "cleaner", "lines": [{ "who": "narrator", "text": "The cleaner mopped around you. Twice." }] },
+    { "id": "midnight", "lines": [{ "who": "narrator", "text": "Midnight. The gym closed. The lights went off." }, { "who": "you", "text": "One more set." }] },
+    { "id": "owner", "lines": [{ "who": "narrator", "text": "The owner came back in his pyjamas." }, { "who": "owner", "text": "Sir. Please. We are closed." }, { "who": "you", "text": "Last set, I promise." }, { "who": "narrator", "text": "It was not the last set." }] },
+    { "id": "news", "lines": [{ "who": "narrator", "text": "By morning, you were on the news." }, { "who": "anchor", "text": "Day three. Local man still on bench. Says it's his last set." }] },
+    { "id": "mum", "lines": [{ "who": "narrator", "text": "Your mum called." }, { "who": "mum", "text": "Sweetheart, come home. Just leave the last set." }, { "who": "narrator", "text": "Leave the last set?! Your own mother!" }] },
+    { "id": "bend", "lines": [{ "who": "narrator", "text": "The bench started to bend. The plates filed a complaint." }, { "who": "narrator", "text": "The barbell hired a lawyer." }] },
+    { "id": "scientists", "lines": [{ "who": "narrator", "text": "Then the scientists came." }, { "who": "scientist", "text": "Sir, how many sets have you actually done?" }, { "who": "you", "text": "I don't know. I lost count at one more." }] },
+    { "id": "problem", "lines": [{ "who": "narrator", "text": "And that's the real problem. You never know how many sets.", "before": 0.4 }] },
+    { "id": "app-build", "lines": [{ "who": "narrator", "text": "So: GymGO. Tap the muscles you want, and it builds the workout. The sets, the reps, the rest." }] },
+    { "id": "app-log", "lines": [{ "who": "narrator", "text": "Tick a set, and the rest timer starts itself." }] },
+    { "id": "app-done", "lines": [{ "who": "narrator", "text": "Four sets. Done. Go home. Call your mum." }] },
+    { "id": "gold", "lines": [{ "who": "narrator", "text": "Next week, it said: last time, 60 kilos. You lifted 62.5. It turned gold.", "say": "Next week, it said: last time, sixty kilos. You lifted sixty two and a half. It turned gold." }] },
+    { "id": "again", "lines": [{ "who": "you", "text": "One more set.", "before": 0.5 }, { "who": "narrator", "text": "Oh no." }] },
+    { "id": "end", "lines": [{ "who": "narrator", "text": "GymGO. Free, at app.gymgo.site", "say": "Gym Go. Free, at app dot gym go dot site.", "before": 0.3 }], "hold": 2.2 }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "HowMuch",
+  "about": "Storytime skit: no gym will say what it costs, until GymGO. Spoken by voice.py; each shot's id is a scene in src/stories/HowMuch.tsx.",
+  "cast": {
+    "narrator": { "voice": "af_heart", "speed": 1.12 },
+    "you": { "voice": "am_michael", "speed": 1.0 },
+    "recep": { "voice": "af_bella", "speed": 1.1 },
+    "manager": { "voice": "bm_george", "speed": 0.98 },
+    "bouncer": { "voice": "am_fenrir", "speed": 0.9 },
+    "recep2": { "voice": "af_sarah", "speed": 1.1 }
+  },
+  "shots": [
+    { "id": "arrive", "lines": [{ "who": "narrator", "text": "You moved to a new suburb. All you wanted was a gym." }] },
+    { "id": "reception", "lines": [{ "who": "you", "text": "Hi! How much is a membership?" }, { "who": "recep", "text": "Great question! Let me book you a tour!" }] },
+    { "id": "tour", "lines": [{ "who": "narrator", "text": "The tour had a sauna. A smoothie bar." }] },
+    { "id": "vibes", "lines": [{ "who": "narrator", "text": "And a room that was just... vibes." }, { "who": "narrator", "text": "No price.", "before": 0.3 }] },
+    { "id": "manager", "lines": [{ "who": "you", "text": "So... how much is it?" }, { "who": "recep", "text": "Let me get my manager." }, { "who": "narrator", "text": "The manager got the regional manager." }] },
+    { "id": "helicopter", "lines": [{ "who": "narrator", "text": "The regional manager arrived by helicopter." }] },
+    { "id": "tiny-room", "lines": [{ "who": "narrator", "text": "They sat you in a tiny room. One chair. One lamp." }, { "who": "manager", "text": "Before we talk price... tell us about your fitness journey." }] },
+    { "id": "window", "lines": [{ "who": "narrator", "text": "You went out the window." }] },
+    { "id": "members", "lines": [{ "who": "you", "text": "Can I just walk in today?" }, { "who": "bouncer", "text": "Members only." }] },
+    { "id": "moon", "lines": [{ "who": "recep2", "text": "Guests welcome! Tuesdays, after nine, when the moon is full!" }] },
+    { "id": "steps", "lines": [{ "who": "narrator", "text": "By midnight you'd tried 14 gyms. Zero reps. 30,000 steps.", "say": "By midnight you'd tried fourteen gyms. Zero reps. Thirty thousand steps." }, { "who": "narrator", "text": "So technically... cardio." }] },
+    { "id": "app-map", "lines": [{ "who": "narrator", "text": "Then you found GymGO. Gyms near you, that fit your time and your budget.", "before": 0.3 }] },
+    { "id": "app-prices", "lines": [{ "who": "narrator", "text": "Real prices, with where they came from." }] },
+    { "id": "app-ask", "lines": [{ "who": "narrator", "text": "Can you walk in? It shows what's known, and exactly what to ask." }] },
+    { "id": "monday", "lines": [{ "who": "narrator", "text": "Perfect gym. Five minutes away. Open right now. You looked at it and said..." }, { "who": "you", "text": "I'll start Monday." }, { "who": "narrator", "text": "It was Thursday.", "before": 0.35 }] },
+    { "id": "end", "lines": [{ "who": "narrator", "text": "GymGO. Free, at app.gymgo.site", "say": "Gym Go. Free, at app dot gym go dot site.", "before": 0.3 }], "hold": 2.2 }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "about": "The Notes ad's voiceover (src/ads.ts, NOTES), a line per scene, each starting on its scene's frame (30 fps). Spoken by voice.py.",
+  "voice": "af_heart",
+  "speed": 1.1,
+  "lines": [
+    { "at": 4, "text": "Still logging your lifts in the Notes app? Stop." },
+    { "at": 92, "text": "Do this instead." },
+    { "at": 152, "text": "Tap the muscles you want, and it builds the whole workout." },
+    { "at": 272, "text": "It shows what you lifted last time." },
+    { "at": 332, "text": "Beat it? It turns gold." },
+    { "at": 392, "text": "And the rest timer starts itself." },
+    { "at": 452, "text": "Hit finish, and every session is saved." },
+    { "at": 512, "text": "Your streak's right there." },
+    { "at": 572, "text": "And you can share the whole workout as a picture." },
+    { "at": 662, "text": "Best part? There's nothing to download." },
+    { "at": 752, "text": "Add it to your home screen, and it opens like an app." },
+    { "at": 842, "text": "Logging's free, on every device." },
+    { "at": 902, "text": "Go to app dot gym go dot site, make a free account, and log your next set before you rack the bar." }
+  ]
+}

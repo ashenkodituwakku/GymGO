@@ -6,11 +6,12 @@
  * sound brought to TikTok's loudness (-14 LUFS, peaks under -1 dB), and its
  * real spec read back from the file.
  *
- *   node render.mjs [WalkIn Build Collect Launch] [--stills-only]
+ *   node render.mjs [WalkIn Build Collect Launch Notes NotesNoVoice] [--stills-only]
  *
  * Output in out/: <id>.mp4, stills/<id>-NN.png and <id>-sheet.png.
  * Set REMOTION_BROWSER to a Chrome Headless Shell already on the machine;
- * without it Remotion downloads its own the first time.
+ * without it Remotion downloads its own the first time. An ad with a
+ * voiceover needs it made first (voice.py).
  */
 
 import { bundle } from '@remotion/bundler';
@@ -26,7 +27,7 @@ const scripts = join(root, '.claude', 'skills', 'explainer-video', 'scripts');
 const args = process.argv.slice(2);
 const stillsOnly = args.includes('--stills-only');
 const wanted = args.filter((arg) => !arg.startsWith('--'));
-const ids = wanted.length ? wanted : ['WalkIn', 'Build', 'Collect', 'Launch'];
+const ids = wanted.length ? wanted : ['WalkIn', 'Build', 'Collect', 'Launch', 'Notes', 'NotesNoVoice'];
 const browserExecutable = process.env.REMOTION_BROWSER || null;
 const out = join(here, 'out');
 mkdirSync(join(out, 'stills'), { recursive: true });
@@ -53,6 +54,7 @@ const serveUrl = await bundle({ entryPoint: join(here, 'src', 'index.ts') });
 for (const id of ids) {
   const composition = await selectComposition({ serveUrl, id, browserExecutable });
   const script = composition.props;
+  if (script.voice && !existsSync(join(here, 'public', 'audio', script.voice))) throw new Error(`${id} has a voiceover: make public/audio/${script.voice} with voice.py first`);
   // The first frame, two-thirds into each scene (a callout is up by then), the end card settled, and the last frame.
   const frames = [0];
   let start = 0;

@@ -12,7 +12,10 @@ import { BEAT, color, font } from './theme';
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-export const EndCard: React.FC<{ frame: number }> = ({ frame }) => {
+/** The line under the sticker: the app's own, unless an ad ends on its own (two lines). */
+const TAGLINE = ['Find a gym that fits your workout,', 'budget and visit time.'];
+
+export const EndCard: React.FC<{ frame: number; tagline?: string[] }> = ({ frame, tagline = TAGLINE }) => {
   const { fps } = useVideoConfig();
   const rise = (delay: number) => {
     const p = interpolate(frame - delay, [0, 12], [0, 1], { ...clamp, easing: ease });
@@ -75,9 +78,9 @@ export const EndCard: React.FC<{ frame: number }> = ({ frame }) => {
           is live now ⚡
         </div>
         <div style={{ ...rise(13), marginTop: 46, fontSize: 40, fontWeight: 700, color: color.soft, lineHeight: 1.3, maxWidth: 820 }}>
-          Find a gym that fits your workout,
-          <br />
-          budget and visit time.
+          {tagline.map((line, i) => (
+            <div key={i}>{line}</div>
+          ))}
         </div>
         <div
           style={{

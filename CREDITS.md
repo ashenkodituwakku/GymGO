@@ -211,4 +211,8 @@ samples), and the app sounds in them are GymGO's own (made by its own
 script). The emoji in the captions are drawn by the rendering machine's
 [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) (SIL Open Font
 License 1.1). Every frame of app is a screenshot of GymGO from a free local
-test account with sample training.
+test account with sample training. The voiceover in the `Notes` ad is
+synthetic speech from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+(Apache License 2.0, voice `af_heart`), run locally through
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) by
+`marketing/launch-ads/voice.py`.

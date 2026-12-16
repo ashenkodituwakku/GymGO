@@ -1,6 +1,6 @@
 # GymGO launch ads
 
-Four vertical ads (1080 × 1920, 30 fps, with sound) for TikTok, Reels and
+Five vertical ads (1080 × 1920, 30 fps, with sound) for TikTok, Reels and
 Shorts, made for GymGO's public release. They show the app and end on the
 same call to action: **GymGO is live now · app.gymgo.site · Free account ·
 works in any browser.**
@@ -11,6 +11,37 @@ works in any browser.**
 | `Build` | "Walked into the gym with no plan? 🤔" | Tap the muscles, GymGO builds the workout, sets, reps and rest for each move, tick a set and the rest timer starts, every workout saved | 19 s |
 | `Collect` | "Gym check-ins, but collectible 👀" | Tap I'm here, GymGO checks you're there, a new card, every visit rolls again, the Legendary foil, badges and sets | 19 s |
 | `Launch` | "GymGO is finally here 🚨" | A one-second-a-feature montage: gyms, prices, what to ask, workouts, sets, streak, collection | 13 s |
+| `Notes` | "POV: your workout log is Notes 😩" | With a voiceover, in dark mode: tap the muscles, the whole workout in one tap, last time's numbers, beat them and the set turns gold, the rest timer starts itself, every session saved, the streak, share it as a picture, no download, add it to the Home Screen and it opens like an app, the same log on a laptop | 37 s |
+| `NotesNoVoice` | the same | `Notes` with music and sounds only, for a voiceover of your own | 37 s |
+
+### Notes ("Retire the Notes app")
+
+Made from a scene-by-scene script (hook 0–3 s, demo to 22 s, "no download"
+to 30 s, call to action to 37 s), cut every two beats. What's different:
+
+- **A voiceover**, a line per scene (`voice/Notes.json`), spoken by
+  [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (an open text-to-speech
+  model, Apache 2.0, run on this machine by `voice.py`). The music sits
+  about 10 LU under it, as a voiceover ad's would. The voice is synthetic: tick TikTok's
+  "AI-generated content" label when posting it, or record your own over
+  `NotesNoVoice` (each line starts on its scene, so the timings in
+  `voice/Notes.json` are the cue sheet).
+- **Dark mode**, a free setting, shot by `capture.cjs --only=notes`.
+- **A few drawn things**, in `src/Drawn.tsx`, plain enough that nobody takes
+  them for a real app's screen: the hook's note (a gym log kept in a notes
+  app, in no real notes app's design), a browser's address bar over pages of
+  the app shot that much shorter, a Home Screen of blank tiles where GymGO's
+  icon lands, and a laptop around a real desktop screenshot. No phone maker's
+  or browser's interface is imitated (no share sheet is drawn).
+- **The record is real to the app.** The sample training ends on 60 kg × 8 on
+  the incline bench (`seed.mjs`); the capture types 62.5 kg × 8, and the set
+  turning gold, the record sound, "1 new record" and the shared picture are
+  the app's own response. The laptop shows that same workout, opened in a
+  desktop browser signed in to the same account: logging and records are free
+  ("Always free" in the app's Pro page), so "Free to log. Every device." holds
+  for a free account. Nothing Pro is tapped.
+- **The end card's line** is the ad's own: "Retire the Notes app. Log your
+  next set, free."
 
 ## How they're made
 
@@ -73,15 +104,18 @@ The videos, screenshots and sound files aren't committed (`out/`,
 
    The `token` in the answer is the session token below.
 
-2. Give it sample training and a collection:
+2. Give it sample training and a collection. `--fresh` deletes what the
+   account logged before, so the eight weeks end this week (the streak and
+   "Last time" are current): use it before shooting the Notes ad.
 
    ```bash
    cd apps/server
-   GYMGO_TOKEN=<token> node --import tsx ../../marketing/launch-ads/seed.mjs
+   GYMGO_TOKEN=<token> node --import tsx ../../marketing/launch-ads/seed.mjs --fresh
    ```
 
-3. Capture the footage. It logs one workout and collects one gym (the first of
-   `CHECK_IN` in `capture.cjs` that isn't collected yet).
+3. Capture the footage. It logs two workouts (one with a new record, so run
+   step 2 again before shooting the Notes ad a second time) and collects one
+   gym (the first of `CHECK_IN` in `capture.cjs` that isn't collected yet).
 
    ```bash
    cd marketing/launch-ads
@@ -89,9 +123,21 @@ The videos, screenshots and sound files aren't committed (`out/`,
    GYMGO_TOKEN=<token> node capture.cjs
    ```
 
-   `--only=walkin,build,collect,montage` reshoots just those parts.
+   `--only=walkin,build,collect,montage,notes` reshoots just those parts.
 
-4. Render. Stills and a contact sheet per ad come first, in `out/`; look at
+4. For the Notes ad, make its voiceover (Kokoro's two model files,
+   `kokoro-v1.0.onnx` and `voices-v1.0.bin`, are in the kokoro-onnx project's
+   `model-files-v1.0` release on GitHub):
+
+   ```bash
+   pip install kokoro-onnx soundfile
+   python3 voice.py Notes --models <folder with the two model files>
+   ```
+
+   It prints each line's start, length and spare time; a line that won't fit
+   before the next is spoken faster (up to 1.3×), then refused.
+
+5. Render. Stills and a contact sheet per ad come first, in `out/`; look at
    them before the MP4s. The music is made on the first render (`music.py`,
    numpy only).
 
@@ -138,4 +184,5 @@ Remotion is free for individuals, for-profit companies of up to three
 employees and non-profits; a bigger company needs a Remotion Company License
 (`node_modules/remotion/LICENSE.md`). Inter (`public/fonts`) is under the
 SIL Open Font License 1.1 (`public/fonts/OFL.txt`). The music and effects are
-made from scratch by `music.py`. See `CREDITS.md`.
+made from scratch by `music.py`. The Notes ad's voice is Kokoro-82M
+(Apache 2.0), through kokoro-onnx (MIT). See `CREDITS.md`.

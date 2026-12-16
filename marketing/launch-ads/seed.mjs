@@ -8,7 +8,11 @@
  * so tsx can load the domain package:
  *
  *   cd apps/server
- *   GYMGO_TOKEN=<session token> node --import tsx ../../marketing/launch-ads/seed.mjs
+ *   GYMGO_TOKEN=<session token> node --import tsx ../../marketing/launch-ads/seed.mjs [--fresh]
+ *
+ * --fresh first deletes every workout the account has logged (the capture's
+ * own workouts among them), so the eight weeks end this week and the streak
+ * is current.
  *
  * The cards' seeds are picked so the collection shows each rarity once or
  * more (one Legendary foil among them). A real collection rolls its own.
@@ -34,7 +38,8 @@ today.setUTCHours(0, 0, 0, 0);
 const melbourneDay = (time) => new Date(time + 11 * 3_600_000).toISOString().slice(0, 10);
 
 // --- Training: eight weeks, a little heavier each week ------------------------------
-const PUSH = [['bench-press', 60, 8], ['ohp', 37.5, 8], ['incline-db', 22, 10], ['lateral-raise', 9, 12], ['pushdown', 25, 12]];
+// The incline bench ends on 60 kg x 8, the "Last time" the Notes ad beats.
+const PUSH = [['bench-press', 60, 8], ['ohp', 37.5, 8], ['incline-bench', 50, 8], ['lateral-raise', 9, 12], ['pushdown', 25, 12]];
 const PULL = [['deadlift', 100, 5], ['pulldown', 55, 10], ['bb-row', 55, 8], ['db-curl', 12, 10]];
 const LEGS = [['back-squat', 80, 6], ['rdl', 70, 8], ['leg-press', 140, 10], ['split-squat', 16, 10]];
 const ROTATION = [[PUSH, 'Push'], [PULL, 'Pull'], [LEGS, 'Legs']];
@@ -91,6 +96,12 @@ const gyms = COLLECTION.map(([id, name, suburb, rarity, visits], i) => {
   console.log(`  card ${id}: ${look.rarity} ${look.gem}${look.foil ? ' foil' : ''}`);
   return { id, name, suburb, city: 'Melbourne', countryCode: 'AU', brand: null, days, firstAt, lastAt: `${days[days.length - 1]}T08:00:00.000Z`, seed };
 });
+
+if (process.argv.includes('--fresh')) {
+  const { sessions: old = [] } = await (await fetch(`${BASE}/api/training`, { headers })).json();
+  for (const session of old) await fetch(`${BASE}/api/training/${session.id}`, { method: 'DELETE', headers });
+  console.log(`Deleted ${old.length} logged workouts.`);
+}
 
 let logged = 0;
 for (const session of sessions) {

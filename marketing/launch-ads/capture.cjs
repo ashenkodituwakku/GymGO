@@ -9,11 +9,11 @@
  * a FREE local test account with sample training in it (seed.mjs), so every
  * screen is what a new member sees, not Pro and not the dev account.
  *
- *   GYMGO_TOKEN=<session token> node capture.cjs [http://localhost:8081] [--only=walkin,build,collect,montage]
+ *   GYMGO_TOKEN=<session token> node capture.cjs [http://localhost:8081] [--only=walkin,build,collect,montage,notes]
  *
  * The token is the value the app keeps in localStorage as gymgo.session.v1.
  * It isn't written anywhere. Writes public/shots/*.png and public/shots/marks.json.
- * It logs one workout and collects one gym in that account.
+ * It logs two workouts (one with a new record) and collects one gym in that account.
  */
 
 const fs = require('fs');
@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
 
 const args = process.argv.slice(2);
 const BASE = (args.find((arg) => !arg.startsWith('--')) || 'http://localhost:8081').replace(/\/+$/, '');
-/** --only=walkin,build,collect,montage shoots just those parts (the marks of the rest are kept). */
+/** --only=walkin,build,collect,montage,notes shoots just those parts (the marks of the rest are kept). */
 const only = (args.find((arg) => arg.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const wanted = (part) => only.length === 0 || only.includes(part);
 const TOKEN = process.env.GYMGO_TOKEN;
@@ -37,11 +37,19 @@ fs.mkdirSync(OUT, { recursive: true });
 const GYM = 'prime-athletica-fitzroy';
 /** Where the walk-in ad stands: Fitzroy, a street from GYM. */
 const FITZROY = { latitude: -37.7985, longitude: 144.9782 };
+/** Where the Notes ad's phone is: a park, so Home names no gym it's at. */
+const PARK = { latitude: -37.7868, longitude: 144.9525 };
 /** Gyms the collect ad can check in at (the first not yet collected), each an independent with no chain logo. */
 const CHECK_IN = ['quickfit-brunswick-east', 'fitness-xo-northcote', 'the-strong-zone-collingwood'];
 /** Cards shown whole: the sample collection's Legendary foil and its Epic. */
 const LEGENDARY = 'prime-athletica-fitzroy';
 const EPIC = 'equilibrium-fitness-north-melbourne';
+
+/**
+ * Points of the phone's screen the browser's address bar covers in the Notes
+ * ad (src/Drawn.tsx draws it): pages shown under it are shot this much shorter.
+ */
+const BROWSER_BAR = 56;
 
 const MARKS = path.join(OUT, 'marks.json');
 const marks = fs.existsSync(MARKS) && only.length ? JSON.parse(fs.readFileSync(MARKS, 'utf8')) : { taps: {}, boxes: {} };
@@ -50,27 +58,33 @@ const save = () => fs.writeFileSync(MARKS, JSON.stringify(marks, null, 2) + '\n'
 
 (async () => {
   const browser = await chromium.launch();
-  const context = await browser.newContext({
+  const phoneSize = {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 3,
     isMobile: true,
     hasTouch: true,
-    colorScheme: 'light',
     reducedMotion: 'reduce',
     geolocation: FITZROY,
     permissions: ['geolocation'],
     timezoneId: 'Australia/Melbourne',
-  });
-  await context.addInitScript((token) => {
+  };
+  /** Signed in, in the app's light or dark appearance, with GymPal's button out of the way (it isn't in these ads). */
+  const setup = ({ token, appearance }) => {
     localStorage.setItem('gymgo.session.v1', token);
     localStorage.setItem('gymgo.prefs.v1', JSON.stringify({ haptics: true, demo: false, country: 'AU' }));
     localStorage.setItem('gymgo.location-asked.v1', 'true');
-    // Light, and GymPal's button out of the way: it isn't in these ads.
-    localStorage.setItem('gymgo.theme.v1', JSON.stringify({ appearance: 'light', gymPalButton: 'hidden' }));
-  }, TOKEN);
-  const page = await context.newPage();
+    localStorage.setItem('gymgo.theme.v1', JSON.stringify({ appearance, gymPalButton: 'hidden' }));
+  };
+  const context = await browser.newContext({ ...phoneSize, colorScheme: 'light' });
+  await context.addInitScript(setup, { token: TOKEN, appearance: 'light' });
   const problems = [];
-  page.on('pageerror', (error) => problems.push(error.message));
+  /** The page every helper below works on: the light phone, then the dark one and the laptop for the Notes ad. */
+  let page;
+  const usePage = async (next) => {
+    page = await next.newPage();
+    page.on('pageerror', (error) => problems.push(error.message));
+  };
+  await usePage(context);
 
   const shot = async (name, wait = 400) => {
     await page.waitForTimeout(wait);
@@ -97,7 +111,7 @@ const save = () => fs.writeFileSync(MARKS, JSON.stringify(marks, null, 2) + '\n'
     await locator.first().click(options);
   };
   /** Tap a muscle on the body figures where a finger would: on the muscle itself, on the figure showing most of it. */
-  const tapMuscle = async (name) => {
+  const tapMuscle = async (name, ad = 'build') => {
     const point = await page.evaluate((label) => {
       let best = null;
       for (const group of document.querySelectorAll(`[aria-label="${label}"]`)) {
@@ -118,7 +132,7 @@ const save = () => fs.writeFileSync(MARKS, JSON.stringify(marks, null, 2) + '\n'
       return best;
     }, name);
     if (!point) throw new Error(`No ${name} on the figures`);
-    marks.taps[`build-${name.toLowerCase()}`] = { x: Math.round(point.x), y: Math.round(point.y) };
+    marks.taps[`${ad}-${name.toLowerCase()}`] = { x: Math.round(point.x), y: Math.round(point.y) };
     save();
     await page.mouse.click(point.x, point.y);
     await page.waitForTimeout(500);
@@ -293,6 +307,95 @@ const save = () => fs.writeFileSync(MARKS, JSON.stringify(marks, null, 2) + '\n'
   await shot('progress');
   await go('/recap', 5000);
   await shot('week');
+  }
+
+  // --- 5. Retire the Notes app: one workout in dark mode, a new record, and a laptop ----
+  if (wanted('notes')) {
+  console.log('Notes ad');
+  const dark = await browser.newContext({ ...phoneSize, colorScheme: 'dark', geolocation: PARK });
+  await dark.addInitScript(setup, { token: TOKEN, appearance: 'dark' });
+  await usePage(dark);
+  // Home in the phone's browser, under the address bar the ad draws, then as the app on its own.
+  await page.setViewportSize({ width: 390, height: 844 - BROWSER_BAR });
+  await go('/', 7000);
+  await shot('n-home-web');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go('/', 5000);
+  await shot('n-home');
+  await page.evaluate(() => localStorage.removeItem('gymgo.training.active.v1'));
+  await go('/workout/any', 5000);
+  await shot('n-build-picker');
+  await tapMuscle('Chest', 'n');
+  await shot('n-build-chest');
+  await tapMuscle('Triceps', 'n');
+  await shot('n-build-triceps');
+  const build = page.getByRole('button', { name: 'Build my workout' });
+  await scrollTo(build, 520);
+  await shot('n-build-options');
+  await tap('n-build-go', build);
+  await page.waitForTimeout(5500);
+  await shot('n-build-plan');
+  await tap('n-build-start', page.getByRole('button', { name: /^Start workout/ }).first());
+  await page.waitForTimeout(4000);
+  await shot('n-log-start');
+  // Last time's first set, beaten by 2.5 kg: a new record, as the app marks one.
+  const last = await page.evaluate(() => document.body.innerText.match(/Last time[^:\n]*:\s*([\d.]+)\s*kg\D{1,4}(\d+)/));
+  if (!last) throw new Error('No "Last time" on the first exercise: run seed.mjs --fresh first');
+  marks.lastTime = { kg: Number(last[1]), reps: Number(last[2]) };
+  await mark('n-last-time', page.getByText(/^Last time/).first());
+  const weight = page.locator('input[aria-label$="set 1 weight in kg"]').first();
+  await tap('n-log-weight', weight);
+  await weight.fill(String(marks.lastTime.kg + 2.5));
+  const reps = page.locator('input[aria-label$="set 1 reps"]').first();
+  await reps.click();
+  await reps.fill(String(marks.lastTime.reps));
+  await page.locator('body').click({ position: { x: 5, y: 300 } }).catch(() => {});
+  await shot('n-log-typed');
+  await mark('n-set-1', page.getByRole('checkbox', { name: /set 1 done$/ }).first().locator('xpath=..'));
+  await tap('n-log-tick', page.getByRole('checkbox', { name: /set 1 done$/ }).first());
+  await page.waitForTimeout(1500);
+  await shot('n-log-gold');
+  // The rest timer started by itself; fifteen seconds more.
+  await tap('n-rest-more', page.getByText('+15', { exact: true }).first());
+  await page.waitForTimeout(700);
+  await shot('n-log-rest');
+  // The other three sets at last time's numbers, so the summary has a workout in it.
+  for (const n of [2, 3, 4]) {
+    const tick = page.getByRole('checkbox', { name: new RegExp(`set ${n} done$`) }).first();
+    await tick.scrollIntoViewIfNeeded();
+    await tick.click();
+    await page.waitForTimeout(500);
+  }
+  const finish = page.getByRole('button', { name: /Finish workout/ }).first();
+  await finish.scrollIntoViewIfNeeded();
+  await finish.click();
+  await page.waitForTimeout(1200);
+  const anyway = page.getByRole('button', { name: /Finish anyway/ }).first();
+  if (await anyway.count()) await anyway.click();
+  await page.waitForTimeout(5000);
+  await shot('n-done');
+  const picture = page.getByRole('button', { name: /^Share as a picture/ }).first();
+  await scrollTo(picture, 560);
+  await shot('n-done-share');
+  await tap('n-share', picture);
+  await page.waitForTimeout(5000);
+  await shot('n-share');
+  await go('/progress', 5000);
+  await shot('n-progress');
+  const workout = await page.evaluate(async (base) => {
+    const token = localStorage.getItem('gymgo.session.v1');
+    const response = await fetch(`${base}/_gymgo/api/training`, { headers: { authorization: `Bearer ${token}` } });
+    const { sessions } = await response.json();
+    return sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0].id;
+  }, BASE);
+  // The same account in a laptop's browser: the workout just logged on the phone is there.
+  const laptop = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce', timezoneId: 'Australia/Melbourne', geolocation: PARK, permissions: ['geolocation'] });
+  await laptop.addInitScript(setup, { token: TOKEN, appearance: 'dark' });
+  await usePage(laptop);
+  for (const [route, name] of [[`/feed/${workout}`, 'n-desk-workout'], ['/progress', 'n-desk-progress']]) {
+    await go(route, 7000);
+    await shot(name);
+  }
   }
 
   save();

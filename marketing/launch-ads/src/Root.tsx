@@ -1,5 +1,5 @@
 /**
- * The four launch ads, registered as compositions (1080 x 1920, 30 fps), each
+ * The launch ads, registered as compositions (1080 x 1920, 30 fps), each
  * with its script as props. Every script is held to the caption rules before
  * anything renders: one idea a scene, at most two lines, a scene at least a
  * beat, a hook before the drop.

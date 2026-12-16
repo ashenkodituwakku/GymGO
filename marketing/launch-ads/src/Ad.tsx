@@ -10,6 +10,7 @@
 import { AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { AdScript, Callout, Cam, CaptionStyle, Sfx } from './ads';
 import { dropAt, sceneTotal } from './ads';
+import { BROWSER_BAR, BrowserBar, HomeScreenDrawn, Laptop, NotesScreen, type Browser } from './Drawn';
 import { EndCard } from './EndCard';
 import { BEAT, CALLOUT_MIDDLE, CALLOUT_WIDTH, FOCUS_Y, HEIGHT, POINT, WIDTH, beats, color, font, phone, phoneHeight, safe, screenHeight, type } from './theme';
 
@@ -21,8 +22,13 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const MOVE = 10;
 /** Frames two screens of the app cross-fade over (the app's own change, not a cut). */
 const FADE = 3;
+/** Frames an app takes to open from its icon on the Home Screen. */
+const GROW = 10;
+/** Frames into the Home Screen's shot that GymGO's icon lands. */
+const ICON_LANDS = 8;
 
-type Placed = { src: string; start: number; cam: Cam; scene: number };
+type Point = { x: number; y: number };
+type Placed = { src: string; start: number; cam: Cam; scene: number; browser?: Browser; grow?: Point };
 type PlacedTap = { x: number; y: number; at: number };
 type PlacedCaption = { lines: string[]; style: CaptionStyle; start: number; end: number; index: number };
 type PlacedCallout = Callout & { start: number; end: number; index: number };
@@ -37,6 +43,8 @@ function layout(script: AdScript) {
   const callouts: PlacedCallout[] = [];
   const sounds: PlacedSfx[] = [];
   const glows: Span[] = [];
+  const laptops: Array<Span & { src: string }> = [];
+  const flashes: number[] = [];
   const sceneStarts: number[] = [];
   let start = 0;
   script.scenes.forEach((scene, index) => {
@@ -45,35 +53,39 @@ function layout(script: AdScript) {
     captions.push({ lines: scene.caption, style: scene.style ?? 'caption', start, end, index });
     for (const shot of scene.shots) {
       const previous = shots[shots.length - 1];
-      shots.push({ src: shot.src, start: start + shot.at, cam: shot.cam ?? previous?.cam ?? { s: 1 }, scene: index });
+      shots.push({ src: shot.src, start: start + shot.at, cam: shot.cam ?? previous?.cam ?? { s: 1 }, scene: index, browser: shot.browser, grow: shot.grow });
     }
     for (const tap of scene.taps ?? []) taps.push({ x: tap.x, y: tap.y, at: start + tap.at });
     if (scene.callout) callouts.push({ ...scene.callout, start: start + scene.callout.at, end, index });
     for (const sound of scene.sfx ?? []) sounds.push({ ...sound, start: start + sound.at });
     if (scene.glow) glows.push({ start, end });
+    if (scene.laptop) laptops.push({ src: scene.laptop, start, end });
+    for (const at of scene.flash ?? []) flashes.push(start + at);
     start = end;
   });
-  return { shots, taps, captions, callouts, sounds, glows, sceneStarts };
+  return { shots, taps, captions, callouts, sounds, glows, laptops, flashes, sceneStarts };
 }
 
 /**
  * Where the phone sits for a framing. It grows from its top edge (every line
  * of the app stays whole, edge to edge), and rises only as far as it must to
  * bring the focus point to the middle of the canvas, never so far that its
- * foot shows.
+ * foot shows. A framing can also set its top and move it sideways outright
+ * (the phone, small, beside a laptop).
  */
 function framing(cam: Cam) {
   const s = cam.s;
   let top = phone.top;
   if (cam.focus !== undefined) top = Math.min(top, FOCUS_Y - s * (phone.bezel + cam.focus * POINT));
   top = Math.max(top, HEIGHT - s * phoneHeight);
-  return { s, top };
+  if (cam.top !== undefined) top = cam.top;
+  return { s, top, x: cam.x ?? 0 };
 }
 
 export const Ad: React.FC<AdScript> = (script) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const { shots, taps, captions, callouts, sounds, glows, sceneStarts } = layout(script);
+  const { shots, taps, captions, callouts, sounds, glows, laptops, flashes, sceneStarts } = layout(script);
   const scenesEnd = sceneTotal(script);
   const drop = dropAt(script);
   const ending = frame >= scenesEnd;
@@ -84,7 +96,10 @@ export const Ad: React.FC<AdScript> = (script) => {
   const current = shots[index]!;
   const previous = shots[index - 1];
   const since = frame - current.start;
-  const fadeIn = previous && previous.src !== current.src && previous.scene === current.scene ? interpolate(since, [0, FADE], [0, 1], clamp) : 1;
+  const changed = previous && previous.src !== current.src && previous.scene === current.scene;
+  const fadeIn = changed ? interpolate(since, [0, FADE], [0, 1], clamp) : 1;
+  // An app opening from its icon grows over the Home Screen, which stays until it has.
+  const previousShown = changed && since < (current.grow ? GROW : FADE);
 
   // The camera eases from the last framing to this one, with a punch on every cut between scenes.
   const from = framing(previous ? previous.cam : current.cam);
@@ -92,7 +107,7 @@ export const Ad: React.FC<AdScript> = (script) => {
   const t = previous ? interpolate(since, [0, MOVE], [0, 1], { ...clamp, easing: ease }) : 1;
   const sceneStart = [...sceneStarts].reverse().find((s) => s <= frame) ?? 0;
   const punch = frame >= drop && frame < scenesEnd ? 0.045 * Math.exp(-(frame - sceneStart) / 4) : 0;
-  const cam = { s: mix(from.s, to.s, t) * (1 + punch), top: mix(from.top, to.top, t) };
+  const cam = { s: mix(from.s, to.s, t) * (1 + punch), top: mix(from.top, to.top, t), x: mix(from.x, to.x, t) };
   const lift = Math.max(0, phone.top - cam.top);
 
   // The phone comes up from below at the start, and drops away for the end card.
@@ -109,11 +124,15 @@ export const Ad: React.FC<AdScript> = (script) => {
   const glowAmount = glow ? interpolate(frame, [glow.start - 4, glow.start + 8, glow.end - 4, glow.end + 4], [0, 1, 1, 0], clamp) : 0;
   // The beat, felt: a soft pulse in the background on every kick once the music has dropped.
   const pulse = frame >= drop && frame < scenesEnd ? Math.exp(-((frame - drop) % BEAT) / 5) : 0;
+  const laptop = laptops.find((span) => frame >= span.start && frame < span.end);
+  const laptopShown = laptop ? spring({ frame: frame - laptop.start, fps, config: { damping: 16, mass: 0.7 } }) : 0;
+  const screenColor = script.dark ? '#000000' : '#F2F2F7';
 
   return (
     <AbsoluteFill style={{ fontFamily: font.family, color: color.ink, overflow: 'hidden' }}>
       <Background frame={frame} pulse={pulse} />
       {glowAmount > 0 && <Glow frame={frame} amount={glowAmount * (1 - out)} />}
+      {laptop && <Laptop src={laptop.src} shown={laptopShown} />}
 
       {/* The phone. */}
       <div
@@ -128,12 +147,12 @@ export const Ad: React.FC<AdScript> = (script) => {
           padding: phone.bezel,
           boxShadow: '0 40px 90px rgba(12, 6, 60, 0.45), 0 0 0 3px rgba(255,255,255,0.08) inset',
           transformOrigin: '50% 0',
-          transform: `perspective(2400px) translateY(${(1 - enter) * 520 + out * 1700}px) rotateX(${(1 - enter) * 16}deg) scale(${cam.s})`,
+          transform: `perspective(2400px) translateX(${cam.x}px) translateY(${(1 - enter) * 520 + out * 1700}px) rotateX(${(1 - enter) * 16}deg) scale(${cam.s})`,
         }}
       >
-        <div style={{ width: phone.screenWidth, height: screenHeight, borderRadius: phone.radius - phone.bezel, overflow: 'hidden', position: 'relative', background: '#F2F2F7' }}>
-          {previous && fadeIn < 1 && <Screen src={previous.src} />}
-          <Screen src={current.src} opacity={fadeIn} />
+        <div style={{ width: phone.screenWidth, height: screenHeight, borderRadius: phone.radius - phone.bezel, overflow: 'hidden', position: 'relative', background: screenColor }}>
+          {previous && previousShown && <Screen shot={previous} frame={frame} />}
+          <Screen shot={current} frame={frame} opacity={fadeIn} />
           {taps.map((tap) => (
             <TapRing key={`${tap.at}-${tap.x}-${tap.y}`} tap={tap} frame={frame} />
           ))}
@@ -149,13 +168,13 @@ export const Ad: React.FC<AdScript> = (script) => {
           left: 0,
           right: 0,
           top: 0,
-          height: 720,
-          background: `linear-gradient(180deg, ${color.deep} 0%, ${color.deep} 56%, rgba(42, 26, 176, 0) 100%)`,
+          height: 780,
+          background: `linear-gradient(180deg, ${color.deep} 0%, ${color.deep} 70%, rgba(42, 26, 176, 0) 100%)`,
           opacity: interpolate(lift, [0, 140], [0, 1], clamp) * (1 - out),
         }}
       />
 
-      {callout && calloutIn > 0 && <CalloutCard callout={callout} shown={calloutIn * calloutOut} />}
+      {callout && calloutIn > 0 && <CalloutCard callout={callout} shown={calloutIn * calloutOut} background={screenColor} />}
 
       <LivePill frame={frame} hidden={out} />
       {caption && !ending && <Caption caption={caption} frame={frame} />}
@@ -163,8 +182,11 @@ export const Ad: React.FC<AdScript> = (script) => {
       {/* A flash where the beat drops, and where the end card lands. */}
       <Flash frame={frame} at={drop} strength={0.5} />
       <Flash frame={frame} at={scenesEnd} strength={0.7} />
+      {flashes.map((at) => (
+        <Flash key={`f${at}`} frame={frame} at={at} strength={0.35} />
+      ))}
 
-      {frame >= scenesEnd - 2 && <EndCard frame={frame - scenesEnd} />}
+      {frame >= scenesEnd - 2 && <EndCard frame={frame - scenesEnd} tagline={script.endLine} />}
 
       <Soundtrack script={script} drop={drop} scenesEnd={scenesEnd} sceneStarts={sceneStarts} taps={taps} sounds={sounds} />
     </AbsoluteFill>
@@ -390,17 +412,49 @@ const Caption: React.FC<{ caption: PlacedCaption; frame: number }> = ({ caption,
   );
 };
 
-/** A screen of the app exactly as shot. */
-const Screen: React.FC<{ src: string; opacity?: number }> = ({ src, opacity = 1 }) => (
-  <Img src={staticFile(`shots/${src}.png`)} style={{ position: 'absolute', left: 0, top: 0, width: phone.screenWidth, height: screenHeight, opacity }} />
-);
+/**
+ * A screen of the app exactly as shot (under a browser's address bar, for a
+ * page shot that much shorter), or one of the few drawn ones: "@notes" (the
+ * hook's note), "@home-screen" (GymGO's icon landing) and "@blank" (a page
+ * not loaded yet). One that opens from an icon grows from it.
+ */
+const Screen: React.FC<{ shot: Placed; frame: number; opacity?: number }> = ({ shot, frame, opacity = 1 }) => {
+  const { fps } = useVideoConfig();
+  const age = frame - shot.start;
+  const under = shot.browser ? BROWSER_BAR * POINT : 0;
+  const grow = shot.grow ? interpolate(age, [0, GROW], [0, 1], { ...clamp, easing: ease }) : 1;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        opacity,
+        overflow: 'hidden',
+        borderRadius: (1 - grow) * 90,
+        transform: shot.grow ? `scale(${0.12 + 0.88 * grow})` : undefined,
+        transformOrigin: shot.grow ? `${shot.grow.x * POINT}px ${shot.grow.y * POINT}px` : undefined,
+      }}
+    >
+      {shot.src === '@notes' ? (
+        <NotesScreen frame={frame} />
+      ) : shot.src === '@home-screen' ? (
+        <HomeScreenDrawn age={age} fps={fps} landAt={ICON_LANDS} />
+      ) : shot.src === '@blank' ? (
+        <AbsoluteFill style={{ background: '#000000' }} />
+      ) : (
+        <Img src={staticFile(`shots/${shot.src}.png`)} style={{ position: 'absolute', left: 0, top: under, width: phone.screenWidth, height: screenHeight - under }} />
+      )}
+      {shot.browser && <BrowserBar browser={shot.browser} age={age} />}
+    </div>
+  );
+};
 
 /**
  * A detail of the screen, enlarged: a crop of the same real screenshot (its
  * own pixels, nothing redrawn), so a line too small to read on a phone in a
  * phone can be read.
  */
-const CalloutCard: React.FC<{ callout: PlacedCallout; shown: number }> = ({ callout, shown }) => {
+const CalloutCard: React.FC<{ callout: PlacedCallout; shown: number; background: string }> = ({ callout, shown, background }) => {
   const k = CALLOUT_WIDTH / callout.box.w;
   const height = callout.box.h * k;
   const tilt = callout.index % 2 ? 1.4 : -1.4;
@@ -421,7 +475,7 @@ const CalloutCard: React.FC<{ callout: PlacedCallout; shown: number }> = ({ call
         transform: `translateY(${(1 - shown) * 60}px) rotate(${tilt * shown}deg) scale(${0.8 + 0.2 * shown})`,
       }}
     >
-      <div style={{ position: 'relative', width: CALLOUT_WIDTH, height, borderRadius: (callout.radius ?? 16) * k, overflow: 'hidden', background: '#FFFFFF' }}>
+      <div style={{ position: 'relative', width: CALLOUT_WIDTH, height, borderRadius: (callout.radius ?? 16) * k, overflow: 'hidden', background }}>
         <Img
           src={staticFile(`shots/${callout.src}.png`)}
           style={{ position: 'absolute', left: -callout.box.x * k, top: -callout.box.y * k, width: 390 * k, height: 844 * k, maxWidth: 'none' }}
@@ -457,48 +511,53 @@ const Flash: React.FC<{ frame: number; at: number; strength: number }> = ({ fram
 /**
  * The sound: GymGO's original track (music.py), a whoosh into every scene, a
  * pop as each caption lands, a tap where a finger taps, the app's own sounds
- * where the app plays them, and the end card's hit.
+ * where the app plays them, and the end card's hit. Under a voiceover
+ * (voice.py), all of it sits lower, so every word is clear.
  */
-const Soundtrack: React.FC<{ script: AdScript; drop: number; scenesEnd: number; sceneStarts: number[]; taps: PlacedTap[]; sounds: PlacedSfx[] }> = ({ drop, scenesEnd, sceneStarts, taps, sounds }) => {
+const Soundtrack: React.FC<{ script: AdScript; drop: number; scenesEnd: number; sceneStarts: number[]; taps: PlacedTap[]; sounds: PlacedSfx[] }> = ({ script, drop, scenesEnd, sceneStarts, taps, sounds }) => {
   const groove = scenesEnd - drop - 3;
   const audio = (src: string) => staticFile(`audio/${src}`);
+  // The music about 14 dB down under a voice (about 10 LU below it), the effects and the app's own sounds about 4 dB.
+  const bed = script.voice ? 0.2 : 1;
+  const app = script.voice ? 0.6 : 1;
   return (
     <>
+      {script.voice && <Audio src={audio(script.voice)} volume={1} />}
       {/* The intro's riser ends exactly where the beat drops. */}
       <Sequence from={0} durationInFrames={drop} layout="none">
-        <Audio src={audio('intro.wav')} trimBefore={Math.max(0, beats(8) - drop)} volume={0.75} />
+        <Audio src={audio('intro.wav')} trimBefore={Math.max(0, beats(8) - drop)} volume={0.75 * bed} />
       </Sequence>
       <Sequence from={drop} durationInFrames={groove} layout="none">
-        <Audio src={audio('groove.wav')} volume={(f) => interpolate(f, [0, groove - 6, groove], [0.8, 0.8, 0], clamp)} />
+        <Audio src={audio('groove.wav')} volume={(f) => interpolate(f, [0, groove - 6, groove], [0.8 * bed, 0.8 * bed, 0], clamp)} />
       </Sequence>
       <Sequence from={drop} durationInFrames={48} layout="none">
-        <Audio src={audio('hit.wav')} volume={0.45} />
+        <Audio src={audio('hit.wav')} volume={0.45 * app} />
       </Sequence>
       {sceneStarts.slice(1).map((start) => (
         <Sequence key={`w${start}`} from={start - 5} durationInFrames={14} layout="none">
-          <Audio src={audio('whoosh.wav')} volume={0.3} />
+          <Audio src={audio('whoosh.wav')} volume={0.3 * app} />
         </Sequence>
       ))}
       <Sequence from={scenesEnd - 6} durationInFrames={14} layout="none">
-        <Audio src={audio('whoosh.wav')} volume={0.4} />
+        <Audio src={audio('whoosh.wav')} volume={0.4 * app} />
       </Sequence>
       {sceneStarts.map((start) => (
         <Sequence key={`p${start}`} from={start + 1} durationInFrames={6} layout="none">
-          <Audio src={audio('pop.wav')} volume={0.22} />
+          <Audio src={audio('pop.wav')} volume={0.22 * app} />
         </Sequence>
       ))}
       {taps.map((tap) => (
         <Sequence key={`t${tap.at}`} from={tap.at} durationInFrames={4} layout="none">
-          <Audio src={audio('tap.wav')} volume={0.5} />
+          <Audio src={audio('tap.wav')} volume={0.5 * app} />
         </Sequence>
       ))}
       {sounds.map((sound) => (
         <Sequence key={`s${sound.start}${sound.src}`} from={sound.start} layout="none">
-          <Audio src={audio(sound.src)} volume={sound.volume ?? 0.8} />
+          <Audio src={audio(sound.src)} volume={(sound.volume ?? 0.8) * app} />
         </Sequence>
       ))}
       <Sequence from={scenesEnd} layout="none">
-        <Audio src={audio('end.wav')} volume={0.85} />
+        <Audio src={audio('end.wav')} volume={0.85 * app} />
       </Sequence>
     </>
   );

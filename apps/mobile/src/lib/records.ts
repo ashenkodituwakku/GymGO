@@ -48,7 +48,7 @@ export function recordSet(session: TrainingSession, record: NewRecord): LoggedSe
 /** "100 kg × 5", "15 reps" for body weight, "1:30" for a plank. */
 export function recordLine(session: TrainingSession, record: NewRecord): string {
   const set = recordSet(session, record);
-  return set ? setLine(set, session.unit) : '';
+  return set ? setLine(set, session.unit, false, record.exerciseId) : '';
 }
 
 export interface RecordMoment {

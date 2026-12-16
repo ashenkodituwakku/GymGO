@@ -56,11 +56,11 @@ export const feedExerciseName = (exercise: { exerciseId: string; name?: string }
  * assisted machine ("−20 kg × 8"); by the clock or the tape, the longest
  * ("1:30") or furthest ("24 kg × 40 m").
  */
-export function bestSetLine(sets: readonly LoggedSet[], unit: WeightUnit): string {
+export function bestSetLine(sets: readonly LoggedSet[], unit: WeightUnit, exerciseId?: string): string {
   const timed = workingSets(sets).filter(isTimedSet);
   if (timed.length > 0) {
     const best = [...timed].sort((a, b) => (b.metres ?? 0) - (a.metres ?? 0) || (b.seconds ?? 0) - (a.seconds ?? 0))[0]!;
-    return timedSetLine(best, unit);
+    return timedSetLine(best, unit, false, exerciseId);
   }
   const working = workingSets(sets).filter((set) => !isTimedSet(set));
   const weighted = working.filter((set) => set.weight !== null && set.weight > 0);

@@ -256,7 +256,7 @@ export function ExercisePicker({
           </Txt>
           <View {...searchList(LIST)}>
             {lately.map((item, index) =>
-              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id))} · ${formatDate(item.date, { day: 'numeric', month: 'short' })}`),
+              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id), item.exercise.id)} · ${formatDate(item.date, { day: 'numeric', month: 'short' })}`),
             )}
           </View>
         </>

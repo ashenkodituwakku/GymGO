@@ -704,10 +704,13 @@ workouts go to your log.
   the stopwatch counts down to it, beeps at 3, 2 and 1, buzzes at zero and
   then counts on in green. It first counts you in, 3, 2, 1, to get into
   position (Profile → Workouts → **Count in timed holds** switches that
-  off); stopping it during the count-in ticks nothing. On a rower, treadmill or air bike the **metres**
-  can go beside the time ("250 m in 0:52"), or be left blank; the finish
-  screen and the exercise's page then give the **best pace** (a rower's
-  split per 500 m, a treadmill's or bike's per km). A farmer's carry is logged by the weight carried and
+  off); stopping it during the count-in ticks nothing. On a rower the **metres**
+  can go beside the time ("250 m in 0:52"), and on a treadmill or air bike
+  the distance in **km** or **mi** (Profile → Workouts → **Distance**; miles
+  to start where roads use them, and a bare number too big for the unit,
+  such as 2000, is read as metres), or be left blank; the finish screen and
+  the exercise's page then give the **best pace** (a rower's split per
+  500 m, a treadmill's or bike's per km or per mile). A farmer's carry is logged by the weight carried and
   **metres**. A blank one stands for last time's at the same place, else
   the set above, else the plan. They have their own records (**Longest
   yet**, **Furthest yet**) and chart, add nothing to the weight lifted, and
@@ -719,7 +722,8 @@ workouts go to your log.
   after each set**, **RPE on sets**, **Last time from the same workout**,
   **Count in timed holds**, **Scroll to the next exercise** (after an
   exercise's last set, and between a superset's exercises, the page brings
-  the next one up) and **Keep the screen on**. Kept on this device.
+  the next one up), **Distance** (kilometres or miles, for a treadmill or
+  bike) and **Keep the screen on**. Kept on this device.
 - **Return moves through a set** (a keyboard's Enter, Android's Next):
   weight, then reps, then it ticks the set and goes on to the next one
   still to do (straight to the reps on a body-weight move). An iPhone's
@@ -795,6 +799,11 @@ workouts go to your log.
   time you log something is a starting point, not a record. A broken record
   gets confetti (none with Reduce Motion on) and a **record card** to share
   as a picture: the exercise, the set and the day.
+- **How far back a chart looks.** Once there's more than 3 months to show,
+  an exercise's chart (Pro) and Body measurements' chart can show the last
+  **3 months** (where they open, when that holds two days or more), the
+  last **Year**, or **All time**. A choice that would show the same as a
+  wider one isn't offered.
 - **Import workouts** (Progress): bring your log from another workout app
   as the CSV file it exports, or from GymGO's own export. The file is read
   on your device and shown first: how many workouts, from when to when,

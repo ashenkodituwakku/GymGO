@@ -79,6 +79,7 @@ import {
   unitFor,
   volumeKg,
   bestPace,
+  pacePer,
   stepWarmUps,
   warmUpSets,
   weightFor,
@@ -100,11 +101,12 @@ import { PageScroll } from '@/components/PageScroll';
 import { SessionNote } from '@/components/SessionNote';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useOverhang, type Measurable } from '@/lib/layout';
+import { distanceHeading, distanceInput, distanceWords } from '@/lib/distanceUnit';
 import { libraryDetails, libraryTitle, startSavedWorkout } from '@/lib/savedWorkouts';
 import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpdate';
 import { inOrderOf, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
 import { useTrainingLog } from '@/lib/useTraining';
-import { TYPICAL_KIT, addsWeight, exerciseName, isAssisted, knownKit, paceMetres, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
+import { TYPICAL_KIT, addsWeight, exerciseName, isAssisted, knownKit, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
 import { groupName, groupOf, leaveGroup, nextUp, restAfter, supersetCandidates, supersetWith, type GroupInfo } from '@/lib/supersets';
 import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
@@ -1080,7 +1082,7 @@ const ExerciseLog = memo(function ExerciseLog({
   // else the nearest set above this time, else the plan's ("30–45 s" → 0:30).
   const plannedLow = planLow(item.reps);
   const timedFor = (at: number, field: 'time' | 'distance'): string => {
-    const then = previousSet(last, item.sets, at, unit)?.[field];
+    const then = previousSet(last, item.sets, at, unit, false, item.exerciseId)?.[field];
     if (then) return then;
     for (let earlier = at - 1; earlier >= 0; earlier--) {
       const typed = item.sets[earlier]?.[field]?.trim();
@@ -1090,9 +1092,11 @@ const ExerciseLog = memo(function ExerciseLog({
   };
   // A rower, treadmill or air bike: how far beside how long, optional (lib/workout.ts tracksDistance).
   const distanceToo = measure === 'time' && tracksDistance(item.exerciseId);
+  // A treadmill's or bike's typed in your unit, km or miles (Workout settings → Distance); a rower's in metres.
+  const cardioIn = distanceInput(item.exerciseId, true);
   // Its distance until you type: last time's at the same place, else the set above's (never the plan's time).
   const distanceFor = (at: number): string => {
-    const then = previousSet(last, item.sets, at, unit)?.distance;
+    const then = previousSet(last, item.sets, at, unit, false, item.exerciseId)?.distance;
     if (then) return then;
     for (let earlier = at - 1; earlier >= 0; earlier--) {
       const typed = item.sets[earlier]?.distance?.trim();
@@ -1187,8 +1191,8 @@ const ExerciseLog = memo(function ExerciseLog({
         if (parseTime(time) === undefined) return setHint('Type how long it took (1:30, or 90 for 90 seconds), or use the stopwatch.');
         patch.time = time;
         if (distanceToo) {
-          const typed = tidyDistance(set.distance ?? '').trim();
-          if (typed && parseDistance(typed) === undefined) return setHint('Type how far it was in metres, or leave it blank.');
+          const typed = tidyDistance(set.distance ?? '', cardioIn).trim();
+          if (typed && parseDistance(typed, cardioIn) === undefined) return setHint(`Type how far it was in ${distanceWords(cardioIn)}, or leave it blank.`);
           const distance = typed || distanceFor(at);
           if (distance) patch.distance = distance;
         }
@@ -1383,7 +1387,7 @@ const ExerciseLog = memo(function ExerciseLog({
         <View style={styles.guides}>
           <Txt variant="footnote" color={color.labelSecondary}>
             {last
-              ? `${last.sameWorkout ? 'Last time in this workout' : 'Last time'} (${shortDate(last.date)}): ${setsSummary(last.sets, last.unit, bodyWeight)}`
+              ? `${last.sameWorkout ? 'Last time in this workout' : 'Last time'} (${shortDate(last.date)}): ${setsSummary(last.sets, last.unit, bodyWeight, item.exerciseId)}`
               : `First time logging this one.${exercise?.cue ? ` ${exercise.cue}` : ''}`}
           </Txt>
           {target ? (
@@ -1432,7 +1436,7 @@ const ExerciseLog = memo(function ExerciseLog({
           {measure === 'time' && <View style={styles.watchCol} />}
           {distanceToo && (
             <Txt variant="caption" color={color.labelSecondary} style={styles.inputCol}>
-              METRES
+              {distanceHeading(cardioIn)}
             </Txt>
           )}
           {/* With a time and a distance, both boxes show last time's, so no Previous column to squeeze them. */}
@@ -1566,7 +1570,7 @@ const ExerciseLog = memo(function ExerciseLog({
                   onChangeText={(distance) => setAt(at, { distance })}
                   onBlur={() => {
                     const typed = set.distance ?? '';
-                    const tidy = tidyDistance(typed);
+                    const tidy = tidyDistance(typed, cardioIn);
                     if (tidy !== typed) setAt(at, { distance: tidy });
                   }}
                   placeholder={distanceFor(at) || '—'}
@@ -1575,7 +1579,7 @@ const ExerciseLog = memo(function ExerciseLog({
                   inputMode="decimal"
                   editable={!set.done}
                   style={[styles.input, set.done && styles.inputDone]}
-                  accessibilityLabel={`${name}, ${tags[at]!.spoken} distance in metres, blank for none`}
+                  accessibilityLabel={`${name}, ${tags[at]!.spoken} distance in ${distanceWords(cardioIn)}, blank for none`}
                 />
               )}
             </>
@@ -1627,7 +1631,7 @@ const ExerciseLog = memo(function ExerciseLog({
             </>
           )}
           {(() => {
-            const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight) : null;
+            const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight, item.exerciseId) : null;
             // A hold's Previous is a time, a carry's a distance; last time's reps don't go in their boxes.
             if (!previous || distanceToo || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
             // Tap to copy last time's set in, while the set's still to do.
@@ -2156,11 +2160,11 @@ function Summary({
                     {exerciseName(logged.exerciseId)}
                   </Txt>
                   <Txt variant="footnote" color={color.labelSecondary}>
-                    {setsSummary(logged.sets, unit, addsWeight(logged.exerciseId))}
+                    {setsSummary(logged.sets, unit, addsWeight(logged.exerciseId), logged.exerciseId)}
                   </Txt>
                   {/* A rower's split or a treadmill's pace, from its quickest set. */}
                   {(() => {
-                    const per = paceMetres(logged.exerciseId);
+                    const per = pacePer(logged.exerciseId);
                     const pace = per ? bestPace(logged.sets, per) : null;
                     return pace ? (
                       <Txt variant="footnote" color={color.labelSecondary}>

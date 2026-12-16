@@ -755,6 +755,20 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Chart ranges, km or miles for cardio** (16 Dec, Update 331).
+  lib/chartRange.ts picks which of 3 months, Year and All time to offer
+  (`rangesFor`: each must show more than the last, none empty) and where a
+  chart opens (`defaultRange`: the shortest with two points). Distances stay
+  in metres everywhere; lib/distanceUnit.ts only changes what's typed and
+  shown. Its unit is module state set during the app-state provider's render
+  (as `setReaderCountry` is), so labels needn't be passed it. `followsUnit`
+  (exercise id, has a time) decides: treadmill and bike yes, rower
+  (`paceMetres` 500) and carries no; that's why `setsSummary`, `setLine`,
+  `timedSetLine`, `bestSetLine` and `previousSet` now take an optional
+  exercise id. A draft's distance text is in its box's unit; `readDistance`
+  reads bare numbers at or above 50 km / 31 mi as metres, so older drafts
+  and habits ("5000") still work, and `typedDistance` writes text that reads
+  back to the same metres (up to 4 decimals in miles, "60 km" with its unit).
 - **Assisted pull-ups, chin-ups and dips** (15 Dec, Update 330). A helped
   set's weight is kept below zero (−20 is 20 kg of help), so nothing needs an
   exercise list to read it: records (`leastAssistKg`, kind `assist`), volume

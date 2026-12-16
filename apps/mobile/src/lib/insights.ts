@@ -275,7 +275,7 @@ export function workoutShareText(session: TrainingSession, records: NewRecord[])
     lines.push(`New record${records.length === 1 ? '' : 's'}: ${records.map((record) => `${exerciseName(record.exerciseId)} (${RECORD_KIND[record.kind]})`).join(', ')}`);
   }
   lines.push('');
-  for (const logged of session.exercises) lines.push(`${exerciseName(logged.exerciseId)}: ${setsSummary(logged.sets, unit, addsWeight(logged.exerciseId))}`);
+  for (const logged of session.exercises) lines.push(`${exerciseName(logged.exerciseId)}: ${setsSummary(logged.sets, unit, addsWeight(logged.exerciseId), logged.exerciseId)}`);
   lines.push('', 'Logged with GymGO');
   return lines.join('\n');
 }

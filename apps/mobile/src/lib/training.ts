@@ -54,7 +54,8 @@ export {
   type WeightUnit,
 } from '@gymgo/domain';
 import { formatDate } from './dates';
-import { isAssisted } from './workout';
+import { cardioDistanceLabel, distanceInput, distanceUnit, followsUnit, METRES_PER_MILE, readDistance, typedDistance, type DistanceInput } from './distanceUnit';
+import { isAssisted, paceMetres } from './workout';
 
 /** Pounds where gyms load in pounds (the US and the two others that don't use metric); kilograms everywhere else. */
 export function unitFor(country: string | null | undefined): WeightUnit {
@@ -184,12 +185,13 @@ const repsOf = (set: LoggedSet) => (set.kind === 'failure' ? `${set.reps} to fai
  * One set by the clock or the tape: "1:30", "45 s", "20 kg · 1:00" (a plate
  * on a plank), "24 kg × 40 m" (a carry), "400 m in 1:45".
  */
-export function timedSetLine(set: LoggedSet, unit: WeightUnit, clock = false): string {
+export function timedSetLine(set: LoggedSet, unit: WeightUnit, clock = false, exerciseId?: string): string {
   const weight = set.weight !== null && set.weight > 0 ? formatWeight(set.weight, unit) : null;
   // In a list with a minute or more in it, every time as a clock ("1:15, 0:45"), not "1:15, 45 s".
   const said = (seconds: number) => (clock ? clockLabel(seconds) : secondsLabel(seconds));
   if (set.metres) {
-    const far = distanceLabel(set.metres);
+    // A treadmill's or bike's beside its time in your unit (km or mi); a rower's or a carry's in metres.
+    const far = followsUnit(exerciseId, !!set.seconds) ? cardioDistanceLabel(set.metres) : distanceLabel(set.metres);
     const line = set.seconds ? `${far} in ${said(set.seconds)}` : far;
     return weight ? `${weight} × ${line}` : line;
   }
@@ -198,8 +200,8 @@ export function timedSetLine(set: LoggedSet, unit: WeightUnit, clock = false): s
 }
 
 /** Any one set, as a line: "100 kg × 5", "12 reps", "+10 kg × 8" (`added` to body weight), "1:30", "24 kg × 40 m". */
-export function setLine(set: LoggedSet, unit: WeightUnit, added = false): string {
-  if (isTimedSet(set)) return timedSetLine(set, unit);
+export function setLine(set: LoggedSet, unit: WeightUnit, added = false, exerciseId?: string): string {
+  if (isTimedSet(set)) return timedSetLine(set, unit, false, exerciseId);
   return set.weight !== null && set.weight !== 0 ? `${weightShown(set.weight, unit, added)} × ${set.reps}` : repsWords([set.reps]);
 }
 
@@ -211,11 +213,11 @@ export function setLine(set: LoggedSet, unit: WeightUnit, added = false): string
  * body-weight move: lib/workout.ts addsWeight), a weight is what was added
  * to you: "+10 kg × 8".
  */
-export function setsSummary(sets: LoggedSet[], unit: WeightUnit, added = false): string {
+export function setsSummary(sets: LoggedSet[], unit: WeightUnit, added = false, exerciseId?: string): string {
   const timed = workingSets(sets).filter(isTimedSet);
   if (timed.length > 0) {
     const clock = timed.length > 1 && timed.some((set) => (set.seconds ?? 0) >= 60);
-    const parts = timed.map((set) => timedSetLine(set, unit, clock));
+    const parts = timed.map((set) => timedSetLine(set, unit, clock, exerciseId));
     const warmUps = warmUpCount(sets);
     if (warmUps) parts.push(`${warmUps} warm-up${warmUps === 1 ? '' : 's'}`);
     return parts.join(', ');
@@ -462,10 +464,24 @@ export function exerciseTotals(sessions: readonly TrainingSession[], exerciseId:
 }
 
 /**
- * The best pace in some sets with both a time and a distance, per 500 m
- * or per km: "1:44 /500 m", "5:12 /km". Null when no set has both.
+ * How far a pace is per, in metres: a rower's split per 500 m, a treadmill's
+ * or bike's per km, or per mile in miles (lib/distanceUnit.ts); null for
+ * cardio with no distance.
  */
-export function bestPace(sets: readonly LoggedSet[], per: 500 | 1000): { secondsPer: number; label: string } | null {
+export function pacePer(exerciseId: string): number | null {
+  const per = paceMetres(exerciseId);
+  return per === 1000 && distanceUnit() === 'mi' ? METRES_PER_MILE : per;
+}
+
+/** What a pace is per, said: "500 m", "km", "mile". */
+export const paceWord = (per: number) => (per === 500 ? '500 m' : per === 1000 ? 'km' : 'mile');
+
+/**
+ * The best pace in some sets with both a time and a distance, per 500 m,
+ * per km or per mile (`pacePer`): "1:44 /500 m", "5:12 /km". Null when no
+ * set has both.
+ */
+export function bestPace(sets: readonly LoggedSet[], per: number): { secondsPer: number; label: string } | null {
   let best: number | null = null;
   for (const set of workingSets(sets)) {
     if (!set.seconds || !set.metres) continue;
@@ -475,8 +491,8 @@ export function bestPace(sets: readonly LoggedSet[], per: 500 | 1000): { seconds
   return best === null ? null : { secondsPer: best, label: paceLabel(best, per) };
 }
 
-/** "1:44 /500 m", "5:12 /km". */
-export const paceLabel = (secondsPer: number, per: 500 | 1000) => `${clockLabel(Math.round(secondsPer))} /${per === 500 ? '500\u00a0m' : 'km'}`;
+/** "1:44 /500 m", "5:12 /km", "8:22 /mi". */
+export const paceLabel = (secondsPer: number, per: number) => `${clockLabel(Math.round(secondsPer))} /${per === 500 ? '500\u00a0m' : per === 1000 ? 'km' : 'mi'}`;
 
 // --- Over time -------------------------------------------------------------------
 
@@ -507,12 +523,12 @@ export const ASSIST_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; 
 /** The charts for work by the clock (a plank) or the tape (a carry); pace for a rower's, treadmill's or bike's sets with both. */
 export const TIMED_METRICS: ReadonlyArray<{ id: ExerciseMetric; label: string; title: string; about: string }> = [
   { id: 'longest', label: 'Longest', title: 'Longest set', about: 'Each point is your longest set that day, in seconds.' },
-  { id: 'furthest', label: 'Furthest', title: 'Furthest set', about: 'Each point is your furthest set that day, in metres.' },
-  { id: 'pace', label: 'Pace', title: 'Best pace', about: 'Each point is your quickest set that day, as the time it took for each 500 m on a rower, or each km on a treadmill or bike. Lower is quicker.' },
+  { id: 'furthest', label: 'Furthest', title: 'Furthest set', about: 'Each point is your furthest set that day.' },
+  { id: 'pace', label: 'Pace', title: 'Best pace', about: 'Each point is your quickest set that day, as the time it took for each 500 m on a rower, or each km or mile on a treadmill or bike. Lower is quicker.' },
 ];
 
 /** One session's value for a metric, in kg (or reps, seconds, metres, or seconds per `per` metres for pace); 0 when it has none (a body-weight set has no weight). */
-function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetric, per: 500 | 1000 = 500): number {
+function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetric, per = 500): number {
   const all = workingSets(sets);
   // A weight's charts count lifts in reps; a plank's plate isn't a lift.
   const working = metric === 'longest' || metric === 'furthest' || metric === 'pace' ? all : all.filter((set) => !isTimedSet(set));
@@ -553,7 +569,7 @@ function sessionValue(sets: LoggedSet[], unit: WeightUnit, metric: ExerciseMetri
  * nothing to count (no weight, for a weight) is left out. Pace is per `per`
  * metres.
  */
-export function exerciseSeries(sessions: TrainingSession[], exerciseId: string, metric: ExerciseMetric = 'e1rm', per: 500 | 1000 = 500): Array<{ date: string; kg: number }> {
+export function exerciseSeries(sessions: TrainingSession[], exerciseId: string, metric: ExerciseMetric = 'e1rm', per = 500): Array<{ date: string; kg: number }> {
   const total = metric === 'sessionVolume' || metric === 'reps';
   const lower = metric === 'pace' || metric === 'help';
   const points: Array<{ date: string; kg: number; day: string }> = [];
@@ -806,21 +822,17 @@ export function tidyTime(text: string): string {
 
 /**
  * A typed distance, in metres: "40" or "40 m" is 40, "1.2 km" is 1,200,
- * "0,4km" is 400. Whole metres, 1 m to 100 km; anything else is undefined.
+ * "0,4km" is 400. In a km or mile box (cardio, lib/distanceUnit.ts) a bare
+ * number is in that unit ("5.2" is 5,200 m, or 8,369 m in miles), unless
+ * it's too big to be (a rower's "2000" is metres). Whole metres, 1 m to
+ * 100 km; anything else is undefined.
  */
-export function parseDistance(text: string): number | undefined {
-  const clean = text.trim().toLowerCase().replace(',', '.');
-  const match = /^(\d{1,6}(?:\.\d{1,3})?)\s*(m|metres?|meters?|km|kms|kilometres?|kilometers?)?$/.exec(clean);
-  if (!match) return undefined;
-  const value = Number(match[1]) * (match[2]?.startsWith('k') ? 1000 : 1);
-  const metres = Math.round(value);
-  return metres >= 1 && metres <= 100_000 ? metres : undefined;
-}
+export const parseDistance = (text: string, input: DistanceInput = 'm'): number | undefined => readDistance(text, input);
 
-/** A typed distance tidied to whole metres ("1.2 km" → "1200"); unreadable comes back as typed. */
-export function tidyDistance(text: string): string {
-  const metres = parseDistance(text);
-  return metres === undefined ? text : String(metres);
+/** A typed distance tidied to the box's unit ("1.2 km" → "1200" in metres, "2000" → "2" in km); unreadable comes back as typed. */
+export function tidyDistance(text: string, input: DistanceInput = 'm'): string {
+  const metres = parseDistance(text, input);
+  return metres === undefined ? text : typedDistance(metres, input);
 }
 
 /**
@@ -963,7 +975,8 @@ export function draftToLogged(items: Array<{ exerciseId: string; sets: DraftSet[
           const seconds = parseTime(set.time ?? '');
           // A carry's distance, or one given beside a time (a rower's metres): optional there, and left out if it doesn't read.
           const typedDistance = (set.distance ?? '').trim();
-          const metres = item.measure === 'distance' || typedDistance ? parseDistance(typedDistance) : undefined;
+          // A treadmill's or bike's is in your unit, km or mi; a rower's or a carry's in metres.
+          const metres = item.measure === 'distance' || typedDistance ? parseDistance(typedDistance, distanceInput(item.exerciseId, item.measure === 'time')) : undefined;
           if (weight === undefined || (item.measure === 'time' ? seconds === undefined : metres === undefined)) return [];
           return [{ weight, reps: 0, ...(seconds !== undefined ? { seconds } : {}), ...(metres !== undefined ? { metres } : {}), ...(set.kind ? { kind: set.kind } : {}) }];
         }

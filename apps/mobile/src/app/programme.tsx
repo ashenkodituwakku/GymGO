@@ -348,7 +348,7 @@ function Running({ programme }: { programme: Programme }) {
       const target = programmeTarget(last, reps, unit, progress.easier);
       if (target) return `Next: ${target.weight !== null ? `${weightShown(target.weight, unit, addsWeight(exerciseId))} × ${target.reps}` : `${target.reps} reps`}. ${target.why}`;
     }
-    return last ? `Last time: ${setsSummary(last.sets, last.unit, addsWeight(exerciseId))}` : 'First time. Start light.';
+    return last ? `Last time: ${setsSummary(last.sets, last.unit, addsWeight(exerciseId), exerciseId)}` : 'First time. Start light.';
   }
 }
 

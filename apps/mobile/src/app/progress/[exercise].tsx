@@ -16,7 +16,7 @@ import { AskGymPal } from '@/components/AskGymPal';
 import { ExerciseNote } from '@/components/ExerciseNote';
 import { ProgressChart } from '@/components/ProgressChart';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { Chip, PrimaryButton, Txt } from '@/components/ui';
+import { Chip, PrimaryButton, Segmented, Txt } from '@/components/ui';
 import { ListSkeleton } from '@/components/Skeleton';
 import { useApp } from '@/lib/app-state';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
@@ -34,6 +34,8 @@ import {
   formatWeight,
   fromKg,
   paceLabel,
+  pacePer,
+  paceWord,
   personalRecords,
   repRecords,
   repsWords,
@@ -45,13 +47,15 @@ import {
 import { useOwnTraining } from '@/lib/ownTraining';
 import { useTrainingLog } from '@/lib/useTraining';
 import { alternativesFor, kitText } from '@/lib/exerciseLibrary';
-import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, isAssisted, paceMetres, setMeasure, tracksDistance } from '@/lib/workout';
+import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, isAssisted, setMeasure, tracksDistance } from '@/lib/workout';
+import { METRES_PER_MILE, cardioDistanceLabel, distanceUnit, followsUnit } from '@/lib/distanceUnit';
 import { usePageTitle } from '@/lib/pageTitle';
 import { MuscleFigures } from '@/components/MuscleFigures';
 import { PageScroll } from '@/components/PageScroll';
 import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { formatDate } from '@/lib/dates';
+import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
 
 /** Sessions listed under Every time before Show older. */
 const EVERY_TIME_ROWS = 20;
@@ -84,9 +88,11 @@ export default function ExerciseProgressScreen() {
   // A plank's chart is its longest set, a carry's its furthest; nothing else of a weight's applies.
   const measure = setMeasure(exerciseId);
   // A rower's or treadmill's sets can have metres beside their time: both charts, once there's a distance.
-  // And its pace: a set's time for each 500 m (a rower's split) or km.
+  // And its pace: a set's time for each 500 m (a rower's split), or each km or mile (Workout settings → Distance).
   const both = measure === 'time' && tracksDistance(exerciseId) && record?.furthestMetres != null;
-  const chartPer = paceMetres(exerciseId) ?? 500;
+  // A treadmill's or bike's distance in your unit, km or mi; a rower's or a carry's in metres.
+  const cardio = followsUnit(exerciseId, measure === 'time');
+  const chartPer = pacePer(exerciseId) ?? 500;
   // A move done at body weight (a pull-up, a push-up) charts its reps, and its weights too once one's been added.
   const bodyWeight = measure === 'reps' && (addsWeight(exerciseId) || (record !== null && record.heaviestKg === null && record.mostReps !== null));
   const weighted = record?.heaviestKg != null;
@@ -119,6 +125,11 @@ export default function ExerciseProgressScreen() {
               : 'e1rm';
   const [noting, setNoting] = useState(false);
   const series = useMemo(() => exerciseSeries(log.sessions, exerciseId, metric, chartPer), [log.sessions, exerciseId, metric, chartPer]);
+  // How far back it looks: the last 3 months, the last year or all time, once there's more than 3 months to show.
+  const [range, setRange] = useState<ChartRange | null>(null);
+  const ranges = useMemo(() => rangesFor(series), [series]);
+  const shownRange = range && ranges.includes(range) ? range : defaultRange(series);
+  const shownSeries = useMemo(() => (ranges.length ? inRange(series, shownRange) : series), [series, ranges, shownRange]);
   const shownMetric = [...EXERCISE_METRICS, ...BODY_METRICS, ...ASSIST_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
   const reps = useMemo(() => repRecords(log.sessions, exerciseId), [log.sessions, exerciseId]);
   // Each record it's broken, newest first (lib/records.ts).
@@ -140,7 +151,7 @@ export default function ExerciseProgressScreen() {
   // Over the whole log: sets, reps, weight lifted, and when you last did it.
   const totals = useMemo(() => exerciseTotals(log.sessions, exerciseId), [log.sessions, exerciseId]);
   // A rower's best split, or a treadmill's or bike's best pace, over every session.
-  const per = paceMetres(exerciseId);
+  const per = pacePer(exerciseId);
   const pace = useMemo(() => (per ? bestPace(done.flatMap((session) => session.exercises.filter((item) => item.exerciseId === exerciseId).flatMap((item) => item.sets)), per) : null), [per, done, exerciseId]);
   const swaps = useMemo(() => (exercise ? alternativesFor(exercise) : []), [exercise]);
 
@@ -279,8 +290,8 @@ export default function ExerciseProgressScreen() {
           {record.e1rmKg !== null && <Fact label="1-rep max" value={formatWeight(Math.round(fromKg(record.e1rmKg, unit)), unit)} detail="estimated" />}
           {/* By the clock or the tape: the longest or furthest set. */}
           {record.longestSeconds !== null && <Fact label="Longest" value={secondsLabel(record.longestSeconds)} detail="in one set" />}
-          {record.furthestMetres !== null && <Fact label="Furthest" value={distanceLabel(record.furthestMetres)} detail="in one set" />}
-          {pace && <Fact label="Best pace" value={pace.label.split(' /')[0]!} detail={`per ${per === 500 ? '500 m' : 'km'}`} />}
+          {record.furthestMetres !== null && <Fact label="Furthest" value={cardio ? cardioDistanceLabel(record.furthestMetres) : distanceLabel(record.furthestMetres)} detail="in one set" />}
+          {pace && per && <Fact label="Best pace" value={pace.label.split(' /')[0]!} detail={`per ${paceWord(per)}`} />}
           <Fact label="Sessions" value={String(record.sessions)} detail={totals.last ? `last ${dayLabel(totals.last)}` : undefined} />
           {totals.sets > 0 && (
             <Fact
@@ -403,10 +414,11 @@ export default function ExerciseProgressScreen() {
           )}
           {series.length > 0 ? (
             <ProgressChart
-              points={series}
+              // Cardio's furthest in your unit, km or mi (kept in metres); a carry's in metres.
+              points={metric === 'furthest' && cardio ? shownSeries.map((point) => ({ date: point.date, kg: point.kg / (distanceUnit() === 'mi' ? METRES_PER_MILE : 1000) })) : shownSeries}
               unit={unit}
               title={shownMetric.title}
-              count={metric === 'reps' || metric === 'bestReps' ? 'reps' : metric === 'longest' ? 's' : metric === 'furthest' ? 'm' : undefined}
+              count={metric === 'reps' || metric === 'bestReps' ? 'reps' : metric === 'longest' ? 's' : metric === 'furthest' ? (cardio ? distanceUnit() : 'm') : undefined}
               format={metric === 'pace' ? (value) => paceLabel(value, chartPer) : undefined}
               axis={metric === 'pace' ? (value) => clockLabel(Math.round(value)) : undefined}
               lowerBetter={metric === 'pace' || metric === 'help'}
@@ -424,6 +436,7 @@ export default function ExerciseProgressScreen() {
                       : 'This chart needs a set with a weight on it.'}
             </Txt>
           )}
+          {ranges.length > 0 && <Segmented options={CHART_RANGES.filter((item) => ranges.includes(item.id)).map(({ id, label }) => ({ value: id, label }))} value={shownRange} onChange={setRange} />}
           <Txt variant="footnote" color={color.labelSecondary}>
             {measure === 'reps' ? `${shownMetric.about} Your next target shows beside the exercise when you start a workout.` : shownMetric.about}
           </Txt>
@@ -453,7 +466,7 @@ export default function ExerciseProgressScreen() {
           ))}
         {done.slice(0, everyShown).map((session, index) => {
           const logged = session.exercises.find((item) => item.exerciseId === exerciseId)!;
-          const summary = setsSummary(logged.sets, session.unit, addsWeight(exerciseId));
+          const summary = setsSummary(logged.sets, session.unit, addsWeight(exerciseId), exerciseId);
           // A trophy where it set a record, as Record history counts them.
           const records = recordsIn.get(session.id) ?? [];
           // Which workout it was in, and a tap to open it (app/feed/[id].tsx).

@@ -20,7 +20,8 @@ import { setHapticsEnabled } from './haptics';
 import { setSoundPack, setSoundsEnabled } from './sounds';
 import { FREE_SOUND_PACK, cleanSoundPack, soundPackFor, type SoundPack } from './soundPacks';
 import { currentFix, setLocationAllowed, type Fix } from './location';
-import { DEFAULT_PLACE, cityNear, cityPlace, homePlace, nearestCity, setDemoMode, setReaderCountry, whereaboutsAt, type City } from './places';
+import { DEFAULT_PLACE, cityNear, cityPlace, homePlace, nearestCity, setDemoMode, setReaderCountry, usesMiles, whereaboutsAt, type City } from './places';
+import { setDistanceUnit, type DistanceUnit } from './distanceUnit';
 import { locatedNotice } from './copy';
 import { YOUR_LOCATION, atPlace, defaultVisit, initialFilters, moveTo, reachFor, refreshVisit, tileKey, tilesAround, wantsLookup, type Filters } from './query';
 import { useAccount } from './useAccount';
@@ -104,6 +105,8 @@ export interface Prefs {
   countIn: boolean;
   /** After a set's ticked, the workout scrolls to what's next when that's another exercise (its last set, a superset's round); on unless switched off. */
   scrollNext: boolean;
+  /** Cardio's distances in kilometres or miles (lib/distanceUnit.ts); null for your country's, miles where its roads use them. */
+  distance: DistanceUnit | null;
 }
 
 const RECENTS_KEY = 'gymgo.recents.v1';
@@ -215,7 +218,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [recents, setRecents] = useState<string[]>([]);
   const [compare, setCompare] = useState<string[]>([]);
   const compareLoaded = useRef(false);
-  const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true, scrollNext: true });
+  const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true, scrollNext: true, distance: null });
   const [prefsReady, setPrefsReady] = useState(false);
   // Arcade with Pro, Marimba without: a lapsed Pro hears Marimba again, the pick kept for when it's back.
   useEffect(() => setSoundPack(soundPackFor(prefs.soundPack, billing.isPro)), [prefs.soundPack, billing.isPro]);
@@ -223,6 +226,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // both must match before anything renders.
   setDemoMode(prefs.demo);
   setReaderCountry(prefs.country);
+  // Cardio's distances, typed and shown: yours, else your country's.
+  setDistanceUnit(prefs.distance ?? (prefs.country && usesMiles(prefs.country) ? 'mi' : 'km'));
   const [here, setHere] = useState<Fix | null>(null);
 
   useEffect(() => {
@@ -246,7 +251,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const lbBar = cleanBar(value.bar?.lb, 'lb');
       const bar = { ...(kgBar !== null ? { kg: kgBar } : {}), ...(lbBar !== null ? { lb: lbBar } : {}) };
       // The limited website shows real gyms only, whatever was kept (lib/limited.ts).
-      const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false, scrollNext: value.scrollNext !== false };
+      const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false, scrollNext: value.scrollNext !== false, distance: value.distance === 'km' || value.distance === 'mi' ? value.distance : null };
       setHapticsEnabled(next.haptics);
       setSoundsEnabled(next.sounds);
       setLocationAllowed(next.location);

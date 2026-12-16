@@ -41,6 +41,7 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { calendarMonth, dayFromKey, dayKey, dayWords, shiftMonth, shortDay } from '@/lib/calendar';
 import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, minutesOf, pastWorkoutName, pastWorkoutWhen, whenFor, type EditedExercise, type SetHint } from '@/lib/sessionEdit';
+import { distanceHeading, distanceInput, distanceWords } from '@/lib/distanceUnit';
 import { previousSet } from '@/lib/previous';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { lastTime, setTags, unitFor, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
@@ -153,7 +154,7 @@ export default function SessionEditScreen() {
     if (!fresh || !draft) return null;
     const item = draft.exercises[exercise];
     if (!item) return null;
-    return previousSet(lasts.get(item.exerciseId) ?? null, item.sets, set, draft.unit, bodyWeightOnly(item.exerciseId)) ?? (item.measure === 'reps' ? aimHint(item.aim) : null);
+    return previousSet(lasts.get(item.exerciseId) ?? null, item.sets, set, draft.unit, bodyWeightOnly(item.exerciseId), item.exerciseId) ?? (item.measure === 'reps' ? aimHint(item.aim) : null);
   };
   /** As many sets as last time (up to 10), blank for their grey numbers; one for an exercise not done before. */
   const blankSets = (exerciseId: string, planned = 0): DraftSet[] => {
@@ -475,10 +476,10 @@ export default function SessionEditScreen() {
                 <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, rpeColumn && styles.narrow]}>
                   {item.measure === 'time' ? 'TIME' : item.measure === 'distance' ? 'METRES' : 'REPS'}
                 </Txt>
-                {/* A rower's or treadmill's metres, beside its time. */}
+                {/* A rower's or treadmill's distance, beside its time: in km or miles (Workout settings). */}
                 {item.measure === 'time' && tracksDistance(item.exerciseId) && (
                   <Txt variant="caption" color={color.labelSecondary} style={styles.inputCol}>
-                    METRES
+                    {distanceHeading(distanceInput(item.exerciseId, true))}
                   </Txt>
                 )}
                 <View style={styles.flex} />
@@ -554,7 +555,7 @@ export default function SessionEditScreen() {
                         keyboardType="decimal-pad"
                         inputMode="decimal"
                         style={styles.input}
-                        accessibilityLabel={`${spoken} distance in metres, blank for none`}
+                        accessibilityLabel={`${spoken} distance in ${distanceWords(distanceInput(item.exerciseId, true))}, blank for none`}
                       />
                     )}
                     <View style={styles.flex} />

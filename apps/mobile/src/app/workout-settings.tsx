@@ -2,7 +2,7 @@
  * Workout settings (Profile → Workouts): how a workout in progress
  * behaves. The rest after each set of an exercise you add, whether a rest
  * starts by itself, RPE, last time's numbers, the count-in before a hold,
- * and the screen staying on. Each is kept on this device as you change it
+ * cardio's distances in km or miles, and the screen staying on. Each is kept on this device as you change it
  * (lib/app-state.tsx prefs), the way iOS's own settings work: no Save.
  */
 
@@ -17,6 +17,7 @@ import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, space, themed } from '@/lib/theme';
+import { distanceUnit } from '@/lib/distanceUnit';
 import { restLabel } from '@/lib/training';
 
 /** The default rests on offer, in seconds; 'own' is each exercise's own suggestion. */
@@ -31,6 +32,7 @@ export default function WorkoutSettingsScreen() {
   usePageTitle('Workout settings');
   const { prefs, setPref } = useApp();
   const [choosingRest, setChoosingRest] = useState(false);
+  const [choosingDistance, setChoosingDistance] = useState(false);
   const restNow: RestOption = prefs.restDefault === null ? 'own' : (REST_OPTIONS.find((option) => option === String(prefs.restDefault)) ?? 'own');
 
   return (
@@ -88,6 +90,19 @@ export default function WorkoutSettingsScreen() {
         />
       </Group>
 
+      <Group header="Units" footer="A treadmill’s or bike’s distance and pace. A rower and a carry stay in metres.">
+        <Row
+          icon="map"
+          tile={TILE.green}
+          title="Distance"
+          value={distanceUnit() === 'mi' ? 'Miles' : 'Kilometres'}
+          onPress={() => {
+            haptic.select();
+            setChoosingDistance(true);
+          }}
+        />
+      </Group>
+
       <Group header="Screen">
         <Row
           icon="sunrise"
@@ -98,6 +113,19 @@ export default function WorkoutSettingsScreen() {
         />
       </Group>
 
+      {choosingDistance && (
+        <ChoiceSheet
+          title="Distance"
+          message="For a treadmill or bike."
+          options={[
+            { key: 'km', label: 'Kilometres' },
+            { key: 'mi', label: 'Miles' },
+          ]}
+          selected={distanceUnit()}
+          onPick={(unit) => setPref('distance', unit)}
+          onClose={() => setChoosingDistance(false)}
+        />
+      )}
       {choosingRest && (
         <ChoiceSheet
           title="Rest for exercises you add"

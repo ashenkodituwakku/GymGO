@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 331 · Charts that look back 3 months, a year or all time, and treadmills in km or miles
+
+*16 Dec 2026 · the commit "Chart ranges, and treadmill and bike distances in km or miles"*
+
+You asked for more Hevy features. Two this time.
+
+1. **How far back a chart looks.** An exercise's chart and the Body measurements chart now have **3 months**, **Year** and **All time** under them, once there's more than 3 months to show. They open on the last 3 months when that holds two days or more, so a long log no longer squeezes this season into a corner. A range with nothing in it (after a long break) isn't offered, and Year gives way to All time when nothing is older than a year. The change above the chart ("+8.8 kg since Oct 17") follows the range (apps/mobile/src/lib/chartRange.ts).
+2. **Treadmill and bike distances in km or miles.** These used to be typed in metres, so a 5 km walk was "5000". Now:
+   - Profile → Workouts has a new **Distance** setting: **Kilometres** or **Miles**. It starts on miles where roads use them (the US and the UK among others, as gym distances already do), else kilometres.
+   - A treadmill's or air bike's box reads **KM** or **MI** and takes "5.2" or "3.1". A number too big for the unit ("5000", or a sprint's "200") is still read as metres, and a unit typed with it counts ("3 km" in a miles box becomes 1.864).
+   - Last time, Previous, summaries, a friend's workout, the share picture and the exercise page show it in your unit ("2 mi in 30:00"). Pace is per km or **per mile**, and the Furthest chart is in km or mi.
+   - **A rower stays in metres** (its screen counts them, and its split is per 500 m), as do a carry and a sled push.
+   - Every distance is still kept in metres, so nothing logged changes, and a value Previous fills in reads back to exactly the same metres.
+3. **A small fix:** a chart whose values are under a tenth apart (1.86 to 2 mi, a waist that moved 3 mm) showed the same number on two gridlines. It now shows hundredths there.
+
+- Checked:
+  - domain 210, server 456 and app 868 tests (new: the ranges, every distance reading back to its metres in km and miles, rowers and carries in metres, pace per mile), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad dist331.mjs, range331.mjs), with treadmill and rower sessions over eight months and bench presses over fourteen: switching Distance to Miles and back, the MI and METRES columns, Previous, "3 km" tidied to miles, the exercise page's furthest, pace per mile and chart in miles, the 3 months, Year and All time choices on the bench press and waist charts;
+  - the sweep of 57 screens at 390 light and 1280 dark;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 330 · Assisted pull-ups, chin-ups and dips, where less help is progress
 
 *15 Dec 2026 · the commit "Assisted pull-ups, chin-ups and dips, with less help as the record"*

@@ -56,7 +56,7 @@ export const FeedCard = memo(function FeedCard({
         <View style={styles.exercises}>
           {item.exercises.slice(0, SHOWN).map((exercise, index) => {
             const sets = workingSets(exercise.sets).length;
-            const best = bestSetLine(exercise.sets, item.unit);
+            const best = bestSetLine(exercise.sets, item.unit, exercise.exerciseId);
             const records = recordsFor(item.records, exercise.exerciseId);
             return (
               <View key={`${exercise.exerciseId}-${index}`} style={styles.exercise}>

@@ -1,0 +1,225 @@
+{
+  "id": "ChestDayLive",
+  "about": "Sports-broadcast skit: one man's bench press called like a cup final, VAR and all, until GymGO settles what he lifted last time. Spoken by voice.py (ElevenLabs v3); each shot's id is a scene in src/stories/ChestDayLive.tsx. Every person in it is made up.",
+  "cast": {
+    "max": {
+      "el": "IKne3meq5aSn9XLyUdCD",
+      "stability": 0.0,
+      "about": "Charlie (premade): Australian, hyped. The play-by-play.",
+      "tempo": 1.1
+    },
+    "nigel": {
+      "el": "onwK4e9ZLuTAKqWW03F9",
+      "stability": 0.5,
+      "about": "Daniel (premade): British broadcaster. The dry one.",
+      "tempo": 1.1
+    },
+    "ref": {
+      "el": "cjVigY5qzO86Huf0OWal",
+      "tag": "[very thick French accent]",
+      "stability": 0.5,
+      "about": "Eric (premade), with a French accent. The video referee.",
+      "tempo": 1.1
+    },
+    "tess": {
+      "el": "cgSgspJ2msm6clMCkdW9",
+      "stability": 0.0,
+      "about": "Jessica (premade): bright. Pitchside.",
+      "tempo": 1.05
+    },
+    "brad": {
+      "el": "TX3LPaxmHKxFdv7VOQHJ",
+      "stability": 0.0,
+      "about": "Liam (premade): energetic. The athlete.",
+      "tempo": 1.05
+    }
+  },
+  "shots": [
+    {
+      "id": "open",
+      "lines": [
+        {
+          "who": "max",
+          "tag": "[shouting]",
+          "text": "GOOD EVENING, and welcome to the biggest night in sport!"
+        },
+        {
+          "who": "nigel",
+          "tag": "[deadpan]",
+          "text": "It's a Monday."
+        },
+        {
+          "who": "max",
+          "tag": "[shouting]",
+          "text": "INTERNATIONAL! CHEST! DAY!"
+        }
+      ]
+    },
+    {
+      "id": "walkout",
+      "lines": [
+        {
+          "who": "max",
+          "tag": "[excited]",
+          "text": "Here he comes! Brad! 200 chest days in a row!",
+          "say": "Here he comes! Brad! Two hundred chest days in a row!"
+        },
+        {
+          "who": "nigel",
+          "tag": "[dry]",
+          "text": "And no leg days. He's a protein shake on two cocktail sticks."
+        }
+      ]
+    },
+    {
+      "id": "lift",
+      "lines": [
+        {
+          "who": "max",
+          "tag": "[tense, building]",
+          "text": "He unracks. It's coming down. Down."
+        },
+        {
+          "who": "max",
+          "tag": "[whispers]",
+          "text": "It touches the chest."
+        },
+        {
+          "who": "max",
+          "tag": "[shouting]",
+          "text": "AND IT'S UP! WHAT! A! REP!"
+        }
+      ],
+      "hold": 0.5
+    },
+    {
+      "id": "var",
+      "lines": [
+        {
+          "who": "nigel",
+          "tag": "[concerned]",
+          "text": "Hold on. VAR is having a look."
+        },
+        {
+          "who": "ref",
+          "tag": "[serious]",
+          "text": "We check the bounce."
+        },
+        {
+          "who": "ref",
+          "tag": "[serious]",
+          "text": "That is not a chest. That is a trampoline. No rep.",
+          "before": 0.4
+        },
+        {
+          "who": "brad",
+          "tag": "[devastated, shouting]",
+          "text": "NOOOO!"
+        }
+      ]
+    },
+    {
+      "id": "napkin",
+      "lines": [
+        {
+          "who": "max",
+          "tag": "[urgent]",
+          "text": "Nigel, what did he lift last week?"
+        },
+        {
+          "who": "nigel",
+          "tag": "[reading slowly]",
+          "text": "The stats team have a napkin. It says: 60? 65? Big plate.",
+          "say": "The stats team have a napkin. It says: sixty? Sixty-five? Big plate."
+        },
+        {
+          "who": "max",
+          "tag": "[shouting]",
+          "text": "A NAPKIN?!"
+        }
+      ]
+    },
+    {
+      "id": "app-log",
+      "lines": [
+        {
+          "who": "max",
+          "tag": "[gasps, excited]",
+          "text": "Wait! He's got his phone out! It's GymGO!",
+          "say": "Wait! He's got his phone out! It's Gym Go!"
+        },
+        {
+          "who": "nigel",
+          "text": "Last time: 60 kilos for eight. Written down. Like an adult.",
+          "say": "Last time: sixty kilos, for eight. Written down. Like an adult."
+        }
+      ]
+    },
+    {
+      "id": "app-gold",
+      "lines": [
+        {
+          "who": "max",
+          "tag": "[excited]",
+          "text": "He goes 62 and a half...",
+          "say": "He goes sixty-two and a half..."
+        },
+        {
+          "who": "max",
+          "tag": "[shouting]",
+          "text": "IT'S GOLD! NEW! PERSONAL! RECORD!"
+        }
+      ],
+      "hold": 0.4
+    },
+    {
+      "id": "share",
+      "lines": [
+        {
+          "who": "nigel",
+          "tag": "[dry]",
+          "text": "Straight into the group chat. His mum has replied: who is this?"
+        }
+      ]
+    },
+    {
+      "id": "interview",
+      "lines": [
+        {
+          "who": "tess",
+          "tag": "[excited]",
+          "text": "Brad! Huge night! What's next?"
+        },
+        {
+          "who": "brad",
+          "tag": "[proudly]",
+          "text": "Wednesday. Chest day."
+        },
+        {
+          "who": "tess",
+          "tag": "[sweetly]",
+          "text": "And legs?",
+          "before": 0.3
+        }
+      ],
+      "hold": 1.6
+    },
+    {
+      "id": "end",
+      "lines": [
+        {
+          "who": "nigel",
+          "tag": "[sighs]",
+          "text": "Leg day: postponed. Again."
+        },
+        {
+          "who": "max",
+          "tag": "[shouting]",
+          "text": "GymGO! Know your numbers! Free at app.gymgo.site!",
+          "say": "Gym Go! Know your numbers! Free at app dot gym go dot site!"
+        }
+      ],
+      "hold": 1.4
+    }
+  ]
+}

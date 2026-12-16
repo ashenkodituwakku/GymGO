@@ -7,10 +7,12 @@
 import { Composition } from 'remotion';
 import './fonts';
 import { Story, StoryProps } from './Story';
+import { chestDayLive } from './stories/ChestDayLive';
+import { hotelGym } from './stories/HotelGym';
 import { howMuch } from './stories/HowMuch';
 import { oneMoreSet } from './stories/OneMoreSet';
 
-const STORIES: StoryProps[] = [oneMoreSet, howMuch];
+const STORIES: StoryProps[] = [oneMoreSet, howMuch, chestDayLive, hotelGym];
 const components = new Map(STORIES.map((story) => [story.timeline.id, () => <Story {...story} />]));
 
 export const Root: React.FC = () => (

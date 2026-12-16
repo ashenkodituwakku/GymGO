@@ -1,0 +1,57 @@
+{
+  "id": "HotelGym",
+  "about": "Holiday skit: the hotel's 'state-of-the-art fitness centre' is a dumbbell and a skeleton on floor minus seven, until GymGO finds a real gym nearby. Spoken by voice.py (ElevenLabs v3); each shot's id is a scene in src/stories/HotelGym.tsx. Every person, hotel and gym in it is made up.",
+  "cast": {
+    "jess": { "el": "FGY2WhTYpPnrIDTdsKH5", "stability": 0.0, "about": "Laura (premade): enthusiastic, quirky. Telling the story." },
+    "pierre": { "el": "cjVigY5qzO86Huf0OWal", "tag": "[very thick French accent]", "stability": 0.5, "about": "Eric (premade), with a French accent. The concierge." },
+    "gary": { "el": "pqHfZKP75CvOlQylNhV4", "tag": "[old, raspy]", "stability": 0.5, "about": "Bill (premade): old. The skeleton." },
+    "lifeguard": { "el": "pFZP5JQG7iQjIQuC4Bku", "tag": "[unimpressed]", "stability": 0.5, "about": "Lily (premade): British." },
+    "crab": { "el": "IKne3meq5aSn9XLyUdCD", "stability": 0.0, "about": "Charlie (premade): Australian, hyped. A personal trainer, and a crab." }
+  },
+  "shots": [
+    { "id": "brochure", "lines": [
+      { "who": "jess", "tag": "[excited]", "text": "The hotel said: state-of-the-art fitness centre!" }
+    ] },
+    { "id": "lobby", "lines": [
+      { "who": "jess", "tag": "[cheerful]", "text": "Hi! Where's the gym?" },
+      { "who": "pierre", "tag": "[warmly]", "text": "Of course, madame. Floor minus seven." },
+      { "who": "pierre", "tag": "[whispers]", "text": "Bring a torch.", "before": 0.3 }
+    ] },
+    { "id": "lift", "lines": [
+      { "who": "jess", "tag": "[nervous laugh]", "text": "Minus seven? The hotel has three floors!" }
+    ], "hold": 0.8 },
+    { "id": "reveal", "lines": [
+      { "who": "jess", "tag": "[deadpan]", "text": "State of the art.", "before": 0.4 }
+    ] },
+    { "id": "gary", "lines": [
+      { "who": "gary", "text": "You waiting for the dumbbell?" },
+      { "who": "jess", "tag": "[screams]", "text": "AAAAH!" },
+      { "who": "gary", "tag": "[sighs]", "text": "Get in line. I've been waiting since 2009.", "say": "Get in line. I've been waiting since two thousand and nine." }
+    ] },
+    { "id": "pool", "lines": [
+      { "who": "jess", "tag": "[determined]", "text": "Fine. I'll improvise." },
+      { "who": "lifeguard", "text": "Madam. That is a sun lounger." },
+      { "who": "jess", "tag": "[out of breath]", "text": "It's a bench if you believe!" }
+    ] },
+    { "id": "beach", "lines": [
+      { "who": "crab", "tag": "[excited]", "text": "Oi! Side steps! Like me! Faster! FASTER!" },
+      { "who": "jess", "tag": "[gasps]", "text": "That seagull took my protein bar!" }
+    ] },
+    { "id": "app-map", "lines": [
+      { "who": "jess", "tag": "[relieved]", "text": "So I opened GymGO. Real gyms, right near the hotel.", "say": "So I opened Gym Go. Real gyms, right near the hotel.", "before": 0.3 }
+    ] },
+    { "id": "app-prices", "lines": [
+      { "who": "jess", "text": "What a visit should cost, and what to ask before I walk in." }
+    ] },
+    { "id": "app-collect", "lines": [
+      { "who": "jess", "tag": "[excited]", "text": "Checked in, and every new gym is a card for my collection!" }
+    ], "hold": 0.4 },
+    { "id": "ending", "lines": [
+      { "who": "gary", "tag": "[delighted]", "text": "Finally. A real gym!" },
+      { "who": "crab", "tag": "[shouting]", "text": "LEG DAY, BABY!" }
+    ] },
+    { "id": "end", "lines": [
+      { "who": "jess", "tag": "[excited]", "text": "GymGO! Find a gym anywhere. Free at app.gymgo.site!", "say": "Gym Go! Find a gym anywhere. Free at app dot gym go dot site!" }
+    ], "hold": 1.4 }
+  ]
+}

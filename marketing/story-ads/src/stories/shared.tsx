@@ -34,12 +34,14 @@ export type BenchState = {
   arms?: Pose;
   position?: V3;
   rotation?: V3;
+  /** Just the bench and the bar (whoever it was has got up). */
+  nobody?: boolean;
 };
 
 /** Pressing reps: the bar's height (as reach) at frame t, `speed` reps a second-ish. */
 export const pressing = (t: number, speed = 1) => 0.55 + 0.45 * (0.5 + 0.5 * Math.cos(t * 0.16 * speed));
 
-export const BenchRig: React.FC<BenchState> = ({ sit = 0, reach = 1, rack = 0, barRacked = false, expr = 'determined', open = false, look = YOU, bend = 0, faces = false, arms, position, rotation }) => {
+export const BenchRig: React.FC<BenchState> = ({ sit = 0, reach = 1, rack = 0, barRacked = false, expr = 'determined', open = false, look = YOU, bend = 0, faces = false, arms, position, rotation, nobody = false }) => {
   const sink = -0.55 * bend;
   const tilt = RACK_TILT * rack;
   const r = mix(reach, 1, rack);
@@ -60,9 +62,9 @@ export const BenchRig: React.FC<BenchState> = ({ sit = 0, reach = 1, rack = 0, b
   return (
     <group position={position} rotation={rotation}>
       <Bench bend={bend} />
-      <group position={[PIVOT[0], PIVOT[1] + sink, PIVOT[2]]} rotation={[(-Math.PI / 2) * (1 - sit), 0, 0]}>
+      {!nobody && <group position={[PIVOT[0], PIVOT[1] + sink, PIVOT[2]]} rotation={[(-Math.PI / 2) * (1 - sit), 0, 0]}>
         <Character look={look} expr={expr} open={open} position={[0, -2, 0]} pose={{ ...pose, legL: mix(0.97, -0.8, sit), legR: mix(0.97, -0.8, sit), splay: 0.26 }} />
-      </group>
+      </group>}
       <Barbell position={onHooks ? RACKED : hand} faces={faces} />
     </group>
   );

@@ -29,6 +29,8 @@ export type PhoneProps = {
   taps?: Array<{ x: number; y: number; at: number }>;
   /** Boxes drawn on the screen around what matters. */
   rings?: Array<Box & { at: number; until?: number; color?: string; radius?: number }>;
+  /** Stickers over the screen (in points), to cover what the ad shouldn't show, like a real gym's name. */
+  covers?: Array<Box & { text: string; at?: number; until?: number; bg?: string; color?: string; size?: number; radius?: number }>;
   /** A part of the screen lifted out of the phone, bigger. */
   callouts?: Array<{ box: Box; at: number; until?: number; top: number; width: number; src?: string; radius?: number }>;
   /** The phone's width and top, in px. */
@@ -38,7 +40,7 @@ export type PhoneProps = {
   enter?: number;
 };
 
-export const Phone: React.FC<PhoneProps> = ({ c, shots, zoom, taps = [], rings = [], callouts = [], width = 600, top = 330, enter }) => {
+export const Phone: React.FC<PhoneProps> = ({ c, shots, zoom, taps = [], rings = [], covers = [], callouts = [], width = 600, top = 330, enter }) => {
   const { fps } = useVideoConfig();
   const bezel = 16;
   const screenW = width - bezel * 2;
@@ -73,6 +75,34 @@ export const Phone: React.FC<PhoneProps> = ({ c, shots, zoom, taps = [], rings =
           <div style={{ position: 'absolute', left: ox, top: oy, width: PT.w * K, height: PT.h * K }}>
             {previous && fade < 1 && <Img src={staticFile(`shots/${previous.src}.png`)} style={{ position: 'absolute', width: '100%', height: '100%' }} />}
             <Img src={staticFile(`shots/${current.src}.png`)} style={{ position: 'absolute', width: '100%', height: '100%', opacity: previous ? fade : 1 }} />
+            {covers.map((cover, i) => {
+              if (c.t < (cover.at ?? -1e9) || (cover.until !== undefined && c.t >= cover.until)) return null;
+              return (
+                <div
+                  key={`cover${i}`}
+                  style={{
+                    position: 'absolute',
+                    left: cover.x * K,
+                    top: cover.y * K,
+                    width: cover.w * K,
+                    height: cover.h * K,
+                    borderRadius: (cover.radius ?? 8) * K,
+                    background: cover.bg ?? LIME,
+                    color: cover.color ?? INK,
+                    fontFamily: FONT,
+                    fontWeight: 900,
+                    fontSize: (cover.size ?? 16) * K,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transform: 'rotate(-1.5deg)',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+                  }}
+                >
+                  {cover.text}
+                </div>
+              );
+            })}
             {rings.map((ring, i) => {
               if (c.t < ring.at || (ring.until !== undefined && c.t >= ring.until)) return null;
               const p = c.pop(ring.at, 12);

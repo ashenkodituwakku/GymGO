@@ -12,6 +12,14 @@ samples, no loops from anywhere, so nothing to license.
   wahwah.wav   a sad trombone, for a let-down
   and short effects: whoosh, pop, boom, scratch, ding, buzz, clunk, creak,
   ring, chop, smash, sparkle, tick, news, tap
+
+  For "Chest Day LIVE" and "The Hotel Gym":
+  arena.wav    a stadium anthem: stomps, claps, brass stabs, a synth lead (Em C G D, 128 BPM)
+  holiday.wav  a sunny steel-drum groove (F Dm Bb C, 112 BPM)
+  muzak.wav    lift music (Dm7 G7 Cmaj7 A7, soft vibes and organ)
+  spooky.wav   the basement: a low drone, a music box out of tune
+  and effects: crowd (a cheer), crowdbed (a murmuring crowd), boo, ooh,
+  whistle, airhorn, cricket, boing, firework, seagull, waves, doors, liftding
 """
 
 import os
@@ -449,6 +457,281 @@ def boom():
     return hit()
 
 
+# --- Chest Day LIVE, The Hotel Gym ----------------------------------------------------------
+
+def stomp():
+    """A big stadium stomp: a low thud and a slap of air."""
+    t = t_(0.35)
+    body = np.sin(2 * np.pi * (60 + 50 * np.exp(-t / 0.03)) * t) * env(0.35, 0.002, 0.12)
+    slap = band(rng.standard_normal(len(t)), 300, 2500) * env(0.35, 0.001, 0.04)
+    return body * 0.9 + slap * 0.5
+
+
+def lead(note, length, bright=3200):
+    """A bright detuned synth lead."""
+    t = t_(length)
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - 0.15) / 0.2, 0, 1)
+    return saw(hz(note) * vib, length, bright, detune=(-9, 0, 9), seed=note) * env(length, 0.01, length * 0.9)
+
+
+def arena(bars=46, bpm=128):
+    """A stadium anthem, made up: stomp stomp clap, brass stabs on Em C G D, a lead from bar 9, a build every 8."""
+    beat = 60 / bpm
+    bar_len = 4 * beat
+    n = int((bars * bar_len + 2) * SR)
+    drums, stabs, tune, bass = (np.zeros(n) for _ in range(4))
+    chords = [[64, 67, 71], [60, 64, 67], [55, 59, 62], [62, 66, 69]]
+    roots = [40, 36, 43, 38]
+    phrases = [
+        [(76, 0.5), (76, 0.5), (79, 1), (76, 0.5), (74, 0.5), (71, 1)],
+        [(72, 1), (74, 0.5), (76, 1.5), (79, 1)],
+        [(74, 0.5), (74, 0.5), (79, 1), (81, 1), (79, 1)],
+        [(78, 1.5), (76, 0.5), (74, 2)],
+    ]
+    st, c, h, k = stomp(), clap(), hat(), kick()
+    for bar in range(bars):
+        at = bar * bar_len
+        chord, root = chords[bar % 4], roots[bar % 4]
+        place(drums, st, at)
+        place(drums, st, at + beat)
+        place(drums, c * 1.2, at + 2 * beat)
+        if bar >= 4:
+            for b in range(4):
+                place(drums, k * 0.8, at + b * beat)
+                place(drums, h * 0.6, at + (b + 0.5) * beat)
+        for i, off in enumerate((0, 0.75, 1.5, 2.5, 3.0)):
+            place(stabs, sum(brass(x, 0.22 if i < 4 else 0.6, bright=3400) for x in chord) * (0.9 if i == 0 else 0.6), at + off * beat)
+        for b in range(8):
+            place(bass, bass_note(root + (12 if b % 2 else 0), 0.2), at + b * beat / 2)
+        if bar >= 8:
+            pos = 0.0
+            for note, beats in phrases[bar % 4]:
+                place(tune, lead(note, beats * beat * 0.95), at + pos * beat)
+                pos += beats
+        if bar % 8 == 7:
+            t = t_(bar_len)
+            riser = band(rng.standard_normal(len(t)), 800, 9000) * (t / bar_len) ** 2
+            place(drums, riser * 0.5, at)
+    mix = drums * 0.85 + reverb(stabs * 0.42 + tune * 0.3, mix=0.28) + bass * 0.65
+    return fade_out(mix[: int(bars * bar_len * SR)], 0.02)
+
+
+def steel(note, length=0.6):
+    """A steel drum: a struck tone with a bright inharmonic overtone."""
+    t = t_(length)
+    f = hz(note)
+    tone = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 2.0 * t) * np.exp(-t / 0.15) + 0.3 * np.sin(2 * np.pi * f * 3.02 * t) * np.exp(-t / 0.08)
+    return tone * env(length, 0.003, 0.35)
+
+
+def holiday(bars=24, bpm=112):
+    """A sunny, made-up holiday groove: steel drums, a bouncing bass, shakers and a clave."""
+    beat = 60 / bpm
+    bar_len = 4 * beat
+    n = int((bars * bar_len + 2) * SR)
+    drums, keys, bass = np.zeros(n), np.zeros(n), np.zeros(n)
+    chords = [[65, 69, 72], [62, 65, 69], [58, 62, 65], [60, 64, 67]]
+    roots = [41, 38, 46, 48]
+    tune = [[77, 81, 84, 81], [79, 77, 74, 77], [74, 77, 82, 81], [79, 76, 72, 76]]
+    k, sh, sn = kick(0.8), shaker(), snap()
+    for bar in range(bars):
+        at = bar * bar_len
+        chord, root = chords[bar % 4], roots[bar % 4]
+        for b in range(4):
+            place(drums, k * 0.7, at + b * beat)
+        for i in range(8):
+            place(drums, sh * (1 if i % 2 else 0.5), at + i * beat / 2)
+        for off in (0, 1.5, 3):
+            place(drums, sn * 0.5, at + off * beat)
+        for off, step in ((0, 0), (1.5, 12), (2, 7), (3, 12), (3.5, 7)):
+            place(bass, bass_note(root + step, 0.22), at + off * beat)
+        for off in (0.5, 1.5, 2.5, 3.5):
+            place(keys, sum(steel(x, 0.4) for x in chord) * 0.3, at + off * beat)
+        if bar >= 4:
+            for i, note in enumerate(tune[bar % 4]):
+                place(keys, steel(note + 12, 0.7) * 0.6, at + i * beat)
+                if bar % 2:
+                    place(keys, steel(note + 12, 0.4) * 0.3, at + (i + 0.5) * beat)
+    mix = drums * 0.8 + reverb(keys, mix=0.25) * 0.8 + bass * 0.7
+    return fade_out(mix[: int(bars * bar_len * SR)], 0.02)
+
+
+def muzak(seconds=9.0):
+    """Lift music: a soft organ, vibes noodling, everything a bit muffled."""
+    n = int(seconds * SR)
+    out = np.zeros(n)
+    beat = 60 / 92
+    chords = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]]
+    for bar in range(int(seconds / (4 * beat)) + 1):
+        chord = chords[bar % 4]
+        at = bar * 4 * beat
+        organ = sum(np.sin(2 * np.pi * hz(x) * t_(4 * beat)) + 0.3 * np.sin(4 * np.pi * hz(x) * t_(4 * beat)) for x in chord) * env(4 * beat, 0.08, 6)
+        place(out, organ * 0.12, at)
+        for i, x in enumerate([chord[3] + 12, chord[1] + 12, chord[2] + 12, chord[0] + 24]):
+            place(out, glock(x, 0.9) * 0.35, at + i * beat)
+    return fade_out(band(reverb(out, mix=0.3), 150, 3200), 0.5)
+
+
+def spooky(seconds=7.0):
+    """The basement: a low drone that breathes, and a music box slightly out of tune."""
+    t = t_(seconds)
+    drone = saw(hz(38) * (1 + 0.003 * np.sin(2 * np.pi * 0.3 * t)), seconds, 600, detune=(-12, 0, 14))
+    drone = band(drone, 40, 500) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.25 * t))
+    box = np.zeros(len(t))
+    for i, note in enumerate([84, 83, 79, 84, 86, 80, 79, 77, 76]):
+        place(box, glock(note + 0.3 * np.sin(i), 1.4) * 0.5, 0.4 + i * 0.62)
+    return fade_out(reverb(drone * 0.8 + box, seconds=2.4, mix=0.4), 0.6)
+
+
+def voices(seconds, pitch, spread, vowel, count=40, seed=3, glide=0.0):
+    """Many voices at once: detuned buzzes through one vowel's formants."""
+    local = np.random.default_rng(seed)
+    t = t_(seconds)
+    out = np.zeros(len(t))
+    for i in range(count):
+        f = pitch * 2 ** (local.uniform(-spread, spread) / 12) * (1 + glide * t / seconds)
+        wobble = 1 + 0.01 * np.sin(2 * np.pi * local.uniform(3, 6) * t + local.uniform(0, 6))
+        start = local.uniform(0, 0.25)
+        out += saw(f * wobble, seconds, 3000, seed=seed * 100 + i) * np.clip((t - start) / 0.3, 0, 1)
+    shaped = sum(band(out, fc * 0.8, fc * 1.25) * g for fc, g in vowel)
+    return shaped / count
+
+
+def crowd(seconds=5.0):
+    """A stadium cheer: a roar of voices and air, a few whoops riding over it."""
+    t = t_(seconds)
+    swell = np.clip(t / 0.25, 0, 1) * np.exp(-np.maximum(t - 1.2, 0) / 2.2)
+    air = band(rng.standard_normal(len(t)), 300, 4500) * (0.8 + 0.2 * np.sin(2 * np.pi * 7 * t))
+    roar = voices(seconds, 260, 6, [(700, 1.0), (1200, 0.7), (2600, 0.3)], count=30, seed=5)
+    whoops = np.zeros(len(t))
+    for i in range(10):
+        at = rng.uniform(0.1, seconds - 1.2)
+        tt = t_(0.7)
+        f = rng.uniform(500, 900) * (1 + 0.6 * np.sin(np.pi * tt / 0.7))
+        whoops[int(at * SR) : int(at * SR) + len(tt)] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / 0.7) * 0.25
+    return reverb((air * 0.6 + roar * 3 + whoops) * swell, seconds=1.8, mix=0.35)
+
+
+def crowdbed(seconds=24.0):
+    """A full stadium between plays: murmur, the odd clap and shout."""
+    t = t_(seconds)
+    murmur = band(rng.standard_normal(len(t)), 200, 2500) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.17 * t) * np.sin(2 * np.pi * 0.06 * t))
+    talk = voices(seconds, 180, 8, [(500, 1.0), (1500, 0.5)], count=16, seed=9) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.4 * t))
+    claps = np.zeros(len(t))
+    for _ in range(int(seconds * 6)):
+        place(claps, clap() * rng.uniform(0.05, 0.2), rng.uniform(0, seconds - 0.3))
+    out = reverb(murmur * 0.5 + talk * 2 + claps, seconds=2.2, mix=0.4)
+    fade = int(0.5 * SR)
+    out[:fade] *= np.linspace(0, 1, fade)
+    return fade_out(out, 0.5)
+
+
+def boo(seconds=3.0):
+    """A stadium booing: low 'ooo' voices, sagging."""
+    t = t_(seconds)
+    out = voices(seconds, 150, 4, [(330, 1.0), (750, 0.5)], count=36, seed=7, glide=-0.12)
+    return reverb(out * np.clip(t / 0.3, 0, 1) * np.exp(-np.maximum(t - 1.8, 0) / 0.6), seconds=1.8, mix=0.35)
+
+
+def ooh(seconds=2.2):
+    """A crowd's 'ooooh', rising."""
+    t = t_(seconds)
+    out = voices(seconds, 220, 5, [(400, 1.0), (850, 0.5)], count=36, seed=8, glide=0.22)
+    return reverb(out * np.clip(t / 0.25, 0, 1) * np.exp(-np.maximum(t - 1.2, 0) / 0.5), seconds=1.8, mix=0.35)
+
+
+def whistle():
+    """A referee's whistle: two short blasts and a long one, with the pea's rattle."""
+    out = np.zeros(int(1.9 * SR))
+    for at, length in ((0.0, 0.16), (0.24, 0.16), (0.52, 1.0)):
+        t = t_(length)
+        trill = 1 + 0.5 * np.sign(np.sin(2 * np.pi * 34 * t))
+        f = 2950 * (1 + 0.01 * np.sin(2 * np.pi * 34 * t))
+        tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * trill + 0.15 * band(rng.standard_normal(len(t)), 2000, 6000)
+        place(out, tone * env(length, 0.01, length * 2) * np.clip((length - t) / 0.03, 0, 1), at)
+    return out
+
+
+def airhorn():
+    """A stadium air horn: a fat, gritty chord, three blasts."""
+    out = np.zeros(int(1.8 * SR))
+    for at, length in ((0.0, 0.25), (0.32, 0.25), (0.64, 1.0)):
+        t = t_(length)
+        tone = sum(saw(hz(x) * (1 + 0.01 * np.exp(-t / 0.05)), length, 5000, seed=x) for x in (58, 62, 65, 70))
+        place(out, np.tanh(tone * 1.6) * np.clip(t / 0.01, 0, 1) * np.clip((length - t) / 0.04, 0, 1), at)
+    return out * 0.7
+
+
+def cricket():
+    """Crickets in the silence: chirps in threes."""
+    out = np.zeros(int(2.4 * SR))
+    for group in range(4):
+        for i in range(3):
+            t = t_(0.05)
+            place(out, np.sin(2 * np.pi * 4300 * t) * np.sin(np.pi * t / 0.05) * 0.6, 0.1 + group * 0.55 + i * 0.075)
+    return reverb(out, mix=0.15)
+
+
+def boing():
+    """A spring: a tone that wobbles up and settles."""
+    t = t_(0.9)
+    f = 180 + 220 * (1 - np.exp(-t / 0.08)) + 60 * np.sin(2 * np.pi * 9 * t) * np.exp(-t / 0.25)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(0.9, 0.005, 0.35)
+
+
+def firework():
+    """A firework: the whistle up, the bang, the crackle."""
+    out = np.zeros(int(2.6 * SR))
+    t = t_(0.7)
+    place(out, np.sin(2 * np.pi * np.cumsum(900 + 1400 * t) / SR) * 0.2 * np.sin(np.pi * t / 0.7), 0)
+    place(out, hit() * 0.9, 0.7)
+    for _ in range(90):
+        click = band(rng.standard_normal(int(0.01 * SR)), 1500, 9000) * rng.uniform(0.05, 0.25)
+        place(out, click, 0.8 + rng.exponential(0.35))
+    return reverb(out, seconds=2.0, mix=0.35)
+
+
+def seagull():
+    """A seagull's laugh: nasal squawks, falling."""
+    out = np.zeros(int(1.4 * SR))
+    for i, at in enumerate((0.0, 0.26, 0.48, 0.68)):
+        length = 0.22 if i < 3 else 0.4
+        t = t_(length)
+        f = (1350 - 300 * t / length) * (1 - 0.06 * i)
+        tone = saw(f, length, 6000, seed=i)
+        tone = band(tone, 900, 4000) * env(length, 0.01, length * 0.6)
+        place(out, tone, at)
+    return reverb(out, mix=0.2)
+
+
+def waves(seconds=12.0):
+    """The sea on a beach: wash in, wash out."""
+    t = t_(seconds)
+    swell = 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * t / 5.5) ** 2, 0, 1)
+    out = band(rng.standard_normal(len(t)), 150, 3500) * swell
+    fade = int(0.6 * SR)
+    out[:fade] *= np.linspace(0, 1, fade)
+    return fade_out(out, 0.6)
+
+
+def doors():
+    """Lift doors sliding open, then the bump of them stopping."""
+    t = t_(1.0)
+    slide = band(rng.standard_normal(len(t)), 120, 1200) * np.sin(np.pi * t / 1.0) * 0.6
+    out = np.zeros(int(1.3 * SR))
+    place(out, slide, 0)
+    place(out, clunk() * 0.5, 0.95)
+    return out
+
+
+def liftding():
+    """The lift arriving: two notes, down."""
+    out = np.zeros(int(1.8 * SR))
+    place(out, glock(88, 1.4), 0)
+    place(out, glock(84, 1.4), 0.32)
+    return reverb(out, mix=0.3)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     write("story.wav", story())
@@ -456,6 +739,10 @@ if __name__ == "__main__":
     write("end.wav", end_card())
     write("dun.wav", dun())
     write("wahwah.wav", wahwah())
+    write("arena.wav", arena())
+    write("holiday.wav", holiday())
+    write("muzak.wav", muzak())
+    write("spooky.wav", spooky())
     for name, make in (
         ("whoosh", whoosh),
         ("pop", pop),
@@ -472,5 +759,18 @@ if __name__ == "__main__":
         ("sparkle", sparkle),
         ("tick", tick),
         ("news", news),
+        ("crowd", crowd),
+        ("crowdbed", crowdbed),
+        ("boo", boo),
+        ("ooh", ooh),
+        ("whistle", whistle),
+        ("airhorn", airhorn),
+        ("cricket", cricket),
+        ("boing", boing),
+        ("firework", firework),
+        ("seagull", seagull),
+        ("waves", waves),
+        ("doors", doors),
+        ("liftding", liftding),
     ):
         write(f"{name}.wav", make())

@@ -6,31 +6,45 @@ track (public/audio/<id>/voice.wav) and a timeline (src/timelines/<id>.json)
 that the video is cut to: when each shot starts and ends, and when each line
 and each word is said, in frames at 30 fps.
 
-The voices are Kokoro's (Kokoro-82M, Apache 2.0), run on this machine through
-kokoro-onnx, from the export that also reports how long each sound lasts
-(onnx-community/Kokoro-82M-v1.0-ONNX-timestamped), which is what puts each
-caption word on its word.
+Two engines, chosen per character in the story's cast:
+
+- Kokoro (Kokoro-82M, Apache 2.0), run on this machine through kokoro-onnx,
+  from the export that also reports how long each sound lasts
+  (onnx-community/Kokoro-82M-v1.0-ONNX-timestamped). Cast entry:
+  {"voice": "af_heart", "speed": 1.1}.
+- ElevenLabs (eleven_v3), through its API, which reports when each character
+  is said. Cast entry: {"el": "<voice id>", "tag": "[excited]", "stability": 0.5}.
+  "tag" goes before every line of that character (an accent, a mood); a line's
+  own "tag" goes after it. Tags are performed, not said, and never captioned.
+  Every take is kept in voice-cache/ (by its text, voice and settings), so a
+  second run costs nothing; delete a take's file to ask for a new one.
 
     pip install kokoro-onnx soundfile
-    python3 voice.py [OneMoreSet HowMuch] --models DIR
+    python3 voice.py [OneMoreSet HowMuch ChestDayLive HotelGym] [--models DIR]
 
-DIR holds that export's model.onnx, saved as kokoro-timestamped.onnx, and
-voices-v1.0.bin (kokoro-onnx's model-files-v1.0 release). The voices are
-synthetic: say so where the platform asks (TikTok's AI-generated content label).
+DIR holds Kokoro's timestamped export, saved as kokoro-timestamped.onnx, and
+voices-v1.0.bin (kokoro-onnx's model-files-v1.0 release). ElevenLabs needs an
+API key in ELEVENLABS_API_KEY (or a proxy that adds it), and ffmpeg.
+
+The voices are synthetic: say so where the platform asks (TikTok's
+AI-generated content label).
 
 A line can say something other than what its caption shows ("say"), for
 numbers and addresses read out; its caption's words are then spread over the
 spoken ones by length.
 """
 
+import base64
+import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
+import urllib.request
 
 import numpy as np
-import onnxruntime as ort
 import soundfile as sf
-from kokoro_onnx import Kokoro
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
@@ -46,12 +60,26 @@ if models in args:
     args.remove(models)
 ids = args or ['OneMoreSet', 'HowMuch']
 
-kokoro = Kokoro(os.path.join(models, 'kokoro-timestamped.onnx'), os.path.join(models, 'voices-v1.0.bin'))
-session = ort.InferenceSession(os.path.join(models, 'kokoro-timestamped.onnx'), providers=['CPUExecutionProvider'])
+_kokoro = None
 
 
-def speak(text, voice, speed):
+def kokoro_engine():
+    """Kokoro's model, loaded the first time a Kokoro voice speaks."""
+    global _kokoro
+    if _kokoro is None:
+        import onnxruntime as ort
+        from kokoro_onnx import Kokoro
+
+        _kokoro = (
+            Kokoro(os.path.join(models, 'kokoro-timestamped.onnx'), os.path.join(models, 'voices-v1.0.bin')),
+            ort.InferenceSession(os.path.join(models, 'kokoro-timestamped.onnx'), providers=['CPUExecutionProvider']),
+        )
+    return _kokoro
+
+
+def speak_kokoro(text, voice, speed):
     """The line's audio, and when each of its words starts and ends (seconds)."""
+    kokoro, session = kokoro_engine()
     lang = 'en-gb' if voice.startswith('b') else 'en-us'
     phonemes = kokoro.tokenizer.phonemize(text, lang)
     tokens = kokoro.tokenizer.tokenize(phonemes)
@@ -74,14 +102,119 @@ def speak(text, voice, speed):
                 current['start'] = edges[i + 1]
             current['end'] = edges[i + 2]
     words = [w for w in words if w['start'] is not None]
-    # Trim the quiet either side.
+    return trim(wave, words)
+
+
+def trim(wave, words, sound_either_side=False):
+    """The quiet either side of the words cut off (with `sound_either_side`, only the quiet: a breath or a sigh stays)."""
     head = max(0.0, words[0]['start'] - 0.03)
     tail = min(len(wave) / RATE, words[-1]['end'] + 0.1)
+    if sound_either_side:
+        heard = np.nonzero(envelope(wave) > 0.015)[0]
+        if len(heard):
+            head = min(head, max(0.0, heard[0] / RATE - 0.03, words[0]['start'] - 1.5))
+            tail = max(tail, min(len(wave) / RATE, heard[-1] / RATE + 0.08, words[-1]['end'] + 1.0))
     wave = wave[int(head * RATE) : int(tail * RATE)]
     for w in words:
         w['start'] -= head
         w['end'] -= head
     return wave, words
+
+
+def speak_elevenlabs(text, who, line_tag):
+    """The line from ElevenLabs (cached by what was asked), and when each spoken word starts and ends."""
+    tags = ' '.join(t for t in [who.get('tag', ''), line_tag] if t)
+    asked = f'{tags} {text}'.strip()
+    settings = {'stability': who.get('stability', 0.5)}
+    if 'similarity' in who:
+        settings['similarity_boost'] = who['similarity']
+    request = {'text': asked, 'model_id': who.get('model', 'eleven_v3'), 'voice_settings': settings}
+    if 'seed' in who:
+        request['seed'] = who['seed']
+    key = hashlib.sha1(json.dumps([who['el'], request], sort_keys=True).encode()).hexdigest()[:16]
+    cache = os.path.join(HERE, 'voice-cache')
+    os.makedirs(cache, exist_ok=True)
+    path = os.path.join(cache, f'{key}.json')
+    if not os.path.exists(path):
+        call = urllib.request.Request(
+            f'https://api.elevenlabs.io/v1/text-to-speech/{who["el"]}/with-timestamps?output_format=mp3_44100_128',
+            data=json.dumps(request).encode(),
+            headers={'Content-Type': 'application/json', 'xi-api-key': os.environ.get('ELEVENLABS_API_KEY', 'proxy-injected')},
+        )
+        with urllib.request.urlopen(call, timeout=180) as response:
+            answer = json.load(response)
+        answer['asked'] = asked
+        with open(path, 'w') as out:
+            json.dump(answer, out)
+        print(f'    new take {key} ({len(asked)} characters)')
+    answer = json.load(open(path))
+    mp3 = base64.b64decode(answer['audio_base64'])
+    pcm = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-f', 'f32le', '-ac', '1', '-ar', str(RATE), '-'], input=mp3, capture_output=True, check=True).stdout
+    wave = np.frombuffer(pcm, dtype=np.float32).copy()
+    align = answer['alignment']
+    words, current, inside = [], None, False
+    for ch, s, e in zip(align['characters'], align['character_start_times_seconds'], align['character_end_times_seconds']):
+        if ch == '[':
+            inside = True
+        if inside:
+            if ch == ']':
+                inside = False
+            current = None
+            continue
+        if ch.isspace():
+            current = None
+            continue
+        if current is None:
+            current = {'text': '', 'start': None, 'end': None}
+            words.append(current)
+        current['text'] += ch
+        if ch.isalnum():
+            if current['start'] is None:
+                current['start'] = s
+            current['end'] = e
+    words = [w for w in words if w['start'] is not None]
+    tempo = who.get('tempo', 1.0)
+    if tempo != 1.0:
+        # Faster without going higher (ffmpeg's atempo); the word times shrink with it.
+        wave = np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-filter:a', f'atempo={tempo}', '-f', 'f32le', '-'], input=wave.tobytes(), capture_output=True, check=True).stdout, dtype=np.float32).copy()
+        for w in words:
+            w['start'] /= tempo
+            w['end'] /= tempo
+    wave, words = tighten(wave, words)
+    # v3 performs its tags (a sigh, a gasp, a laugh) either side of the words: keep what is heard.
+    return trim(wave, words, sound_either_side=True)
+
+
+def envelope(wave, window=0.02):
+    n = max(1, int(window * RATE))
+    return np.sqrt(np.convolve(wave**2, np.ones(n) / n, mode='same'))
+
+
+def tighten(wave, words, longest=0.24, quiet=0.02):
+    """Pauses inside a line cut down to `longest` seconds where they are silent (a jump cut, as TikTok edits do)."""
+    loud = envelope(wave)
+    for i in range(len(words) - 2, -1, -1):
+        gap = words[i + 1]['start'] - words[i]['end']
+        if gap <= longest:
+            continue
+        cut = gap - longest
+        a = int((words[i]['end'] + longest / 2) * RATE)
+        b = a + int(cut * RATE)
+        if b <= a or loud[a:b].max(initial=0) > quiet:
+            continue
+        fade = min(240, a, len(wave) - b)
+        joined = wave[a - fade : a] * np.linspace(1, 0, fade) + wave[b - fade : b] * np.linspace(0, 1, fade)
+        wave = np.concatenate([wave[: a - fade], joined, wave[b:]])
+        loud = np.concatenate([loud[: a - fade], loud[a - fade : a], loud[b:]])
+        for w in words[i + 1 :]:
+            w['start'] -= cut
+            w['end'] -= cut
+    return wave, words
+
+def speak(text, who, line):
+    if 'el' in who:
+        return speak_elevenlabs(text, who, line.get('tag', ''))
+    return speak_kokoro(text, who['voice'], who['speed'])
 
 
 def level(wave):
@@ -123,8 +256,8 @@ for story_id in ids:
             who = cast[line['who']]
             t += line.get('before', 0 if n == 0 else BETWEEN)
             said = 'say' in line
-            wave, spoken = speak(line.get('say', line['text']), who['voice'], who['speed'])
-            wave = level(wave)
+            wave, spoken = speak(line.get('say', line['text']), who, line)
+            wave = level(wave) * 10 ** (line.get('gain', 0) / 20)
             words = caption_words(line['text'], spoken, said)
             pieces.append((t, wave))
             lines.append({

@@ -12,6 +12,7 @@ import { useThree } from '@react-three/fiber';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { useFonts } from './fonts';
 import { mouthOpen } from './three/kit';
 
@@ -73,8 +74,12 @@ export type Scene = {
   captionY?: number | ((c: Ctx) => number);
   /** No punch-in on the cut. */
   still?: boolean;
-  /** No captions (the end card says it all itself). */
-  captions?: false;
+  /** No captions (the end card says it all itself), or none from some frame on. */
+  captions?: false | ((c: Ctx) => boolean);
+  /** How hard the camera shakes this frame (0 none, 1 a lot). */
+  shake?: (c: Ctx) => number;
+  /** How the shot comes in: a whip pan (default for stories with `whips`), a white flash, or a plain cut. */
+  enter?: 'whip' | 'flash' | 'cut';
 };
 
 export type Cue = { src: string; from: number; to: number; volume: number; fadeIn?: number; fadeOut?: number; trim?: number };
@@ -87,6 +92,12 @@ export type StoryProps = {
   hook: string[];
   /** Music, by frame. */
   music: (shotStart: (id: string) => number) => Cue[];
+  /** Glossy look: a studio environment reflected in everything, at this strength. */
+  env?: number;
+  /** Cuts whip in (each shot's `enter` can say otherwise). */
+  whips?: boolean;
+  /** Anything over the whole ad, above the shot's overlay (a broadcast's score bug). */
+  Chrome?: React.FC<{ frame: number; shot: string; c: Ctx }>;
 };
 
 const audio = (name: string) => staticFile(`audio/${name}`);
@@ -122,22 +133,43 @@ function context(timeline: Timeline, shotIndex: number, frame: number, fps: numb
 const DOLLY = 1.75;
 
 /** Puts the camera where the shot wants it (set during render; the canvas draws after). */
-const Rig: React.FC<{ cam: Cam; punch: number }> = ({ cam, punch }) => {
+const Rig: React.FC<{ cam: Cam; punch: number; shake: number; frame: number }> = ({ cam, punch, shake, frame }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
   gl.toneMapping = THREE.NeutralToneMapping;
   gl.toneMappingExposure = 1.0;
   const d = cam.dolly ?? DOLLY;
-  camera.position.set(...([0, 1, 2].map((i) => cam.look[i]! + (cam.pos[i]! - cam.look[i]!) * d) as V3));
+  // A shake: the look point jitters (smooth noise from the frame, the same every render).
+  const n = (k: number) => Math.sin(frame * 1.9 + k) * 0.6 + Math.sin(frame * 3.7 + k * 2.3) * 0.4;
+  const jolt: V3 = [n(0) * shake * 0.35, n(5) * shake * 0.35, 0];
+  const look: V3 = [cam.look[0] + jolt[0], cam.look[1] + jolt[1], cam.look[2]];
+  camera.position.set(...([0, 1, 2].map((i) => cam.look[i]! + (cam.pos[i]! - cam.look[i]!) * d + jolt[i]! * 0.5) as V3));
   camera.fov = (cam.fov ?? 38) * punch;
   camera.near = 0.1;
   camera.far = 400;
   camera.updateProjectionMatrix();
-  camera.lookAt(...cam.look);
+  camera.lookAt(...look);
   return null;
 };
 
-export const Story: React.FC<StoryProps> = ({ timeline, scenes, cast, hook, music }) => {
+const environments = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+/** A soft studio reflected in every surface (made once per renderer), so plastic shines and metal reads as metal. */
+const Environment: React.FC<{ intensity: number }> = ({ intensity }) => {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  let texture = environments.get(gl);
+  if (!texture) {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    environments.set(gl, texture);
+  }
+  scene.environment = texture;
+  scene.environmentIntensity = intensity;
+  return null;
+};
+
+export const Story: React.FC<StoryProps> = ({ timeline, scenes, cast, hook, music, env, whips, Chrome }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const ok = useFonts();
@@ -149,6 +181,11 @@ export const Story: React.FC<StoryProps> = ({ timeline, scenes, cast, hook, musi
   const c = context(timeline, shotIndex, frame, fps);
   const sky = typeof scene.sky === 'function' ? scene.sky(c) : (scene.sky ?? '#9CC8FF');
   const punch = scene.still ? 1 : mix(0.9, 1, ease(Math.min(1, c.t / 9)));
+  const enter = scene.enter ?? (whips && shotIndex > 0 ? 'whip' : 'cut');
+  // A whip pan in: the frame slides in from the right, smeared, over its first frames.
+  const whip = enter === 'whip' ? 1 - ease(Math.min(1, c.t / 7)) : 0;
+  const flash = enter === 'flash' ? interpolate(c.t, [0, 7], [1, 0], clamp) : 0;
+  const captionsOn = scene.captions === undefined ? true : scene.captions === false ? false : scene.captions(c);
   const World = scene.World;
   const Overlay = scene.Overlay;
   const shotStart = (id: string) => {
@@ -158,16 +195,19 @@ export const Story: React.FC<StoryProps> = ({ timeline, scenes, cast, hook, musi
   };
   return (
     <AbsoluteFill style={{ background: sky, overflow: 'hidden' }}>
-      <AbsoluteFill style={{ filter: scene.filter?.(c) }}>
+      <AbsoluteFill style={{ filter: [scene.filter?.(c), whip > 0.02 ? `blur(${(whip * 22).toFixed(1)}px)` : ''].filter(Boolean).join(' ') || undefined, transform: whip > 0 ? `translateX(${whip * 420}px) scaleX(${1 + whip * 0.25})` : undefined }}>
         <ThreeCanvas width={W} height={H} shadows gl={{ antialias: true }} camera={{ fov: 38, position: [0, 5, 20] }}>
-          <Rig cam={scene.cam(c)} punch={punch} />
+          {env ? <Environment intensity={env} /> : null}
+          <Rig cam={scene.cam(c)} punch={punch} shake={scene.shake?.(c) ?? 0} frame={frame} />
           <World key={shot.id} c={c} />
         </ThreeCanvas>
       </AbsoluteFill>
       <Vignette />
       {Overlay && <Overlay c={c} />}
+      {Chrome && <Chrome frame={frame} shot={shot.id} c={c} />}
       <Pops scene={scene} c={c} />
-      {scene.captions !== false && <Captions timeline={timeline} frame={frame} cast={cast} y={typeof scene.captionY === 'function' ? scene.captionY(c) : (scene.captionY ?? 1230)} />}
+      {flash > 0 && <AbsoluteFill style={{ background: '#FFFFFF', opacity: flash }} />}
+      {captionsOn && <Captions timeline={timeline} frame={frame} cast={cast} y={typeof scene.captionY === 'function' ? scene.captionY(c) : (scene.captionY ?? 1230)} />}
       <Hook lines={hook} frame={frame} until={timeline.shots[0]!.end + 40} />
       <Sounds timeline={timeline} scenes={scenes} fps={fps} />
       <Audio src={audio(`${timeline.id}/voice.wav`)} />

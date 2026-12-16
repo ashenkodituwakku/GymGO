@@ -160,11 +160,11 @@ export const Sign: React.FC<{
 
 // --- Faces --------------------------------------------------------------------------------
 
-export type Expr = 'smile' | 'grin' | 'neutral' | 'shock' | 'angry' | 'sad' | 'smug' | 'tired' | 'determined' | 'sleep' | 'cry' | 'cool';
+export type Expr = 'smile' | 'grin' | 'neutral' | 'shock' | 'angry' | 'sad' | 'smug' | 'tired' | 'determined' | 'sleep' | 'cry' | 'cool' | 'hype' | 'scream' | 'skull';
 
 /** A face on a transparent canvas: eyes, brows and mouth, open or shut. */
-function faceTexture(expr: Expr, open: boolean): THREE.CanvasTexture {
-  return painted(`face|${expr}|${open}`, 256, 256, (g) => {
+function faceTexture(expr: Expr, open: boolean, blush = false): THREE.CanvasTexture {
+  return painted(`face|${expr}|${open}|${blush}`, 256, 256, (g) => {
     g.clearRect(0, 0, 256, 256);
     const ink = '#1B1530';
     g.fillStyle = ink;
@@ -172,6 +172,47 @@ function faceTexture(expr: Expr, open: boolean): THREE.CanvasTexture {
     g.lineCap = 'round';
     g.lineJoin = 'round';
     const eyeY = 102;
+    if (expr === 'skull') {
+      // Sockets, a nose, a row of teeth (the jaw drops when it talks).
+      for (const x of [80, 176]) {
+        g.beginPath();
+        g.ellipse(x, eyeY + 4, 34, 38, x < 128 ? 0.2 : -0.2, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.beginPath();
+      g.moveTo(128, 136);
+      g.lineTo(112, 162);
+      g.lineTo(144, 162);
+      g.closePath();
+      g.fill();
+      const drop = open ? 22 : 0;
+      g.fillStyle = '#F4F0E2';
+      g.fillRect(74, 184, 108, 22);
+      g.fillRect(74, 206 + drop, 108, 22);
+      g.fillStyle = ink;
+      if (open) g.fillRect(78, 206, 100, drop);
+      g.lineWidth = 5;
+      for (let x = 74; x <= 182; x += 18) {
+        g.beginPath();
+        g.moveTo(x, 184);
+        g.lineTo(x, 206);
+        g.moveTo(x, 206 + drop);
+        g.lineTo(x, 228 + drop);
+        g.stroke();
+      }
+      g.strokeRect(74, 184, 108, 22);
+      g.strokeRect(74, 206 + drop, 108, 22);
+      return;
+    }
+    if (blush) {
+      g.fillStyle = 'rgba(255, 110, 140, 0.35)';
+      for (const x of [62, 194]) {
+        g.beginPath();
+        g.ellipse(x, 150, 24, 13, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = ink;
+    }
     // Eyes.
     if (expr === 'sleep' || expr === 'tired') {
       g.lineWidth = 11;
@@ -189,6 +230,13 @@ function faceTexture(expr: Expr, open: boolean): THREE.CanvasTexture {
         for (const x of [84, 172]) g.fillRect(x - 22, eyeY + 14, 44, 10);
         g.fillStyle = ink;
       }
+    } else if (expr === 'hype') {
+      g.lineWidth = 12;
+      for (const x of [84, 172]) {
+        g.beginPath();
+        g.arc(x, eyeY + 10, 20, 1.1 * Math.PI, 1.9 * Math.PI);
+        g.stroke();
+      }
     } else if (expr === 'cool') {
       g.fillStyle = '#0B0B10';
       g.beginPath();
@@ -201,7 +249,7 @@ function faceTexture(expr: Expr, open: boolean): THREE.CanvasTexture {
       g.fillRect(146, eyeY - 18, 22, 7);
       g.fillStyle = ink;
     } else {
-      const big = expr === 'shock';
+      const big = expr === 'shock' || expr === 'scream';
       for (const x of [84, 172]) {
         if (big) {
           g.fillStyle = '#FFFFFF';
@@ -240,7 +288,7 @@ function faceTexture(expr: Expr, open: boolean): THREE.CanvasTexture {
     } else if (expr === 'sad' || expr === 'cry' || expr === 'tired') {
       brow(84, 8, 2);
       brow(172, -8, 2);
-    } else if (expr === 'shock') {
+    } else if (expr === 'shock' || expr === 'scream' || expr === 'hype') {
       brow(84, 0, 20);
       brow(172, 0, 20);
     } else if (expr === 'smug') {
@@ -260,7 +308,28 @@ function faceTexture(expr: Expr, open: boolean): THREE.CanvasTexture {
     // Mouth.
     const mouthY = 178;
     g.lineWidth = 10;
-    if (open) {
+    if (expr === 'hype' || expr === 'scream') {
+      g.fillStyle = '#5A1E2E';
+      g.beginPath();
+      if (expr === 'scream') g.ellipse(128, mouthY + 10, 30, open ? 44 : 38, 0, 0, Math.PI * 2);
+      else {
+        g.moveTo(84, mouthY - 16);
+        g.lineTo(172, mouthY - 16);
+        g.quadraticCurveTo(170, mouthY + (open ? 56 : 46), 128, mouthY + (open ? 58 : 48));
+        g.quadraticCurveTo(86, mouthY + (open ? 56 : 46), 84, mouthY - 16);
+      }
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#FF7A90';
+      g.beginPath();
+      g.ellipse(128, mouthY + (expr === 'scream' ? 34 : 30), 20, 10, 0, 0, Math.PI * 2);
+      g.fill();
+      if (expr === 'hype') {
+        g.fillStyle = '#FFFFFF';
+        g.fillRect(92, mouthY - 12, 72, 10);
+      }
+      g.fillStyle = ink;
+    } else if (open) {
       g.fillStyle = '#5A1E2E';
       g.beginPath();
       if (expr === 'shock') g.ellipse(128, mouthY + 6, 22, 30, 0, 0, Math.PI * 2);
@@ -336,6 +405,21 @@ export type Look = {
   /** 1 is everyone; a bouncer is about 1.25. */
   bulk?: number;
   glasses?: boolean;
+  /** Head size (1 is the first stories'; about 1.25 reads as a cartoon). */
+  headScale?: number;
+  /** How thick the legs are (1 is everyone; a man who skips leg day is about 0.35). */
+  legWidth?: number;
+  /** How thick the arms are. */
+  armWidth?: number;
+  /** A skeleton's ribcage on the front of the body. */
+  ribs?: boolean;
+  /** A commentator's headset, in this colour. */
+  headset?: string;
+  moustache?: string;
+  /** Two rows of buttons down a coat, in this colour. */
+  buttons?: string;
+  /** Pink in the cheeks. */
+  blush?: boolean;
 };
 
 /** Joint angles in radians. Arms: [forward (negative lifts it forward, -PI points up), out to the side]. Legs: forward is negative. */
@@ -359,6 +443,39 @@ const stripeTextures = (base: string, stripe: string) =>
     g.fillRect(0, 0, 64, 64);
     g.fillStyle = stripe;
     for (let x = 0; x < 64; x += 16) g.fillRect(x, 0, 7, 64);
+  });
+
+/** Ribs, a spine and a pelvis line on a transparent canvas (for a skeleton's dark body). */
+const ribTexture = () =>
+  painted('ribs', 256, 256, (g) => {
+    g.clearRect(0, 0, 256, 256);
+    g.fillStyle = '#2A2438';
+    g.beginPath();
+    g.roundRect(8, 6, 240, 244, 40);
+    g.fill();
+    g.strokeStyle = '#F4F0E2';
+    g.lineCap = 'round';
+    g.lineWidth = 16;
+    g.beginPath();
+    g.moveTo(128, 14);
+    g.lineTo(128, 240);
+    g.stroke();
+    g.lineWidth = 13;
+    for (let i = 0; i < 5; i++) {
+      const y = 36 + i * 34;
+      const w = 92 - i * 6;
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(128, y);
+        g.quadraticCurveTo(128 + side * w, y - 8, 128 + side * (w - 10), y + 20);
+        g.stroke();
+      }
+    }
+    g.lineWidth = 14;
+    g.beginPath();
+    g.moveTo(70, 236);
+    g.quadraticCurveTo(128, 206, 186, 236);
+    g.stroke();
   });
 
 function cloth(color: string, stripe?: string): THREE.Material {
@@ -397,22 +514,25 @@ export const Character: React.FC<{
   const inner = cloth(look.shirt, look.stripes);
   const pants = cloth(look.pants, look.stripes);
   const shoes = paint(look.shoes ?? '#2A2733', { rough: 0.8 });
-  const face = useMemo(() => faceTexture(expr, open), [expr, open]);
+  const face = useMemo(() => faceTexture(expr, open, look.blush), [expr, open, look.blush]);
+  const hs = look.headScale ?? 1;
+  const lw = look.legWidth ?? 1;
+  const aw = look.armWidth ?? 1;
   const W = 2 * bulk;
   const armX = W / 2 + 0.5 * bulk;
   const arm = (side: 1 | -1, angles: [number, number] = [0, 0], reach = 1, held?: React.ReactNode) => (
     <group position={[side * armX, 3.85, 0]} rotation={[angles[0], 0, side * angles[1]]}>
       <group scale={[1, reach, 1]}>
-        <Part size={[0.95 * bulk, look.shortSleeves ? 0.75 : 1.4, 1]} material={shirt} position={[0, look.shortSleeves ? -0.32 : -0.65, 0]} />
-        <Part size={[0.9 * bulk, look.shortSleeves ? 1.3 : 0.65, 0.95]} material={skin} position={[0, look.shortSleeves ? -1.3 : -1.65, 0]} />
+        <Part size={[0.95 * bulk * aw, look.shortSleeves ? 0.75 : 1.4, aw < 1 ? aw : 1]} material={shirt} position={[0, look.shortSleeves ? -0.32 : -0.65, 0]} />
+        <Part size={[0.9 * bulk * aw, look.shortSleeves ? 1.3 : 0.65, 0.95 * (aw < 1 ? aw : 1)]} material={skin} position={[0, look.shortSleeves ? -1.3 : -1.65, 0]} />
       </group>
       {held && <group position={[0, -1.95 * reach, 0]}>{held}</group>}
     </group>
   );
   const leg = (side: 1 | -1, angle = 0) => (
     <group position={[side * 0.5 * bulk, 2.0, 0]} rotation={[angle, 0, side * (pose.splay ?? 0)]}>
-      <Part size={[0.95 * bulk, 1.75, 1]} material={pants} position={[0, -0.88, 0]} />
-      <Part size={[1.0 * bulk, 0.3, 1.15]} material={shoes} position={[0, -1.85, 0.07]} radius={0.08} />
+      <Part size={[0.95 * bulk * lw, 1.75, lw < 1 ? Math.max(0.4, lw) : 1]} material={pants} position={[0, -0.88, 0]} radius={lw < 0.6 ? 0.05 : 0.1} />
+      <Part size={[1.0 * bulk * Math.max(0.55, lw), 0.3, 1.15]} material={shoes} position={[0, -1.85, 0.07]} radius={0.08} />
     </group>
   );
   const hairColor = look.hairColor ?? '#3A2A20';
@@ -429,10 +549,18 @@ export const Character: React.FC<{
           <Part size={[W, 2.0, 1.0 * bulk]} material={shirt} position={[0, 3.0, 0]} radius={0.14} />
           {look.coat && <Part size={[W * 0.36, 1.9, 0.08]} material={inner} position={[0, 3.02, 0.5 * bulk]} radius={0.03} />}
           {look.tie && <Part size={[0.32, 1.35, 0.1]} material={paint(look.tie)} position={[0, 3.25, 0.55 * bulk]} radius={0.04} />}
+          {look.ribs && (
+            <mesh position={[0, 3.05, 0.5 * bulk + 0.012]}>
+              <planeGeometry args={[W * 0.92, 1.9]} />
+              <meshStandardMaterial map={ribTexture()} transparent roughness={0.6} polygonOffset polygonOffsetFactor={-2} />
+            </mesh>
+          )}
+          {look.buttons &&
+            [-1, 1].flatMap((side) => [3.6, 3.05, 2.5].map((y) => <Part key={`${side}${y}`} size={[0.16, 0.16, 0.08]} material={paint(look.buttons!, { metal: 0.7, rough: 0.3 })} position={[side * W * 0.27, y, 0.52 * bulk]} radius={0.06} />))}
           {arm(1, pose.armL, pose.reachL, holdL)}
           {arm(-1, pose.armR, pose.reachR, holdR)}
           {/* Head. */}
-          <group position={[0, 4.62, 0]} rotation={[pose.head?.[0] ?? 0, pose.head?.[1] ?? 0, 0]}>
+          <group position={[0, 4.0 + 0.62 * hs, 0]} rotation={[pose.head?.[0] ?? 0, pose.head?.[1] ?? 0, 0]} scale={hs}>
             <Part size={[1.3, 1.24, 1.24]} material={skin} radius={0.26} />
             <mesh position={[0, -0.02, 0.625]}>
               <planeGeometry args={[1.18, 1.18]} />
@@ -482,6 +610,17 @@ export const Character: React.FC<{
               />
             )}
             {look.glasses && <Part size={[1.2, 0.06, 0.06]} material={paint('#1B1530')} position={[0, 0.09, 0.66]} radius={0.02} />}
+            {look.moustache && <Part size={[0.62, 0.14, 0.1]} material={paint(look.moustache, { rough: 0.95 })} position={[0, -0.2, 0.66]} radius={0.05} />}
+            {look.headset && (
+              <>
+                <Part size={[1.46, 0.12, 0.2]} material={paint('#22212C', { rough: 0.4 })} position={[0, 0.7, 0]} radius={0.05} />
+                {[-1, 1].map((side) => (
+                  <Part key={side} size={[0.16, 0.5, 0.5]} material={paint('#22212C', { rough: 0.4 })} position={[side * 0.73, 0.05, 0]} radius={0.08} />
+                ))}
+                <Part size={[0.08, 0.08, 0.75]} material={paint('#22212C')} position={[-0.64, -0.3, 0.38]} rotation={[0, -0.5, 0]} radius={0.03} />
+                <Part size={[0.2, 0.16, 0.16]} material={paint(look.headset, { glow: 0.4 })} position={[-0.45, -0.38, 0.68]} radius={0.06} />
+              </>
+            )}
           </group>
         </group>
       </group>

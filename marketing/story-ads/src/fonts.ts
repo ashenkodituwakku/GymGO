@@ -1,7 +1,8 @@
 /**
- * Inter, loaded before anything renders (captions, and the words painted on
- * 3D signs, which are drawn once onto canvases and so must not be drawn in a
- * fallback font). Every frame waits for it.
+ * Inter (and Permanent Marker, for anything handwritten), loaded before
+ * anything renders (captions, and the words painted on 3D signs, which are
+ * drawn once onto canvases and so must not be drawn in a fallback font).
+ * Every frame waits for them.
  */
 
 import { useEffect, useState } from 'react';
@@ -18,7 +19,10 @@ const handle = typeof window !== 'undefined' ? delayRender('Loading Inter') : nu
 export const fontsLoaded: Promise<void> =
   typeof window === 'undefined'
     ? Promise.resolve()
-    : Promise.all(FACES.map(([file, weight]) => new FontFace('Inter', `url(${staticFile(`fonts/${file}`)})`, { weight }).load().then((face) => document.fonts.add(face)))).then(
+    : Promise.all([
+        ...FACES.map(([file, weight]) => new FontFace('Inter', `url(${staticFile(`fonts/${file}`)})`, { weight }).load().then((face) => document.fonts.add(face))),
+        new FontFace('Permanent Marker', `url(${staticFile('fonts/PermanentMarker-Regular.woff2')})`).load().then((face) => document.fonts.add(face)),
+      ]).then(
         () => {
           ready = true;
           if (handle !== null) continueRender(handle);

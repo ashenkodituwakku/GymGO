@@ -226,11 +226,23 @@ plus [three.js](https://threejs.org) (MIT), [React Three Fiber](https://github.c
 in code from boxes and painted faces; the stories and the gyms in them are
 made up. The music and effects are made from scratch by
 `marketing/story-ads/music.py` (numpy synthesis, no samples). The emoji are
-the rendering machine's Noto Color Emoji (SIL Open Font License 1.1). Every
-voice is synthetic speech from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+the rendering machine's Noto Color Emoji (SIL Open Font License 1.1). The
+first two skits' voices are synthetic speech from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
 (Apache License 2.0; voices `af_heart`, `af_bella`, `af_sarah`, `bf_emma`,
 `am_michael`, `am_fenrir`, `am_puck`, `bm_george`), with word timings from the
 [onnx-community/Kokoro-82M-v1.0-ONNX-timestamped](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped)
 export (Apache License 2.0), run locally through
 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT) by
 `marketing/story-ads/voice.py`.
+
+The two later skits (`ChestDayLive`, `HotelGym`) add:
+
+| What | Where | Licence |
+|---|---|---|
+| Synthetic voices from [ElevenLabs](https://elevenlabs.io) (Eleven v3, premade voices Charlie, Daniel, Eric, Jessica, Liam, Laura, Bill and Lily; accents asked for with audio tags) | `marketing/story-ads/voice-cache/`, and the voice tracks made from it | ElevenLabs' terms of service: made on a free plan, which doesn't allow commercial use, so a paid plan is needed (and the voices re-made on it) before they run as ads |
+| [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) by Font Diner | The stats napkin (`marketing/story-ads/public/fonts`) | Apache License 2.0 (`PermanentMarker-LICENSE.txt` alongside) |
+| three.js's `RoomEnvironment` (the studio reflections) | `marketing/story-ads/src/Story.tsx` | MIT, part of three.js |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) with OpenAI Whisper `small` weights (MIT) | Used only to check each line was said as written; nothing of it is in the videos | MIT |
+
+The stadium, crowd, hotel, crab and seagull are built in code like the rest;
+the music and effects for them are made by `music.py` too.

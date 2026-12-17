@@ -20,6 +20,7 @@ import { EscapeCancels } from '@/components/EscapeCancels';
 import { useApp } from '@/lib/app-state';
 import { dateLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
+import { LIMITED } from '@/lib/limited';
 import { FOCUS_FROM_CODE, focusNextWhenGone, useFocusOnArrival } from '@/lib/focusNext';
 import { usePageTitle } from '@/lib/pageTitle';
 import { spends } from '@/lib/spendStore';
@@ -64,7 +65,10 @@ export default function SpendScreen() {
           What each visit costs
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary}>
-          Add what you pay. Visits are your check-ins and workouts logged at a gym. What you enter stays on this device.
+          {/* The limited version keeps no workouts, so its visits are check-ins alone. */}
+          {LIMITED
+            ? 'Add what you pay. Visits are the days you checked in at a gym, with I’m here on its page. What you enter stays on this device.'
+            : 'Add what you pay. Visits are your check-ins and workouts logged at a gym. What you enter stays on this device.'}
         </Txt>
       </View>
 
@@ -111,8 +115,7 @@ export default function SpendScreen() {
         <PrimaryButton focusRef={addButton} label={list.length ? 'Add something else you pay' : 'Add what you pay'} icon="plus" tone={list.length ? 'quiet' : 'brand'} onPress={() => setAdding(true)} />
       )}
       <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-        Memberships count for each day they ran. One-off payments count in the period you paid. Visits are the days you checked in or logged a
-        workout at that gym. Different currencies aren’t added together.
+        {`Memberships count for each day they ran. One-off payments count in the period you paid. Visits are the days you checked in${LIMITED ? '' : ' or logged a workout'} at that gym. Different currencies aren’t added together.`}
       </Txt>
     </PageScroll>
   );

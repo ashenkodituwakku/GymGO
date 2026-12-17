@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 327 · See every account on your server
 
-*17 Dec 2026 · commits listed at the end*
+*17 Dec 2026 · `ee48877`*
 
 You asked how to see all the accounts made on GymGO.
 

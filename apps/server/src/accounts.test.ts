@@ -15,7 +15,7 @@ describe('listAccounts', () => {
   it('lists every account, oldest first, with no password hash', () => {
     const rows = listAccounts(db);
     expect(rows.map((row) => row.email)).toEqual(['jo@example.com', 'sam@example.com', 'blocked@example.com']);
-    expect(rows[0]).toEqual({ email: 'jo@example.com', name: 'Jo Park', role: 'admin', blocked: false, createdAt: '2026-11-01T09:00:00.000Z', lastSignInAt: null });
+    expect(rows[0]).toEqual({ id: 'u1', email: 'jo@example.com', name: 'Jo Park', role: 'admin', blocked: false, createdAt: '2026-11-01T09:00:00.000Z', lastSignInAt: null });
     expect(JSON.stringify(rows)).not.toContain('secret-hash');
   });
 
@@ -42,5 +42,15 @@ describe('accountsOverview', () => {
     expect(overview.accounts.map((row) => row.email)).toEqual(['blocked@example.com', 'sam@example.com', 'jo@example.com']);
     expect(overview).toMatchObject({ total: 3, newThisWeek: 2, signedInThisWeek: 1, staff: 1, blocked: 1 });
     expect(accountsOverview(db, new Date('2026-11-09T09:30:00.000Z'))).toMatchObject({ newThisWeek: 1, signedInThisWeek: 1 });
+  });
+
+  it('gives each its plan and counts those paying', () => {
+    const overview = accountsOverview(db, new Date('2026-11-08T12:00:00.000Z'), (id) => (id === 'u2' ? 'pro' : id === 'u1' ? 'max' : 'free'));
+    expect(overview.accounts.map((row) => [row.email, row.plan])).toEqual([
+      ['blocked@example.com', 'free'],
+      ['sam@example.com', 'pro'],
+      ['jo@example.com', 'max'],
+    ]);
+    expect(overview.paying).toBe(2);
   });
 });

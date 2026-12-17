@@ -322,9 +322,10 @@ const ACCOUNTS_SHOWN = 100;
 
 /**
  * Every account on this server, for an admin (Moderation › Accounts): how
- * many, how many are new and signed in this week, then each one, newest
- * first, with its name, email, role, whether it's blocked, and when it was
- * made and last signed in. Never a password. Type to find one.
+ * many, how many pay and how many are new and signed in this week, then
+ * each one, newest first, with its name, email, role, plan, whether it's
+ * blocked, and when it was made and last signed in. Never a password. Type
+ * to find one.
  */
 export function AccountList({ token }: { token: string }) {
   const [data, setData] = useState<AccountsOverview | null>(null);
@@ -352,11 +353,11 @@ export function AccountList({ token }: { token: string }) {
       {data && (
         <>
           <Txt variant="subhead" color={color.labelSecondary}>
-            {`Last 7 days: ${data.newThisWeek} new, ${data.signedInThisWeek} signed in · ${data.staff} staff · ${data.blocked} blocked`}
+            {`${data.paying} on Pro or Max · last 7 days: ${data.newThisWeek} new, ${data.signedInThisWeek} signed in · ${data.staff} staff · ${data.blocked} blocked`}
           </Txt>
           {data.total > 5 && <SearchField value={find} onChange={setFind} placeholder="Find a name or email" accessibilityLabel="Find an account by name or email" />}
           {matching.slice(0, ACCOUNTS_SHOWN).map((account) => (
-            <View key={account.email} style={styles.queueItem}>
+            <View key={account.id} style={styles.queueItem}>
               <Txt variant="headline" numberOfLines={1}>
                 {account.name}
               </Txt>
@@ -366,6 +367,7 @@ export function AccountList({ token }: { token: string }) {
               <Txt variant="footnote" color={account.blocked ? color.dangerInk : color.labelSecondary}>
                 {[
                   ROLE_LABEL[account.role] ?? account.role,
+                  account.plan === 'max' ? 'Max' : account.plan === 'pro' ? 'Pro' : null,
                   account.blocked ? 'Blocked' : null,
                   `Joined ${day(account.createdAt)}`,
                   account.lastSignInAt ? `last signed in ${day(account.lastSignInAt)}` : null,

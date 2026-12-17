@@ -73,7 +73,7 @@
  *   GET    /api/passes/mine               your paid day passes, with the code to show
  *   POST   /api/admin/passes              admins: { gymId, label, priceMinor, feeMinor, currency } -> a partner day pass
  *   DELETE /api/admin/passes/:id          admins: take a pass off sale
- *   GET    /api/admin/accounts            admins: every account (email, name, role, blocked, made, last signed in) and totals
+ *   GET    /api/admin/accounts            admins: every account (email, name, role, plan, blocked, made, last signed in) and totals
  *   POST   /api/billing/sync              re-read your subscription from Stripe
  *   GET    /api/billing/return            where Stripe sends people back to; forwards them into the app
  *   POST   /api/billing/webhook           Stripe's events (signature checked)
@@ -3067,7 +3067,14 @@ export function createApp(options: AppOptions) {
     if (method === 'GET' && path === '/api/admin/accounts') {
       const { user } = requireAccount(req);
       requirePermission(user, 'account.view_all');
-      return send(res, 200, accountsOverview(db, now()));
+      return send(
+        res,
+        200,
+        accountsOverview(db, now(), (userId) => {
+          const plan = billing.planFor(userId);
+          return plan.max ? 'max' : plan.plan;
+        }),
+      );
     }
 
     if (method === 'GET' && path === '/api/moderation/bug-reports') {

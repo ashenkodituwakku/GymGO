@@ -53,7 +53,8 @@ describe('GET /api/admin/accounts', () => {
     expect(seen.body.total).toBe(3);
     expect(seen.body.staff).toBe(2);
     expect(seen.body.accounts.map((row: { email: string }) => row.email).sort()).toEqual([admin.email, member.email, moderator.email].sort());
-    expect(seen.body.accounts[0]).toEqual(expect.objectContaining({ name: expect.any(String), role: expect.any(String), blocked: false, lastSignInAt: expect.any(String) }));
+    expect(seen.body.accounts[0]).toEqual(expect.objectContaining({ name: expect.any(String), role: expect.any(String), plan: 'free', blocked: false, lastSignInAt: expect.any(String) }));
+    expect(seen.body.paying).toBe(0);
     // Never a password hash or a sign-in token.
     const text = JSON.stringify(seen.body);
     expect(text).not.toMatch(/password|hash|scrypt/i);

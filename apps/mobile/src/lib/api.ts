@@ -302,9 +302,12 @@ export interface GymOwnerView {
 
 /** One account, as an admin sees it (GET /api/admin/accounts). Never a password or a sign-in. */
 export interface AdminAccount {
+  id: string;
   email: string;
   name: string;
   role: string;
+  /** Free, Pro (a subscription or a gift) or Max. */
+  plan: 'free' | 'pro' | 'max';
   blocked: boolean;
   createdAt: string;
   lastSignInAt: string | null;
@@ -314,6 +317,8 @@ export interface AdminAccount {
 export interface AccountsOverview {
   accounts: AdminAccount[];
   total: number;
+  /** On Pro or Max. */
+  paying: number;
   newThisWeek: number;
   signedInThisWeek: number;
   staff: number;

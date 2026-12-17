@@ -1361,9 +1361,20 @@ only an **admin** sees and decides them:
 npx pnpm@10 --filter @gymgo/server make-admin you@example.com
 ```
 
+**Your admin account.** Sign up in GymGO (at app.gymgo.site, or in the app)
+with your own email and a strong password of your own, then make that
+account an admin with `make-admin` above, on the computer the server runs
+on. Never make an admin of the dev account (dev@gymgo.test): its password
+is printed for anyone to read, and the server won't create it anywhere
+public. Signed in as an admin, **Profile → Moderation → Accounts** lists
+every account, newest first: name, email, role, whether it's blocked, when
+it was made and when it last signed in, with how many are new and signed
+in this week, and a box to find one. Moderators don't see it (emails and
+names are personal), and nobody sees a password.
+
 To see every account on your server (each one's email, name, role, whether
-it's blocked and the day it was made; never a password), run this in the
-GymGO folder on the computer the server runs on. It only reads the database,
+it's blocked, the day it was made and the day it last signed in; never a
+password), run this in the GymGO folder on the computer the server runs on. It only reads the database,
 so it's fine while the server is running. Add some letters to see only the
 accounts whose email or name has them in it:
 

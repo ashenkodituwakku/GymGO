@@ -9,6 +9,17 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 334 · An admin sees every account
+
+*17 Dec 2026 · commits listed at the end*
+
+You asked for an admin account on app.gymgo.site that shows everything needed, then for it to have the dev test account's sign-in.
+
+- **Moderation → Accounts**, for admins only: every account on the server, newest first, with its name, email, role (member, gym owner, moderator, admin), whether it's blocked, when it was made and when it last signed in. Above them: how many in all, how many new and signed in in the last 7 days, how many staff and how many blocked. A box finds one by name or email. With more than 100, the newest 100 show and the box finds the rest.
+- The server's answer is **GET /api/admin/accounts**, behind a new permission, account.view_all, that only an admin has (not a blocked one, not a moderator): emails and names are personal. It never carries a password hash or a sign-in. `list-accounts` shows the last sign-in too.
+- **Not done: an admin with the dev account's sign-in.** That account's password is printed in the code for anyone to read, the server lets it in even typed loosely, and it's built so it can never exist on a public server. As an admin on app.gymgo.site it would let anyone who has seen the code read every member's email. Your admin account is one you make yourself: sign up with your own email and a strong password of your own, then run `make-admin` with that email on the computer the server runs on (the README says how). This session can't reach that computer, so it can't make the account for you.
+- Checked: 6 new tests (the permission; the server's answer to no one, a member, a moderator, a blocked admin and an admin, with no password or token in it; the totals); 868 app, 463 server and 211 shared tests and the typechecks pass; Moderation's Accounts as an admin on a phone and a computer, against a local test server, with finding one and finding none.
+
 ## Update 333 · Share a workout as a link
 
 *17 Dec 2026 · the commit "Share a saved workout as a link anyone can open, start or save"*

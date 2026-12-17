@@ -118,6 +118,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **An admin sees every account** (17 Dec, Update 334). Moderation's
+  Accounts tab (AccountList in AccountContent.tsx) for admins, from GET
+  /api/admin/accounts (accountsOverview in apps/server/src/accounts.ts,
+  permission `account.view_all`, admin only). The owner asked for an admin
+  with the dev account's sign-in; not done (its password is public and it
+  must never exist on a hosted server). Their admin is their own account
+  plus `make-admin`, run on the server's computer.
 - **See every account** (17 Dec, Update 332). `list-accounts`
   (apps/server/src/listAccountsCli.ts, the query in accounts.ts) opens the
   database read-only and prints email, name, role, blocked and when made;

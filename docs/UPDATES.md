@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 334 · An admin sees every account
 
-*17 Dec 2026 · commits listed at the end*
+*17 Dec 2026 · `be81f8f`, `a04294d`*
 
 You asked for an admin account on app.gymgo.site that shows everything needed, then for it to have the dev test account's sign-in.
 

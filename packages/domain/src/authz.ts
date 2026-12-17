@@ -20,6 +20,7 @@ export type Permission =
   | 'gym.reply_to_review'
   | 'moderation.view_queue'
   | 'moderation.view_private_evidence'
+  | 'account.view_all'
   | 'user.block';
 
 /** An anonymous caller. Used when no session cookie is present. */
@@ -88,8 +89,10 @@ export function can(user: User, permission: Permission, context: PermissionConte
 
     case 'claim.moderate':
     case 'moderation.view_private_evidence':
-      // Ownership evidence can contain personal information, so it sits behind
-      // the highest role and is never returned in a public response.
+    case 'account.view_all':
+      // Ownership evidence and the list of every account (emails, names) are
+      // personal information, so they sit behind the highest role and are
+      // never returned in a public response.
       return atLeast(user, 'admin');
   }
 }

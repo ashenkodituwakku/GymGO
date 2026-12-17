@@ -57,6 +57,13 @@ describe('can', () => {
     expect(can(owner, 'claim.moderate', { gymId: 'gym-a' })).toBe(false);
   });
 
+  it('lets only an admin see every account', () => {
+    expect(can(user({ role: 'admin' }), 'account.view_all')).toBe(true);
+    expect(can(user({ role: 'moderator' }), 'account.view_all')).toBe(false);
+    expect(can(user({ role: 'member' }), 'account.view_all')).toBe(false);
+    expect(can(user({ role: 'admin', blocked: true }), 'account.view_all')).toBe(false);
+  });
+
   it('keeps private ownership evidence behind the admin role', () => {
     expect(can(user({ role: 'moderator' }), 'moderation.view_private_evidence')).toBe(false);
     expect(can(user({ role: 'admin' }), 'moderation.view_private_evidence')).toBe(true);

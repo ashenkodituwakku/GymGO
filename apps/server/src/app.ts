@@ -73,6 +73,7 @@
  *   GET    /api/passes/mine               your paid day passes, with the code to show
  *   POST   /api/admin/passes              admins: { gymId, label, priceMinor, feeMinor, currency } -> a partner day pass
  *   DELETE /api/admin/passes/:id          admins: take a pass off sale
+ *   GET    /api/admin/accounts            admins: every account (email, name, role, blocked, made, last signed in) and totals
  *   POST   /api/billing/sync              re-read your subscription from Stripe
  *   GET    /api/billing/return            where Stripe sends people back to; forwards them into the app
  *   POST   /api/billing/webhook           Stripe's events (signature checked)
@@ -230,6 +231,7 @@ import { MELBOURNE_PHOTOS } from '@gymgo/melbourne-data';
 import { AppleMaps, type AppleMapsOptions } from './appleMaps';
 import { WeatherError, WeatherService, parseBlock, weatherUserAgent, type WeatherOptions } from './weather';
 import { allGyms, gymCountry, gymExists, gymIsDemo, gymRecord, type Db } from './db';
+import { accountsOverview } from './accounts';
 import { GoogleError, GooglePlaces } from './google';
 import { MAX_AVATAR_BYTES, MAX_PHOTO_BYTES, PhotoStore, cleanPhoto, type PhotoType } from './photos';
 import { IdentityError, IdentityVerifier, label, type Provider, type VerifiedIdentity } from './identity';
@@ -3059,6 +3061,13 @@ export function createApp(options: AppOptions) {
         if (error instanceof GymPalError) throw new HttpError(error.status, error.message, error.code);
         throw error;
       }
+    }
+
+    // Every account, for an admin (emails and names are personal: admins only).
+    if (method === 'GET' && path === '/api/admin/accounts') {
+      const { user } = requireAccount(req);
+      requirePermission(user, 'account.view_all');
+      return send(res, 200, accountsOverview(db, now()));
     }
 
     if (method === 'GET' && path === '/api/moderation/bug-reports') {

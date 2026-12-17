@@ -300,6 +300,26 @@ export interface GymOwnerView {
   } | null;
 }
 
+/** One account, as an admin sees it (GET /api/admin/accounts). Never a password or a sign-in. */
+export interface AdminAccount {
+  email: string;
+  name: string;
+  role: string;
+  blocked: boolean;
+  createdAt: string;
+  lastSignInAt: string | null;
+}
+
+/** Every account on the server, newest first, and the numbers at a glance. */
+export interface AccountsOverview {
+  accounts: AdminAccount[];
+  total: number;
+  newThisWeek: number;
+  signedInThisWeek: number;
+  staff: number;
+  blocked: number;
+}
+
 export interface ModerationCounts {
   reviews: number;
   photos: number;
@@ -772,6 +792,8 @@ export const api = {
   submitOwnerUpdate: (token: string, gymId: string, body: Record<string, unknown>) =>
     request<unknown>('POST', `/api/gyms/${encodeURIComponent(gymId)}/owner-updates`, { token, body }),
   moderationCounts: (token: string) => request<ModerationCounts>('GET', '/api/moderation/counts', { token }),
+  /** Admins only: every account on this server. */
+  adminAccounts: (token: string) => request<AccountsOverview>('GET', '/api/admin/accounts', { token }),
   claimQueue: (token: string) => request<{ claims: ClaimItem[] }>('GET', '/api/moderation/claims', { token }),
   decideClaim: (token: string, id: string, body: { decision: 'approve' | 'reject'; reason?: string }) =>
     request<unknown>('POST', `/api/moderation/claims/${encodeURIComponent(id)}`, { token, body }),

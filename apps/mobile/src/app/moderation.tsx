@@ -1,8 +1,8 @@
 /**
  * Moderation, on its own screen rather than down the bottom of Profile:
  * what's waiting at the top (Profile shows the count), then each queue with
- * one tap to approve and Reject-then-reason to turn down. Gym claims show
- * for admins only.
+ * one tap to approve and Reject-then-reason to turn down. Gym claims and
+ * every account (Accounts) show for admins only.
  */
 
 import { useRouter } from 'expo-router';
@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
-import { BugReportQueue, MemberReportQueue, ModerationQueue, PhotoQueue } from '@/components/AccountContent';
+import { AccountList, BugReportQueue, MemberReportQueue, ModerationQueue, PhotoQueue } from '@/components/AccountContent';
 import { ClaimQueue, OwnerUpdateQueue } from '@/components/Moderation';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -22,7 +22,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { color, radius, space, themed } from '@/lib/theme';
 import { LIMITED } from '@/lib/limited';
 
-type Tab = 'waiting' | 'owners' | 'reports';
+type Tab = 'waiting' | 'owners' | 'reports' | 'accounts';
 
 export default function ModerationScreen() {
   useGlassRedraw();
@@ -67,6 +67,8 @@ export default function ModerationScreen() {
           { value: 'waiting', label: `Posts${counts ? ` (${counts.reviews + counts.photos})` : ''}` },
           { value: 'owners', label: `Owners${counts ? ` (${owners})` : ''}` },
           { value: 'reports', label: 'Reports' },
+          // Every account (emails and names): admins only, as the server allows.
+          ...(role === 'admin' ? [{ value: 'accounts' as const, label: 'Accounts' }] : []),
         ]}
         value={tab}
         onChange={(next) => {
@@ -99,6 +101,7 @@ export default function ModerationScreen() {
             <BugReportQueue token={token} />
           </>
         )}
+        {tab === 'accounts' && role === 'admin' && <AccountList token={token} />}
       </View>
       <Pressable onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'community' } })} accessibilityRole="link">
         <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>

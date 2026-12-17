@@ -13,7 +13,7 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import { Pressable } from './motion';
 import { dateLabel, serverOfflineLine } from '@/lib/copy';
 import { priceLabel, type GymRecord, type Review } from '@gymgo/domain';
-import { api, ApiError, OfflineError, serverHosted, type AccessOutcome, type BugReportItem, type MemberReport } from '@/lib/api';
+import { api, ApiError, OfflineError, serverHosted, type AccessOutcome, type AccountsOverview, type BugReportItem, type MemberReport } from '@/lib/api';
 import { UNEXPECTED } from '@/lib/apiErrors';
 import { moneyLabel } from '@/lib/places';
 import { haptic } from '@/lib/haptics';
@@ -21,6 +21,7 @@ import { color, radius, shadow, space, themed } from '@/lib/theme';
 import { DecideButtons, PHOTO_REASONS, REVIEW_REASONS } from './Moderation';
 import { Icon } from './Icon';
 import { LinesSkeleton } from './Skeleton';
+import { SearchField } from './SearchField';
 import { PrimaryButton, Txt } from './ui';
 
 function messageFor(error: unknown): string {
@@ -315,6 +316,81 @@ export function PhotoQueue({ token, records, onPublished }: { token: string; rec
   );
 }
 
+const ROLE_LABEL: Record<string, string> = { member: 'Member', owner: 'Gym owner', moderator: 'Moderator', admin: 'Admin' };
+/** Drawn at once; more than this, and finding one is quicker than scrolling. */
+const ACCOUNTS_SHOWN = 100;
+
+/**
+ * Every account on this server, for an admin (Moderation › Accounts): how
+ * many, how many are new and signed in this week, then each one, newest
+ * first, with its name, email, role, whether it's blocked, and when it was
+ * made and last signed in. Never a password. Type to find one.
+ */
+export function AccountList({ token }: { token: string }) {
+  const [data, setData] = useState<AccountsOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [find, setFind] = useState('');
+
+  useEffect(() => {
+    api
+      .adminAccounts(token)
+      .then(setData)
+      .catch((caught: unknown) => setError(messageFor(caught)));
+  }, [token]);
+
+  const text = find.trim().toLowerCase();
+  const matching = data ? data.accounts.filter((account) => !text || account.email.toLowerCase().includes(text) || account.name.toLowerCase().includes(text)) : [];
+  const day = (iso: string) => dateLabel(iso, { day: 'numeric', month: 'short', year: 'numeric' });
+
+  return (
+    <View style={styles.accounts}>
+      <Txt variant="headline" style={styles.heading}>
+        Accounts {data ? `(${data.total})` : ''}
+      </Txt>
+      {error && <Notice icon="info" text={error} tone="danger" />}
+      {!data && !error && <LinesSkeleton lines={3} label="Loading the accounts" />}
+      {data && (
+        <>
+          <Txt variant="subhead" color={color.labelSecondary}>
+            {`Last 7 days: ${data.newThisWeek} new, ${data.signedInThisWeek} signed in · ${data.staff} staff · ${data.blocked} blocked`}
+          </Txt>
+          {data.total > 5 && <SearchField value={find} onChange={setFind} placeholder="Find a name or email" accessibilityLabel="Find an account by name or email" />}
+          {matching.slice(0, ACCOUNTS_SHOWN).map((account) => (
+            <View key={account.email} style={styles.queueItem}>
+              <Txt variant="headline" numberOfLines={1}>
+                {account.name}
+              </Txt>
+              <Txt variant="subhead" numberOfLines={1}>
+                {account.email}
+              </Txt>
+              <Txt variant="footnote" color={account.blocked ? color.dangerInk : color.labelSecondary}>
+                {[
+                  ROLE_LABEL[account.role] ?? account.role,
+                  account.blocked ? 'Blocked' : null,
+                  `Joined ${day(account.createdAt)}`,
+                  account.lastSignInAt ? `last signed in ${day(account.lastSignInAt)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Txt>
+            </View>
+          ))}
+          {matching.length > ACCOUNTS_SHOWN && (
+            <Txt variant="footnote" color={color.labelSecondary}>
+              {`Showing the newest ${ACCOUNTS_SHOWN} of ${matching.length}. Find one by name or email to see it.`}
+            </Txt>
+          )}
+          {text !== '' && matching.length === 0 && (
+            <Txt variant="subhead" color={color.labelSecondary}>
+              No account’s name or email has “{find.trim()}” in it.
+            </Txt>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
 export function Notice({ icon, text, tone = 'brand' }: { icon: 'info' | 'offline'; text: string; tone?: 'brand' | 'danger' }) {
   return (
     <View style={[styles.notice, { backgroundColor: tone === 'danger' ? color.dangerTint : color.brandTint }]}>
@@ -358,6 +434,7 @@ const styles = themed(() => StyleSheet.create({
   actions: { gap: space[2], marginTop: space[2] },
 
   bugDetails: { gap: 2, marginTop: space[1] },
+  accounts: { gap: space[2] },
   queueItem: {
     gap: space[2],
     padding: space[3],

@@ -17,7 +17,7 @@
  */
 
 import { TEMPLATES, type TemplateDay, type TemplateItem } from './templates';
-import { INCREMENT, formatWeight, fromKg, nextTarget, toKg, type Target, type TrainingSession, type WeightUnit } from './training';
+import { HELP_STEP, INCREMENT, formatWeight, fromKg, nextTarget, toKg, type Target, type TrainingSession, type WeightUnit } from './training';
 
 export type ProgrammeGoal = 'strength' | 'muscle' | 'fitness';
 export type ProgrammeDays = 2 | 3 | 4;
@@ -195,11 +195,17 @@ export const EASIER_SHARE = 0.9;
 export function programmeTarget(last: Parameters<typeof nextTarget>[0], reps: string, unit: WeightUnit, easier: boolean): Target | null {
   const target = nextTarget(last, reps, unit);
   if (!target || !easier || target.weight === null || !last) return target;
+  // With help (an assisted pull-up, below zero): easier is a step more help than last time.
+  if (target.weight < 0) {
+    const least = Math.max(...last.sets.map((set) => (set.weight !== null && set.weight < 0 ? set.weight : -Infinity)));
+    const help = Number.isFinite(least) ? fromKg(toKg(-least, last.unit), unit) : -target.weight;
+    return { weight: -(Math.round(help / HELP_STEP[unit]) * HELP_STEP[unit] + HELP_STEP[unit]), reps: target.reps, why: 'An easier week, with a little more help than last time.' };
+  }
   // About 10% under what you last lifted (not under the next step up), to the nearest plate step.
   const top = Math.max(...last.sets.map((set) => (set.weight !== null && set.weight > 0 ? fromKg(toKg(set.weight, last.unit), unit) : 0)));
   const step = unit === 'kg' ? 2.5 : 5;
   const lighter = Math.max(step, Math.round((top * EASIER_SHARE) / step) * step);
-  return { weight: lighter, reps: target.reps, why: `Easier week: about 10% under last time, at ${formatWeight(lighter, unit)}.` };
+  return { weight: lighter, reps: target.reps, why: 'An easier week, about 10% lighter than last time.' };
 }
 
 /** The rule, in words, for everyone. */

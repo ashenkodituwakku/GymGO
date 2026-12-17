@@ -17,7 +17,8 @@ import { PageScroll } from '@/components/PageScroll';
 import { ProgressChart } from '@/components/ProgressChart';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
-import { Input, PrimaryButton, SteadyTxt, Txt, LiveLine } from '@/components/ui';
+import { Input, PrimaryButton, Segmented, SteadyTxt, Txt, LiveLine } from '@/components/ui';
+import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { useApp } from '@/lib/app-state';
 import { localToday } from '@/lib/bodyWeight';
@@ -49,7 +50,12 @@ export default function MeasurementsScreen() {
   const today = localToday();
   const latest = useMemo(() => MEASURES.map((measure) => ({ measure, latest: latestOf(days, measure.id) })).filter((row) => row.latest !== null), [days]);
   const shownChart = charted ?? latest[0]?.measure.id ?? null;
-  const series = useMemo(() => (shownChart ? seriesOf(days, shownChart) : []), [days, shownChart]);
+  const allSeries = useMemo(() => (shownChart ? seriesOf(days, shownChart) : []), [days, shownChart]);
+  // The last 3 months, the last year or all time, once there's more than 3 months to show.
+  const [range, setRange] = useState<ChartRange | null>(null);
+  const ranges = useMemo(() => rangesFor(allSeries), [allSeries]);
+  const shownRange = range && ranges.includes(range) ? range : defaultRange(allSeries);
+  const series = useMemo(() => (ranges.length ? inRange(allSeries, shownRange) : allSeries), [allSeries, ranges, shownRange]);
 
   const save = () => {
     setKept(false);
@@ -133,6 +139,7 @@ export default function MeasurementsScreen() {
             count={unitOf(shownChart, length)}
             title={MEASURES.find((measure) => measure.id === shownChart)!.label}
           />
+          {ranges.length > 0 && <Segmented options={CHART_RANGES.filter((item) => ranges.includes(item.id)).map(({ id, label }) => ({ value: id, label }))} value={shownRange} onChange={setRange} />}
           {latest.length > 1 && (
             <Txt variant="caption" color={color.labelSecondary}>
               Tap another above to chart it.

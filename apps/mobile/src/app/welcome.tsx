@@ -15,12 +15,14 @@
  *   - In GymGO today: its exercises, cities, countries and rarities, counted
  *     up from the app's own lists.
  *   - Then "Let's set you up", and a few quick questions
- *     (components/WelcomeSetup.tsx), each skippable, and on to wherever you
- *     were going (a link opened before signing up), or Home.
+ *     (components/WelcomeSetup.tsx), each skippable, your first workout
+ *     built from the answers, and Pro's free trial; then on to the workout
+ *     if you start it, Pro if you try it, or wherever you were going (a link
+ *     opened before signing up), or Home.
  *
  * Each part holds still while your scrolling plays it. A strip at the top
  * names the chapters (Find, Train, Collect) and fills as you go; tap one to
- * go there. Next plays the next part; Skip goes straight to the questions.
+ * go there (or tap the opening's tokens, which bounce first). Next plays the next part; Skip goes straight to the questions.
  * Behind it all, pools of soft colour (components/Aurora.tsx), washed in
  * each chapter's own light. With Reduce Motion (the phone's or
  * Appearance's) nothing holds, moves or counts: each part is shown finished.
@@ -43,7 +45,7 @@ import { FindPart, TrainPart } from '@/components/tour/FindTrain';
 import { ChapterLight } from '@/components/tour/kit';
 import { Opening, Statement } from '@/components/tour/Opening';
 import { PrimaryButton, Txt, useAnnouncer } from '@/components/ui';
-import { WelcomeSetup } from '@/components/WelcomeSetup';
+import { WelcomeSetup, type SetupEnd } from '@/components/WelcomeSetup';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, space, themed } from '@/lib/theme';
@@ -107,9 +109,10 @@ export default function WelcomeScreen() {
   // The story, then the questions, then away.
   const [phase, setPhase] = useState<'story' | 'setup'>('story');
 
-  const finish = () => {
+  // Away, to the workout it built (started), Pro's screen (its free trial), or wherever you were going.
+  const finish = (to: SetupEnd) => {
     haptic.success();
-    router.replace((next && next.startsWith('/') && !next.startsWith('//') ? next : '/') as Href);
+    router.replace((to ?? (next && next.startsWith('/') && !next.startsWith('//') ? next : '/')) as Href);
   };
   const toSetup = () => {
     haptic.select();
@@ -214,7 +217,7 @@ export default function WelcomeScreen() {
           >
             {screen > 0 && (
               <>
-                <Opening screen={screen} scrollY={motionY} calm={calm} width={width} onPlace={place('opening')} />
+                <Opening screen={screen} scrollY={motionY} calm={calm} width={width} onPlace={place('opening')} onToken={goChapter} />
                 <Statement screen={screen} scrollY={motionY} calm={calm} width={width} onPlace={place('statement')} />
                 <FindPart screen={screen} scrollY={motionY} calm={calm} width={width} wide={wide} onPlace={place('find')} />
                 <TrainPart screen={screen} scrollY={motionY} calm={calm} width={width} wide={wide} onPlace={place('train')} />

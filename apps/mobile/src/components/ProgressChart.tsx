@@ -51,9 +51,11 @@ export function ProgressChart({
   const [width, setWidth] = useState(0);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const values = points.map((point) => (count || format ? point.kg : fromKg(point.kg, unit)));
-  /** A value as it's written: "102.5 kg", "36 reps", "1:52 /500 m". */
-  const show = (value: number) => (format ? format(value) : count ? `${Number(value.toFixed(1))} ${count}` : formatWeight(value, unit));
   const { base, span } = chartScale(values);
+  // Whole numbers, unless the lines are closer together than that; hundredths when they're under a tenth apart (1.86 to 2 mi).
+  const places = span >= 4 || format ? 0 : span >= 0.4 ? 1 : 2;
+  /** A value as it's written: "102.5 kg", "36 reps", "1.86 mi", "1:52 /500 m". */
+  const show = (value: number) => (format ? format(value) : count ? `${Number(value.toFixed(Math.max(1, places)))} ${count}` : formatWeight(value, unit));
   const first = Date.parse(points[0]?.date ?? '');
   const last = Date.parse(points[points.length - 1]?.date ?? '');
   const x = (index: number) => {
@@ -64,8 +66,7 @@ export function ProgressChart({
   const y = (value: number) => PAD + (1 - (value - base) / span) * (HEIGHT - PAD * 2);
   // The gridlines, top to bottom, and the weight each marks.
   const grid = [0, 0.5, 1].map((share) => ({ at: PAD + share * (HEIGHT - PAD * 2), value: base + span * (1 - share) }));
-  // Whole numbers, unless the lines are closer together than that.
-  const gridLabel = (value: number) => (axis ?? show)(span >= 4 || format ? Math.round(value) : Math.round(value * 10) / 10);
+  const gridLabel = (value: number) => (axis ?? show)(Math.round(value * 10 ** places) / 10 ** places);
   // A time on the phone's clock; a calendar date (a weigh-in) as written.
   const day = (iso: string) => dateLabel(iso);
   // To a tenth, as it's shown: no change reads as that, not a green "+0".

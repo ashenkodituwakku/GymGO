@@ -348,6 +348,9 @@ describe('a Pro member’s training, for GymPal', () => {
       exercises: [{ exerciseId: 'back-squat', sets: [{ weight: 60, reps: 5, kind: 'warmup' as const }, { weight: 100, reps: 5, rpe: 8.5 }, { weight: 80, reps: 9, kind: 'drop' as const }, { weight: null, reps: 20, kind: 'failure' as const, rpe: 10 }] }],
     };
     expect(trainingSummary([typed], now)).toContain('back squat: 60 kg × 5 (warm-up), 100 kg × 5 at RPE 8.5, 80 kg × 9 (drop set), body weight × 20 (to failure) at RPE 10');
+    // Help from an assisted machine, logged below zero, said as help.
+    const helped = { ...typed, exercises: [{ exerciseId: 'assisted-pull-up', sets: [{ weight: -20, reps: 8 }] }] };
+    expect(trainingSummary([helped], now)).toContain('assisted pull up: body weight with 20 kg of help (an assisted machine) × 8');
     // An exercise of their own by its name, not its id.
     const own = { ...typed, exercises: [{ exerciseId: 'mine-a1b2c3d4e5', sets: [{ weight: 30, reps: 10 }] }] };
     expect(trainingSummary([own], now, new Map([['mine-a1b2c3d4e5', 'Landmine press']]))).toContain('Landmine press: 30 kg × 10');
@@ -409,7 +412,7 @@ describe('/api/gympal', () => {
 
   it('says whether it’s on, and answers', async () => {
     const token = await signUp();
-    expect((await call('GET', '/api/gympal', { token })).body).toEqual({ on: true, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: 'OpenRouter', actions: false });
+    expect((await call('GET', '/api/gympal', { token })).body).toEqual({ on: true, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: 'OpenRouter', actions: false, starter: true });
     const answer = await call('POST', '/api/gympal', { token, body: { messages: [{ role: 'user', content: 'Where are my records?' }] } });
     expect(answer.status).toBe(200);
     expect(answer.body.reply).toBe('You asked: Where are my records?');
@@ -444,7 +447,7 @@ describe('/api/gympal', () => {
       });
       const token = ((await signed.json()) as { token: string }).token;
       const state = await fetch(`${offBase}/api/gympal`, { headers: { authorization: `Bearer ${token}` } });
-      expect(await state.json()).toEqual({ on: false, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: null, actions: false });
+      expect(await state.json()).toEqual({ on: false, pro: false, max: false, perDay: GYMPAL_PLANS.free.perDay, service: null, actions: false, starter: true });
       const asked = await fetch(`${offBase}/api/gympal`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -490,7 +493,7 @@ describe('/api/gympal', () => {
     expect(refused.body.code).toBe('pro_required');
 
     const pro = await signUpPro();
-    expect((await call('GET', '/api/gympal', { token: pro })).body).toEqual({ on: true, pro: true, max: false, perDay: GYMPAL_PLANS.pro.perDay, service: 'OpenRouter', actions: false });
+    expect((await call('GET', '/api/gympal', { token: pro })).body).toEqual({ on: true, pro: true, max: false, perDay: GYMPAL_PLANS.pro.perDay, service: 'OpenRouter', actions: false, starter: true });
     const finished = new Date(Date.now() - 3600_000);
     const logged = await call('POST', '/api/training', {
       token: pro,

@@ -1,9 +1,11 @@
 /**
- * Adding an exercise to a workout in progress: a search by name or muscle,
+ * Adding exercises to a workout in progress: a search by name or muscle,
  * or, with nothing typed, moves for the muscles the workout already trains
- * (lib/exerciseLibrary.ts addableExercises). The one picked joins the end
- * of the workout, planned as the builder would plan it. Your own exercises
- * (Pro) are offered with GymGO's; at the foot, a way to make one.
+ * (lib/exerciseLibrary.ts addableExercises). Tick as many as you like,
+ * across searches (each shows as a chip under the search, to untick), then
+ * Add: they join the end of the workout in the order ticked, planned as the
+ * builder would plan them. Your own exercises (Pro) are offered with
+ * GymGO's; at the foot, a way to make one.
  *
  * The same picker replaces an exercise (its menu's Replace exercise), in
  * that exercise's place, suggesting moves for the same muscles first
@@ -26,9 +28,14 @@ import { useOwnTraining } from '@/lib/ownTraining';
 import { EXERCISES, addsWeight, exerciseName, ownExercises, type Exercise } from '@/lib/workout';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon } from './Icon';
-import { Pressable } from './motion';
+import Animated, { ZoomIn, ZoomOut, ReduceMotion } from 'react-native-reanimated';
+import { FADE_IN, Pressable } from './motion';
 import { Chip, PrimaryButton, Txt, useAnnouncer } from './ui';
 import { formatDate } from '@/lib/dates';
+
+// A chip for one ticked: it grows in, and shrinks away when unticked.
+const CHIP_IN = ZoomIn.duration(180).reduceMotion(ReduceMotion.System);
+const CHIP_OUT = ZoomOut.duration(120).reduceMotion(ReduceMotion.System);
 
 export function AddExercise({
   inWorkout,
@@ -37,7 +44,8 @@ export function AddExercise({
   recent = [],
 }: {
   inWorkout: string[];
-  onAdd: (exercise: Exercise) => void;
+  /** The exercises ticked, in the order they were ticked. */
+  onAdd: (exercises: Exercise[]) => void;
   startOpen?: boolean;
   /** What you've done lately, offered first (lib/exerciseLibrary.ts recentExercises). */
   recent?: RecentExercise[];
@@ -64,7 +72,7 @@ export function AddExercise({
       />
     );
   }
-  return <ExercisePicker inWorkout={inWorkout} recent={recent} onPick={onAdd} onClose={close} />;
+  return <ExercisePicker inWorkout={inWorkout} recent={recent} onAddMany={onAdd} onPick={(exercise) => onAdd([exercise])} onClose={close} />;
 }
 
 /** The picker itself: adding to the workout, or, with `replacing`, putting one in that exercise's place. */
@@ -73,6 +81,7 @@ export function ExercisePicker({
   replacing,
   recent = [],
   onPick,
+  onAddMany,
   onClose,
 }: {
   inWorkout: string[];
@@ -80,10 +89,16 @@ export function ExercisePicker({
   replacing?: string;
   /** Adding with nothing typed: what you've done lately, first, with how it went. */
   recent?: RecentExercise[];
+  /** Replace exercise's choice, made in one tap. */
   onPick: (exercise: Exercise) => void;
+  /** Adding: every exercise ticked, in the order ticked, once Add is pressed. Without it, a tap adds one. */
+  onAddMany?: (exercises: Exercise[]) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
+  // Adding several: the ones ticked so far, kept across searches and kit chips.
+  const [ticked, setTicked] = useState<Exercise[]>([]);
+  const many = !replacing && !!onAddMany;
   const searchBox = useRef<TextInputInstance>(null);
   // Its own name for the arrow keys (lib/searchListKeys.ts): Replace's picker and Add's can both be open.
   const LIST = `exercise-picker${useId()}`;
@@ -120,18 +135,36 @@ export function ExercisePicker({
     setQuery('');
     onClose();
   };
+  const isTicked = (exercise: Exercise) => ticked.some((each) => each.id === exercise.id);
+  const toggle = (exercise: Exercise) => {
+    haptic.select();
+    const on = !isTicked(exercise);
+    setTicked((now) => (on ? [...now, exercise] : now.filter((each) => each.id !== exercise.id)));
+    say(on ? `${exercise.name} ticked, ${ticked.length + 1} to add` : `${exercise.name} unticked${ticked.length > 1 ? `, ${ticked.length - 1} to add` : ''}`);
+  };
+  const addTicked = () => {
+    if (!ticked.length) return;
+    haptic.success();
+    onAddMany?.(ticked);
+    setTicked([]);
+    close();
+  };
   /** One to pick: its picture, name, and its kit (or, for one done lately, how it went last time). */
-  const pickRow = (exercise: Exercise, index: number, last?: string) => (
+  const pickRow = (exercise: Exercise, index: number, last?: string) => {
+    const on = many && isTicked(exercise);
+    return (
     <Pressable
       key={exercise.id}
       onPress={() => {
+        if (many) return toggle(exercise);
         haptic.success();
         onPick(exercise);
         close();
       }}
-      accessibilityRole="button"
-      accessibilityLabel={`${oldName ? 'Use' : 'Add'} ${exercise.name}. ${last ? `Last time ${last}` : kitText(exercise)}`}
-      style={({ pressed }) => [styles.row, index > 0 && styles.line, pressed && { backgroundColor: color.fill }]}
+      accessibilityRole={many ? 'checkbox' : 'button'}
+      aria-checked={many ? on : undefined}
+      accessibilityLabel={`${many ? exercise.name : `${oldName ? 'Use' : 'Add'} ${exercise.name}`}. ${last ? `Last time ${last}` : kitText(exercise)}`}
+      style={({ pressed }) => [styles.row, index > 0 && styles.line, on && styles.rowOn, pressed && { backgroundColor: color.fill }]}
     >
       <ExerciseTile exerciseId={exercise.id} size={36} />
       <View style={styles.flex}>
@@ -142,9 +175,17 @@ export function ExercisePicker({
           {last ?? kitShort(exercise)}
         </Txt>
       </View>
-      <Icon name={oldName ? 'shuffle' : 'plus'} size={16} color={color.brand} />
+      {many ? (
+        // A round box that fills with the accent and a tick when it's chosen.
+        <View style={[styles.tick, on && styles.tickOn]} aria-hidden>
+          {on && <Icon name="check" size={13} color={color.onBrand} weight="bold" />}
+        </View>
+      ) : (
+        <Icon name={oldName ? 'shuffle' : 'plus'} size={16} color={color.brand} />
+      )}
     </Pressable>
-  );
+    );
+  };
 
   return (
     <View style={styles.card}>
@@ -187,6 +228,27 @@ export function ExercisePicker({
           <Chip key={item.id} label={item.label} selected={kit === item.id} onPress={() => setKit(item.id)} />
         ))}
       </ScrollView>
+      {/* The ones ticked so far, whatever's searched: a tap unticks one. */}
+      {many && ticked.length > 0 && (
+        <Animated.View entering={FADE_IN} style={styles.chosen} role="group" accessibilityLabel="Ticked to add">
+          {ticked.map((exercise) => (
+            <Animated.View key={exercise.id} entering={CHIP_IN} exiting={CHIP_OUT}>
+              <Pressable
+                onPress={() => toggle(exercise)}
+                accessibilityRole="button"
+                accessibilityLabel={`Untick ${exercise.name}`}
+                hitSlop={4}
+                style={({ pressed }) => [styles.chosenChip, pressed && { opacity: 0.6 }]}
+              >
+                <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')} numberOfLines={1}>
+                  {exercise.name}
+                </Txt>
+                <Icon name="close" size={10} color={color.brandOnTint} weight="bold" />
+              </Pressable>
+            </Animated.View>
+          ))}
+        </Animated.View>
+      )}
       {lately.length > 0 && (
         <>
           <Txt variant="eyebrow" color={color.labelSecondary}>
@@ -194,7 +256,7 @@ export function ExercisePicker({
           </Txt>
           <View {...searchList(LIST)}>
             {lately.map((item, index) =>
-              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id))} · ${formatDate(item.date, { day: 'numeric', month: 'short' })}`),
+              pickRow(item.exercise, index, `${setsSummary(item.sets, item.unit, addsWeight(item.exercise.id), item.exercise.id)} · ${formatDate(item.date, { day: 'numeric', month: 'short' })}`),
             )}
           </View>
         </>
@@ -209,6 +271,11 @@ export function ExercisePicker({
       )}
       <View {...searchList(LIST)}>{suggested.map((exercise, index) => pickRow(exercise, index))}</View>
       {matchesSaid}
+      {many && ticked.length > 0 && (
+        <Animated.View entering={FADE_IN}>
+          <PrimaryButton label={`Add ${ticked.length} ${ticked.length === 1 ? 'exercise' : 'exercises'}`} icon="plus" onPress={addTicked} />
+        </Animated.View>
+      )}
       <Pressable
         onPress={() => {
           haptic.select();
@@ -238,5 +305,10 @@ const styles = themed(() =>
     flex: { flex: 1, minWidth: 0 },
     chips: { gap: space[2], paddingVertical: 2 },
     make: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: space[1] },
+    rowOn: { backgroundColor: color.brandTint },
+    tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: color.labelTertiary, alignItems: 'center', justifyContent: 'center' },
+    tickOn: { borderColor: color.brand, backgroundColor: color.brand },
+    chosen: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    chosenChip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 240, minHeight: 30, paddingHorizontal: space[3], borderRadius: radius.pill, backgroundColor: color.brandTint },
   }),
 );

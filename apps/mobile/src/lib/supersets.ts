@@ -74,6 +74,69 @@ export function linkWithNext<T extends Groupable>(items: readonly T[], index: nu
   return tidyGroups(joined);
 }
 
+/**
+ * The exercises that could join exercise `index`'s superset or circuit (or
+ * make one with it): every other one not already in its group.
+ */
+export function supersetCandidates(items: ReadonlyArray<Groupable>, index: number): number[] {
+  const letter = items[index]?.group;
+  return items.flatMap((item, at) => (at !== index && !(letter && item.group === letter) ? [at] : []));
+}
+
+/**
+ * Joins exercise `other` to exercise `index`: it leaves its own group, if
+ * it's in one, and moves to sit just after `index`'s group (or `index`
+ * itself), joining it. The one whose menu was used stays where it is; the
+ * other comes to it.
+ */
+export function supersetWith<T extends Groupable>(items: readonly T[], index: number, other: number): T[] {
+  if (index === other || !items[index] || !items[other] || !supersetCandidates(items, index).includes(other)) return [...items];
+  // Out of its old group, which closes up behind it (a circuit it leaves stays a superset).
+  const { group: _left, ...rest } = items[other]!;
+  const moving = rest as T;
+  const without = items.filter((_, at) => at !== other);
+  const anchor = other < index ? index - 1 : index;
+  const letter = without[anchor]!.group;
+  let end = anchor;
+  if (letter) while (without[end + 1]?.group === letter) end += 1;
+  const placed = [...without.slice(0, end + 1), moving, ...without.slice(end + 1)];
+  return linkWithNext(placed, end);
+}
+
+/**
+ * Takes an exercise out of its group from a workout's menu. One from the
+ * middle moves to just after the group, so the rest stay together (a
+ * circuit of three left by its middle one stays a superset); the first or
+ * last stays where it is.
+ */
+export function leaveGroup<T extends Groupable>(items: readonly T[], index: number): T[] {
+  const group = groupOf(items, index);
+  if (!group) return [...items];
+  const last = group.members[group.members.length - 1]!;
+  if (index === group.members[0] || index === last) return unlink(items, index);
+  const { group: _left, ...rest } = items[index]!;
+  const moved = [...items.slice(0, index), ...items.slice(index + 1, last + 1), rest as T, ...items.slice(last + 1)];
+  return tidyGroups(moved);
+}
+
+/**
+ * An exercise dragged from place `from` to place `to` in Reorder exercises.
+ * Dropped between two of one group, it joins that group. Anywhere else it
+ * keeps its own group only while it still sits beside another of it; a
+ * group it leaves closes up behind it.
+ */
+export function dragTo<T extends Groupable>(items: readonly T[], from: number, to: number): T[] {
+  if (from === to || !items[from] || to < 0 || to >= items.length) return [...items];
+  const moving = items[from]!;
+  const rest = items.filter((_, at) => at !== from);
+  const before = rest[to - 1];
+  const after = rest[to];
+  const inside = before?.group && before.group === after?.group ? before.group : null;
+  const { group: own, ...bare } = moving;
+  const placed = inside ? ({ ...bare, group: inside } as T) : own && (before?.group === own || after?.group === own) ? moving : (bare as T);
+  return tidyGroups([...rest.slice(0, to), placed, ...rest.slice(to)]);
+}
+
 /** Takes an exercise out of its group; what's left either side stays grouped if it's still two or more. */
 export function unlink<T extends Groupable>(items: readonly T[], index: number): T[] {
   const item = items[index];

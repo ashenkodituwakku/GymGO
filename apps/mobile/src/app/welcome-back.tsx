@@ -143,8 +143,9 @@ export default function WelcomeBackScreen() {
               </Txt>
               <View style={styles.figureRow}>
                 <Figure id="welcomeBack.week" value={recap.week.done} ready={ready} />
+                {/* Short, so it stays on the number's line beside the ring (as "weeks" does beside it): "workouts" wrapped under it. */}
                 <Txt variant="subhead" color={color.labelSecondary}>
-                  {recap.week.goal ? `of ${recap.week.goal}` : recap.week.done === 1 ? 'workout' : 'workouts'}
+                  {recap.week.goal ? `of ${recap.week.goal}` : 'done'}
                 </Txt>
               </View>
               {/* How far to the goal, or that it's met. */}

@@ -36,6 +36,9 @@ describe('a workout’s numbers', () => {
   it('picks the heaviest working set, or the most reps at body weight', () => {
     expect(bestSetLine([{ weight: 60, reps: 10, kind: 'warmup' }, { weight: 100, reps: 5 }, { weight: 100, reps: 6 }, { weight: 90, reps: 8 }], 'kg')).toBe('100 kg × 6');
     expect(bestSetLine([{ weight: null, reps: 12 }, { weight: null, reps: 15 }], 'lb')).toBe('15 reps');
+    // On an assisted machine: the least help, then the most reps with it; a set with none beats them all.
+    expect(bestSetLine([{ weight: -30, reps: 10 }, { weight: -20, reps: 6 }, { weight: -20, reps: 7 }], 'kg')).toBe('\u221220\u00a0kg × 7');
+    expect(bestSetLine([{ weight: -20, reps: 8 }, { weight: null, reps: 3 }], 'kg')).toBe('3 reps');
     expect(bestSetLine([{ weight: 20, reps: 0 }], 'kg')).toBe('');
   });
   it('gives the volume in the lifter’s unit', () => {
@@ -88,6 +91,10 @@ describe('head to head', () => {
     expect(ahead({ heaviestKg: null, e1rmKg: null, mostReps: null, longestSeconds: 90 }, { heaviestKg: null, e1rmKg: null, mostReps: null, longestSeconds: 75 })).toBe('you');
     expect(bestLine({ heaviestKg: null, e1rmKg: null, mostReps: null, longestSeconds: 90 }, 'kg')).toEqual({ main: '1:30', under: 'longest' });
     expect(bestLine({ heaviestKg: null, e1rmKg: null, mostReps: null, furthestMetres: 40 }, 'kg')).toEqual({ main: '40\u00a0m', under: 'furthest' });
+    // An assisted exercise: the least help, and less help is ahead.
+    expect(bestLine({ heaviestKg: null, e1rmKg: null, mostReps: null, leastAssistKg: 20 }, 'kg')).toEqual({ main: '\u221220\u00a0kg', under: 'least help' });
+    expect(ahead({ heaviestKg: null, e1rmKg: null, mostReps: null, leastAssistKg: 15 }, { heaviestKg: null, e1rmKg: null, mostReps: null, leastAssistKg: 25 })).toBe('you');
+    expect(ahead({ heaviestKg: null, e1rmKg: null, mostReps: null, leastAssistKg: 30 }, { heaviestKg: null, e1rmKg: null, mostReps: null, leastAssistKg: 25 })).toBe('them');
   });
 });
 

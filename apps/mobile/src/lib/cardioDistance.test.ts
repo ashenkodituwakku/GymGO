@@ -47,6 +47,7 @@ describe('cardio machines with a distance', () => {
     };
     const drafts = draftsOf(session);
     expect(drafts[0]!.measure).toBe('time');
+    // A rower's in metres, whatever your distance unit (lib/distanceUnit.ts).
     expect(drafts[0]!.sets[0]).toMatchObject({ time: '0:52', distance: '250' });
     const back = checkEdits(drafts, 'kg');
     expect(back.ok && back.exercises[0]!.sets[0]).toEqual({ weight: null, reps: 0, seconds: 52, metres: 250 });

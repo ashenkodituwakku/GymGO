@@ -9,7 +9,7 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
-## Update 327 · See every account on your server
+## Update 332 · See every account on your server
 
 *17 Dec 2026 · `ee48877`*
 
@@ -18,6 +18,140 @@ You asked how to see all the accounts made on GymGO.
 - gymgo.site on its own is the limited version: it has no server, so nobody can make an account there and there's nothing to see. Accounts live in the full version's server, in its database on the computer that runs it (apps/server/data/gymgo.db, or wherever GYMGO_DB says).
 - **`npx pnpm@10 --filter @gymgo/server list-accounts`**, run in the GymGO folder there, lists every account: its email, name, role, whether it's blocked and the day it was made, oldest first. Never a password or a sign-in. Add some letters (`list-accounts sam`) to see only the accounts whose email or name has them in it. It only reads the database, so it's fine while the server runs, and it says so if there's no database yet rather than making an empty one. The README has it, under making a moderator.
 - Checked: 3 new server tests (every account, oldest first and with no password hash; blocked ones; the letters asked for, in any case); 451 server tests and the typecheck pass; run against a test database while its server was running.
+
+## Update 331 · Charts that look back 3 months, a year or all time, and treadmills in km or miles
+
+*16 Dec 2026 · the commit "Chart ranges, and treadmill and bike distances in km or miles"*
+
+You asked for more Hevy features. Two this time.
+
+1. **How far back a chart looks.** An exercise's chart and the Body measurements chart now have **3 months**, **Year** and **All time** under them, once there's more than 3 months to show. They open on the last 3 months when that holds two days or more, so a long log no longer squeezes this season into a corner. A range with nothing in it (after a long break) isn't offered, and Year gives way to All time when nothing is older than a year. The change above the chart ("+8.8 kg since Oct 17") follows the range (apps/mobile/src/lib/chartRange.ts).
+2. **Treadmill and bike distances in km or miles.** These used to be typed in metres, so a 5 km walk was "5000". Now:
+   - Profile → Workouts has a new **Distance** setting: **Kilometres** or **Miles**. It starts on miles where roads use them (the US and the UK among others, as gym distances already do), else kilometres.
+   - A treadmill's or air bike's box reads **KM** or **MI** and takes "5.2" or "3.1". A number too big for the unit ("5000", or a sprint's "200") is still read as metres, and a unit typed with it counts ("3 km" in a miles box becomes 1.864).
+   - Last time, Previous, summaries, a friend's workout, the share picture and the exercise page show it in your unit ("2 mi in 30:00"). Pace is per km or **per mile**, and the Furthest chart is in km or mi.
+   - **A rower stays in metres** (its screen counts them, and its split is per 500 m), as do a carry and a sled push.
+   - Every distance is still kept in metres, so nothing logged changes, and a value Previous fills in reads back to exactly the same metres.
+3. **A small fix:** a chart whose values are under a tenth apart (1.86 to 2 mi, a waist that moved 3 mm) showed the same number on two gridlines. It now shows hundredths there.
+
+- Checked:
+  - domain 210, server 456 and app 868 tests (new: the ranges, every distance reading back to its metres in km and miles, rowers and carries in metres, pace per mile), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad dist331.mjs, range331.mjs), with treadmill and rower sessions over eight months and bench presses over fourteen: switching Distance to Miles and back, the MI and METRES columns, Previous, "3 km" tidied to miles, the exercise page's furthest, pace per mile and chart in miles, the 3 months, Year and All time choices on the bench press and waist charts;
+  - the sweep of 57 screens at 390 light and 1280 dark;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
+## Update 330 · Assisted pull-ups, chin-ups and dips, where less help is progress
+
+*15 Dec 2026 · the commit "Assisted pull-ups, chin-ups and dips, with less help as the record"*
+
+You asked for more Hevy features. This adds assisted exercises: the machine that takes some of your weight for pull-ups and dips, where needing less help is how you get stronger.
+
+1. **Three new exercises**: Assisted pull-up, Assisted chin-up and Assisted dip. Each has its own moving figure (kneeling on the pad), cues and muscles, and they show under Machines in the library, in the picker, and in Swap for beside pull-ups, chin-ups and dips. "Assisted pull-up machine" is a new kind of gym equipment (packages/domain/src/equipment.ts), and "Assisted machine" something an exercise you make can need.
+2. **A HELP column.** In a live workout and when you change a logged one, the weight column reads **HELP** on these: type the help the machine gives (20 for 20 kg). Last time, Previous, the aim, a workout's page, summaries, feed cards and the share picture show it as "−20 kg × 8". Leave it blank for a set with no help, which is logged at body weight.
+3. **Less help is the record.** A set with less help than ever is **Least help yet**, with the trophy, as you tick it, in Record history and on the finish screen. The exercise's page has a **Least help** tile and a new **Least help** chart, beside Most reps and Reps, lower being better (so "−5 kg since Dec 1" shows green).
+4. **The aim takes help away.** Once every set reaches the top of its reps, the next aim has 5 kg (10 lb) less help ("Take off 5 kg."), and after the last step, "Try it with none.", with the help box left blank. Until then it says "Stay at this much help until every set reaches 8." A programme's easier week gives a little more help.
+5. **Your own exercises can be counted "With help"**, beside Reps, Time and Distance.
+6. **How it's kept:** a helped set's weight is saved below zero (−20 is 20 kg of help), so the server, records, head-to-head and GymPal know it without a list of exercises. It's never counted as weight lifted. The server takes help up to 1,500, as the app does, and still refuses a weight of 0 (blank means none). Head-to-head with a friend compares least help, lower winning, and GymPal reads it as "body weight with 20 kg of help (an assisted machine) × 8".
+7. **Small fixes:**
+   - A row of choices too wide for a small phone (Reps, Time, Distance, With help at 320 points) now wraps two and two, not three and one.
+   - An aim with no weight (a push-up's, or an assisted move's with no help) says "Aim: 6 reps." instead of "Aim: 6.", in a workout and on a programme.
+
+- Checked:
+  - domain 210, server 456 and app 859 tests (new: the least-help record, beaten in kg and lb, never volume; the help chart, a day's lower of two; the best-set line; head-to-head; the server's limits; GymPal's summary; own exercises with help), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and dark (scratchpad a330.mjs, none330.mjs, lib330.mjs, edit330.mjs), with two weeks of assisted pull-ups and dips logged: the HELP column, Previous "−25 × 8", the aims (stay, take off 5 kg, try it with none and its blank box), a 20 kg set marked Least help yet, the exercise page's tile, chart and Every time, Swap for, the library's search, and the own-exercise form at 320 wide;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
+## Update 329 · More questions, a first workout built for you, and Pro's 7-day trial
+
+*13 Dec 2026 · the commit "Onboarding asks more and builds your first workout, GymPal's one free; Pro's 7-day trial to finish"*
+
+You asked for the onboarding to be more interactive and ask more questions, to build a personalised workout from the answers, to use the AI for one free workout on a free account, and to end by asking whether they want GymGO Pro, with a 7-day trial.
+
+1. **More questions after the tour, each hands-on and skippable** (8 in all, 7 without location):
+   - **Gym or home?** At home, tick what you have: dumbbells, barbell, bench, power rack, treadmill, rower, air bike. Body-weight moves are always in.
+   - **How long have you trained?** Just starting, A year or two, or Years, each with bars that rise as you pick it.
+   - **How long is a session?** 30, 45, 60 or 90 minutes: a dial fills to it, the minutes rise in big digits, and it says how many exercises fit.
+   - **What should it work?** Full body, upper body, lower body or core, with the body lit front and back where it will work.
+   - These join where you train, what you train for, the days you train and finding gyms near you, as before.
+2. **Your first workout, built from the answers** (apps/mobile/src/lib/firstWorkout.ts). "Building your workout": three figures go through reps while your answers pop in. Then "Your first workout", with the tick and confetti: its name, how many exercises and about how long, and each exercise with its sets, reps and rest. Someone new to lifting gets a set fewer of each, and no barbell or squat rack yet at a gym; at home it uses only their kit. **Start workout** starts it; **Start later** keeps it on Home as **Your first workout** (Start, or × to remove it), on that device until it's started.
+3. **GymPal builds it, once per account, free.** When GymPal is on, it builds the first workout from the exercises the person's kit allows, and the screen says "Built by GymPal, GymGO's AI, from your answers." A free account's comes from the free models, Pro's and Max's from the paid service when it's set up, and it counts as one of the day's GymPal questions. When GymPal is off, has built one already, can't be read, or is slow (**Skip the wait** shows after 8 seconds, and the app stops waiting at 45), GymGO's own builder makes it instead ("Built from your answers"), and the free one isn't used up: the server counts it only once it has answered while the app still waits.
+   - The server's new `POST /api/gympal/starter` (apps/server/src/gymPalStarter.ts) writes the request to the model itself, from the answers' fixed choices, so nothing typed reaches it. The workout is read back as Build with GymPal's is: only exercises the app offered, numbers within bounds. It keeps only when it was built (`users.starter_workout_at`), and `GET /api/gympal` says whether it's still there (`starter`).
+4. **Pro, last, with a 7-day free trial.** For a free account where Pro is on sale: "Try Pro free for 7 days. Then A$3.99 a month. Cancel anytime." (Stripe's own price, in A$ or US$), the three things Pro leads with (gyms in every country, no limit on saved gyms, a chart for every exercise), then **Try Pro free**, which opens the Pro screen to start the trial with its usual terms, or **Not now**. With no trial to offer it says "Get more with GymGO Pro" and **See Pro**. If you'd chosen Start workout, Not now goes straight into it.
+5. **The free trial is 7 days instead of 3** (`TRIAL_DAYS` in packages/domain/src/plans.ts). Stripe's checkout, PayPal's plan, the Pro screen (its fine print too, which said 3), Profile, the sidebar card and the reminder all follow it.
+   - **The Terms' wording is approved** (you said so on 15 Dec): the Terms of Service now say 7 days. **Still for you to confirm:** the Privacy Policy now says GymPal builds a new account's first workout from its welcome answers (what's sent, without name or email, and that GymGO keeps only the date it was built). The legal version is now 2026-12-13.1 (13 December 2026), so people already signed in see the updated-terms card on Profile once. The changed sentences are in packages/domain/src/legal.ts.
+6. **Fixes found on the way:**
+   - In a browser, anything that popped or slid in (a stepped-to month on the monthly report, a programme's day, a set's reward card, GymPal's replies, the setup's answer chips) was pinned in place by Reanimated once in. The page around it no longer made room: the end of a stepped-to monthly report couldn't be scrolled to, and the chips piled up. A small patch to Reanimated (patches/react-native-reanimated@4.7.1.patch, beside the expo and bottom-sheet patches) leaves an entrance where it belongs.
+   - Each setup question's heading takes focus again as it arrives, for keyboards and screen readers in a browser. Its entrance hid it for a moment, so focus stayed on the page.
+   - The app gave Build with GymPal and coach's notes 8 seconds, though GymPal can take longer on its free models; they now get as long as the chat.
+
+- GymPal's guide knows about the first workout and the trial's length (from the same constants as the checkout).
+- Checked:
+  - domain 209, server 456 and app 858 tests (new: the starter route, once per account, not used up by a stopped or unreadable answer, off with no key; the answers read strictly; the local build, kit and length; the kept workout read back), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and dark, 1280 dark and with Reduce Motion (scratchpad onb329.mjs, homecard.mjs, keys329.mjs, arrive329.mjs): every question answered, GymPal's answer stood in for (this server has no AI keys) and GymGO's own build, Skip the wait stopping the request, the Pro step with a stood-in Stripe offer, Try Pro free opening the Pro screen, Not now going on into the workout, the Home card's Start and ×, every question's heading taking focus, the kit chips by keyboard;
+  - the monthly report stepped to another month and still scrolling to its end;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone; GymPal itself answering (the tests use a stand-in model); Stripe's checkout with 7 days (no Stripe here; its tests use a stand-in).
+
+## Update 328 · Continue with Google, a hands-on setup, and a calmer first look
+
+*13 Dec 2026 · `0fbe976`, and the commit that adds the desktop sweep's result*
+
+You asked for the app to look sleeker and more premium, for the onboarding to be more interactive and fun, and for Google sign-in on the login and sign-up page, with the API added later.
+
+1. **Continue with Google** is on the sign-in and create-account page, and on Profile's sign-in card when you're signed out: Google's own button, with "or use email" under it. Sign in with Google was already built (the server checks Google's token, apps/server/src/identity.ts), but the button only showed once the server had a Google client id. Now it's always there. Until you add the id, pressing it says "Sign in with Google isn't on yet. Use your email for now." under it, without shaking the form. Once `GYMGO_GOOGLE_CLIENT_ID_WEB` (and `_IOS`, `_ANDROID`) are in the server's settings, the same button signs people in, with nothing else to change. The README's "Sign in with Google and Apple" has the steps; for gymgo.site, add `https://gymgo.site` to the web client's origins and redirect URIs. Connecting Google from Account still waits for the id, and Apple's button still shows only in an iPhone build that has it.
+2. **The setup questions after the tour are hands-on:**
+   - **What do you train for?** Each goal's figure acts it out as the question comes (a squat, a curl, a rower), and the one you pick goes on through a few reps.
+   - **How many days a week?** Tap the days you usually train on a week strip. Each day pops as it fills, and the count rises in big digits ("3 days a week"). How many is your weekly goal, as before.
+   - **Find gyms near you:** a radar pulses round you, and once location is on, pins drop in round you before it moves on. They're only the idea of gyms: no names or places.
+   - **You're all set:** a green tick that draws itself, a little confetti (in a browser), and your answers popping in one after another.
+   - The bars at the top fill as you go. With Reduce Motion nothing moves.
+3. **The tour's opening is tappable.** Tap one of the three tokens round the badge and it bounces, then takes you to its chapter (Find, Train or Collect). Tap the badge and it spins once. They're for a finger or a mouse; the chapters across the top do the same with a keyboard or screen reader.
+4. **A calmer first look:**
+   - The sign-up page on a phone drops the row of three small chips under its heading (the line above says the same), so it reads heading, line, then the panel with Google's button first.
+   - Home's city lists show a flag on a city only where it tells cities apart (Europe's). A country's list has its flag once, by its name, rather than on every city.
+   - Welcome back's "This week" stays on one line ("0 done"), as "In a row" does beside it; "workouts" wrapped under the number.
+
+- GymPal's guide (apps/server/src/gymPalGuide.ts) now says Google and Apple sign-in work where they're switched on, and that Continue with Google says so when it isn't. Nothing else in GymPal changed.
+- Worth deciding, not changed: GymGO's default accent is Apple's own indigo, which reads as stock. A colour of GymGO's own would do more for a premium feel than anything here. GymPal's round button also sits over the bottom of most pages (the other session looks after GymPal).
+- Checked:
+  - domain 209, server 448 and app 850 tests, typecheck, lint, unused names in the changed files and the empty-text scan;
+  - in a browser at 390 light and dark, 1280 light, and with Reduce Motion (scratchpad onb328.mjs, tokens328.mjs, signed-out.mjs, wb328.mjs): a new account made, Google's button there and its line under it when pressed, the tour skipped, Australia, Get stronger (its squat moving), Monday, Wednesday, Friday and Saturday tapped (4 days a week, Continue off until one was), location on with the pins landing, the tick, the confetti (none with Reduce Motion) and the answers, then Home, with all four answers kept; the Train token tapped, bouncing, and the tour landing on Train; the tokens and the badge out of the Tab order; the sign-in tab and Profile's signed-out card with Google's button;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
+## Update 327 · Reorder by dragging, add several at once, superset with any exercise
+
+*13 Dec 2026 · the commit "Reorder exercises by dragging; add several at once; superset with any exercise; tidier cards"*
+
+You asked for more Hevy features, for bugs to be fixed, and for everything to feel sleek and premium. In GymGO's own look:
+
+1. **Reorder exercises.** An exercise's ⋯ menu opens every exercise as a short list, in a workout, in the builder, and when you log or change a past workout. Drag one by its handle and the others glide out of the way; **Done** keeps the new order and **Cancel** doesn't. A superset keeps its rail in the list. Drop an exercise between two of a superset and it joins; drag one away and it leaves. With a keyboard, each row's up and down buttons show once you Tab to it, and a screen reader on a phone has Move up and Move down on each row. In a workout it takes the place of Move up and Move down.
+2. **Add several exercises at once.** The picker's rows are ticks now. Tick as many as you like, across searches and kit filters; they gather as chips under the filters, each one easy to untick; then **Add 3 exercises**. Replace exercise still takes one tap.
+3. **Superset with any exercise.** ⋯ → **Superset with…** lists every other exercise, and the one you pick moves beside this one. **Add another to Superset A** grows it into a circuit. **Take out of Superset A** takes one out; from the middle of a circuit it moves just after it, so the others stay together.
+4. **The builder's cards are tidier.** Each has a ⋯ menu (Reorder exercises, Superset with…, Take out, Replace exercise, Remove exercise) in place of the × beside its name and the "Superset with the next" button and arrows under it. Replace keeps the sets and the superset, and the reps and rest when the new one is counted the same way. A superset's cards have the same inset rail as in a workout.
+5. **A workout's cards are tidier too.** Swap, Rest and Plates sit in one row under the name, and the superset buttons under each card are in the ⋯ menu.
+6. **Logging a past workout:** its name follows the start time (Morning workout, Evening workout) until you change it, and its cards have the same ⋯ menu (Reorder exercises, Remove exercise) in place of the arrows and Remove.
+
+Fixed:
+
+- **The finish screen's trophy covered "1 new record"** about a second and a half after it appeared, when the celebration ended. The title now stays put.
+- **The set boxes didn't line up down a card.** A row showing last time's numbers had slightly narrower weight and reps boxes than a row without. Every row's boxes are the same width now.
+- **The next-set aim chained its reasons with colons.** It now reads "You hit 8 on every set at 60 kg. Add 2.5 kg.", "Stay at this weight until every set reaches 8." or, in an easier week, "An easier week, about 10% lighter than last time."
+- **A friend's page** had one place where an empty value could reach the screen as bare text, which the phone apps refuse. The empty-text scan caught it before it could happen.
+
+- GymPal's guide (apps/server/src/gymPalGuide.ts) now describes the ⋯ menu's Superset with…, Reorder exercises, and the builder's Replace and Remove; nothing else in GymPal changed.
+- Checked:
+  - domain 209, server 448 and app 850 tests (new: dragging into a new order, joining and leaving groups; the order kept with the sets as they are now; Superset with any, Take out from a circuit's middle; Replace in the builder; a past workout's name from its time), typecheck, lint, unused names in the changed files and the empty-text scan;
+  - in a browser at 390 and 320, light and dark (scratchpad r327.mjs, p327.mjs, e327.mjs, b327.mjs, herocheck.mjs): dragging Hammer curl to the top and Plank into a superset (it became a circuit of three), a keyboard move inside it, Done saving that order with the ticked set kept and focus back on the menu it came from, Cancel changing nothing; the builder's Superset with…, Reorder, Take out, Replace (Barbell row to Upright row) and Remove, focus landing on the next menu each time; a past workout's Reorder and Remove, down to none, with focus on Add an exercise; four exercises ticked and added at once; the trophy and title holding still for 10 seconds; the set boxes at the same left edge and width in every row;
+  - a finger drag on a phone-sized page (touch events, as a phone's browser sends them; scratchpad touch327.mjs): Hammer curl to the top and saved (the handle is set not to scroll the page, `touch-action: none`);
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: in the iPhone and Android apps on a real phone. The drag uses the same gesture library as Customise Home, with its own gesture root inside the sheet, as Android needs in a modal.
 
 ## Update 326 · Twenty small transitions, done properly
 

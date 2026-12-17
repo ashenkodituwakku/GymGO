@@ -13,12 +13,13 @@ export const RECORD_WORD: Record<NewRecord['kind'], string> = {
   e1rm: 'Strongest set yet',
   volume: 'Biggest set yet',
   reps: 'Most reps yet',
+  assist: 'Least help yet',
   longest: 'Longest yet',
   furthest: 'Furthest yet',
 };
 
 /** Which record to put on the card when there are several: a heavier lift first. */
-const RANK: Record<NewRecord['kind'], number> = { heaviest: 0, e1rm: 1, volume: 2, reps: 3, longest: 4, furthest: 5 };
+const RANK: Record<NewRecord['kind'], number> = { heaviest: 0, e1rm: 1, volume: 2, reps: 3, assist: 4, longest: 5, furthest: 6 };
 
 export function bestRecord(records: readonly NewRecord[]): NewRecord | null {
   return [...records].sort((a, b) => RANK[a.kind] - RANK[b.kind])[0] ?? null;
@@ -33,9 +34,11 @@ export function recordSet(session: TrainingSession, record: NewRecord): LoggedSe
   const sets = all.filter((set) => !isTimedSet(set));
   const weighted = sets.filter((set) => set.weight !== null && set.weight > 0);
   if (record.kind === 'reps') {
-    const bodyweight = sets.filter((set) => set.weight === null || set.weight <= 0);
+    const bodyweight = sets.filter((set) => set.weight === null);
     return bodyweight.sort((a, b) => b.reps - a.reps)[0] ?? null;
   }
+  // The least help (below zero, so the highest), then the most reps with it.
+  if (record.kind === 'assist') return sets.filter((set) => set.weight !== null && set.weight < 0).sort((a, b) => b.weight! - a.weight! || b.reps - a.reps)[0] ?? null;
   if (record.kind === 'heaviest') return weighted.sort((a, b) => b.weight! - a.weight! || b.reps - a.reps)[0] ?? null;
   if (record.kind === 'volume') return weighted.sort((a, b) => b.weight! * b.reps - a.weight! * a.reps)[0] ?? null;
   const e1rm = (set: LoggedSet) => oneRepMax(toKg(set.weight!, session.unit), set.reps) ?? 0;
@@ -45,7 +48,7 @@ export function recordSet(session: TrainingSession, record: NewRecord): LoggedSe
 /** "100 kg × 5", "15 reps" for body weight, "1:30" for a plank. */
 export function recordLine(session: TrainingSession, record: NewRecord): string {
   const set = recordSet(session, record);
-  return set ? setLine(set, session.unit) : '';
+  return set ? setLine(set, session.unit, false, record.exerciseId) : '';
 }
 
 export interface RecordMoment {

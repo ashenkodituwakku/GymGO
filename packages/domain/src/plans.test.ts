@@ -39,10 +39,10 @@ describe('plans', () => {
 
 describe('the free trial', () => {
   const made = '2026-10-01T09:00:00.000Z';
-  it('is 3 days of monthly Pro, offered in an account\'s first 30 days', () => {
-    expect(TRIAL_DAYS).toBe(3);
+  it('is 7 days of monthly Pro, offered in an account\'s first 30 days', () => {
+    expect(TRIAL_DAYS).toBe(7);
     expect(TRIAL_OFFER_DAYS).toBe(30);
-    expect(trialOffer({ createdAt: made, everSubscribed: false }, new Date('2026-10-01T09:00:00Z'))).toEqual({ days: 3, offerEndsAt: '2026-10-31T09:00:00.000Z' });
+    expect(trialOffer({ createdAt: made, everSubscribed: false }, new Date('2026-10-01T09:00:00Z'))).toEqual({ days: 7, offerEndsAt: '2026-10-31T09:00:00.000Z' });
     expect(trialOffer({ createdAt: made, everSubscribed: false }, new Date('2026-10-31T08:59:59Z'))).not.toBeNull();
     expect(trialOffer({ createdAt: made, everSubscribed: false }, new Date('2026-10-31T09:00:00Z'))).toBeNull();
   });
@@ -52,8 +52,8 @@ describe('the free trial', () => {
   it('is not offered when the account\'s age is unknown', () => {
     expect(trialOffer({ createdAt: 'not a date', everSubscribed: false }, new Date('2026-10-02T00:00:00Z'))).toBeNull();
   });
-  it('ends, and is first charged, 3 days after it starts', () => {
-    expect(trialEndsAt(new Date('2026-10-06T10:00:00Z')).toISOString()).toBe('2026-10-09T10:00:00.000Z');
+  it('ends, and is first charged, 7 days after it starts', () => {
+    expect(trialEndsAt(new Date('2026-10-06T10:00:00Z')).toISOString()).toBe('2026-10-13T10:00:00.000Z');
   });
 });
 

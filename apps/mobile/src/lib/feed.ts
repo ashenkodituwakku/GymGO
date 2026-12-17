@@ -8,7 +8,7 @@
 
 import { againPlan } from './again';
 import { exerciseById, exerciseName, muscleLabel, type Muscle } from './workout';
-import { distanceLabel, durationLabel, formatWeight, fromKg, isTimedSet, repsWords, secondsLabel, timedSetLine, workingSets, type LoggedSet, type NewRecord, type WeightUnit } from './training';
+import { distanceLabel, durationLabel, formatWeight, fromKg, isTimedSet, repsWords, secondsLabel, timedSetLine, workingSets, type LoggedSet, type NewRecord, type WeightUnit, weightShown } from './training';
 import { RECORD_WORD } from './records';
 import type { FeedItem, FeedPerson, HeadToHeadBest } from './api';
 
@@ -52,14 +52,15 @@ export const feedExerciseName = (exercise: { exerciseId: string; name?: string }
 
 /**
  * The best working set, for a one-line summary: the heaviest ("100 kg × 5"),
- * or the most reps at body weight ("15 reps"); by the clock or the tape, the
- * longest ("1:30") or furthest ("24 kg × 40 m").
+ * or the most reps at body weight ("15 reps"), or the least help on an
+ * assisted machine ("−20 kg × 8"); by the clock or the tape, the longest
+ * ("1:30") or furthest ("24 kg × 40 m").
  */
-export function bestSetLine(sets: readonly LoggedSet[], unit: WeightUnit): string {
+export function bestSetLine(sets: readonly LoggedSet[], unit: WeightUnit, exerciseId?: string): string {
   const timed = workingSets(sets).filter(isTimedSet);
   if (timed.length > 0) {
     const best = [...timed].sort((a, b) => (b.metres ?? 0) - (a.metres ?? 0) || (b.seconds ?? 0) - (a.seconds ?? 0))[0]!;
-    return timedSetLine(best, unit);
+    return timedSetLine(best, unit, false, exerciseId);
   }
   const working = workingSets(sets).filter((set) => !isTimedSet(set));
   const weighted = working.filter((set) => set.weight !== null && set.weight > 0);
@@ -67,7 +68,13 @@ export function bestSetLine(sets: readonly LoggedSet[], unit: WeightUnit): strin
     const best = [...weighted].sort((a, b) => b.weight! - a.weight! || b.reps - a.reps)[0]!;
     return `${formatWeight(best.weight!, unit)} × ${best.reps}`;
   }
-  const most = [...working].sort((a, b) => b.reps - a.reps)[0];
+  // Done with help (an assisted pull-up) and never without: the least help ("−20 kg × 8").
+  const alone = working.filter((set) => set.weight === null || set.weight >= 0);
+  if (alone.length === 0 && working.length > 0) {
+    const best = [...working].sort((a, b) => b.weight! - a.weight! || b.reps - a.reps)[0]!;
+    return `${weightShown(best.weight!, unit)} × ${best.reps}`;
+  }
+  const most = [...alone].sort((a, b) => b.reps - a.reps)[0];
   return most ? repsWords([most.reps]) : '';
 }
 
@@ -114,24 +121,32 @@ export function bestLine(best: HeadToHeadBest, unit: WeightUnit): { main: string
   const weight = (kg: number) => formatWeight(Math.round(fromKg(kg, unit) * 2) / 2, unit);
   if (best.heaviestKg !== null) return { main: weight(best.heaviestKg), under: best.e1rmKg !== null ? `1-rep max ${weight(best.e1rmKg)}` : null };
   if (best.mostReps !== null) return { main: repsWords([best.mostReps]), under: null };
+  // An assisted exercise: the least help, below zero as it's logged.
+  if (best.leastAssistKg !== undefined) return { main: `\u2212${weight(best.leastAssistKg)}`, under: 'least help' };
   if (best.longestSeconds) return { main: secondsLabel(best.longestSeconds), under: 'longest' };
   if (best.furthestMetres) return { main: distanceLabel(best.furthestMetres), under: 'furthest' };
   return { main: '—', under: null };
 }
 
-/** Who's ahead on an exercise: the heavier lift, else the stronger set, else more reps, else longer or further; null for level, or nothing to compare. */
+/**
+ * Who's ahead on an exercise: the heavier lift, else the stronger set, else
+ * more reps, else less help (an assisted exercise), else longer or further;
+ * null for level, or nothing to compare.
+ */
 export function ahead(you: HeadToHeadBest, them: HeadToHeadBest): 'you' | 'them' | null {
-  const pairs: Array<[number | null, number | null]> = [
-    [you.heaviestKg, them.heaviestKg],
-    [you.e1rmKg, them.e1rmKg],
-    [you.mostReps, them.mostReps],
-    [you.longestSeconds ?? null, them.longestSeconds ?? null],
-    [you.furthestMetres ?? null, them.furthestMetres ?? null],
+  // Each pair with which way is better: more, or (help) less.
+  const pairs: Array<[number | null, number | null, 1 | -1]> = [
+    [you.heaviestKg, them.heaviestKg, 1],
+    [you.e1rmKg, them.e1rmKg, 1],
+    [you.mostReps, them.mostReps, 1],
+    [you.leastAssistKg ?? null, them.leastAssistKg ?? null, -1],
+    [you.longestSeconds ?? null, them.longestSeconds ?? null, 1],
+    [you.furthestMetres ?? null, them.furthestMetres ?? null, 1],
   ];
-  for (const [a, b] of pairs) {
+  for (const [a, b, better] of pairs) {
     if (a === null || b === null) continue;
     if (Math.abs(a - b) < 1e-9) continue;
-    return a > b ? 'you' : 'them';
+    return (a - b) * better > 0 ? 'you' : 'them';
   }
   return null;
 }

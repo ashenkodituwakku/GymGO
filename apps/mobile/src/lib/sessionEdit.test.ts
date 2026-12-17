@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, finishFor, minutesOf, parseClock, pastWorkoutWhen, whenFor } from './sessionEdit';
+import { aimHint, checkEdits, clockText, draftsOf, fillBlanks, finishFor, minutesOf, parseClock, pastWorkoutName, pastWorkoutWhen, whenFor } from './sessionEdit';
 import type { TrainingSession } from './training';
 
 const session: TrainingSession = {
@@ -155,6 +155,14 @@ describe('logging a workout afterwards', () => {
     // Body weight stays body weight; the reps typed stay.
     expect(filled[2]!.sets[0]).toEqual({ weight: '', reps: '7', done: true });
     expect(checkEdits(filled, 'kg', { fresh: true })).toMatchObject({ ok: true, exercises: [{ exerciseId: 'bench-press', sets: [{ weight: 60, reps: 8 }, { weight: 62.5, reps: 6 }] }, { exerciseId: 'plank', sets: [{ weight: null, reps: 0, seconds: 60 }] }, { exerciseId: 'pull-up', sets: [{ weight: null, reps: 7 }] }] });
+  });
+
+  it('names it for its time of day, as a workout started empty', () => {
+    expect(pastWorkoutName('6:00 pm')).toBe('Evening workout');
+    expect(pastWorkoutName('7:15 am')).toBe('Morning workout');
+    expect(pastWorkoutName('13:30')).toBe('Afternoon workout');
+    expect(pastWorkoutName('11 pm')).toBe('Night workout');
+    expect(pastWorkoutName('soon')).toBe('Workout');
   });
 
   it('stands a planned range for its lower end when there’s no last time', () => {

@@ -40,6 +40,7 @@ export const TRAINING_KIT = [
   'leg_press',
   'hack_squat',
   'lat_pulldown',
+  'assisted_machine',
   'treadmill',
   'rower',
   'assault_bike',
@@ -99,6 +100,11 @@ export interface OwnExerciseFields {
   timed: boolean;
   /** Done for a distance, in metres (a carry, a sled push), rather than reps; never with `timed`. Absent for no. */
   distance?: boolean;
+  /**
+   * Reps with help that takes some of your weight (an assisted machine): each set's weight is the help, kept
+   * below zero, and less is better. Never with `timed` or `distance`. Absent for no.
+   */
+  assisted?: boolean;
   /** How to do it, in your words. */
   cue: string;
   /** One of GymGO's exercises whose moving icon it borrows, or none (a plain dumbbell). */
@@ -145,7 +151,9 @@ export function cleanOwnExercise(input: unknown): Cleaned<OwnExerciseFields> {
   // A time or a distance, not both: a time wins, as it was the only choice before.
   const timed = raw.timed === true;
   const distance = !timed && raw.distance === true;
-  return { ok: true, value: { name, primary, secondary: second, kit, timed, ...(distance ? { distance: true } : {}), cue, drawnAs } };
+  // Help is counted in reps: never with a time or a distance.
+  const assisted = !timed && !distance && raw.assisted === true;
+  return { ok: true, value: { name, primary, secondary: second, kit, timed, ...(distance ? { distance: true } : {}), ...(assisted ? { assisted: true } : {}), cue, drawnAs } };
 }
 
 export interface SplitItem {

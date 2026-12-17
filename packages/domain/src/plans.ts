@@ -250,8 +250,8 @@ export function formatPlanPrice(amountMinor: number, currency: BillingCurrency):
 
 // --- The free trial ------------------------------------------------------------------
 
-/** A free trial of monthly Pro: this many days, then the monthly price. */
-export const TRIAL_DAYS = 3;
+/** A free trial of monthly Pro: this many days, then the monthly price (7 since 13 Dec 2026, 3 before). */
+export const TRIAL_DAYS = 7;
 /** How long after making an account the trial is offered. */
 export const TRIAL_OFFER_DAYS = 30;
 

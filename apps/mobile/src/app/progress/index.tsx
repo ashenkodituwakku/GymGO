@@ -321,11 +321,13 @@ export default function ProgressScreen() {
                         ? `Heaviest ${keepTogether(`${formatWeight(Number(fromKg(record.heaviestKg!, unit).toFixed(1)), unit)} × ${best.reps}`)}`
                         : record.mostReps !== null
                           ? `Most reps ${record.mostReps}`
-                          : record.longestSeconds !== null
-                            ? `Longest ${secondsLabel(record.longestSeconds)}`
-                            : record.furthestMetres !== null
-                              ? `Furthest ${distanceLabel(record.furthestMetres)}`
-                              : 'No sets yet'}
+                          : record.leastAssistKg !== null && record.leastAssistSet
+                            ? `Least help ${keepTogether(`${formatWeight(Number(fromKg(record.leastAssistKg, unit).toFixed(1)), unit)} × ${record.leastAssistSet.reps}`)}`
+                            : record.longestSeconds !== null
+                              ? `Longest ${secondsLabel(record.longestSeconds)}`
+                              : record.furthestMetres !== null
+                                ? `Furthest ${distanceLabel(record.furthestMetres)}`
+                                : 'No sets yet'}
                     </Txt>
                   </View>
                   {/* The estimated 1-rep max on the right, the figure to watch grow. */}
@@ -550,7 +552,7 @@ function SessionRow({
                   {nameOf(logged.exerciseId)}
                 </Txt>
                 <Txt variant="footnote" color={color.labelSecondary}>
-                  {setsSummary(logged.sets, session.unit, addsWeight(logged.exerciseId))}
+                  {setsSummary(logged.sets, session.unit, addsWeight(logged.exerciseId), logged.exerciseId)}
                 </Txt>
               </View>
             </View>

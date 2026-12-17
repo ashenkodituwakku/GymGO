@@ -20,6 +20,7 @@ import {
   orList,
   proPrice,
   stripePageNames,
+  TRIAL_DAYS,
   trialEndsAt,
   walletButtonFor,
   type BillingCurrency,
@@ -461,7 +462,7 @@ export default function ProScreen() {
           variant="caption"
           tint={color.labelSecondary}
           style={styles.fine}
-          text="Prices include tax. Pro and Max renew until you cancel. A gift year is a one-off payment and doesn’t renew. New accounts can try monthly Pro free for 3 days, once, within 30 days of signing up; the monthly price is charged when the trial ends unless you cancel first. Cancel anytime in Profile → Manage subscription and keep your plan until the end of the period you’ve paid for. You can get a full refund within 14 days of your first payment or a yearly renewal. If your plan ends, your data stays, but you can’t add more than Free allows. Payments are processed by Stripe. GymGO doesn’t see your card details; Stripe receives your name and email for receipts. [Terms of Service](terms) · [Refunds and Cancelling](refunds) · [Privacy Policy](privacy)"
+          text={`Prices include tax. Pro and Max renew until you cancel. A gift year is a one-off payment and doesn’t renew. New accounts can try monthly Pro free for ${TRIAL_DAYS} days, once, within 30 days of signing up; the monthly price is charged when the trial ends unless you cancel first. Cancel anytime in Profile → Manage subscription and keep your plan until the end of the period you’ve paid for. You can get a full refund within 14 days of your first payment or a yearly renewal. If your plan ends, your data stays, but you can’t add more than Free allows. Payments are processed by Stripe. GymGO doesn’t see your card details; Stripe receives your name and email for receipts. [Terms of Service](terms) · [Refunds and Cancelling](refunds) · [Privacy Policy](privacy)`}
         />
       </PageScroll>
     </>

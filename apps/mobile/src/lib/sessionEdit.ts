@@ -15,7 +15,9 @@ import {
   parseDistance,
   parseReps,
   parseTime,
+  loggedWeight,
   parseWeight,
+  typedWeight,
   repRange,
   setTags,
   type DraftSet,
@@ -25,6 +27,8 @@ import {
   type TrainingSession,
   type WeightUnit,
 } from './training';
+import { emptyWorkoutName } from './again';
+import { distanceInput, distanceWords, typedDistance as distanceTyped } from './distanceUnit';
 import { exerciseName, setMeasure, tracksDistance } from './workout';
 
 export interface EditedExercise {
@@ -46,19 +50,24 @@ function loggedMeasure(exerciseId: string, sets: readonly LoggedSet[]): SetMeasu
 
 /** A logged session's exercises as rows to edit: every set done, its numbers as text. */
 export function draftsOf(session: TrainingSession): EditedExercise[] {
-  return session.exercises.map((logged) => ({
-    exerciseId: logged.exerciseId,
-    measure: loggedMeasure(logged.exerciseId, logged.sets),
-    sets: logged.sets.filter(isDoneSet).map((set) => ({
-      weight: set.weight === null ? '' : String(set.weight),
-      reps: isTimedSet(set) ? '' : String(set.reps),
-      done: true,
-      ...(set.seconds ? { time: clockLabel(set.seconds) } : {}),
-      ...(set.metres ? { distance: String(set.metres) } : {}),
-      ...(set.kind ? { kind: set.kind } : {}),
-      ...(set.rpe !== undefined ? { rpe: set.rpe } : {}),
-    })),
-  }));
+  return session.exercises.map((logged) => {
+    const measure = loggedMeasure(logged.exerciseId, logged.sets);
+    return {
+      exerciseId: logged.exerciseId,
+      measure,
+      sets: logged.sets.filter(isDoneSet).map((set) => ({
+        // Help (kept below zero on an assisted exercise) as the amount you'd type.
+        weight: set.weight === null ? '' : String(typedWeight(set.weight)),
+        reps: isTimedSet(set) ? '' : String(set.reps),
+        done: true,
+        ...(set.seconds ? { time: clockLabel(set.seconds) } : {}),
+        // A treadmill's or bike's in your unit (km or mi), a rower's or a carry's in metres.
+        ...(set.metres ? { distance: distanceTyped(set.metres, distanceInput(logged.exerciseId, measure === 'time')) } : {}),
+        ...(set.kind ? { kind: set.kind } : {}),
+        ...(set.rpe !== undefined ? { rpe: set.rpe } : {}),
+      })),
+    };
+  });
 }
 
 export type EditCheck = { ok: true; exercises: LoggedExercise[] } | { ok: false; problem: string };
@@ -81,8 +90,9 @@ export function checkEdits(drafts: readonly EditedExercise[], unit: WeightUnit, 
         const typedTime = (set.time ?? '').trim();
         const seconds = typedTime ? parseTime(typedTime) : undefined;
         const typedDistance = (set.distance ?? '').trim();
-        const metres = draft.measure === 'distance' || typedDistance ? parseDistance(typedDistance) : undefined;
-        if (draft.measure === 'time' && typedDistance && metres === undefined) return { ok: false, problem: `${where}: type how far it was in metres, or leave it blank.` };
+        const input = distanceInput(draft.exerciseId, draft.measure === 'time');
+        const metres = draft.measure === 'distance' || typedDistance ? parseDistance(typedDistance, input) : undefined;
+        if (draft.measure === 'time' && typedDistance && metres === undefined) return { ok: false, problem: `${where}: type how far it was in ${distanceWords(input)}, or leave it blank.` };
         if (draft.measure === 'time' && seconds === undefined) return { ok: false, problem: `${where}: type how long it took (1:30, or 90 for 90 seconds), or remove the set.` };
         if (draft.measure === 'distance' && metres === undefined) return { ok: false, problem: `${where}: type how far it was in metres, or remove the set.` };
         if (typedTime && seconds === undefined) return { ok: false, problem: `${where}: that time doesn’t read as minutes and seconds.` };
@@ -95,8 +105,8 @@ export function checkEdits(drafts: readonly EditedExercise[], unit: WeightUnit, 
       if (reps === undefined || reps === 0) return { ok: false, problem: `${where}: type how many reps, or remove the set.` };
       const weight = parseWeight(set.weight);
       if (weight === undefined) return { ok: false, problem: `${where}: that weight doesn’t read as a number of ${unit}.` };
-      // A warm-up carries no RPE (one given before it was made a warm-up is dropped).
-      sets.push({ weight, reps, ...(set.kind ? { kind: set.kind } : {}), ...(set.rpe !== undefined && set.kind !== 'warmup' ? { rpe: set.rpe } : {}) });
+      // A warm-up carries no RPE (one given before it was made a warm-up is dropped). Help is kept below zero.
+      sets.push({ weight: loggedWeight(draft.exerciseId, weight), reps, ...(set.kind ? { kind: set.kind } : {}), ...(set.rpe !== undefined && set.kind !== 'warmup' ? { rpe: set.rpe } : {}) });
     }
     if (sets.length > 0) exercises.push({ exerciseId: draft.exerciseId, sets });
   }
@@ -239,4 +249,14 @@ export function fillBlanks(drafts: readonly EditedExercise[], hint: (exercise: n
       };
     }),
   }));
+}
+
+/**
+ * A name for a workout logged afterwards, from the start typed, as a
+ * workout started empty is named ("Evening workout"); "Workout" while the
+ * start doesn't read as a time.
+ */
+export function pastWorkoutName(start: string): string {
+  const clock = parseClock(start);
+  return clock ? emptyWorkoutName(new Date(2000, 0, 1, clock.hours, clock.minutes)) : 'Workout';
 }

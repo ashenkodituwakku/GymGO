@@ -67,7 +67,7 @@ export const WorkoutShareCard = forwardRef<ViewInstance, { session: TrainingSess
             </Txt>
             {records.some((record) => record.exerciseId === logged.exerciseId) && <Icon name="trophy" size={13} color="#FFD46B" />}
             <Txt variant="subhead" color={SOFT} style={styles.best}>
-              {bestSetLine(logged.sets, session.unit)}
+              {bestSetLine(logged.sets, session.unit, logged.exerciseId)}
             </Txt>
           </View>
         ))}

@@ -99,6 +99,13 @@ export const EQUIPMENT_TYPES: EquipmentType[] = [
     hint: 'Seated pulldown station.',
   },
   {
+    id: 'assisted_machine',
+    label: 'Assisted pull-up machine',
+    category: 'machines',
+    usesMaxWeight: false,
+    hint: 'Takes some of your weight for pull-ups and dips.',
+  },
+  {
     id: 'treadmill',
     label: 'Treadmill',
     category: 'cardio',

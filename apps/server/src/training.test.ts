@@ -168,9 +168,11 @@ describe('a note on a session', () => {
 describe('what a session may hold', () => {
   const clean = (patch: Record<string, unknown>) => cleanTrainingSession({ ...push, ...patch }, NOW);
 
-  it('refuses a weight of zero or less: blank is body weight, sent as null', () => {
+  it('refuses a weight of zero: blank is body weight, sent as null, and below zero is help (an assisted pull-up)', () => {
     expect(() => clean({ exercises: [{ exerciseId: 'squat', sets: [{ weight: 0, reps: 5 }] }] })).toThrow();
-    expect(() => clean({ exercises: [{ exerciseId: 'squat', sets: [{ weight: -20, reps: 5 }] }] })).toThrow();
+    expect(() => clean({ exercises: [{ exerciseId: 'squat', sets: [{ weight: -0.001, reps: 5 }] }] })).toThrow();
+    expect(clean({ exercises: [{ exerciseId: 'assisted-pull-up', sets: [{ weight: -22.5, reps: 8 }] }] }).exercises[0]!.sets[0]!.weight).toBe(-22.5);
+    expect(() => clean({ exercises: [{ exerciseId: 'assisted-pull-up', sets: [{ weight: -1600, reps: 8 }] }] })).toThrow();
     expect(clean({ exercises: [{ exerciseId: 'squat', sets: [{ weight: 102.456, reps: 5 }] }] }).exercises[0]!.sets[0]!.weight).toBe(102.46);
   });
 

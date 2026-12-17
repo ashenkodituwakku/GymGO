@@ -14,7 +14,7 @@ import { Icon } from '@/components/Icon';
 import { ARRIVE_CURVE, FADE_IN, Pressy, useCalm } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
-import { OrDivider, SocialButtons, useAnySocial, type TokenHandler } from '@/components/SocialSignIn';
+import { OrDivider, SocialButtons, type TokenHandler } from '@/components/SocialSignIn';
 import { Group, ROW, Row, TILE, TabScreen } from '@/components/ios';
 import { GymPalMark } from '@/components/GymPal';
 import { openGymPal } from '@/lib/gymPalBus';
@@ -607,7 +607,6 @@ function LimitedCard() {
 function SignInCard() {
   const { account } = useApp();
   const router = useRouter();
-  const social = useAnySocial();
   const [problem, setProblem] = useState<string | null>(null);
   const withProvider: TokenHandler = async (provider, idToken, nonce, name) => {
     setProblem(null);
@@ -637,7 +636,7 @@ function SignInCard() {
         </View>
       </View>
       <SocialButtons onToken={withProvider} onError={setProblem} />
-      {social && <OrDivider label="or" />}
+      <OrDivider label="or" />
       <PrimaryButton label="Sign in with email" icon="mail" onPress={() => router.push('/sign-in')} />
       <PrimaryButton label="Create an account" tone="quiet" onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'create' } })} />
       <LiveLine>

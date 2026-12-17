@@ -118,7 +118,7 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
-- **See every account** (17 Dec, Update 327). `list-accounts`
+- **See every account** (17 Dec, Update 332). `list-accounts`
   (apps/server/src/listAccountsCli.ts, the query in accounts.ts) opens the
   database read-only and prints email, name, role, blocked and when made;
   keep the password hash and tokens out of anything like it. The limited
@@ -760,6 +760,109 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Chart ranges, km or miles for cardio** (16 Dec, Update 331).
+  lib/chartRange.ts picks which of 3 months, Year and All time to offer
+  (`rangesFor`: each must show more than the last, none empty) and where a
+  chart opens (`defaultRange`: the shortest with two points). Distances stay
+  in metres everywhere; lib/distanceUnit.ts only changes what's typed and
+  shown. Its unit is module state set during the app-state provider's render
+  (as `setReaderCountry` is), so labels needn't be passed it. `followsUnit`
+  (exercise id, has a time) decides: treadmill and bike yes, rower
+  (`paceMetres` 500) and carries no; that's why `setsSummary`, `setLine`,
+  `timedSetLine`, `bestSetLine` and `previousSet` now take an optional
+  exercise id. A draft's distance text is in its box's unit; `readDistance`
+  reads bare numbers at or above 50 km / 31 mi as metres, so older drafts
+  and habits ("5000") still work, and `typedDistance` writes text that reads
+  back to the same metres (up to 4 decimals in miles, "60 km" with its unit).
+- **Assisted pull-ups, chin-ups and dips** (15 Dec, Update 330). A helped
+  set's weight is kept below zero (−20 is 20 kg of help), so nothing needs an
+  exercise list to read it: records (`leastAssistKg`, kind `assist`), volume
+  (only `weight > 0` counts), head-to-head, GymPal and the server all go by
+  the sign. The app types help as a plain amount: `loggedWeight` negates on
+  save for an `isAssisted` exercise, `typedWeight` reads it back, and
+  `weightShown` writes "−20 kg". `nextTarget` steps help down by `HELP_STEP`
+  (5 kg, 10 lb) when every set at the least help reaches the range's top,
+  then aims at none (weight null). `ASSIST_METRICS`' `help` chart is lower
+  better, as pace is. Own exercises take `assisted: true` ("With help").
+- **More setup questions, a first workout, Pro's 7-day trial** (13 Dec, Update 329).
+  components/WelcomeSetup.tsx: steps are now country, place (gym/home; home
+  shows `KitChip`s for `HOME_KIT`), goal, level (`LevelBars`), days, length
+  (`MinutesDial` + `Pill`s over `MINUTES`), focus (`MuscleFigures` lit by
+  `FOCUS_MUSCLES`), location (as before, kept on for the tour once asked),
+  then `build`, `workout` and, when `offerPro` (free, `CAN_BUY_HERE`, sale on),
+  `pro`. A skipped question is null in `answers` (built as a gym, full body,
+  build muscle, 6 exercises). Build: `api.gymPal()` is asked at mount
+  (`on && starter !== false` → `gymPalReady`); then `api.gymPalStarter(...,
+  signal)` with `starterAnswers`/`starterCatalogue`, else `buildLocally`; at
+  least 1.7 s shown; Skip the wait aborts after 8 s (the request helper now
+  takes `signal` and `timeoutMs`; a stop doesn't call `serverMissed`).
+  `finish(choice, toPro)` starts the session (Start workout) or keeps it in
+  `firstWorkoutStore` with the account id (Start later), then `onDone`
+  ('/train', '/pro' or null → next or Home; welcome.tsx `finish(to)`). Home
+  (`first`) shows it in the Up next card after a programme, before a
+  template's next day. Server: gymPalStarter.ts writes the request from the
+  answers' enums only; app.ts route checks `gymPal.onFor(pro)` (503),
+  `starter_workout_at` (409 `starter_used`), the tier's limiters, reads with
+  `cleanCatalogue`/`workoutTask`/`readWorkout` + `guard.checkReply`, skips
+  recording when `res` closed first (`gone`), and records with `where
+  starter_workout_at is null`. `TRIAL_DAYS` = 7; legal.ts Terms sentence and
+  a Privacy sentence (first workout) changed, `LEGAL_VERSION` 2026-12-13.1:
+  the owner approved the Terms wording on 15 Dec; the Privacy sentence
+  still waits for their word. patches/react-native-
+  reanimated@4.7.1.patch: `setElementAnimation`'s cleanup no longer pins an
+  ENTERING custom keyframe (`setElementPosition`, position absolute), which
+  took POP_IN/stepIn/chip entrances out of the flow on the web. The setup's
+  heading focus retries (50 ms, 30 times) while the entrance hides it.
+- **Continue with Google and a hands-on setup** (13 Dec, Update 328).
+  components/SocialSignIn.tsx: in `continue` intent (sign-in page, Profile's
+  SignInCard) Google's button always shows; without a client id for this
+  platform it's `GoogleSoon`, the same button whose press shows a line under
+  it (not the form's error or shake). `connect` (Account) still needs the
+  id; `useAnySocial` is gone, so sign-in's divider and privacy line always
+  show. components/WelcomeSetup.tsx: GOAL_ABOUT has a `figure` (back-squat,
+  db-curl, row-intervals) for ExerciseTile `moving` (each once as the
+  question comes, the picked one 3 reps, keyed to restart); days are
+  `picked` booleans (DayToggle checkboxes with a pop; DaysCount with
+  usePopDigits), `days` derived, still saved as weeklyGoal only; Radar
+  (RadarRing pulses, PINS ZoomIn once located; auto-advance at 1100 ms);
+  DoneMark (drawn tick by strokeDashoffset, burst confetti on web after 520
+  ms, haptic.success); StepBar fills by scaleX; summary chips use `chipPop`
+  (a Keyframe: a spring overshot to about 1.4x).
+  components/tour/Opening.tsx: tokens and the badge are Pressables with
+  POINTER_ONLY (aria-hidden, tabIndex -1: React Native Web ignores
+  focusable={false}); a token boops then calls onToken(index), wired to
+  welcome.tsx goChapter; the badge spins 360. The tour's scroller is a
+  <section aria-label="The tour">, and a token's Pressable box sits at the
+  centre under the badge (its visible child is translated): measure the
+  child in tests. AuthPerks is gone (AuthShowcase keeps the wide panel).
+  Home's city chips show a Flag only when the group has no country. Welcome
+  back's week unit is "done".
+- **Reorder exercises and more** (13 Dec, Update 327).
+  components/ReorderSheet.tsx places its rows absolutely from a `positions`
+  shared value (exerciseId → slot), so a drop needs no redraw to land: the
+  handle's Pan (minDistance 0) moves the held row, `shifted` moves the
+  others, and on release `dragTo` (lib/supersets.ts: dropped between two of
+  a group it joins; it keeps its own only while beside it) sets the list.
+  Keyboard and screen-reader moves use liveEdits `moveExercise` (a group
+  moves as one). The up and down buttons stay hidden by CSS until
+  focus-visible is inside the row (`data-reorder-row`, as HomeEditor's), the
+  handle carries `data-reorder-handle`, and the list is a plain View unless
+  taller than the screen (then a ScrollView, still while dragging); it
+  sits in its own GestureHandlerRootView (Android modals need one). Under
+  360 points the heading is "Reorder". Users: train.tsx (menu 'reorder'
+  replaces up and down; onDone goes through `inOrderOf`, keeping the live
+  sets), PlanEditor.tsx (a new ⋯ menu, `planActions`; Replace opens
+  ExercisePicker and uses planEdit `replacePlanItem`; `moveItem` removed;
+  the inset rail) and session-edit.tsx (⋯: Reorder, Remove; focus keys
+  `edit-menu-<id>`). components/PairSheet.tsx is Superset with… for the
+  workout and the builder (supersets `supersetCandidates`, `supersetWith`,
+  `leaveGroup`). AddExercise `onAdd(exercises[])`; ExercisePicker
+  `onAddMany` ticks rows (checkboxes), shows chips and Add N. train.tsx:
+  Swap, Rest and Plates in `tools`; `heroSlot` holds the finish trophy (on
+  the web, Reanimated's `entering` wrapper went position: absolute when the
+  celebration ended and the title slid under it); every Previous cell is
+  `previousCol`, so the boxes line up. sessionEdit `pastWorkoutName`.
+  nextTarget's and programmeTarget's `why` reworded.
 - **Log a past workout and more** (8 Dec, Update 325). app/session-edit.tsx
   with no `id` is "fresh": `day` param (Calendar passes the day's key), a
   draft from lib/sessionEdit.ts `pastWorkoutWhen` (middle of the last 20

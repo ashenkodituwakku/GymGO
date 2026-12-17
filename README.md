@@ -652,12 +652,22 @@ adjust it** answers from your training log. **Swap** changes an exercise
 for the rest of the programme. The programme is kept on the device; its
 workouts go to your log.
 
-- **Supersets and circuits.** In the builder or during a workout,
-  **Superset with the next** joins an exercise with the one after it; **Add
-  the next to this group** makes it a circuit (three or more), and **Take
-  out of Superset A** splits it. You do one set of each in turn: the rest
-  timer starts only once each has had its set, for the longest of their
-  rests, and not after the last round. Saved workouts keep them.
+- **Supersets and circuits.** In the builder or during a workout, an
+  exercise's ⋯ menu has **Superset with…**: pick any other exercise and it
+  moves beside this one. **Add another to Superset A** makes it a circuit
+  (three or more), and **Take out of Superset A** takes one out. You do
+  one set of each in turn: the rest timer starts only once each has had
+  its set, for the longest of their rests, and not after the last round.
+  Saved workouts keep them.
+- **Reorder exercises.** From an exercise's ⋯ menu in a workout, the
+  builder, or a past workout you're logging or changing: every exercise in
+  a list, to drag by its handle into a new order while the others glide
+  out of the way. **Done** keeps it. Dropped between two of a superset, an
+  exercise joins it; dragged away, it leaves. With a keyboard, each row
+  has up and down buttons; a screen reader on a phone has Move up and Move
+  down.
+- **Add several at once.** The exercise picker's rows are ticks: tick as
+  many as you like, untick one from its chip, then **Add 3 exercises**.
 - **Can I do my workout here?** (a gym's page, signed in): one of your
   saved workouts checked against what the gym is known to have, from its
   own list and members' equipment reports. Each exercise is **there**,
@@ -666,8 +676,8 @@ workouts go to your log.
   **Swap** the known kit allows; **Start it here** starts the workout at
   that gym with the swaps you chose.
 - **An exercise's menu.** The ⋯ on an exercise in a workout in progress
-  can **Move up** or **Move down** (a superset moves as one, and a line
-  down its cards' edge shows the group), **See history**, **Replace
+  can **Reorder exercises**, make a superset (a line down its cards' edge
+  shows the group), **See history**, **Replace
   exercise** with any other (moves for the same muscles first; only before
   a set is ticked) or **Remove exercise** (it says first if ticked sets go
   with it). The pencil beside the workout's name renames it, except a
@@ -694,10 +704,13 @@ workouts go to your log.
   the stopwatch counts down to it, beeps at 3, 2 and 1, buzzes at zero and
   then counts on in green. It first counts you in, 3, 2, 1, to get into
   position (Profile → Workouts → **Count in timed holds** switches that
-  off); stopping it during the count-in ticks nothing. On a rower, treadmill or air bike the **metres**
-  can go beside the time ("250 m in 0:52"), or be left blank; the finish
-  screen and the exercise's page then give the **best pace** (a rower's
-  split per 500 m, a treadmill's or bike's per km). A farmer's carry is logged by the weight carried and
+  off); stopping it during the count-in ticks nothing. On a rower the **metres**
+  can go beside the time ("250 m in 0:52"), and on a treadmill or air bike
+  the distance in **km** or **mi** (Profile → Workouts → **Distance**; miles
+  to start where roads use them, and a bare number too big for the unit,
+  such as 2000, is read as metres), or be left blank; the finish screen and
+  the exercise's page then give the **best pace** (a rower's split per
+  500 m, a treadmill's or bike's per km or per mile). A farmer's carry is logged by the weight carried and
   **metres**. A blank one stands for last time's at the same place, else
   the set above, else the plan. They have their own records (**Longest
   yet**, **Furthest yet**) and chart, add nothing to the weight lifted, and
@@ -709,7 +722,8 @@ workouts go to your log.
   after each set**, **RPE on sets**, **Last time from the same workout**,
   **Count in timed holds**, **Scroll to the next exercise** (after an
   exercise's last set, and between a superset's exercises, the page brings
-  the next one up) and **Keep the screen on**. Kept on this device.
+  the next one up), **Distance** (kilometres or miles, for a treadmill or
+  bike) and **Keep the screen on**. Kept on this device.
 - **Return moves through a set** (a keyboard's Enter, Android's Next):
   weight, then reps, then it ticks the set and goes on to the next one
   still to do (straight to the reps on a body-weight move). An iPhone's
@@ -752,6 +766,14 @@ workouts go to your log.
   pull-up, a bench dip) a weight is what you added, so it reads
   "+10 kg × 8" there, in Previous (which copies it in), the aim, summaries
   and a workout's page.
+- **Assisted moves.** An assisted pull-up, chin-up or dip (on an assisted
+  machine, which takes some of your weight) has a **HELP** column for how
+  much the machine gives. It reads "−20 kg × 8" in Last time, Previous,
+  summaries and a workout's page, and less help is the record (**Least help
+  yet**). The aim takes 5 kg (10 lb) of help away once every set reaches
+  the top of its reps, then "Try it with none". The exercise's page charts
+  the least help each day, lower being better. A set with the help left
+  blank is done at body weight.
 - **Plates.** On barbell exercises, **Plates** shows what to load on each
   side of the bar for the weight you typed (45, 35, 25, 10, 5 and 2.5 lb
   plates, or 25 down to 1.25 kg), and says if standard plates can't make it
@@ -777,6 +799,11 @@ workouts go to your log.
   time you log something is a starting point, not a record. A broken record
   gets confetti (none with Reduce Motion on) and a **record card** to share
   as a picture: the exercise, the set and the day.
+- **How far back a chart looks.** Once there's more than 3 months to show,
+  an exercise's chart (Pro) and Body measurements' chart can show the last
+  **3 months** (where they open, when that holds two days or more), the
+  last **Year**, or **All time**. A choice that would show the same as a
+  wider one isn't offered.
 - **Import workouts** (Progress): bring your log from another workout app
   as the CSV file it exports, or from GymGO's own export. The file is read
   on your device and shown first: how many workouts, from when to when,
@@ -1182,7 +1209,8 @@ fewer sets, a new order) and the summary offers **Update Push to match**
 Name it, give it **notes** if you like (seat heights, cues: they show on
 its page and at the top of the workout while you train it), add exercises with the picker (GymGO's and your own), then set
 each one's sets (− and +), reps ("8", "8–10" or "30 s"; anything else is
-said under it) and rest, move them up and down, and make supersets. A
+said under it) and rest; each one's ⋯ menu reorders them, makes
+supersets, replaces one or removes it. A
 built plan's **Change** opens it there to do the same. **Start workout**
 is free, like the builder; **Keep in My workouts** is Pro, and a kept
 workout has **Change this workout** to change it in place. Leaving with
@@ -1199,7 +1227,8 @@ template's name, and the server checks each day as it checks a workout.
 **Your own exercises** (Exercises → Make your own exercise, or "Not here?"
 in the picker; Pro): a name, the one or two muscles it mainly works and up
 to four it works second, what it needs (none is body weight), whether
-it's counted in reps or for a time, how to do it, and which of GymGO's
+it's counted in reps, for a time, by distance or in reps with help (an
+assisted machine's, less help being better), how to do it, and which of GymGO's
 moving icons it borrows (or a plain one). It's offered beside GymGO's
 wherever you pick an exercise, has its own page with records and history,
 counts in your muscle balance, recovery map and monthly report, and GymPal
@@ -1226,12 +1255,25 @@ counts up, a shelf of features slides sideways, a pack of cards turns over,
 and the numbers in GymGO (exercises, cities, countries, rarities, from its
 own lists) count up. Each part holds still while your scrolling plays it; a
 strip names the chapters (Find, Train, Collect) and the page takes each
-one's colour.
+one's colour; tap one of the opening's three tokens and it bounces, then
+goes to its chapter (and the badge spins when tapped).
 **Next** plays the next part, and with Reduce Motion every part is simply
 shown. Then a few quick questions, each skippable, which GymGO uses: your
-country, what you train for (where the workout builder and programmes
-start), days a week (your weekly goal) and, while location is on, whether
-to find gyms near you. Then on to where you were going. Behind the tour and
+country, gym or home (at home, tick the kit you have), what you train for
+(where the workout builder and programmes start; each goal's figure acts it
+out), how long you've trained (bars that rise), the days you train (tap them
+on a week strip: how many is your weekly goal), how long a session is (a
+dial fills to the minutes), what to work (the body lights up where it
+will) and, while location is on, whether to find gyms near you (a radar
+finds pins once it's on). Then **your first workout**, built from the
+answers (lib/firstWorkout.ts): by GymPal, once per account, when it's on
+(see GymPal below), else by GymGO's own builder, and the screen says which.
+Someone new to lifting gets a set fewer of each, and no barbell or squat
+rack yet at a gym; at home, only their kit. Start it now, or **Start later**
+to keep it on Home as **Your first workout** (on that device, until it's
+started or removed with ×). Last, on a free account where Pro is sold, Pro:
+its free trial when the account has one, the three things Pro leads with,
+**Try Pro free** (the Pro screen) or **Not now**. Behind the tour and
 the sign-in page are slow pools of soft colour (still with Reduce Motion). The sign-up
 page has a brand panel beside the form on a wide screen, and a password
 strength meter (advice only; 8 characters is the rule). Each field keeps
@@ -1512,11 +1554,27 @@ workout" line, show locked and open the Pro screen. **Max** adds 300
 questions a day, a longer memory still, **Build with GymPal** (its own
 screen) and coach's notes.
 
+**Your first workout.** Once for each account, as the welcome questions
+end, GymPal builds a first workout from the answers (`POST
+/api/gympal/starter`, apps/server/src/gymPalStarter.ts): on Free from the
+free models, on Pro and Max from the paid service when it's set up. The
+request is written on the server from the answers' fixed choices (nothing
+typed goes to the model), and the workout is read back as Build with
+GymPal's is: only the exercises the app offered (those the person's kit
+allows), numbers within bounds. It counts as one of the day's questions, and
+it's only used up once it has answered while the app still waits: GymPal off,
+already used, too slow (the app offers **Skip the wait** after 8 seconds and
+stops at 45) or unreadable, and GymGO's own builder makes the workout
+instead. The server keeps only when it was built (`users.starter_workout_at`);
+`GET /api/gympal` says whether it's still there (`starter`).
+
 **Privacy.** What someone types, and the chat so far, goes to the AI
 service (OpenAI for Pro and Max; OpenRouter or Groq for Free) and the
 model's provider to be answered; free models' providers may keep it and use
 it to improve their models. With Pro or Max the names of GymGO's exercises
-and the person's own go too, to build workouts from. The note under the
+and the person's own go too, to build workouts from. For a new account's
+first workout, its answers to the welcome questions and the names of the
+exercises its kit allows go the same way. The note under the
 message box names the services. GymGO keeps none of it. The chat asks
 people to leave out personal details, and the Privacy Policy and Terms say
 all of this (version 2026-11-28.1 names GymPal and OpenAI; each new version
@@ -2168,7 +2226,11 @@ set `GYMGO_WEATHER=off`.
 ### Sign in with Google and Apple
 
 Both are built, and both are **off until you set them up**, because each
-needs you to register GymGO with Google or Apple. GymGO checks every
+needs you to register GymGO with Google or Apple. **Continue with Google**
+shows on the sign-in and create-account page (and Profile's sign-in card)
+all the same: until the server has a Google client id, pressing it says
+"Sign in with Google isn't on yet. Use your email for now." Once you add
+the client id below, the same button signs people in. GymGO checks every
 sign-in on the server: the token's signature against Google's or Apple's
 published keys, that it was made for your app, that it's in date, and a
 one-time code against replay. It never learns a Google or Apple password.
@@ -2185,7 +2247,8 @@ account's owner connects Google or Apple from **Account** instead.
 2. Credentials → Create credentials → OAuth client ID, once per place you
    run GymGO:
    - **Web application**, for the browser: add `http://localhost:8081` under
-     both Authorized JavaScript origins and Authorized redirect URIs.
+     both Authorized JavaScript origins and Authorized redirect URIs, and
+     `https://gymgo.site` the same way for the live website.
    - **iOS**, for the Xcode build: the bundle ID is your app id
      (`com.yourname.gymgo`; the Mac launcher prints it).
    - **Android**: package `app.gymgo.local` and your debug key's SHA-1.
@@ -2209,8 +2272,8 @@ capability, and the server accepts tokens for your app id. Apple's button
 shows on iPhone only (Apple's sign-in on the web and Android needs a
 separate Services ID, not set up here).
 
-Until then, email and password work as before, and the buttons simply
-don't show.
+Until then, email and password work as before. Apple's button doesn't
+show; Google's does, and says it isn't on yet when pressed.
 
 ### GymGO Pro (subscriptions, through Stripe)
 
@@ -2322,7 +2385,8 @@ money):
    test mode`. Sign in, open Profile → GymGO Pro, pick a plan, and pay with
    Stripe's test card **4242 4242 4242 4242**, any future date, any CVC.
 
-**Free trial.** A new account can try monthly Pro free for 3 days, once, in
+**Free trial.** A new account can try monthly Pro free for 7 days (3 until
+13 Dec 2026), once, in
 its first 30 days (`TRIAL_DAYS` and `TRIAL_OFFER_DAYS` in
 `packages/domain/src/plans.ts`). The server decides who's offered it (the
 account's age, and that it has never had a subscription, a trial included);

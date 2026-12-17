@@ -158,6 +158,8 @@ export interface HeadToHeadBest {
   heaviestKg: number | null;
   e1rmKg: number | null;
   mostReps: number | null;
+  /** The least help on an assisted exercise (an assisted pull-up), in kg: less is better. */
+  leastAssistKg?: number;
   longestSeconds?: number;
   furthestMetres?: number;
 }
@@ -329,6 +331,7 @@ export class Feed {
       heaviestKg: record.heaviestKg === null ? null : Math.round(record.heaviestKg * 10) / 10,
       e1rmKg: record.e1rmKg === null ? null : Math.round(record.e1rmKg * 10) / 10,
       mostReps: record.mostReps,
+      ...(record.leastAssistKg !== null ? { leastAssistKg: Math.round(record.leastAssistKg * 10) / 10 } : {}),
       ...(record.longestSeconds !== null ? { longestSeconds: record.longestSeconds } : {}),
       ...(record.furthestMetres !== null ? { furthestMetres: record.furthestMetres } : {}),
     });

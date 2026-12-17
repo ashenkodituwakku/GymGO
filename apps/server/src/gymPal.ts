@@ -246,7 +246,9 @@ export function trainingSummary(sessions: readonly LoggedSession[], now: Date, n
               : `${set.weight} ${session.unit} for ${measured}`
             : set.weight === null
               ? `body weight × ${set.reps}`
-              : `${set.weight} ${session.unit} × ${set.reps}`;
+              : set.weight < 0
+                ? `body weight with ${-set.weight} ${session.unit} of help (an assisted machine) × ${set.reps}`
+                : `${set.weight} ${session.unit} × ${set.reps}`;
           // Its type and RPE, when given: a warm-up isn't a working set, and RPE says how hard it was.
           const kind = set.kind === 'warmup' ? ' (warm-up)' : set.kind === 'drop' ? ' (drop set)' : set.kind === 'failure' ? ' (to failure)' : '';
           return `${done}${kind}${set.rpe !== undefined ? ` at RPE ${set.rpe}` : ''}`;

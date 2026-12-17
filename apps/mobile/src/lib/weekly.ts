@@ -31,7 +31,7 @@ function amount(session: TrainingSession, metric: WeeklyMetric): number {
   for (const logged of session.exercises) {
     for (const set of workingSets(logged.sets)) {
       if (metric === 'reps') sum += set.reps;
-      else if (set.weight) sum += toKg(set.weight, session.unit) * set.reps;
+      else if (set.weight !== null && set.weight > 0) sum += toKg(set.weight, session.unit) * set.reps;
     }
   }
   return sum;

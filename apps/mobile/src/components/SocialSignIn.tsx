@@ -3,11 +3,14 @@
  *
  * Each button hands back an ID token from Apple or Google, and a one-time
  * nonce the token must carry; the GymGO server checks both (see
- * apps/server/src/identity.ts). A button shows only where it can work:
+ * apps/server/src/identity.ts).
  *  - Apple: on an iPhone, when the server is set up for it and the app was
- *    built with the Sign in with Apple capability (a paid developer account);
- *  - Google: when the server has a Google client id for this platform.
- * Neither is shown otherwise, rather than a button that can only fail.
+ *    built with the Sign in with Apple capability (a paid developer account).
+ *    Not shown otherwise.
+ *  - Google: always there to sign in with. Until the server has a Google
+ *    client id for this platform (GYMGO_GOOGLE_CLIENT_ID_*, README), a press
+ *    says it isn't on yet; once it has, the same button signs in. Connecting
+ *    Google from Account waits for the client id.
  *
  * Apple's button is Apple's own. Google's follows Google's sign-in button
  * guidelines: the standard "G" mark on white (or dark grey in dark mode).
@@ -24,8 +27,9 @@ import Svg, { Path } from 'react-native-svg';
 import { api, type SignInProvider, type SignInProviders } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
 import { color, currentTheme, face, radius, space, themed } from '@/lib/theme';
-import { Pressy } from './motion';
-import { Txt } from './ui';
+import Animated from 'react-native-reanimated';
+import { FADE_IN, Pressy } from './motion';
+import { LiveLine, Txt } from './ui';
 
 // In a browser, Google's sign-in comes back into a popup, which hands the result here.
 WebBrowser.maybeCompleteAuthSession();
@@ -72,7 +76,7 @@ export function useAppleAvailable(providers: SignInProviders | null): boolean {
   return available;
 }
 
-/** Both buttons, stacked, for whichever are available. Renders nothing when neither is. */
+/** Both buttons, stacked: Google's always when signing in, Apple's where it can work. */
 export function SocialButtons({
   onToken,
   intent = 'continue',
@@ -88,20 +92,15 @@ export function SocialButtons({
   const providers = useSignInProviders();
   const apple = useAppleAvailable(providers) && !hide.includes('apple');
   const googleId = hide.includes('google') ? null : googleIdHere(providers);
-  if (!apple && !googleId) return null;
+  // Signing in, Google's button is there before the server is set up for it, and says so when pressed.
+  const googleSoon = intent === 'continue' && !googleId && !hide.includes('google');
+  if (!apple && !googleId && !googleSoon) return null;
   return (
     <View style={styles.stack}>
       {apple && <AppleButton onToken={onToken} intent={intent} onError={onError} />}
-      {googleId && providers?.google && <GoogleButton ids={providers.google} onToken={onToken} intent={intent} onError={onError} />}
+      {googleId && providers?.google ? <GoogleButton ids={providers.google} onToken={onToken} intent={intent} onError={onError} /> : googleSoon ? <GoogleSoon /> : null}
     </View>
   );
-}
-
-/** True when at least one of the buttons will show. */
-export function useAnySocial(): boolean {
-  const providers = useSignInProviders();
-  const apple = useAppleAvailable(providers);
-  return apple || googleIdHere(providers) !== null;
 }
 
 function AppleButton({ onToken, intent, onError }: { onToken: TokenHandler; intent: 'continue' | 'connect'; onError: (message: string) => void }) {
@@ -201,6 +200,43 @@ function GoogleButton({
   );
 }
 
+/**
+ * Google's button before the server has Google's client id: the same button,
+ * and a press says plainly that it isn't on yet, under it. Not a form error:
+ * nothing was done wrong.
+ */
+function GoogleSoon() {
+  const [said, setSaid] = useState(false);
+  const dark = currentTheme().scheme === 'dark';
+  return (
+    <View style={styles.soonWrap}>
+      <Pressy
+        onPress={() => {
+          haptic.select();
+          setSaid(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Continue with Google"
+        style={[styles.google, dark ? styles.googleDark : styles.googleLight]}
+      >
+        <GoogleMark />
+        <Txt variant="headline" color={dark ? '#E3E3E3' : '#1F1F1F'} style={face('medium')}>
+          Continue with Google
+        </Txt>
+      </Pressy>
+      <LiveLine>
+        {said && (
+          <Animated.View entering={FADE_IN}>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.soon}>
+              Sign in with Google isn’t on yet. Use your email for now.
+            </Txt>
+          </Animated.View>
+        )}
+      </LiveLine>
+    </View>
+  );
+}
+
 /** Google's "G", as its sign-in button guidelines publish it. */
 export function GoogleMark({ size = 18 }: { size?: number }) {
   return (
@@ -242,6 +278,8 @@ const styles = themed(() =>
     },
     googleLight: { backgroundColor: '#FFFFFF', borderColor: '#747775' },
     googleDark: { backgroundColor: '#131314', borderColor: '#8E918F' },
+    soonWrap: { gap: space[2] },
+    soon: { textAlign: 'center' },
     divider: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginVertical: space[1] },
     line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: color.separator },
   }),

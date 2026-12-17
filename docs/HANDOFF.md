@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **See every account** (17 Dec, Update 327). `list-accounts`
+  (apps/server/src/listAccountsCli.ts, the query in accounts.ts) opens the
+  database read-only and prints email, name, role, blocked and when made;
+  keep the password hash and tokens out of anything like it. The limited
+  website has no accounts at all.
 - **Twenty small transitions** (12 Dec, Update 326). Use
   components/craft.tsx for motion on things that change in place:
   `useBlurSwap(key)` on a view round changing words, `usePopDigits(key)`

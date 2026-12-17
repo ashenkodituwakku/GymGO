@@ -1307,6 +1307,20 @@ only an **admin** sees and decides them:
 npx pnpm@10 --filter @gymgo/server make-admin you@example.com
 ```
 
+To see every account on your server (each one's email, name, role, whether
+it's blocked and the day it was made; never a password), run this in the
+GymGO folder on the computer the server runs on. It only reads the database,
+so it's fine while the server is running. Add some letters to see only the
+accounts whose email or name has them in it:
+
+```powershell
+npx pnpm@10 --filter @gymgo/server list-accounts
+npx pnpm@10 --filter @gymgo/server list-accounts sam
+```
+
+The website on its own (the limited version) has no server and no accounts,
+so there's nothing to list until the full version is running.
+
 ### GymPal, the AI assistant
 
 GymPal (called Verity for a day, 28 November 2026) waits as a

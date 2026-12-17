@@ -9,6 +9,16 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 327 · See every account on your server
+
+*17 Dec 2026 · commits listed at the end*
+
+You asked how to see all the accounts made on GymGO.
+
+- gymgo.site on its own is the limited version: it has no server, so nobody can make an account there and there's nothing to see. Accounts live in the full version's server, in its database on the computer that runs it (apps/server/data/gymgo.db, or wherever GYMGO_DB says).
+- **`npx pnpm@10 --filter @gymgo/server list-accounts`**, run in the GymGO folder there, lists every account: its email, name, role, whether it's blocked and the day it was made, oldest first. Never a password or a sign-in. Add some letters (`list-accounts sam`) to see only the accounts whose email or name has them in it. It only reads the database, so it's fine while the server runs, and it says so if there's no database yet rather than making an empty one. The README has it, under making a moderator.
+- Checked: 3 new server tests (every account, oldest first and with no password hash; blocked ones; the letters asked for, in any case); 451 server tests and the typecheck pass; run against a test database while its server was running.
+
 ## Update 326 · Twenty small transitions, done properly
 
 *12 Dec 2026 · `03060ed`, `f7fde91`, `9f6921e`, `ff25073`, `52786f9`, `c0632fc`, `60387ce`, `a88b201`, `821ea07`, `404a6c6`*

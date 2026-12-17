@@ -8,13 +8,22 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Txt } from './ui';
 
-export function PlanNote({ note, style }: { note: string; style?: StyleProp<ViewStyle> }) {
+export function PlanNote({
+  note,
+  style,
+  heading = 'Your notes',
+}: {
+  note: string;
+  style?: StyleProp<ViewStyle>;
+  /** Someone else's notes (a workout shared by link) say whose they aren't: "Notes". */
+  heading?: string;
+}) {
   return (
-    <View style={[styles.card, style]} accessible accessibilityLabel={`Your notes: ${note}`}>
+    <View style={[styles.card, style]} accessible accessibilityLabel={`${heading}: ${note}`}>
       <View style={styles.head}>
         <Icon name="note" size={14} color={color.brand} />
         <Txt variant="footnote" color={color.brand} style={face('semibold')}>
-          Your notes
+          {heading}
         </Txt>
       </View>
       <Txt variant="subhead">{note}</Txt>

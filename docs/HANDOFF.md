@@ -760,6 +760,17 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Routine links** (17 Dec, Update 333). A shared workout lives only in
+  its link: `packRoutine` writes `[1, name, note, goal, muscles, [[id, sets,
+  reps, rest, group?], …]]` as URL-safe base64 of its UTF-8 (by way of
+  encodeURIComponent, as phones have no TextDecoder), and `unpackRoutine`
+  reads it with the server's own bounds, skipping exercises it doesn't know.
+  Bump the leading version if the shape changes, and keep reading 1.
+  app/routine.tsx turns it into a SavedWorkoutPlan (`uses` from each
+  exercise's first `needs`) so the saved-workout parts show it. Any new
+  page must be listed inside `<Stack.Protected guard={signedIn}>` in
+  app/_layout.tsx, or it opens signed out: lib/routeGuard.test.ts fails
+  otherwise (it caught `ai-workout`, now listed with no options).
 - **Chart ranges, km or miles for cardio** (16 Dec, Update 331).
   lib/chartRange.ts picks which of 3 months, Year and All time to offer
   (`rangesFor`: each must show more than the last, none empty) and where a

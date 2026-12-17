@@ -1205,6 +1205,18 @@ Finish a saved workout differently (an exercise added or skipped, more or
 fewer sets, a new order) and the summary offers **Update Push to match**
 (Pro), saying what would change first.
 
+**Share** on a saved workout sends its exercises as text with a **link**
+(gymgo.site/routine?r=…, or the address you're on in a browser). The
+workout is packed into the link itself: its name, exercises, sets, reps,
+rest, supersets, notes, goal and muscles, and nothing about you or the
+gym. Nothing is kept on the server for it. Exercises you made yourself
+are left out (no one else has them), and the page says so after
+sharing. Whoever opens it, once signed in, sees it as a saved workout
+looks, and can **Start workout** (free) or **Save to my workouts** (Pro).
+The link is read as strictly as the server reads a workout: GymGO's
+exercises only, numbers within bounds, text kept short; a broken one says
+"This link doesn't open a workout".
+
 **Make your own** (the builder, or My workouts): a workout from scratch.
 Name it, give it **notes** if you like (seat heights, cues: they show on
 its page and at the top of the workout while you train it), add exercises with the picker (GymGO's and your own), then set

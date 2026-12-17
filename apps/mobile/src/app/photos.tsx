@@ -13,6 +13,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Card, PrimaryButton, TextField, Txt, LiveLine } from '@/components/ui';
+import { LIMITED } from '@/lib/limited';
 import { dateLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -63,7 +64,7 @@ export default function PhotosScreen() {
         <View style={styles.privacy}>
           <Icon name="lock" size={15} color={color.goodInk} />
           <Txt variant="footnote" color={color.goodInk} style={styles.flex}>
-            {`Stored only on this ${Platform.OS === 'web' ? 'device, in this browser' : 'phone'}. They aren’t uploaded or added to your account, and GymPal can’t see them. ${
+            {`Stored only on this ${Platform.OS === 'web' ? 'device, in this browser' : 'phone'}. They aren’t uploaded${LIMITED ? '' : ' or added to your account'}, and GymPal can’t see them. ${
               Platform.OS === 'web' ? andWeekAway('Clearing this site’s data deletes them.') : 'Deleting GymGO deletes them.'
             }`}
           </Txt>

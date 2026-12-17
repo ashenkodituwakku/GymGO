@@ -18,6 +18,7 @@ import { ProgressChart } from '@/components/ProgressChart';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Input, PrimaryButton, Segmented, SteadyTxt, Txt, LiveLine } from '@/components/ui';
+import { LIMITED } from '@/lib/limited';
 import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { useApp } from '@/lib/app-state';
@@ -216,7 +217,7 @@ export default function MeasurementsScreen() {
         <View style={styles.privacy}>
           <Icon name="lock" size={12} color={color.labelTertiary} />
           <Txt variant="caption" color={color.labelSecondary} style={styles.flex}>
-            {andWeekAway(`Stored ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only. Not uploaded to your account.`)}
+            {andWeekAway(`Stored ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} only. ${LIMITED ? 'Not uploaded anywhere.' : 'Not uploaded to your account.'}`)}
           </Txt>
         </View>
       </View>

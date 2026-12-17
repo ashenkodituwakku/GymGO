@@ -78,6 +78,7 @@ export function Txt({
   fluid,
   acronyms,
   hyphens,
+  dataSet: marks,
 }: {
   variant?: Variant;
   color?: string;
@@ -130,8 +131,11 @@ export function Txt({
    * in a browser (CSS hyphens) and on Android. iPhone has no hyphenation here.
    */
   hyphens?: boolean;
+  /** Marks for the page's own styles, passed on in a browser: what craft.tsx's shimmer() gives, spread onto the words. */
+  dataSet?: Record<string, string>;
 }) {
   const words = acronyms && Platform.OS === 'web' && typeof children === 'string' ? withAcronyms(children) : children;
+  const marked = { ...(trim ? { trim: 'on' } : null), ...(fluid ? { fluid: 'on' } : null), ...(hyphens ? { hyphens: 'on' } : null), ...marks };
   return (
     <Text
       style={[type[variant] as TextStyle, { color: tint }, style]}
@@ -141,9 +145,7 @@ export function Txt({
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       aria-hidden={ariaHidden}
       aria-live={ariaLive}
-      {...(Platform.OS === 'web' && (trim || fluid || hyphens)
-        ? ({ dataSet: { ...(trim ? { trim: 'on' } : null), ...(fluid ? { fluid: 'on' } : null), ...(hyphens ? { hyphens: 'on' } : null) } } as object)
-        : null)}
+      {...(Platform.OS === 'web' && Object.keys(marked).length > 0 ? ({ dataSet: marked } as object) : null)}
       {...(Platform.OS === 'android' && hyphens ? { android_hyphenationFrequency: 'normal' as const } : null)}
     >
       {words}

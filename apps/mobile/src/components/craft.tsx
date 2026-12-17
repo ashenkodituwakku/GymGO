@@ -327,7 +327,8 @@ export function glow(on: boolean): object {
 /**
  * A soft light passing through words while what they describe is under way
  * (Sending…, Making the picture…, Getting the forecast…). Spread onto a view
- * around the words: `<View {...shimmer(busy)}>`. In a browser; on a phone,
+ * around the words, `<View {...shimmer(busy)}>`, or onto the words themselves
+ * (Txt passes it on). In a browser; on a phone,
  * and with Reduce Motion, the words just stay as they are.
  */
 export function shimmer(on: boolean): object {

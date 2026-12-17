@@ -2,7 +2,7 @@
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { PlanNote } from '@/components/PlanNote';
 import { PlanSummary } from '@/components/PlanSummary';
@@ -14,10 +14,12 @@ import { api, failureText, type SavedWorkout } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { useOwnTraining } from '@/lib/ownTraining';
 import { haptic } from '@/lib/haptics';
-import { startSavedWorkout, workoutFromSaved } from '@/lib/savedWorkouts';
+import { libraryTitle, startSavedWorkout, workoutFromSaved } from '@/lib/savedWorkouts';
+import { packRoutine, routineLink } from '@/lib/routineLink';
+import { shareWorkoutLink } from '@/lib/actions';
 import { unitFor } from '@/lib/training';
 import { color, radius, space, themed } from '@/lib/theme';
-import { GOALS, muscleLabel, workoutText, type Muscle } from '@/lib/workout';
+import { GOALS, MUSCLES, muscleLabel, workoutText, type Goal, type Muscle } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
 import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -37,6 +39,7 @@ export default function SavedWorkoutScreen() {
   const [confirmDelete, setConfirmDelete] = useTapAgain();
   const [problem, setProblem] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   // Kept while the server is away too: loading then fails and says so,
   // where a missing token would ask a signed-in person to sign in.
   const token = account.token;
@@ -92,6 +95,29 @@ export default function SavedWorkoutScreen() {
     } catch {
       setProblem('Couldn’t delete it. Try again.');
     }
+  };
+
+  // The exercises as text and a link that opens it in GymGO to do or keep (lib/routineLink.ts): no gym or name in the link.
+  const share = async () => {
+    const text = workoutText(workout, saved.plan.gymName);
+    const packed = packRoutine({
+      name: libraryTitle(saved.name, saved.plan.gymName),
+      items: saved.plan.items,
+      note: saved.plan.note ?? null,
+      goal: GOALS.some((item) => item.id === saved.plan.goal) ? (saved.plan.goal as Goal) : null,
+      muscles: saved.plan.muscles.filter((muscle): muscle is Muscle => MUSCLES.some((item) => item.id === muscle)),
+    });
+    setNotice(null);
+    if (!packed) {
+      // Only your own exercises: no one else's app has them, so the text alone.
+      await Share.share({ message: text }).catch(() => undefined);
+      return;
+    }
+    const outcome = await shareWorkoutLink(saved.name, text, routineLink(packed.code, Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : null));
+    const ownLeft = packed.leftOut > 0 ? ` ${packed.leftOut === 1 ? 'Your own exercise isn’t' : `Your ${packed.leftOut} own exercises aren’t`} in it.` : '';
+    if (outcome === 'copied') setNotice(`Link copied.${ownLeft}`);
+    else if (outcome === 'shared' && ownLeft) setNotice(ownLeft.trim());
+    else if (outcome === 'failed') setNotice('Couldn’t share it here.');
   };
 
   // A copy to change into a variation (Pro, as saving is): "Push (copy)", in the same folder, opened at once.
@@ -186,12 +212,7 @@ export default function SavedWorkoutScreen() {
             tone="quiet"
             onPress={() => router.push({ pathname: '/workout-folder', params: { id: saved.id } })}
           />
-          <PrimaryButton
-            label="Share"
-            icon="share"
-            tone="quiet"
-            onPress={() => void Share.share({ message: workoutText(workout, saved.plan.gymName) }).catch(() => undefined)}
-          />
+          <PrimaryButton label="Share" icon="share" tone="quiet" onPress={() => void share()} />
           {!!saved.gymId && (
             <PrimaryButton
               label="Open the gym"
@@ -205,6 +226,11 @@ export default function SavedWorkoutScreen() {
             {problem && (
               <Txt variant="footnote" color={color.dangerInk}>
                 {problem}
+              </Txt>
+            )}
+            {notice && !problem && (
+              <Txt variant="footnote" color={color.labelSecondary}>
+                {notice}
               </Txt>
             )}
           </LiveLine>

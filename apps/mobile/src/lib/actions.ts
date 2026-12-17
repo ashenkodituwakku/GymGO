@@ -27,6 +27,22 @@ export async function shareGym(record: GymRecord): Promise<ShareOutcome> {
   }
 }
 
+/**
+ * A saved workout to send: its exercises as text and its link (lib/routineLink.ts),
+ * which opens it in GymGO to do or keep.
+ */
+export async function shareWorkoutLink(name: string, text: string, link: string): Promise<ShareOutcome> {
+  try {
+    // The link on its own where it can be (an iPhone, a browser's share sheet), so it shows as a link with its preview.
+    await Share.share(Platform.OS === 'ios' || Platform.OS === 'web' ? { message: text, url: link, title: name } : { message: `${text}\n${link}`, title: name });
+    return 'shared';
+  } catch (error) {
+    if (cancelled(error)) return 'cancelled';
+    // A browser with no share sheet (most on a computer): the link copied, to paste anywhere.
+    return (await copyOnWeb(link)) ? 'copied' : 'failed';
+  }
+}
+
 /** The page last opened, and when: a double tap opens it once. */
 const lastOpened = { url: '', at: 0 };
 /** Taps on the same link closer together than this are one tap. */

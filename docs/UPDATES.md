@@ -9,6 +9,25 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 333 · Share a workout as a link
+
+*17 Dec 2026 · the commit "Share a saved workout as a link anyone can open, start or save"*
+
+You asked for more Hevy features. This one is sharing a routine as a link.
+
+1. **Share on a saved workout now sends a link** along with the exercises as text: gymgo.site/routine?r=… (from a browser, the address you're on). In a browser with no share sheet, the link is copied ("Link copied.").
+2. **The workout is in the link itself**: its name, exercises, sets, reps, rest, supersets, notes, goal and muscles. Nothing about you or the gym goes in, and nothing is kept on the server for it, so there's nothing to clean up and no new data held (apps/mobile/src/lib/routineLink.ts). Exercises you made yourself are left out, since no one else has them, and the page says so after sharing ("Your own exercise isn't in it.").
+3. **Opening a link** shows the workout as a saved one looks ("Shared with you", its notes headed "Notes", each exercise's card with its usual kit), with **Start workout** (free) and **Save to my workouts** (Pro, as saving any workout is; then **Open saved workout**). Saving your own link again gives back the workout you have, as Save already does. Opened while signed out, it waits for sign-in and then opens. On the limited website it shows the workout and says doing and keeping workouts comes with the full version.
+4. **A link is anyone's to write**, so it's read as strictly as the server reads a workout: GymGO's exercises only (one it doesn't know is left out), 1 to 10 sets, rest up to 10 minutes, superset letters A to L, text one line and cut short, the note to 500 characters, control and direction-changing characters removed. One that doesn't read says "This link doesn't open a workout. It may have been cut short when it was copied."
+5. **Found on the way:** Build with GymPal's page wasn't listed behind sign-in in the app's layout, so signed out it would have opened (its requests to the server still needed an account). It's behind sign-in now, looking as before, and a new test (apps/mobile/src/lib/routeGuard.test.ts) fails if any page other than signing in, the legal pages and Report a bug is left out.
+
+- Checked:
+  - domain 210, server 459 and app 872 tests (new: packing and reading back, your own exercises left out, junk, tampered and out-of-bounds links refused, every page behind sign-in), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and dark (scratchpad link333.mjs, out333.mjs): Share on a saved workout copying the link, the link's page, Save making the same workout (sets, reps, rest, superset, note) and Start opening it in a workout, a broken link, and a link opened signed out going through sign-in and Welcome back to the workout;
+  - the sweep of 57 screens at 390 light and 1280 dark: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone, where Share opens the phone's own sheet (the link opens the website, as the app has no universal links set up).
+
 ## Update 332 · See every account on your server
 
 *17 Dec 2026 · `ee48877`*

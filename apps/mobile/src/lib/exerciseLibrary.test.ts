@@ -152,3 +152,14 @@ describe('adding an exercise mid-workout', () => {
     expect(addedPlan(rower)).toEqual({ sets: 1, reps: 'see cue', restSeconds: 0 });
   });
 });
+
+describe('the Yours filter', () => {
+  it('keeps only the exercises you made, not deleted ones', async () => {
+    const { fitsKit } = await import('./exerciseLibrary');
+    const { exerciseById } = await import('./workout');
+    const bench = exerciseById('bench-press')!;
+    expect(fitsKit(bench, 'yours')).toBe(false);
+    expect(fitsKit({ ...bench, id: 'mine-abcdefghij', own: { drawnAs: null, archived: false } }, 'yours')).toBe(true);
+    expect(fitsKit({ ...bench, id: 'mine-abcdefghij', own: { drawnAs: null, archived: true } }, 'yours')).toBe(false);
+  });
+});

@@ -11,6 +11,7 @@ import { Pressable } from './motion';
 import { Card, Segmented, Txt } from './ui';
 import { fromKg, type TrainingSession, type WeightUnit } from '@/lib/training';
 import { weekTotalLabel, weeklyTotals, type WeeklyMetric } from '@/lib/weekly';
+import { firstWeekday } from '@/lib/weekStart';
 import { color, face, radius, space, themed } from '@/lib/theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -18,7 +19,8 @@ const HEIGHT = 120;
 
 export function WeeklyChart({ sessions, unit }: { sessions: readonly TrainingSession[]; unit: WeightUnit }) {
   const [metric, setMetric] = useState<WeeklyMetric>('duration');
-  const bars = useMemo(() => weeklyTotals(sessions, metric), [sessions, metric]);
+  const weekStart = firstWeekday();
+  const bars = useMemo(() => weeklyTotals(sessions, metric), [sessions, metric, weekStart]);
   const [picked, setPicked] = useState<number | null>(null);
   const shownAt = picked ?? bars.length - 1;
   const value = (raw: number) => (metric === 'volume' ? fromKg(raw, unit) : raw);

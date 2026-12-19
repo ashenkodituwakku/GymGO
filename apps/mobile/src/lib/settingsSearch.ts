@@ -64,6 +64,10 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'same-workout', title: 'Last time from the same workout', where: WORKOUTS, words: ['previous', 'last time', 'history'], icon: 'history', tile: 'indigo', go: { toggle: 'sameWorkoutPrevious' } },
   { id: 'count-in', title: 'Count in timed holds', where: WORKOUTS, words: ['countdown', '3 2 1', 'stopwatch', 'plank', 'hold'], icon: 'clock', tile: 'pink', go: { toggle: 'countIn' } },
   { id: 'scroll-next', title: 'Scroll to the next exercise', where: WORKOUTS, words: ['auto scroll', 'superset', 'next exercise'], icon: 'list', tile: 'teal', go: { toggle: 'scrollNext' } },
+  { id: 'warm-ups', title: 'Warm-ups', where: WORKOUTS, words: ['warm up', 'warmup', 'ramp', 'quick', 'thorough'], icon: 'thermometer', tile: 'green', go: { route: '/workout-settings' } },
+  { id: 'weight-unit', title: 'Weight', where: WORKOUTS, words: ['kg', 'kilograms', 'lb', 'lbs', 'pounds', 'units'], icon: 'plates', tile: 'indigo', go: { route: '/workout-settings' } },
+  { id: 'length-unit', title: 'Body measurements unit', where: WORKOUTS, words: ['cm', 'centimetres', 'centimeters', 'inches', 'in', 'units', 'tape'], icon: 'body', tile: 'pink', go: { route: '/workout-settings' } },
+  { id: 'week-start', title: 'First day of the week', where: WORKOUTS, words: ['week starts', 'monday', 'sunday', 'saturday', 'calendar', 'streak'], icon: 'calendar', tile: 'blue', go: { route: '/workout-settings' } },
   { id: 'distance', title: 'Distance', where: WORKOUTS, words: ['km', 'kilometres', 'kilometers', 'miles', 'units', 'treadmill', 'pace'], icon: 'map', tile: 'green', go: { route: '/workout-settings' } },
   { id: 'keep-awake', title: 'Keep the screen on', where: WORKOUTS, words: ['screen lock', 'sleep', 'awake', 'auto-lock', 'display'], icon: 'sunrise', tile: 'orange', go: { toggle: 'keepAwake' } },
 

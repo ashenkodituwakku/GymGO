@@ -12,6 +12,7 @@ import { monthLabelOf } from './calendar';
 import { muscleSets, totalsOf, type MonthTotals } from './monthReport';
 import { recordsTimeline, volumeKg, workingSets, type TrainingSession } from './training';
 import { MUSCLES, exerciseName } from './workout';
+import { weekStartOf } from './weekStart';
 
 export interface YearReview {
   year: number;
@@ -32,10 +33,8 @@ export interface YearReview {
 const pad = (value: number) => String(value).padStart(2, '0');
 const DAY = 86_400_000;
 
-/** The Monday a moment's week starts on, at midnight in the device's time. */
-function mondayOf(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7)).getTime();
-}
+/** The first day of a moment's week (Monday unless you chose another, lib/weekStart.ts), at midnight in the device's time. */
+const mondayOf = (date: Date): number => weekStartOf(date).getTime();
 
 export function yearReview(sessions: readonly TrainingSession[], year: number): YearReview {
   const ordered = [...sessions].sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : a.finishedAt > b.finishedAt ? 1 : 0));

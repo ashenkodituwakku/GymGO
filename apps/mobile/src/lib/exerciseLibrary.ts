@@ -12,10 +12,12 @@ import { otherNames } from './exerciseNames';
 import { EXERCISES, KIT_LABEL, MUSCLES, doseFor, muscleLabel, type Exercise, type Kit, type Muscle, exerciseById } from './workout';
 
 /** Kit filters, as people think of them rather than by machine. */
-export type KitFilter = 'any' | 'body' | 'dumbbells' | 'barbell' | 'cables' | 'machines';
+export type KitFilter = 'any' | 'yours' | 'body' | 'dumbbells' | 'barbell' | 'cables' | 'machines';
 
 export const KIT_FILTERS: Array<{ id: KitFilter; label: string }> = [
   { id: 'any', label: 'Any kit' },
+  // The ones you made (Pro), shown only while there are some.
+  { id: 'yours', label: 'Yours' },
   { id: 'body', label: 'Body weight' },
   { id: 'dumbbells', label: 'Dumbbells' },
   { id: 'barbell', label: 'Barbell' },
@@ -24,7 +26,7 @@ export const KIT_FILTERS: Array<{ id: KitFilter; label: string }> = [
 ];
 
 /** What each filter lets you use, and the kit an exercise must use to count as one. */
-const FILTER_KIT: Record<Exclude<KitFilter, 'any' | 'body'>, { allows: Kit[]; uses: Kit[] }> = {
+const FILTER_KIT: Record<Exclude<KitFilter, 'any' | 'yours' | 'body'>, { allows: Kit[]; uses: Kit[] }> = {
   dumbbells: { allows: ['dumbbells', 'bench'], uses: ['dumbbells'] },
   barbell: { allows: ['barbells', 'bench', 'squat_rack', 'power_rack', 'lifting_platform'], uses: ['barbells'] },
   cables: { allows: ['cable_station', 'bench'], uses: ['cable_station'] },
@@ -37,6 +39,7 @@ const FILTER_KIT: Record<Exclude<KitFilter, 'any' | 'body'>, { allows: Kit[]; us
 /** Does the exercise fit the kit filter: doable with only that kit, and using it? */
 export function fitsKit(exercise: Exercise, filter: KitFilter): boolean {
   if (filter === 'any') return true;
+  if (filter === 'yours') return !!exercise.own && !exercise.own.archived;
   if (filter === 'body') return exercise.needs.some((option) => option.length === 0);
   const { allows, uses } = FILTER_KIT[filter];
   return exercise.needs.some((option) => option.length > 0 && option.every((kit) => allows.includes(kit)) && option.some((kit) => uses.includes(kit)));

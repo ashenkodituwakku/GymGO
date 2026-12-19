@@ -56,10 +56,23 @@ export {
 import { formatDate } from './dates';
 import { cardioDistanceLabel, distanceInput, distanceUnit, followsUnit, METRES_PER_MILE, readDistance, typedDistance, type DistanceInput } from './distanceUnit';
 import { isAssisted, paceMetres } from './workout';
+import { weekStartOf } from './weekStart';
 
 /** Pounds where gyms load in pounds (the US and the two others that don't use metric); kilograms everywhere else. */
-export function unitFor(country: string | null | undefined): WeightUnit {
+export function countryUnit(country: string | null | undefined): WeightUnit {
   return country === 'US' || country === 'LR' || country === 'MM' ? 'lb' : 'kg';
+}
+
+let chosenUnit: WeightUnit | null = null;
+
+/** Your choice in Workout settings → Weight, set as your settings load and change (lib/app-state.tsx); null for your country's. */
+export function setWeightUnit(unit: WeightUnit | null): void {
+  chosenUnit = unit;
+}
+
+/** The unit you weigh things in: the one you chose, else your country's (`countryUnit`). */
+export function unitFor(country: string | null | undefined): WeightUnit {
+  return chosenUnit ?? countryUnit(country);
 }
 
 /**
@@ -388,17 +401,40 @@ export interface WarmUpSet {
   load: PlateLoad;
 }
 
+/** How much warming up (Workout settings → Warm-ups): a short ramp, the usual one, or a longer one. */
+export type WarmUpStyle = 'quick' | 'standard' | 'thorough';
+
+export const WARM_UP_STYLES: ReadonlyArray<{ id: WarmUpStyle; label: string; about: string }> = [
+  { id: 'quick', label: 'Quick', about: 'The bar, then about 60%' },
+  { id: 'standard', label: 'Standard', about: 'The bar, then about 40%, 60% and 80%' },
+  { id: 'thorough', label: 'Thorough', about: 'The bar, then about 30%, 50%, 70% and 85%' },
+];
+
+/** After the empty bar: each step's share of the working weight and its reps. */
+const BAR_RAMPS: Record<WarmUpStyle, ReadonlyArray<readonly [number, number]>> = {
+  quick: [[0.6, 3]],
+  standard: [[0.4, 5], [0.6, 3], [0.8, 2]],
+  thorough: [[0.3, 8], [0.5, 5], [0.7, 3], [0.85, 1]],
+};
+
+/** With dumbbells or a machine, with no empty bar to start from. */
+const STEP_RAMPS: Record<WarmUpStyle, ReadonlyArray<readonly [number, number]>> = {
+  quick: [[0.6, 5]],
+  standard: [[0.5, 8], [0.75, 4]],
+  thorough: [[0.4, 10], [0.6, 6], [0.8, 3]],
+};
+
 /**
  * A warm-up ramp to a working weight on a barbell: the empty bar for 10,
- * then about 40%, 60% and 80% for 5, 3 and 2, each rounded down to what
- * the plates can make. Steps that would land on the bar again, or on the
- * working weight, are left out, so a light working weight gets a short
- * ramp rather than repeats.
+ * then about 40%, 60% and 80% for 5, 3 and 2 (Standard; Quick and Thorough
+ * take fewer or more steps), each rounded down to what the plates can make.
+ * Steps that would land on the bar again, or on the working weight, are
+ * left out, so a light working weight gets a short ramp rather than repeats.
  */
-export function warmUpSets(working: number, unit: WeightUnit, bar = BAR[unit], plates: number[] = PLATES[unit]): WarmUpSet[] {
+export function warmUpSets(working: number, unit: WeightUnit, bar = BAR[unit], plates: number[] = PLATES[unit], style: WarmUpStyle = 'standard'): WarmUpSet[] {
   if (!(working > bar) || plates.length === 0) return [];
   const out: WarmUpSet[] = [{ weight: bar, reps: 10, load: plateLoad(bar, unit, bar, plates) }];
-  for (const [share, reps] of [[0.4, 5], [0.6, 3], [0.8, 2]] as const) {
+  for (const [share, reps] of BAR_RAMPS[style]) {
     // What the plates actually make at or under the share, so an odd set of plates still rounds down truly.
     const load = plateLoad(working * share, unit, bar, plates);
     const weight = Number(load.total.toFixed(2));
@@ -419,16 +455,16 @@ export const WARM_UP_STEP: Record<Exclude<WarmUpKit, 'barbell'>, Record<WeightUn
 
 /**
  * Warm-ups for dumbbells or a machine: about half the working weight for
- * 8, then three quarters for 4, each rounded down to a step the kit can
- * make. Two sets, not a barbell's four, as there's no empty bar to start
- * from. A step that rounds to nothing, repeats or reaches the working
+ * 8, then three quarters for 4 (Standard; Quick one step, Thorough three),
+ * each rounded down to a step the kit can make, as there's no empty bar to
+ * start from. A step that rounds to nothing, repeats or reaches the working
  * weight is left out, so a light weight gets one warm-up or none.
  */
-export function stepWarmUps(working: number, unit: WeightUnit, kit: Exclude<WarmUpKit, 'barbell'>): Array<{ weight: number; reps: number }> {
+export function stepWarmUps(working: number, unit: WeightUnit, kit: Exclude<WarmUpKit, 'barbell'>, style: WarmUpStyle = 'standard'): Array<{ weight: number; reps: number }> {
   const step = WARM_UP_STEP[kit][unit];
   const out: Array<{ weight: number; reps: number }> = [];
   if (!(working > 0)) return out;
-  for (const [share, reps] of [[0.5, 8], [0.75, 4]] as const) {
+  for (const [share, reps] of STEP_RAMPS[style]) {
     const weight = Number((Math.floor((working * share) / step + 1e-9) * step).toFixed(2));
     if (weight <= 0 || weight >= working || (out.length > 0 && weight <= out[out.length - 1]!.weight)) continue;
     out.push({ weight, reps });
@@ -666,12 +702,8 @@ export function sessionsByDay(sessions: TrainingSession[], now: Date = new Date(
   return [...days.values()];
 }
 
-/** Monday of the week `date` falls in, at local midnight. */
-function weekStart(date: Date): number {
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-  return day.getTime();
-}
+/** The first day of the week `date` falls in (Monday unless you chose another, lib/weekStart.ts), at local midnight. */
+const weekStart = (date: Date): number => weekStartOf(date).getTime();
 
 export interface Streak {
   /** Weeks you trained, in a row. */

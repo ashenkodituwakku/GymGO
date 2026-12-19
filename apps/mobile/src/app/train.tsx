@@ -82,6 +82,7 @@ import {
   pacePer,
   stepWarmUps,
   warmUpSets,
+  type WarmUpStyle,
   weightFor,
   withWarmUps,
   type NewRecord,
@@ -107,7 +108,7 @@ import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpda
 import { inOrderOf, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
 import { useTrainingLog } from '@/lib/useTraining';
 import { TYPICAL_KIT, addsWeight, exerciseName, isAssisted, knownKit, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
-import { groupName, groupOf, leaveGroup, nextUp, restAfter, supersetCandidates, supersetWith, type GroupInfo } from '@/lib/supersets';
+import { addAsGroup, groupName, groupOf, leaveGroup, nextUp, restAfter, supersetCandidates, supersetWith, type GroupInfo } from '@/lib/supersets';
 import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
@@ -521,7 +522,7 @@ export default function TrainScreen() {
   const recent = useMemo(() => recentExercises(log.sessions, inWorkout), [log.sessions, inWorkout]);
   // Its rest is your default for exercises you add (Workout settings), else its own; a cardio finisher has none.
   // Those ticked in the picker join the end, in the order ticked, each planned as the builder would.
-  const addExercises = useCallback((exercises: Exercise[]) => {
+  const addExercises = useCallback((exercises: Exercise[], asGroup = false) => {
     const added = exercises.map((exercise): ActiveItem => {
       const suggested = addedPlan(exercise);
       const plan = restDefault === null || exercise.cardio ? suggested : { ...suggested, restSeconds: restDefault };
@@ -533,7 +534,8 @@ export default function TrainScreen() {
         sets: Array.from({ length: Math.max(1, plan.sets) }, () => ({ weight: '', reps: '', done: false })),
       };
     });
-    updateSession((current) => ({ ...current, items: [...current.items, ...added] }));
+    // Ticked together as a superset or circuit: one group, after what's there.
+    updateSession((current) => ({ ...current, items: asGroup ? addAsGroup(current.items, added) : [...current.items, ...added] }));
   }, [restDefault]);
   const unitNow = session?.unit ?? 'kg';
   const openPlates = useCallback(
@@ -849,6 +851,7 @@ export default function TrainScreen() {
               countIn={prefs.countIn}
               plates={billing.isPro ? (prefs.plates[session.unit] ?? null) : null}
               bar={barFor(session.unit, prefs.bar)}
+              warmUpStyle={prefs.warmUps ?? 'standard'}
               onPlates={openPlates}
               onHowTo={openHowTo}
               onChange={changeSets}
@@ -893,7 +896,7 @@ export default function TrainScreen() {
         )}
 
         {/* Started empty: the picker's already open. */}
-        <AddExercise inWorkout={inWorkout} onAdd={addExercises} startOpen={session.items.length === 0} recent={recent} />
+        <AddExercise inWorkout={inWorkout} onAdd={addExercises} canGroup startOpen={session.items.length === 0} recent={recent} />
 
         <View style={styles.finish}>
           {finishAnyway && unticked > 0 && (
@@ -992,6 +995,7 @@ const ExerciseLog = memo(function ExerciseLog({
   countIn,
   plates,
   bar,
+  warmUpStyle,
   onPlates,
   onHowTo,
   onChange,
@@ -1024,6 +1028,8 @@ const ExerciseLog = memo(function ExerciseLog({
   plates: number[] | null;
   /** The bar you load (the plate calculator's Bar), for a barbell's warm-ups. */
   bar: number;
+  /** How many warm-up steps (Workout settings → Warm-ups). */
+  warmUpStyle: WarmUpStyle;
   onPlates: (weight: string | null) => void;
   onHowTo: (exerciseId: string) => void;
   onChange: (index: number, sets: ActiveItem['sets']) => void;
@@ -1148,7 +1154,8 @@ const ExerciseLog = memo(function ExerciseLog({
   };
 
   // Warm-ups (Pro), before the first working set: on a barbell the bar, then about 40%, 60% and 80%
-  // of your working weight; with dumbbells or a machine about 50% and 75%, in steps they can make.
+  // of your working weight; with dumbbells or a machine about 50% and 75%, in steps they can make
+  // (Standard; Workout settings → Warm-ups makes them Quick or Thorough).
   const addWarmUps = () => {
     if (!isPro) return onWarmUpPro();
     if (!warmKit) return;
@@ -1157,7 +1164,7 @@ const ExerciseLog = memo(function ExerciseLog({
     if (typeof working !== 'number' || !(working > 0)) {
       return setHint(warmKit === 'barbell' ? `Type your working weight first (over the ${formatWeight(bar, unit)} bar): the warm-ups build up to it.` : 'Type your working weight first: the warm-ups build up to it.');
     }
-    const ramp = warmKit === 'barbell' ? warmUpSets(working, unit, bar, plates ?? PLATES[unit]) : stepWarmUps(working, unit, warmKit);
+    const ramp = warmKit === 'barbell' ? warmUpSets(working, unit, bar, plates ?? PLATES[unit], warmUpStyle) : stepWarmUps(working, unit, warmKit, warmUpStyle);
     if (ramp.length === 0) {
       return setHint(warmKit === 'barbell' ? `Type your working weight first (over the ${formatWeight(bar, unit)} bar): the warm-ups build up to it.` : 'At this weight, your first set is warm-up enough.');
     }

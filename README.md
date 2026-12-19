@@ -667,7 +667,9 @@ workouts go to your log.
   has up and down buttons; a screen reader on a phone has Move up and Move
   down.
 - **Add several at once.** The exercise picker's rows are ticks: tick as
-  many as you like, untick one from its chip, then **Add 3 exercises**.
+  many as you like, untick one from its chip, then **Add 3 exercises**, or
+  **Add as superset** (two) or **Add as circuit** (more) to put them in
+  back to back as one group, in a workout or the builder.
 - **Can I do my workout here?** (a gym's page, signed in): one of your
   saved workouts checked against what the gym is known to have, from its
   own list and members' equipment reports. Each exercise is **there**,
@@ -696,7 +698,11 @@ workouts go to your log.
   plates, if you've set them), before the first working set; asking again
   replaces the ones not done yet. With dumbbells or on a machine it adds
   two, about 50% for 8 and 75% for 4, rounded down to 2.5 kg (5 lb) for
-  dumbbells or 5 kg (10 lb) for a weight stack.
+  dumbbells or 5 kg (10 lb) for a weight stack. Profile → Workouts →
+  **Warm-ups** makes that **Quick** (the bar, then about 60%; 60% alone
+  with dumbbells or a machine) or **Thorough** (the bar, then about 30%,
+  50%, 70% and 85%; 40%, 60% and 80% otherwise); the plate calculator's
+  ramp follows it.
 - **Holds, cardio and carries.** A plank, wall sit, hollow hold, rower or
   bike sprints is logged by **time**: type "1:30" (or "90"), or tap ▶ for
   a **stopwatch** on that set and tap again to stop, which puts its time in
@@ -722,8 +728,13 @@ workouts go to your log.
   after each set**, **RPE on sets**, **Last time from the same workout**,
   **Count in timed holds**, **Scroll to the next exercise** (after an
   exercise's last set, and between a superset's exercises, the page brings
-  the next one up), **Distance** (kilometres or miles, for a treadmill or
-  bike) and **Keep the screen on**. Kept on this device.
+  the next one up), **Warm-ups** (Quick, Standard or Thorough), **Weight**
+  (kilograms or pounds; your country's to start), **Body measurements**
+  (centimetres or inches; to start, inches where you weigh in pounds),
+  **Distance** (kilometres or miles, for a treadmill or bike), **First day
+  of the week** (Monday, Sunday or Saturday: the calendar, weekly bars,
+  week goal, streak and year in review count weeks from it) and **Keep
+  the screen on**. Kept on this device.
 - **Return moves through a set** (a keyboard's Enter, Android's Next):
   weight, then reps, then it ticks the set and goes on to the next one
   still to do (straight to the reps on a body-weight move). An iPhone's
@@ -839,7 +850,8 @@ workouts go to your log.
   kept on your account, in Download your data and in the CSV.
 - **Exercises** (Profile → Exercises): all 96 moves GymGO plans, by the
   muscle each mainly trains, with a search by name or muscle and filters
-  for kit (body weight, dumbbells, barbell, cables, machines) and muscle.
+  for kit (body weight, dumbbells, barbell, cables, machines; **Yours**,
+  once you've made some) and muscle.
   The search also knows other names ("RDL", "military press", "star
   jumps", "skullcrusher"), the kit typed ("db", "cable") and plurals
   ("curls"), here, in Add an exercise and in the builder; the same other

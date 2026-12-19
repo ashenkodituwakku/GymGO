@@ -13,7 +13,7 @@ import { StyleSheet, View } from 'react-native';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
 import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, withSets, type PlanItem } from '@/lib/planEdit';
-import { groupName, groupOf, leaveGroup, supersetCandidates, supersetWith, tidyGroups } from '@/lib/supersets';
+import { addAsGroup, groupName, groupOf, leaveGroup, supersetCandidates, supersetWith, tidyGroups } from '@/lib/supersets';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { restLabel } from '@/lib/training';
 import { exerciseById, exerciseName } from '@/lib/workout';
@@ -237,7 +237,11 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
           </View>
         );
       })}
-      <AddExercise inWorkout={items.map((item) => item.exerciseId)} onAdd={(exercises) => change([...items, ...exercises.map(planItemFor)])} />
+      <AddExercise
+        inWorkout={items.map((item) => item.exerciseId)}
+        canGroup
+        onAdd={(exercises, asGroup) => change(asGroup ? addAsGroup(items, exercises.map(planItemFor)) : [...items, ...exercises.map(planItemFor)])}
+      />
       {menuFor !== null && items[menuFor] && (
         <ChoiceSheet title={exerciseName(items[menuFor]!.exerciseId)} actions={planActions(items, menuFor)} onAction={(action) => act(menuFor, action)} onClose={() => setMenuFor(null)} />
       )}

@@ -15,7 +15,8 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { Txt } from '@/components/ui';
 import { contrastFill } from '@/lib/contrastFill';
 import { rovingDays } from '@/lib/roving';
-import { WEEKDAY_INITIALS, dayWords, type CalendarDay, type CalendarMonth } from '@/lib/calendar';
+import { dayWords, type CalendarDay, type CalendarMonth } from '@/lib/calendar';
+import { weekdayInitials } from '@/lib/weekStart';
 import { haptic } from '@/lib/haptics';
 import { color, face, themed } from '@/lib/theme';
 
@@ -38,7 +39,7 @@ export const MonthGrid = memo(function MonthGrid({
   return (
     <View {...rovingDays()} style={styles.grid}>
       <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {WEEKDAY_INITIALS.map((initial, index) => (
+        {weekdayInitials().map((initial, index) => (
           <View key={index} style={styles.cell}>
             <Txt variant="caption" color={color.labelTertiary} style={face('semibold')}>
               {initial}

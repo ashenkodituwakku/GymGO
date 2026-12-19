@@ -9,6 +9,33 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 335 · Your units, your week, your warm-ups (the first 6 of 20)
+
+*19 Dec 2026 · the commit "Units, first day of the week, warm-up style, add as superset, Yours filter"*
+
+You asked for a list of 20 more Hevy features, and for all of them. They come in three updates (335 to 337), checked and pushed one at a time. The list:
+
+- **Settings and logging (this update):** 1 weight unit, 2 body measurement unit, 3 first day of the week, 4 warm-up style, 5 add several as a superset, 6 a Yours filter in the exercise library.
+- **Charts and stats (Update 336):** 7 read any point on a chart, 8 open the workout behind a point, 9 body weight chart ranges, 10 sets per muscle week by week, 11 muscle balance over 30 days, 3 months or a year with the change from before, 12 muscle balance on a body map, 13 main exercises, 14 export measurements and weigh-ins as CSV.
+- **Workouts and history (Update 337):** 15 search your workouts, 16 "your 25th workout" on the finish screen, 17 muscle split on a saved workout, 18 reorder My workouts, 19 month totals on Calendar, 20 month headings with totals in History.
+
+This update, in Profile → Workouts:
+
+1. **Weight: Kilograms or Pounds**, for the whole app (workouts, records, charts, body weight, the plate calculator). It starts on your country's, as before. A workout already logged keeps the unit it was logged in.
+2. **Body measurements: Centimetres or Inches**, on their own. To start, inches where you weigh in pounds, as before.
+3. **First day of the week: Monday, Sunday or Saturday.** The calendar's grids and their letters, the 12-week grid on Progress, the weekly bars, the week goal, the streak and the year in review's weeks all count from it (apps/mobile/src/lib/weekStart.ts). Monday to start, as before.
+4. **Warm-ups: Quick, Standard or Thorough.** Add warm-ups (Pro) on a barbell puts in the bar, then about 60% (Quick), 40%, 60% and 80% (Standard, as before) or 30%, 50%, 70% and 85% (Thorough). With dumbbells or a machine, one step fewer. The plate calculator's ramp follows it.
+5. **Add as superset.** Tick two or more in the exercise picker and **Add as superset** (two) or **Add as circuit** (more) puts them in back to back as one group, in a workout or the builder.
+6. **Yours** in the exercise library's kit chips (and the picker's), once you've made an exercise of your own: just yours.
+
+- Each new setting is in Profile's search ("kg", "inches", "sunday", "warm up").
+- Checked:
+  - domain 211, server 464 and app 879 tests (new: weeks from each first day, the calendar laid out from it, a Sunday and the Monday after as one week or two, units you choose over your country's, each warm-up style's ramp, adding a group, the Yours filter), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b335.mjs): each setting chosen, the calendar's letters from Sunday, measurements in centimetres with weights in pounds, a workout in pounds with Quick warm-ups (45, then 110 before 185), two exercises added as Superset A, and Yours listing an exercise made for the check (then deleted);
+  - the sweep of 57 screens at 390 light: no errors or broken words;
+  - the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 334 · An admin sees every account
 
 *17 Dec 2026 · `be81f8f`, `a04294d`, `c6c9de6`*

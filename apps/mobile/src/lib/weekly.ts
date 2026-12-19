@@ -7,6 +7,7 @@
  */
 
 import { toKg, workingSets, type TrainingSession } from './training';
+import { weekStartOf } from './weekStart';
 
 export type WeeklyMetric = 'duration' | 'volume' | 'reps';
 
@@ -18,12 +19,8 @@ export interface WeekBar {
   workouts: number;
 }
 
-function mondayOf(date: Date): Date {
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const back = (day.getDay() + 6) % 7;
-  day.setDate(day.getDate() - back);
-  return day;
-}
+/** The first day of the week `date` falls in (lib/weekStart.ts), at local midnight. */
+const mondayOf = (date: Date): Date => weekStartOf(date);
 
 function amount(session: TrainingSession, metric: WeeklyMetric): number {
   if (metric === 'duration') return Math.max(0, Math.round((Date.parse(session.finishedAt) - Date.parse(session.startedAt)) / 60_000));

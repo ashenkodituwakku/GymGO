@@ -31,6 +31,7 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, setCount, weekStreak, type TrainingSession } from '@/lib/training';
+import { firstWeekday } from '@/lib/weekStart';
 import { useTrainingLog } from '@/lib/useTraining';
 import { LIMITED } from '@/lib/limited';
 
@@ -52,10 +53,12 @@ export default function CalendarScreen() {
   // Which way the year last stepped, so the new one slides in from that side.
   const [forward, setForward] = useState<boolean | null>(null);
   const span = useMemo(() => yearsWithTraining(log.sessions), [log.sessions]);
-  const yearView = useMemo(() => calendarYear(shownYear, log.sessions), [shownYear, log.sessions]);
-  const { months, more } = useMemo(() => calendarMonths(log.sessions, new Date(), shown), [log.sessions, shown]);
+  // Weeks count from your first day of the week (Workout settings), so a change to it redraws them.
+  const weekStart = firstWeekday();
+  const yearView = useMemo(() => calendarYear(shownYear, log.sessions), [shownYear, log.sessions, weekStart]);
+  const { months, more } = useMemo(() => calendarMonths(log.sessions, new Date(), shown), [log.sessions, shown, weekStart]);
   const year = useMemo(() => yearSoFar(log.sessions), [log.sessions]);
-  const streak = useMemo(() => weekStreak(log.sessions), [log.sessions]);
+  const streak = useMemo(() => weekStreak(log.sessions), [log.sessions, weekStart]);
   // Each day's circle from the width there is: the page is at most 560 wide, the card has padding.
   const size = Math.round(Math.max(30, Math.min(42, (Math.min(width, 560) - space[4] * 2 - space[4] * 2) / 7 - 10)));
 

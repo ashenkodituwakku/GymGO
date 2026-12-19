@@ -180,3 +180,13 @@ describe('next up', () => {
     expect(nextUp([item('a', 2, 60, undefined, 2), item('b', 2)])).toBe(1);
   });
 });
+
+describe('adding several as one group', () => {
+  it('makes the new ones a superset or circuit after the rest, and leaves one alone', async () => {
+    const { addAsGroup } = await import('./supersets');
+    const items = [{ exerciseId: 'a', group: 'A' }, { exerciseId: 'b', group: 'A' }, { exerciseId: 'c' }];
+    expect(addAsGroup(items, [{ exerciseId: 'x' }, { exerciseId: 'y' }]).map((item) => `${item.exerciseId}${item.group ?? ''}`)).toEqual(['aA', 'bA', 'c', 'xB', 'yB']);
+    expect(addAsGroup<{ exerciseId: string; group?: string }>([], [{ exerciseId: 'x' }, { exerciseId: 'y' }, { exerciseId: 'z' }]).map((item) => item.group)).toEqual(['A', 'A', 'A']);
+    expect(addAsGroup(items, [{ exerciseId: 'x' }]).map((item) => item.group ?? '')).toEqual(['A', 'A', '', '']);
+  });
+});

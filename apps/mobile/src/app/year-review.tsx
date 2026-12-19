@@ -28,6 +28,7 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { fromKg, unitFor } from '@/lib/training';
+import { firstWeekday } from '@/lib/weekStart';
 import { useTrainingLog } from '@/lib/useTraining';
 import { yearReview, yearShareText } from '@/lib/yearReview';
 import { LIMITED } from '@/lib/limited';
@@ -44,7 +45,8 @@ export default function YearReviewScreen() {
   const { account, prefs } = useApp();
   const log = useTrainingLog(account.token);
   const unit = unitFor(prefs.country);
-  const review = useMemo(() => yearReview(log.sessions, year), [log.sessions, year]);
+  const weekStart = firstWeekday();
+  const review = useMemo(() => yearReview(log.sessions, year), [log.sessions, year, weekStart]);
   const [shared, setShared] = useState<string | null>(null);
   const weight = (kg: number) => `${Math.round(fromKg(kg, unit)).toLocaleString('en')} ${unit}`;
 

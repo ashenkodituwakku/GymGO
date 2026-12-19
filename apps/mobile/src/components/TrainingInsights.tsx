@@ -28,11 +28,13 @@ import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
 import { Txt } from './ui';
 import { formatDate } from '@/lib/dates';
+import { firstWeekday, weekdayInitials } from '@/lib/weekStart';
 
 const WEEKS = 12;
 const GOAL_MIN = WEEKLY_GOALS[0];
 const GOAL_MAX = WEEKLY_GOALS[WEEKLY_GOALS.length - 1] ?? 7;
-const ROW_LABELS = ['M', '', 'W', '', 'F', '', 'S'];
+/** Every other day's initial down the side, from your first day of the week (lib/weekStart.ts). */
+const rowLabels = () => weekdayInitials().map((initial, at) => (at % 2 === 0 ? initial : ''));
 /** "Wednesday 14 October", for a calendar day. */
 const longDay = (date: number) => formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -48,7 +50,8 @@ export function WeekCard({
   onGoal: (goal: number | null) => void;
   now?: Date;
 }) {
-  const weeks = useMemo(() => trainingCalendar(sessions, WEEKS, now), [sessions, now]);
+  const weekStart = firstWeekday();
+  const weeks = useMemo(() => trainingCalendar(sessions, WEEKS, now), [sessions, now, weekStart]);
   const thisWeek = weeks[weeks.length - 1]!.sessions;
   const streak = goal ? goalStreak(sessions, goal, now) : 0;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -113,7 +116,7 @@ export function WeekCard({
 
       <View {...rovingDays()} style={styles.calendar}>
         <View style={styles.rowLabels}>
-          {ROW_LABELS.map((label, index) => (
+          {rowLabels().map((label, index) => (
             <View key={index} style={styles.rowLabel}>
               {/* Words, so secondary grey (tertiary is for what needn't be read). */}
               <Txt variant="caption" color={color.labelSecondary}>
@@ -212,7 +215,8 @@ export function WeekStrip({
   tile?: boolean;
   now?: Date;
 }) {
-  const week = useMemo(() => trainingCalendar(sessions, 1, now)[0]!, [sessions, now]);
+  const weekStart = firstWeekday();
+  const week = useMemo(() => trainingCalendar(sessions, 1, now)[0]!, [sessions, now, weekStart]);
   const streak = streakOf(sessions, now, freezes).weeks;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const count = week.sessions;

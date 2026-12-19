@@ -767,6 +767,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Units, week start, warm-up style** (19 Dec, Update 335; 20 Hevy-style
+  features in Updates 335 to 337). Like the distance unit, the weight unit,
+  the measurement unit and the week's first day are module state set while
+  the app-state provider renders, so `unitFor`, `lengthUnitFor` and
+  `weekStartOf` need no extra argument; anything that memoises week sums
+  lists `firstWeekday()` in its dependencies so a change redraws it. Every
+  week sum now goes through lib/weekStart.ts: don't add another
+  `(getDay() + 6) % 7`. `addAsGroup` gives new items the spare letter `~`
+  and lets `tidyGroups` letter them.
 - **Routine links** (17 Dec, Update 333). A shared workout lives only in
   its link: `packRoutine` writes `[1, name, note, goal, muscles, [[id, sets,
   reps, rest, group?], …]]` as URL-safe base64 of its UTF-8 (by way of

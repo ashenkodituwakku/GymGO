@@ -2,7 +2,8 @@
  * Workout settings (Profile → Workouts): how a workout in progress
  * behaves. The rest after each set of an exercise you add, whether a rest
  * starts by itself, RPE, last time's numbers, the count-in before a hold,
- * cardio's distances in km or miles, and the screen staying on. Each is kept on this device as you change it
+ * your units (weight, body measurements, cardio's distance), the week's
+ * first day, and the screen staying on. Each is kept on this device as you change it
  * (lib/app-state.tsx prefs), the way iOS's own settings work: no Save.
  */
 
@@ -18,7 +19,9 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, space, themed } from '@/lib/theme';
 import { distanceUnit } from '@/lib/distanceUnit';
-import { restLabel } from '@/lib/training';
+import { lengthUnitFor } from '@/lib/bodyMeasures';
+import { WEEK_STARTS, firstWeekday, type WeekStart } from '@/lib/weekStart';
+import { WARM_UP_STYLES, restLabel, unitFor } from '@/lib/training';
 
 /** The default rests on offer, in seconds; 'own' is each exercise's own suggestion. */
 const REST_OPTIONS = ['own', '0', '30', '45', '60', '90', '120', '180', '300'] as const;
@@ -32,7 +35,10 @@ export default function WorkoutSettingsScreen() {
   usePageTitle('Workout settings');
   const { prefs, setPref } = useApp();
   const [choosingRest, setChoosingRest] = useState(false);
-  const [choosingDistance, setChoosingDistance] = useState(false);
+  const [choosing, setChoosing] = useState<'distance' | 'weight' | 'length' | 'week' | 'warmups' | null>(null);
+  const warmUpsNow = prefs.warmUps ?? 'standard';
+  const weightNow = unitFor(prefs.country);
+  const lengthNow = lengthUnitFor(weightNow);
   const restNow: RestOption = prefs.restDefault === null ? 'own' : (REST_OPTIONS.find((option) => option === String(prefs.restDefault)) ?? 'own');
 
   return (
@@ -68,6 +74,17 @@ export default function WorkoutSettingsScreen() {
           toggle={{ value: prefs.rpe, onChange: (value) => setPref('rpe', value) }}
         />
         <Row
+          icon="thermometer"
+          tile={TILE.green}
+          title="Warm-ups"
+          subtitle={WARM_UP_STYLES.find((item) => item.id === warmUpsNow)!.about}
+          value={WARM_UP_STYLES.find((item) => item.id === warmUpsNow)!.label}
+          onPress={() => {
+            haptic.select();
+            setChoosing('warmups');
+          }}
+        />
+        <Row
           icon="history"
           tile={TILE.indigo}
           title="Last time from the same workout"
@@ -90,7 +107,27 @@ export default function WorkoutSettingsScreen() {
         />
       </Group>
 
-      <Group header="Units" footer="A treadmill’s or bike’s distance and pace. A rower and a carry stay in metres.">
+      <Group header="Units" footer="Distance is a treadmill’s or bike’s, with its pace. A rower and a carry stay in metres.">
+        <Row
+          icon="plates"
+          tile={TILE.indigo}
+          title="Weight"
+          value={weightNow === 'lb' ? 'Pounds' : 'Kilograms'}
+          onPress={() => {
+            haptic.select();
+            setChoosing('weight');
+          }}
+        />
+        <Row
+          icon="body"
+          tile={TILE.pink}
+          title="Body measurements"
+          value={lengthNow === 'in' ? 'Inches' : 'Centimetres'}
+          onPress={() => {
+            haptic.select();
+            setChoosing('length');
+          }}
+        />
         <Row
           icon="map"
           tile={TILE.green}
@@ -98,7 +135,20 @@ export default function WorkoutSettingsScreen() {
           value={distanceUnit() === 'mi' ? 'Miles' : 'Kilometres'}
           onPress={() => {
             haptic.select();
-            setChoosingDistance(true);
+            setChoosing('distance');
+          }}
+        />
+      </Group>
+
+      <Group header="Calendar" footer="Your calendar, weekly charts, week goal and streak count weeks from it.">
+        <Row
+          icon="calendar"
+          tile={TILE.blue}
+          title="First day of the week"
+          value={WEEK_STARTS.find((item) => item.day === firstWeekday())!.label}
+          onPress={() => {
+            haptic.select();
+            setChoosing('week');
           }}
         />
       </Group>
@@ -113,7 +163,7 @@ export default function WorkoutSettingsScreen() {
         />
       </Group>
 
-      {choosingDistance && (
+      {choosing === 'distance' && (
         <ChoiceSheet
           title="Distance"
           message="For a treadmill or bike."
@@ -123,7 +173,55 @@ export default function WorkoutSettingsScreen() {
           ]}
           selected={distanceUnit()}
           onPick={(unit) => setPref('distance', unit)}
-          onClose={() => setChoosingDistance(false)}
+          onClose={() => setChoosing(null)}
+        />
+      )}
+      {choosing === 'weight' && (
+        <ChoiceSheet
+          title="Weight"
+          message="For your workouts, records, charts and body weight."
+          options={[
+            { key: 'kg', label: 'Kilograms' },
+            { key: 'lb', label: 'Pounds' },
+          ]}
+          selected={weightNow}
+          onPick={(unit) => setPref('weight', unit)}
+          onClose={() => setChoosing(null)}
+        />
+      )}
+      {choosing === 'length' && (
+        <ChoiceSheet
+          title="Body measurements"
+          options={[
+            { key: 'cm', label: 'Centimetres' },
+            { key: 'in', label: 'Inches' },
+          ]}
+          selected={lengthNow}
+          onPick={(unit) => setPref('length', unit)}
+          onClose={() => setChoosing(null)}
+        />
+      )}
+      {choosing === 'warmups' && (
+        <ChoiceSheet
+          title="Warm-ups"
+          message="What Add warm-ups puts before your first working set. With dumbbells or a machine, one step fewer."
+          options={[
+            { key: 'quick', label: 'Quick (2 sets)' },
+            { key: 'standard', label: 'Standard (4 sets)' },
+            { key: 'thorough', label: 'Thorough (5 sets)' },
+          ]}
+          selected={warmUpsNow}
+          onPick={(style) => setPref('warmUps', style)}
+          onClose={() => setChoosing(null)}
+        />
+      )}
+      {choosing === 'week' && (
+        <ChoiceSheet
+          title="First day of the week"
+          options={WEEK_STARTS.map((item) => ({ key: String(item.day), label: item.label }))}
+          selected={String(firstWeekday())}
+          onPick={(day) => setPref('weekStart', Number(day) as WeekStart)}
+          onClose={() => setChoosing(null)}
         />
       )}
       {choosingRest && (

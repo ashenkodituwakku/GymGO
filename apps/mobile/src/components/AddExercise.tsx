@@ -42,10 +42,13 @@ export function AddExercise({
   onAdd,
   startOpen = false,
   recent = [],
+  canGroup = false,
 }: {
   inWorkout: string[];
-  /** The exercises ticked, in the order they were ticked. */
-  onAdd: (exercises: Exercise[]) => void;
+  /** The exercises ticked, in the order they were ticked; `asGroup` when they're to be one superset or circuit. */
+  onAdd: (exercises: Exercise[], asGroup?: boolean) => void;
+  /** Several ticked can go in as one superset (a workout and the builder, where supersets are). */
+  canGroup?: boolean;
   startOpen?: boolean;
   /** What you've done lately, offered first (lib/exerciseLibrary.ts recentExercises). */
   recent?: RecentExercise[];
@@ -72,7 +75,7 @@ export function AddExercise({
       />
     );
   }
-  return <ExercisePicker inWorkout={inWorkout} recent={recent} onAddMany={onAdd} onPick={(exercise) => onAdd([exercise])} onClose={close} />;
+  return <ExercisePicker inWorkout={inWorkout} recent={recent} onAddMany={onAdd} canGroup={canGroup} onPick={(exercise) => onAdd([exercise])} onClose={close} />;
 }
 
 /** The picker itself: adding to the workout, or, with `replacing`, putting one in that exercise's place. */
@@ -82,6 +85,7 @@ export function ExercisePicker({
   recent = [],
   onPick,
   onAddMany,
+  canGroup = false,
   onClose,
 }: {
   inWorkout: string[];
@@ -92,7 +96,9 @@ export function ExercisePicker({
   /** Replace exercise's choice, made in one tap. */
   onPick: (exercise: Exercise) => void;
   /** Adding: every exercise ticked, in the order ticked, once Add is pressed. Without it, a tap adds one. */
-  onAddMany?: (exercises: Exercise[]) => void;
+  onAddMany?: (exercises: Exercise[], asGroup?: boolean) => void;
+  /** Two or more ticked can be added as one superset or circuit. */
+  canGroup?: boolean;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
@@ -110,6 +116,8 @@ export function ExercisePicker({
   // Yours first, then GymGO's; read again when yours change.
   const own = useOwnTraining();
   const pool = useMemo(() => [...ownExercises(), ...EXERCISES].filter((exercise) => fitsKit(exercise, kit)), [own, kit]);
+  // The Yours chip shows while you have some of your own.
+  const hasOwn = useMemo(() => ownExercises().some((exercise) => !exercise.own?.archived), [own]);
   // The list a moment behind the search box, so a letter shows as it's typed and the list is drawn after.
   const listQuery = useDeferredValue(query);
   const found = useMemo(
@@ -142,10 +150,10 @@ export function ExercisePicker({
     setTicked((now) => (on ? [...now, exercise] : now.filter((each) => each.id !== exercise.id)));
     say(on ? `${exercise.name} ticked, ${ticked.length + 1} to add` : `${exercise.name} unticked${ticked.length > 1 ? `, ${ticked.length - 1} to add` : ''}`);
   };
-  const addTicked = () => {
+  const addTicked = (asGroup = false) => {
     if (!ticked.length) return;
     haptic.success();
-    onAddMany?.(ticked);
+    onAddMany?.(ticked, asGroup);
     setTicked([]);
     close();
   };
@@ -224,7 +232,7 @@ export function ExercisePicker({
         }}
       />
       <ScrollView {...rubberBand(edgeFade())} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityLabel="Kit">
-        {KIT_FILTERS.map((item) => (
+        {KIT_FILTERS.filter((item) => item.id !== 'yours' || hasOwn).map((item) => (
           <Chip key={item.id} label={item.label} selected={kit === item.id} onPress={() => setKit(item.id)} />
         ))}
       </ScrollView>
@@ -273,7 +281,9 @@ export function ExercisePicker({
       {matchesSaid}
       {many && ticked.length > 0 && (
         <Animated.View entering={FADE_IN}>
-          <PrimaryButton label={`Add ${ticked.length} ${ticked.length === 1 ? 'exercise' : 'exercises'}`} icon="plus" onPress={addTicked} />
+          <PrimaryButton label={`Add ${ticked.length} ${ticked.length === 1 ? 'exercise' : 'exercises'}`} icon="plus" onPress={() => addTicked()} />
+          {/* Back to back, as one superset (two) or circuit (more). */}
+          {canGroup && ticked.length >= 2 && <PrimaryButton label={ticked.length === 2 ? 'Add as superset' : 'Add as circuit'} icon="shuffle" tone="quiet" onPress={() => addTicked(true)} />}
         </Animated.View>
       )}
       <Pressable

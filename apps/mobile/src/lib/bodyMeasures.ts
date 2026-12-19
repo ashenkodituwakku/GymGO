@@ -41,7 +41,16 @@ export const MEASURES: readonly Measure[] = [
 const BY_ID = new Map(MEASURES.map((measure) => [measure.id, measure]));
 
 export type LengthUnit = 'cm' | 'in';
-export const lengthUnitFor = (unit: WeightUnit): LengthUnit => (unit === 'lb' ? 'in' : 'cm');
+
+let chosenLength: LengthUnit | null = null;
+
+/** Your choice in Workout settings → Body measurements (lib/app-state.tsx); null to follow your weight unit. */
+export function setLengthUnit(unit: LengthUnit | null): void {
+  chosenLength = unit;
+}
+
+/** What you measure in: the one you chose, else inches where you weigh in pounds and centimetres elsewhere. */
+export const lengthUnitFor = (unit: WeightUnit): LengthUnit => chosenLength ?? (unit === 'lb' ? 'in' : 'cm');
 const CM_PER_INCH = 2.54;
 
 /** What a measure is written in: %, or the length unit. */

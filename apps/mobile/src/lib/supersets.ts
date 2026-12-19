@@ -56,6 +56,16 @@ export function tidyGroups<T extends Groupable>(items: readonly T[]): T[] {
   });
 }
 
+/**
+ * Exercises added together as one superset (two) or circuit (more), after
+ * the rest: the picker's Add as superset. One alone stays on its own.
+ */
+export function addAsGroup<T extends Groupable>(items: readonly T[], added: readonly T[]): T[] {
+  if (added.length < 2) return [...items, ...added];
+  // A letter no one uses, for a new group (tidyGroups gives it its place in order).
+  return tidyGroups([...items, ...added.map((item) => ({ ...item, group: '~' }))]);
+}
+
 /** Joins an exercise with the next one: into its group, the next one's, or a new one. */
 export function linkWithNext<T extends Groupable>(items: readonly T[], index: number): T[] {
   const item = items[index];

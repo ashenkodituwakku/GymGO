@@ -11,6 +11,7 @@ import { durationLabel, fromKg, recordsTimeline, setCount, setsSummary, streakOf
 import type { CollectedGym, Collection } from '@gymgo/domain';
 import { cardFor, rarityRank } from './rarity';
 import { MUSCLES, addsWeight, exerciseName, type Muscle, exerciseById } from './workout';
+import { weekStartOf } from './weekStart';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -19,12 +20,8 @@ function dayStart(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-/** Monday of the week `date` falls in, at local midnight. */
-function mondayOf(date: Date): Date {
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-  return day;
-}
+/** The first day of the week `date` falls in (Monday unless you chose another, lib/weekStart.ts), at local midnight. */
+const mondayOf = (date: Date): Date => weekStartOf(date);
 
 // --- Your weeks ------------------------------------------------------------------
 

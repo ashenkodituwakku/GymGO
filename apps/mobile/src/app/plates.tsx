@@ -71,7 +71,7 @@ export default function PlatesScreen() {
   };
   const load = typeof weight === 'number' ? plateLoad(weight, unit, bar, plates) : null;
   // Worked out to what the plates actually make, so the ramp ends below the real load.
-  const ramp = load && load.total > bar ? warmUpSets(load.total, unit, bar, plates) : [];
+  const ramp = load && load.total > bar ? warmUpSets(load.total, unit, bar, plates, prefs.warmUps ?? 'standard') : [];
   const perSide = (plates: number[]) => (plates.length ? `${plates.map((plate) => Number(plate.toFixed(2))).join(' + ')} each side` : 'bar only');
 
   const switchUnit = (next: WeightUnit) => {

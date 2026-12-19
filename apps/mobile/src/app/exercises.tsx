@@ -164,7 +164,7 @@ export default function ExercisesScreen() {
       )}
 
       <ScrollView {...rubberBand(edgeFade())} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityLabel="Kit">
-        {KIT_FILTERS.map((item) => (
+        {KIT_FILTERS.filter((item) => item.id !== 'yours' || mine.length > 0).map((item) => (
           <Chip key={item.id} label={item.label} selected={kit === item.id} onPress={() => setKit(item.id)} />
         ))}
       </ScrollView>

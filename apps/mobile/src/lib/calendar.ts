@@ -1,6 +1,6 @@
 /**
- * The workout calendar (app/calendar.tsx): your months as grids, Monday
- * first, each day you trained marked, from this month back to your first
+ * The workout calendar (app/calendar.tsx): your months as grids, from your
+ * first day of the week (lib/weekStart.ts), each day you trained marked, from this month back to your first
  * workout. A workout belongs to the day it started, in the device's time,
  * so a late session that runs past midnight stays on the day you began it.
  *
@@ -10,6 +10,7 @@
  */
 
 import type { TrainingSession } from './training';
+import { daysIntoWeek, weekStartOf } from './weekStart';
 
 export interface CalendarDay {
   /** 2026-11-24, in the device's time. */
@@ -32,14 +33,13 @@ export interface CalendarMonth {
   month: number;
   /** "November 2026". */
   label: string;
-  /** Monday to Sunday, 4 to 6 rows. */
+  /** A week a row from your first day of the week, 4 to 6 rows. */
   weeks: CalendarDay[][];
   workouts: number;
   days: number;
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -84,10 +84,10 @@ export function shortDay(date: Date): string {
   return `${WEEKDAYS[date.getDay()]!.slice(0, 3)} ${date.getDate()} ${MONTHS[date.getMonth()]!.slice(0, 3)}`;
 }
 
-/** One month as a grid, Monday first, with what you did on each day. */
+/** One month as a grid, from your first day of the week (lib/weekStart.ts), with what you did on each day. */
 export function calendarMonth(year: number, month: number, byDay: ReadonlyMap<string, TrainingSession[]>, now: Date = new Date()): CalendarMonth {
   const first = new Date(year, month, 1);
-  const lead = (first.getDay() + 6) % 7;
+  const lead = daysIntoWeek(first);
   const cursor = new Date(year, month, 1 - lead);
   const todayKey = dayKey(now);
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -150,7 +150,7 @@ export interface CalendarYear {
   months: CalendarMonth[];
   workouts: number;
   days: number;
-  /** Weeks (Monday to Sunday) with at least one workout that started in this year. */
+  /** Weeks (from your first day of the week) with at least one workout that started in this year. */
   weeks: number;
 }
 
@@ -161,9 +161,7 @@ export function calendarYear(year: number, sessions: readonly TrainingSession[],
   const mine = sessions.filter((session) => new Date(session.startedAt).getFullYear() === year);
   const weeks = new Set(
     mine.map((session) => {
-      const day = new Date(session.startedAt);
-      const monday = new Date(day.getFullYear(), day.getMonth(), day.getDate() - ((day.getDay() + 6) % 7));
-      return dayKey(monday);
+      return dayKey(weekStartOf(new Date(session.startedAt)));
     }),
   );
   return { year, months, workouts: mine.length, days: months.reduce((sum, month) => sum + month.days, 0), weeks: weeks.size };

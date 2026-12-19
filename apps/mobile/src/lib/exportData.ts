@@ -1,6 +1,6 @@
 /**
  * Handing someone their own data as a file: everything GymGO holds about
- * them, or their training log as a spreadsheet. In a browser it downloads;
+ * them, or their training log or body log as a spreadsheet. In a browser it downloads;
  * on a phone it's written as a file and handed to the share sheet, so it
  * can go to Files, Mail, Drive or a spreadsheet app.
  */
@@ -10,7 +10,8 @@ import * as Sharing from 'expo-sharing';
 import { Platform, Share } from 'react-native';
 import { api } from './api';
 import { logToCsv } from './insights';
-import type { TrainingSession } from './training';
+import type { TrainingSession, WeightUnit } from './training';
+import { bodyToCsv, type LengthUnit, type MeasureDay } from './bodyMeasures';
 
 async function handOver(name: string, text: string, type: string): Promise<void> {
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -53,4 +54,9 @@ export async function downloadMyData(token: string): Promise<string> {
 /** Your training log, a row a set, for a spreadsheet. */
 export async function downloadTrainingCsv(sessions: TrainingSession[]): Promise<void> {
   await handOver(`gymgo-training-${today()}.csv`, logToCsv(sessions), 'text/csv');
+}
+
+/** Your weigh-ins and body measurements, a row a day, for a spreadsheet. */
+export async function downloadBodyCsv(weighIns: ReadonlyArray<{ date: string; kg: number }>, days: readonly MeasureDay[], unit: WeightUnit, length: LengthUnit): Promise<void> {
+  await handOver(`gymgo-body-${today()}.csv`, bodyToCsv(weighIns, days, unit, length), 'text/csv');
 }

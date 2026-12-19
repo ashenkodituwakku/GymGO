@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Pressable, Pressy } from './motion';
 import { contrastFill } from '@/lib/contrastFill';
 import { rovingDays } from '@/lib/roving';
@@ -15,10 +15,14 @@ import {
   WEEKLY_GOALS,
   goalStreak,
   milestones,
-  muscleBalance,
+  BALANCE_PERIODS,
+  muscleBalanceWithBefore,
   sessionsOnDay,
   trainingCalendar,
+  weeklyMuscleSets,
+  type BalancePeriod,
   type MilestoneKind,
+  type MuscleWeek,
 } from '@/lib/insights';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, setCount, streakOf, type TrainingSession } from '@/lib/training';
@@ -26,7 +30,10 @@ import { TAP } from '@/lib/pointer';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
-import { Txt } from './ui';
+import { SmallFigures } from './MuscleFigures';
+import { Segmented, Txt } from './ui';
+import { mix } from '@/lib/looks';
+import type { Muscle } from '@/lib/workout';
 import { formatDate } from '@/lib/dates';
 import { firstWeekday, weekdayInitials } from '@/lib/weekStart';
 
@@ -361,15 +368,29 @@ export function MilestonesCard({ sessions }: { sessions: TrainingSession[] }) {
   );
 }
 
-/** With Pro: how your sets over the last four weeks split across your muscles. Without: what it would show. */
-export function MuscleBalanceCard({ sessions, isPro, onPro, now = new Date() }: { sessions: TrainingSession[]; isPro: boolean; onPro: () => void; now?: Date }) {
-  const balance = useMemo(() => muscleBalance(sessions, 28, now), [sessions, now]);
+const setsText = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
+
+/**
+ * With Pro: how your sets over the last 4 weeks, 3 months or year split
+ * across your muscles, on a body map and as bars, each with the change from
+ * the span before; tap a muscle for its sets week by week. Without: what it
+ * would show.
+ */
+export function MuscleBalanceCard({ sessions, isPro, onPro, now }: { sessions: TrainingSession[]; isPro: boolean; onPro: () => void; now?: Date }) {
+  const [period, setPeriod] = useState<BalancePeriod>('4w');
+  const [open, setOpen] = useState<Muscle | null>(null);
+  const { days, label: periodLabel } = BALANCE_PERIODS.find((item) => item.id === period)!;
+  const at = now?.getTime();
+  const weekStart = firstWeekday();
+  const { now: balance, before } = useMemo(() => muscleBalanceWithBefore(sessions, days, at === undefined ? new Date() : new Date(at)), [sessions, days, at]);
+  const weeks = useMemo(() => (open ? weeklyMuscleSets(sessions, open, 12, at === undefined ? new Date() : new Date(at)) : null), [sessions, open, at, weekStart]);
+  const window = useWindowDimensions();
   if (!isPro) {
     return (
       <ProOffer
         icon="body"
         title="See your muscle balance"
-        body="GymGO Pro tracks sets for every muscle over 4 weeks and shows which ones need work."
+        body="GymGO Pro tracks sets for every muscle, week by week, and shows which ones need work."
         onPress={onPro}
       />
     );
@@ -377,51 +398,122 @@ export function MuscleBalanceCard({ sessions, isPro, onPro, now = new Date() }: 
   const trained = balance.muscles.filter((item) => item.sets > 0);
   const missed = balance.muscles.filter((item) => item.sets === 0);
   const top = Math.max(1, ...trained.map((item) => item.sets));
-  const sets = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
+  // The change from the span before, once there was training in it to compare with.
+  const compared = before.sessions > 0;
+  const beforeOf = new Map(before.muscles.map((item) => [item.muscle, item.sets]));
+  const span = periodLabel.toLowerCase();
+  const shade = (muscle: Muscle) => {
+    const sets = balance.muscles.find((item) => item.muscle === muscle)?.sets ?? 0;
+    return sets > 0 ? mix(color.bodyIdle, color.brand, 0.2 + 0.8 * (sets / top)) : undefined;
+  };
   return (
     <View style={styles.card}>
       <View>
         <Txt variant="headline">Muscle balance</Txt>
         <Txt variant="footnote" color={color.labelSecondary}>
-          Sets in the last four weeks
+          {`Sets in the last ${span}${compared ? `, against the ${span} before` : ''}`}
         </Txt>
       </View>
+      <Segmented options={BALANCE_PERIODS.map(({ id, label }) => ({ value: id, label }))} value={period} onChange={(next) => {
+          haptic.select();
+          setPeriod(next);
+        }} />
       {trained.length === 0 ? (
         <Txt variant="subhead" color={color.labelSecondary}>
-          No workouts in the last four weeks. Finished workouts will show here.
+          {`No workouts in the last ${span}. Finished workouts will show here.`}
         </Txt>
       ) : (
-        <View style={styles.bars}>
-          {trained.map((item) => (
-            <View key={item.muscle} style={styles.bar} accessible accessibilityLabel={`${item.label}: ${sets(item.sets)} sets`}>
-              <Txt variant="footnote" style={styles.barLabel} numberOfLines={1}>
-                {item.label}
-              </Txt>
-              <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${Math.max(4, Math.round((item.sets / top) * 100))}%` }]} />
-              </View>
-              <Txt variant="footnote" color={color.labelSecondary} style={styles.barValue}>
-                {sets(item.sets)}
-              </Txt>
-            </View>
-          ))}
-        </View>
+        <>
+          <View style={styles.map}>
+            <SmallFigures width={window.width < 360 ? 56 : 66} fillFor={shade} />
+          </View>
+          <View style={styles.bars}>
+            {trained.map((item) => {
+              const change = Math.round((item.sets - (beforeOf.get(item.muscle) ?? 0)) * 10) / 10;
+              const expanded = open === item.muscle;
+              return (
+                <View key={item.muscle} style={styles.barBlock}>
+                  <Pressable
+                    onPress={() => {
+                      haptic.select();
+                      setOpen(expanded ? null : item.muscle);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    accessibilityLabel={`${item.label}: ${setsText(item.sets)} sets${
+                      compared ? (change === 0 ? ', the same as before' : `, ${setsText(Math.abs(change))} ${change > 0 ? 'more' : 'fewer'} than before`) : ''
+                    }`}
+                    accessibilityHint="Shows its sets week by week"
+                    style={({ pressed }) => [styles.bar, pressed && { opacity: 0.7 }]}
+                  >
+                    <Txt variant="footnote" style={styles.barLabel} numberOfLines={1}>
+                      {item.label}
+                    </Txt>
+                    <View style={styles.barTrack}>
+                      <View style={[styles.barFill, { width: `${Math.max(4, Math.round((item.sets / top) * 100))}%` }]} />
+                    </View>
+                    <Txt variant="footnote" color={color.labelSecondary} style={styles.barValue}>
+                      {setsText(item.sets)}
+                    </Txt>
+                    {compared && (
+                      <Txt variant="caption" color={change > 0 ? color.goodInk : change < 0 ? color.maybeInk : color.labelTertiary} style={styles.barChange} numberOfLines={1}>
+                        {change === 0 ? '0' : `${change > 0 ? '+' : '−'}${setsText(Math.abs(change))}`}
+                      </Txt>
+                    )}
+                  </Pressable>
+                  {expanded && weeks && <MuscleWeeks label={item.label} weeks={weeks} />}
+                </View>
+              );
+            })}
+          </View>
+        </>
       )}
       {trained.length > 0 && missed.length > 0 && (
         <View style={styles.missed}>
           <Icon name="info" size={15} color={color.maybeInk} />
           <Txt variant="footnote" color={color.label} style={styles.flex}>
-            {`Not trained in four weeks: ${missed.map((item) => item.label).join(', ')}.`}
+            {`Not trained in ${period === '1y' ? 'a year' : span}: ${missed.map((item) => item.label).join(', ')}.`}
           </Txt>
         </View>
       )}
       <Txt variant="caption" color={color.labelSecondary}>
-        {`A set counts once for the muscles an exercise mainly works and half for those it helps.${
+        {`Tap a muscle for its sets week by week. A set counts once for the muscles an exercise mainly works and half for those it helps.${
           balance.unknownSets > 0
             ? ` ${balance.unknownSets} set${balance.unknownSets === 1 ? '' : 's'} of exercises GymGO doesn’t list ${balance.unknownSets === 1 ? 'isn’t' : 'aren’t'} counted, as their muscles aren’t known.`
             : ''
         }`}
       </Txt>
+    </View>
+  );
+}
+
+/** One muscle's sets in each of the last 12 weeks, as columns, this week on the right. */
+function MuscleWeeks({ label, weeks }: { label: string; weeks: MuscleWeek[] }) {
+  const most = Math.max(...weeks.map((week) => week.sets));
+  const peak = weeks.find((week) => week.sets === most);
+  const latest = weeks[weeks.length - 1]!;
+  const short = (start: number) => formatDate(start, { day: 'numeric', month: 'short' });
+  const summary =
+    most === 0
+      ? `${label}: no sets in the last ${weeks.length} weeks.`
+      : `${label}, sets per week over ${weeks.length} weeks: most ${setsText(most)} in the week of ${short(peak!.start)}, ${setsText(latest.sets)} this week.`;
+  return (
+    <View style={styles.weeks} accessible accessibilityLabel={summary}>
+      <View style={styles.weekCols}>
+        {weeks.map((week) => (
+          <View key={week.start} style={styles.weekCol}>
+            <View style={[styles.weekBar, { height: most > 0 && week.sets > 0 ? Math.max(3, Math.round((week.sets / most) * 52)) : 2 }, week.sets === 0 && styles.weekEmpty]} />
+          </View>
+        ))}
+      </View>
+      <View style={styles.weekAxis}>
+        <Txt variant="caption" color={color.labelSecondary}>
+          {short(weeks[0]!.start)}
+        </Txt>
+        <Txt variant="caption" color={color.labelSecondary} style={styles.readout}>
+          {most > 0 ? `Most ${setsText(most)} · this week ${setsText(latest.sets)}` : 'No sets'}
+        </Txt>
+      </View>
     </View>
   );
 }
@@ -480,7 +572,17 @@ const styles = themed(() =>
     barLabel: { width: 92 },
     barTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: color.fill, overflow: 'hidden' },
     barFill: { height: '100%', borderRadius: 5, backgroundColor: color.brand },
-    barValue: { width: 34, textAlign: 'right' },
+    barValue: { width: 34, textAlign: 'right', fontVariant: ['tabular-nums'] },
+    barChange: { width: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
+    barBlock: { gap: space[2] },
+    map: { alignItems: 'center' },
+    readout: { fontVariant: ['tabular-nums'] },
+    weeks: { gap: space[1], padding: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.fill },
+    weekCols: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 56 },
+    weekCol: { flex: 1, justifyContent: 'flex-end' },
+    weekBar: { borderRadius: 3, backgroundColor: color.brand },
+    weekEmpty: { backgroundColor: color.separator },
+    weekAxis: { flexDirection: 'row', justifyContent: 'space-between' },
     missed: { flexDirection: 'row', gap: space[2], alignItems: 'flex-start', padding: space[3], borderRadius: radius.md, backgroundColor: color.maybeTint },
   }),
 );

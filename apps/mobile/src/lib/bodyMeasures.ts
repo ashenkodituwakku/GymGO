@@ -11,6 +11,7 @@
  * No React Native here, so it is unit-tested in Node.
  */
 
+import { fromKg } from '@gymgo/domain';
 import { deviceStore } from './deviceStore';
 import type { WeightUnit } from './training';
 
@@ -160,3 +161,34 @@ export function formMeasures(days: readonly MeasureDay[]): MeasureId[] {
 }
 
 export const measureDays = deviceStore<MeasureDay[]>('gymgo.body-measures.v1', cleanMeasureDays, []);
+
+/** A spreadsheet cell: quoted when it holds a comma, a quote or a line break. */
+const cell = (value: string | number | null) => {
+  const text = value === null ? '' : String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+/**
+ * Your body log as CSV, a row a day, oldest first: the date, your weigh-in
+ * in your weight unit, and each measure you've ever taken in your length
+ * unit (body fat in %). A blank is a day it wasn't measured, never a zero.
+ */
+export function bodyToCsv(weighIns: ReadonlyArray<{ date: string; kg: number }>, days: readonly MeasureDay[], unit: WeightUnit, length: LengthUnit): string {
+  const taken = MEASURES.filter((measure) => days.some((day) => day.values[measure.id] !== undefined));
+  const dates = [...new Set([...weighIns.map((entry) => entry.date), ...days.map((day) => day.date)])].sort();
+  const weight = new Map(weighIns.map((entry) => [entry.date, entry.kg]));
+  const measured = new Map(days.map((day) => [day.date, day.values]));
+  const rows: Array<Array<string | number | null>> = [
+    ['Date', `Body weight (${unit})`, ...taken.map((measure) => `${measure.label} (${unitOf(measure.id, length)})`)],
+    ...dates.map((date) => {
+      const kg = weight.get(date);
+      const values = measured.get(date) ?? {};
+      return [
+        date,
+        kg === undefined ? null : Math.round(fromKg(kg, unit) * 10) / 10,
+        ...taken.map((measure) => (values[measure.id] === undefined ? null : shownValue(measure.id, values[measure.id]!, length))),
+      ];
+    }),
+  ];
+  return rows.map((row) => row.map(cell).join(',')).join('\n') + '\n';
+}

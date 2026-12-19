@@ -4,7 +4,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
 }));
 
-const { STARTER_MEASURES, cleanMeasureDays, formMeasures, keptValue, latestOf, lengthUnitFor, seriesOf, shownValue, valueLabel, withMeasures, withoutDay } = await import('./bodyMeasures');
+const { STARTER_MEASURES, bodyToCsv, cleanMeasureDays, formMeasures, keptValue, latestOf, lengthUnitFor, seriesOf, shownValue, valueLabel, withMeasures, withoutDay } = await import('./bodyMeasures');
 
 describe('body measurements', () => {
   it('reads what’s typed in cm, inches or %, and refuses what no body measures', () => {
@@ -66,3 +66,28 @@ describe('body measurements', () => {
     expect(formMeasures(days)).toEqual(['waist', 'neck', 'calf']);
   });
 });
+
+describe('bodyToCsv', () => {
+  it('writes a row a day, weigh-ins beside measurements, blank where nothing was taken', () => {
+    const csv = bodyToCsv(
+      [
+        { date: '2026-11-01', kg: 80 },
+        { date: '2026-11-08', kg: 79.4 },
+      ],
+      [
+        { date: '2026-11-01', values: { waist: 85, bodyFat: 18 } },
+        { date: '2026-11-04', values: { waist: 84.5 } },
+      ],
+      'lb',
+      'in',
+    );
+    expect(csv.split('\n')).toEqual([
+      'Date,Body weight (lb),Waist (in),Body fat (%)',
+      '2026-11-01,176.4,33.5,18',
+      '2026-11-04,,33.3,',
+      '2026-11-08,175,,',
+      '',
+    ]);
+  });
+});
+

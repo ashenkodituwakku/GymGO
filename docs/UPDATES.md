@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 336 · Charts you can read, and muscles week by week (7 to 14 of 20)
+
+*19 Dec 2026 · the commit "Chart readout, body weight ranges, muscle balance periods and map, main exercises, body CSV"*
+
+The second of three updates for the 20 Hevy features listed in Update 335.
+
+7. **Read any point on a chart.** Tap a chart, or drag across it, and the day under your finger is marked, with its value and date where the title was (or under the chart, where a card has its own title). Tap the same point again to put the title back. On every chart drawn by components/ProgressChart.tsx: an exercise's, body weight's and a body measurement's. A drag down the page still scrolls.
+8. **Open the workout behind a point.** On an exercise's chart (Pro), the readout has **Open workout**, which opens the workout that day's best came from.
+9. **Body weight over 3 months, a year or all time.** The chart on Progress drew the last 90 days only. It now opens on the last 3 months and offers the same ranges as the other charts once there's more to see (lib/chartRange.ts), over every weigh-in kept.
+10. **A muscle's sets week by week** (Pro). Tap a muscle in Muscle balance and its sets in each of the last 12 weeks show under it as columns, this week on the right, with the most in a week.
+11. **Muscle balance over 4 weeks, 3 months or a year** (Pro), each against the same span before it: a +3 in green or −2 beside each muscle's sets, once there was training in the span before. The list said 30 days; it's 4 weeks, as the card already counted.
+12. **Muscle balance on the body** (Pro): front and back figures above the bars, each muscle shaded by its sets in the span, as the monthly report does.
+13. **Main exercises on Progress** (Pro). Above Your records, a row for each of your main lifts: its latest estimated 1-rep max (or most reps in a set for a move done at body weight, least help for an assisted one, longest hold, furthest carry), the change since the start of its chart, and a small line of it. Until you choose, the three you log most, those with a weight first. **Add to main exercises** / **Remove from main exercises** on an exercise's page (under its chart) changes them; the first change starts from the three shown. Kept on this device with your other settings (lib/mainExercises.ts).
+14. **Export as CSV** on Body measurements: your weigh-ins and measurements in one file, a row a day, body weight in your weight unit and lengths in your measurement unit. A blank is a day it wasn't measured. Like the training log's export, a download in a browser and the share sheet on a phone.
+
+- A browser's click after a drag across a chart is ignored, so letting go leaves the day you dragged to.
+- Checked:
+  - domain 211, server 464 and app 887 tests (new: the two spans split at the day, a session after the span left out, one muscle's weeks with helpers at a half, the main three and adding and removing one, the body CSV in pounds and inches), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and dark (scratchpad b336.mjs, b336b.mjs, b336c.mjs): weigh-ins over 8 months offering 3 months and All time, a tap and a drag on the bench press chart reading Nov 20 then Nov 23, Open workout opening that day's workout, Muscle balance on each span with the body map and a muscle's 12 weeks, Main exercises with Plank added and bench press removed (put back after), and the CSV downloaded with 22 rows;
+  - the sweep of 57 screens at 390 light, and the Android and iOS bundles built.
+- Not checked: on a phone, where the drag is a finger's (react-native's PanResponder, as in a browser).
+
 ## Update 335 · Your units, your week, your warm-ups (the first 6 of 20)
 
 *19 Dec 2026 · the commit "Units, first day of the week, warm-up style, add as superset, Yours filter"*

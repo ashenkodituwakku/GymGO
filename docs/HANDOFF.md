@@ -767,6 +767,17 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Charts and muscle stats** (19 Dec, Update 336). ProgressChart's tap
+  and drag share one overlay: a Pressable for the tap inside a View with a
+  PanResponder that only claims a mostly sideways move, so the page still
+  scrolls; a browser clicks after a drag, which `dragEnded` ignores for
+  400 ms. The readout replaces a row rather than adding one, so nothing
+  moves. Muscle balance windows are calendar days (`new Date(y, m, d - n)`),
+  not `DAY_MS` sums, so the span before meets this one exactly across a
+  clock change. `mainExercises` pref: null is "the three you log most";
+  an empty list is "none", kept apart on purpose. The muscle balance Pro
+  offer now says "week by week"; Pro's own perk lists (the other session's)
+  still say four weeks, which stays true as the default.
 - **Units, week start, warm-up style** (19 Dec, Update 335; 20 Hevy-style
   features in Updates 335 to 337). Like the distance unit, the weight unit,
   the measurement unit and the week's first day are module state set while

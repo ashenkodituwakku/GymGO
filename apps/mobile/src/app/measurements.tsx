@@ -22,7 +22,8 @@ import { LIMITED } from '@/lib/limited';
 import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { useApp } from '@/lib/app-state';
-import { localToday } from '@/lib/bodyWeight';
+import { localToday, useBodyWeight } from '@/lib/bodyWeight';
+import { downloadBodyCsv } from '@/lib/exportData';
 import { MEASURES, formMeasures, keptValue, latestOf, lengthUnitFor, measureDays, seriesOf, shownValue, unitOf, valueLabel, withMeasures, withoutDay, type MeasureId } from '@/lib/bodyMeasures';
 import { dateLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
@@ -36,7 +37,9 @@ export default function MeasurementsScreen() {
   useGlassRedraw();
   usePageTitle('Body measurements');
   const { prefs } = useApp();
-  const length = lengthUnitFor(unitFor(prefs.country));
+  const unit = unitFor(prefs.country);
+  const length = lengthUnitFor(unit);
+  const weighIns = useBodyWeight();
   const days = measureDays.use();
   const [typed, setTyped] = useState<Partial<Record<MeasureId, string>>>({});
   const [problem, setProblem] = useState<string | null>(null);
@@ -259,6 +262,15 @@ export default function MeasurementsScreen() {
             ))}
           </View>
         </>
+      )}
+      {/* Both body logs in one file, a row a day: your weigh-ins from Progress beside these. */}
+      {(days.length > 0 || (weighIns.list?.length ?? 0) > 0) && (
+        <PrimaryButton
+          label="Export as CSV"
+          icon="download"
+          tone="quiet"
+          onPress={() => void downloadBodyCsv(weighIns.list ?? [], days, unit, length).catch(() => undefined)}
+        />
       )}
     </PageScroll>
   );

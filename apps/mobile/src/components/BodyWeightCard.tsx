@@ -1,20 +1,22 @@
 /**
  * Body weight on Progress: the latest weigh-in, how it's moved over about a
- * month, the last ninety days drawn, and a box to log today's (lib/
- * bodyWeight.ts). Kept on this phone only, which the card says.
+ * month, a chart over the last 3 months, the year or all time, and a box to
+ * log today's (lib/bodyWeight.ts). Kept on this phone only, which the card
+ * says.
  */
 
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { KEEP_FOCUS_ON_ENTER } from '@/lib/focusNext';
-import { localToday, recentWeighIns, useBodyWeight, weightChange, type WeighIn } from '@/lib/bodyWeight';
+import { localToday, useBodyWeight, weightChange, type WeighIn } from '@/lib/bodyWeight';
+import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
 import { haptic } from '@/lib/haptics';
 import { color, face, radius, shadow, space, themed, webFocusRing } from '@/lib/theme';
 import { formatWeight, fromKg, parseWeight, toKg, type WeightUnit, tidyWeight } from '@/lib/training';
 import { Icon } from './Icon';
 import { withSlop } from './motion';
 import { ProgressChart } from './ProgressChart';
-import { Txt, LiveLine } from './ui';
+import { Segmented, Txt, LiveLine } from './ui';
 import { dateLabel } from '@/lib/copy';
 
 /** "10 Sep", for a weigh-in's date. */
@@ -29,13 +31,17 @@ export function BodyWeightCard({ unit }: { unit: WeightUnit }) {
   const [problem, setProblem] = useState<string | null>(null);
   // The weight just logged, said and shown until you type again.
   const [said, setSaid] = useState<string | null>(null);
+  const [range, setRange] = useState<ChartRange | null>(null);
   const today = localToday();
   if (list === null) return null;
 
   const latest: WeighIn | undefined = list[list.length - 1];
   const todays = list.find((entry) => entry.date === today) ?? null;
   const change = weightChange(list);
-  const recent = recentWeighIns(list, today);
+  // The chart opens on the last 3 months; a year and all time once there's more to see.
+  const ranges = rangesFor(list);
+  const shownRange = range && ranges.includes(range) ? range : defaultRange(list);
+  const charted = ranges.length ? inRange(list, shownRange) : list;
 
   const save = () => {
     // "72.5 kg", "160 lb" (converted to your unit) and "72,5" read as well as "72.5".
@@ -75,7 +81,8 @@ export function BodyWeightCard({ unit }: { unit: WeightUnit }) {
         )}
       </View>
 
-      {recent.length >= 2 && <ProgressChart points={recent.map((entry) => ({ date: entry.date, kg: entry.kg }))} unit={unit} title="Body weight" legend={false} />}
+      {ranges.length > 0 && <Segmented options={CHART_RANGES.filter((item) => ranges.includes(item.id)).map(({ id, label }) => ({ value: id, label }))} value={shownRange} onChange={setRange} />}
+      {charted.length >= 2 && <ProgressChart points={charted.map((entry) => ({ date: entry.date, kg: entry.kg }))} unit={unit} title="Body weight" legend={false} />}
 
       <View style={styles.entry}>
         <TextInput

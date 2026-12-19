@@ -56,6 +56,7 @@ import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { formatDate } from '@/lib/dates';
 import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
+import { mainExercises, togglePin } from '@/lib/mainExercises';
 
 /** Sessions listed under Every time before Show older. */
 const EVERY_TIME_ROWS = 20;
@@ -70,7 +71,7 @@ export default function ExerciseProgressScreen() {
   useGlassRedraw();
   const window = useWindowDimensions();
   const { exercise: exerciseId = '' } = useLocalSearchParams<{ exercise: string }>();
-  const { account, prefs, billing, openPro } = useApp();
+  const { account, prefs, setPref, billing, openPro } = useApp();
   // Your own exercises, so one changed or deleted shows as it is now.
   useOwnTraining();
   // Kept while the server is away too: loading then fails and says so,
@@ -132,6 +133,8 @@ export default function ExerciseProgressScreen() {
   const shownSeries = useMemo(() => (ranges.length ? inRange(series, shownRange) : series), [series, ranges, shownRange]);
   const shownMetric = [...EXERCISE_METRICS, ...BODY_METRICS, ...ASSIST_METRICS, ...TIMED_METRICS].find((item) => item.id === metric)!;
   const reps = useMemo(() => repRecords(log.sessions, exerciseId), [log.sessions, exerciseId]);
+  // Whether it's under Main exercises on Progress (pinned, or one of the three you log most until you pin any).
+  const onProgress = useMemo(() => mainExercises(log.sessions, prefs.mainExercises).ids.includes(exerciseId), [log.sessions, prefs.mainExercises, exerciseId]);
   // Each record it's broken, newest first (lib/records.ts).
   // Every record, for the trophies on Every time; the latest ten for Record history.
   const allMoments = useMemo(() => recordHistory(log.sessions, exerciseId, Number.POSITIVE_INFINITY), [log.sessions, exerciseId]);
@@ -422,6 +425,11 @@ export default function ExerciseProgressScreen() {
               format={metric === 'pace' ? (value) => paceLabel(value, chartPer) : undefined}
               axis={metric === 'pace' ? (value) => clockLabel(Math.round(value)) : undefined}
               lowerBetter={metric === 'pace' || metric === 'help'}
+              // A point's workout (the one the day's best came from), to open from its readout.
+              onOpen={(index) => {
+                const session = log.sessions.find((item) => item.finishedAt === shownSeries[index]?.date);
+                if (session) router.push({ pathname: '/feed/[id]', params: { id: session.id } });
+              }}
             />
           ) : (
             <Txt variant="subhead" color={color.labelSecondary}>
@@ -440,6 +448,15 @@ export default function ExerciseProgressScreen() {
           <Txt variant="footnote" color={color.labelSecondary}>
             {measure === 'reps' ? `${shownMetric.about} Your next target shows beside the exercise when you start a workout.` : shownMetric.about}
           </Txt>
+          {/* Shown under Main exercises on Progress, with a small line of it. */}
+          {series.length > 0 && (
+            <PrimaryButton
+              label={onProgress ? 'Remove from main exercises' : 'Add to main exercises'}
+              icon="pin"
+              tone="quiet"
+              onPress={() => setPref('mainExercises', togglePin(log.sessions, prefs.mainExercises, exerciseId))}
+            />
+          )}
         </View>
       ) : (
         <ProOffer

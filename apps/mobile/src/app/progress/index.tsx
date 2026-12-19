@@ -1,7 +1,8 @@
 /**
  * Progress: your streak, your week against your goal, your records for every
  * exercise, your milestones, and every session you've logged. All free; the
- * chart for each exercise and the muscle balance are Pro.
+ * chart for each exercise, your main exercises and the muscle balance are
+ * Pro.
  */
 
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -54,6 +55,7 @@ import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { BodyWeightCard } from '@/components/BodyWeightCard';
 import { RecoveryMap } from '@/components/RecoveryMap';
+import { MainExercises } from '@/components/MainExercises';
 import { LIMITED } from '@/lib/limited';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
@@ -295,6 +297,16 @@ export default function ProgressScreen() {
         </View>
         <Icon name="chevron" size={13} color={color.labelTertiary} />
       </Pressable>
+
+      {/* Your main lifts at a glance, each with a small line of it (Pro, as the exercise charts are). */}
+      {billing.isPro && records.length > 0 && (
+        <>
+          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            MAIN EXERCISES
+          </Txt>
+          <MainExercises sessions={log.sessions} pinned={prefs.mainExercises} unit={unit} />
+        </>
+      )}
 
       {records.length > 0 && (
         <>

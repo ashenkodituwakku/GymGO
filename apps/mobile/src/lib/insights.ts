@@ -218,35 +218,89 @@ export interface MuscleBalance {
   days: number;
 }
 
+/** The spans muscle balance looks over, each compared with the same span before it. */
+export type BalancePeriod = '4w' | '3m' | '1y';
+
+export const BALANCE_PERIODS: ReadonlyArray<{ id: BalancePeriod; label: string; days: number; spoken: string }> = [
+  { id: '4w', label: '4 weeks', days: 28, spoken: 'the last 4 weeks' },
+  { id: '3m', label: '3 months', days: 91, spoken: 'the last 3 months' },
+  { id: '1y', label: 'Year', days: 365, spoken: 'the last year' },
+];
+
 /**
- * How your sets over the last `days` days split across your muscles, from
- * the muscles each exercise works in GymGO's own list. A muscle that an
- * exercise works second counts half a set, the usual way of counting it.
+ * The sets a session gave each muscle, from the muscles each exercise works
+ * in GymGO's own list: one for each set where it's a main muscle, a half
+ * where it helps (the usual way of counting it). Sets of exercises GymGO
+ * doesn't know the muscles of are added to `unknown`.
+ */
+function addSessionSets(session: TrainingSession, counts: Map<Muscle, number>, only?: Muscle): number {
+  let unknown = 0;
+  for (const logged of session.exercises) {
+    const sets = workingSets(logged.sets).length;
+    if (sets === 0) continue;
+    const exercise = exerciseById(logged.exerciseId);
+    if (!exercise) {
+      unknown += sets;
+      continue;
+    }
+    for (const muscle of exercise.primary) if (!only || muscle === only) counts.set(muscle, (counts.get(muscle) ?? 0) + sets);
+    for (const muscle of exercise.secondary) if (!only || muscle === only) counts.set(muscle, (counts.get(muscle) ?? 0) + sets / 2);
+  }
+  return unknown;
+}
+
+/**
+ * How your sets over the last `days` days (up to the end of `now`'s day)
+ * split across your muscles. A muscle that an exercise works second counts
+ * half a set.
  */
 export function muscleBalance(sessions: TrainingSession[], days = 28, now: Date = new Date()): MuscleBalance {
-  const since = dayStart(now) - (days - 1) * DAY_MS;
+  // Calendar days, so a clock change inside the span doesn't move its ends.
+  const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1)).getTime();
+  const until = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const counts = new Map<Muscle, number>();
   let unknownSets = 0;
   let inWindow = 0;
   for (const session of sessions) {
-    if (Date.parse(session.finishedAt) < since) continue;
+    const at = Date.parse(session.finishedAt);
+    if (at < since || at >= until) continue;
     inWindow += 1;
-    for (const logged of session.exercises) {
-      const sets = workingSets(logged.sets).length;
-      if (sets === 0) continue;
-      const exercise = exerciseById(logged.exerciseId);
-      if (!exercise) {
-        unknownSets += sets;
-        continue;
-      }
-      for (const muscle of exercise.primary) counts.set(muscle, (counts.get(muscle) ?? 0) + sets);
-      for (const muscle of exercise.secondary) counts.set(muscle, (counts.get(muscle) ?? 0) + sets / 2);
-    }
+    unknownSets += addSessionSets(session, counts);
   }
   const muscles = MUSCLES.map(({ id, label }) => ({ muscle: id, label, sets: counts.get(id) ?? 0 })).sort(
     (a, b) => b.sets - a.sets || MUSCLES.findIndex((item) => item.id === a.muscle) - MUSCLES.findIndex((item) => item.id === b.muscle),
   );
   return { muscles, unknownSets, sessions: inWindow, days };
+}
+
+/** Muscle balance over the last `days` days, and over the same number of days just before them. */
+export function muscleBalanceWithBefore(sessions: TrainingSession[], days = 28, now: Date = new Date()): { now: MuscleBalance; before: MuscleBalance } {
+  const end = new Date(dayStart(now));
+  end.setDate(end.getDate() - days);
+  return { now: muscleBalance(sessions, days, now), before: muscleBalance(sessions, days, end) };
+}
+
+export interface MuscleWeek {
+  /** The week's first day, at midnight (from your first day of the week). */
+  start: number;
+  sets: number;
+}
+
+/** One muscle's sets week by week, the oldest of the last `weeks` weeks first and this week last. */
+export function weeklyMuscleSets(sessions: TrainingSession[], muscle: Muscle, weeks = 12, now: Date = new Date()): MuscleWeek[] {
+  const starts: number[] = [];
+  const thisWeek = weekStartOf(now);
+  for (let back = weeks - 1; back >= 0; back -= 1) {
+    const start = new Date(thisWeek);
+    start.setDate(start.getDate() - back * 7);
+    starts.push(start.getTime());
+  }
+  const counts = new Map<number, Map<Muscle, number>>(starts.map((start) => [start, new Map()]));
+  for (const session of sessions) {
+    const week = counts.get(weekStartOf(new Date(session.finishedAt)).getTime());
+    if (week) addSessionSets(session, week, muscle);
+  }
+  return starts.map((start) => ({ start, sets: counts.get(start)!.get(muscle) ?? 0 }));
 }
 
 // --- Sharing a workout ------------------------------------------------------------------

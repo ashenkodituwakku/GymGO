@@ -34,6 +34,7 @@ import { useOwnTrainingSync } from './ownTraining';
 import { cleanBar, cleanPlates, cleanRestDefault, setWeightUnit, type WarmUpStyle, type WeightUnit } from './training';
 import { setLengthUnit, type LengthUnit } from './bodyMeasures';
 import { cleanWeekStart, setFirstWeekday, type WeekStart } from './weekStart';
+import { cleanPins } from './mainExercises';
 import { GOALS, type Goal } from './workout';
 import { cleanTimers, type IntervalPlan } from './intervals';
 import { LIMITED } from './limited';
@@ -117,6 +118,8 @@ export interface Prefs {
   weekStart: WeekStart | null;
   /** How many warm-up sets Add warm-ups makes (lib/training.ts WarmUpStyle); null for Standard. */
   warmUps: WarmUpStyle | null;
+  /** The exercises you chose for Progress's Main exercises (lib/mainExercises.ts); null for the three you log most. */
+  mainExercises: string[] | null;
 }
 
 const RECENTS_KEY = 'gymgo.recents.v1';
@@ -228,7 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [recents, setRecents] = useState<string[]>([]);
   const [compare, setCompare] = useState<string[]>([]);
   const compareLoaded = useRef(false);
-  const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true, scrollNext: true, distance: null, weight: null, length: null, weekStart: null, warmUps: null });
+  const [prefs, setPrefs] = useState<Prefs>({ haptics: true, sounds: true, location: true, gymPal: true, demo: false, country: null, weeklyGoal: null, goal: null, plates: {}, bar: {}, timers: [], celebration: FREE_CELEBRATION, soundPack: FREE_SOUND_PACK, rpe: false, sameWorkoutPrevious: true, restDefault: null, autoRest: true, keepAwake: true, countIn: true, scrollNext: true, distance: null, weight: null, length: null, weekStart: null, warmUps: null, mainExercises: null });
   const [prefsReady, setPrefsReady] = useState(false);
   // Arcade with Pro, Marimba without: a lapsed Pro hears Marimba again, the pick kept for when it's back.
   useEffect(() => setSoundPack(soundPackFor(prefs.soundPack, billing.isPro)), [prefs.soundPack, billing.isPro]);
@@ -265,7 +268,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const lbBar = cleanBar(value.bar?.lb, 'lb');
       const bar = { ...(kgBar !== null ? { kg: kgBar } : {}), ...(lbBar !== null ? { lb: lbBar } : {}) };
       // The limited website shows real gyms only, whatever was kept (lib/limited.ts).
-      const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false, scrollNext: value.scrollNext !== false, distance: value.distance === 'km' || value.distance === 'mi' ? value.distance : null, weight: value.weight === 'kg' || value.weight === 'lb' ? value.weight : null, length: value.length === 'cm' || value.length === 'in' ? value.length : null, weekStart: cleanWeekStart(value.weekStart), warmUps: value.warmUps === 'quick' || value.warmUps === 'standard' || value.warmUps === 'thorough' ? value.warmUps : null };
+      const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false, scrollNext: value.scrollNext !== false, distance: value.distance === 'km' || value.distance === 'mi' ? value.distance : null, weight: value.weight === 'kg' || value.weight === 'lb' ? value.weight : null, length: value.length === 'cm' || value.length === 'in' ? value.length : null, weekStart: cleanWeekStart(value.weekStart), warmUps: value.warmUps === 'quick' || value.warmUps === 'standard' || value.warmUps === 'thorough' ? value.warmUps : null, mainExercises: cleanPins(value.mainExercises) };
       setHapticsEnabled(next.haptics);
       setSoundsEnabled(next.sounds);
       setLocationAllowed(next.location);

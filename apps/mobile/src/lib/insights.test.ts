@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestWeekStreak, goalStreak, logToCsv, milestones, muscleBalance, recordsByWorkout, recordsEver, sessionsOnDay, trainingCalendar, weekAfter, weekRange, weekRecap, workoutShareText } from './insights';
+import { bestWeekStreak, goalStreak, logToCsv, milestones, muscleBalance, muscleBalanceWithBefore, weeklyMuscleSets, recordsByWorkout, recordsEver, sessionsOnDay, trainingCalendar, weekAfter, weekRange, weekRecap, workoutShareText } from './insights';
 import type { Collection, CollectedGym } from '@gymgo/domain';
 import type { LoggedExercise, TrainingSession } from './training';
 
@@ -110,6 +110,38 @@ describe('muscleBalance', () => {
     expect(quads.sets).toBe(2);
     expect(balance.muscles[0]!.sets).toBeGreaterThanOrEqual(balance.muscles[1]!.sets);
     expect(balance.muscles.find((item) => item.muscle === 'biceps')!.sets).toBe(0);
+  });
+});
+
+describe('muscle balance over a span, against the span before', () => {
+  it('splits the two spans at the day, each counting its own sessions', () => {
+    // The last 4 weeks run from 18 April to 15 May; the 4 before from 21 March to 17 April.
+    const sets = (count: number) => [{ exerciseId: 'back-squat', sets: Array.from({ length: count }, () => ({ weight: 60, reps: 8 })) }];
+    const log = [session(at(4, 14), sets(3)), session(at(3, 18, 6), sets(1)), session(at(3, 17, 22), sets(2)), session(at(2, 21, 6), sets(4)), session(at(2, 20), sets(5))];
+    const { now, before } = muscleBalanceWithBefore(log, 28, NOW);
+    expect(now.sessions).toBe(2);
+    expect(before.sessions).toBe(2);
+    expect(now.muscles.find((item) => item.muscle === 'quadriceps')!.sets).toBe(4);
+    expect(before.muscles.find((item) => item.muscle === 'quadriceps')!.sets).toBe(6);
+  });
+
+  it('leaves out a session finished after the span', () => {
+    expect(muscleBalance([session(at(4, 16))], 28, NOW).sessions).toBe(0);
+  });
+});
+
+describe('weeklyMuscleSets', () => {
+  it('gives one muscle’s sets in each of the last weeks, this week last, helpers at a half', () => {
+    const log = [
+      session(at(4, 13), [{ exerciseId: 'back-squat', sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }] }]),
+      session(at(4, 7), [{ exerciseId: 'back-squat', sets: [{ weight: 60, reps: 8 }] }]),
+      session(at(0, 2)),
+    ];
+    const weeks = weeklyMuscleSets(log, 'quadriceps', 3, NOW);
+    expect(weeks.map((week) => week.sets)).toEqual([0, 1, 2]);
+    expect(new Date(weeks[2]!.start).getDate()).toBe(13);
+    expect(new Date(weeks[0]!.start).getDate()).toBe(29);
+    expect(weeklyMuscleSets(log, 'hamstring', 3, NOW).map((week) => week.sets)).toEqual([0, 0.5, 1]);
   });
 });
 

@@ -638,6 +638,8 @@ month, said as it is and never as better or worse; tap one to chart it;
 every day you measured is listed, to delete one. Values no body measures
 (a waist of 8 cm) are refused with the range. Kept on this device only,
 like your weight and photos: never uploaded, not in your account.
+**Export as CSV** puts your weigh-ins and measurements in one file, a row
+a day, in your units.
 
 **Training programme** (Templates, Home or Profile → Training): pick a
 goal (Strength, Build muscle or General fitness), 2, 3 or 4 days a week
@@ -811,10 +813,14 @@ workouts go to your log.
   gets confetti (none with Reduce Motion on) and a **record card** to share
   as a picture: the exercise, the set and the day.
 - **How far back a chart looks.** Once there's more than 3 months to show,
-  an exercise's chart (Pro) and Body measurements' chart can show the last
-  **3 months** (where they open, when that holds two days or more), the
-  last **Year**, or **All time**. A choice that would show the same as a
-  wider one isn't offered.
+  an exercise's chart (Pro), the body weight chart and Body measurements'
+  chart can show the last **3 months** (where they open, when that holds
+  two days or more), the last **Year**, or **All time**. A choice that
+  would show the same as a wider one isn't offered.
+- **Read a chart.** Tap a chart, or drag across it, to mark a day and see
+  its value and date; tap it again to go back to the title. On an
+  exercise's chart, **Open workout** opens the workout that day's best came
+  from.
 - **Import workouts** (Progress): bring your log from another workout app
   as the CSV file it exports, or from GymGO's own export. The file is read
   on your device and shown first: how many workouts, from when to when,
@@ -910,8 +916,11 @@ what to lift next, by double progression. Keep the weight until every set
 reaches the top of the rep range, then add the smallest jump (5 lb or
 2.5 kg) and start again at the bottom. It's worked out from your own last
 session, and says why. Pro also adds **muscle balance** to Progress (your
-sets for each muscle over the last four weeks, and the muscles you've
-missed), **warm-up sets** on the plate calculator (the bar, then about
+sets for each muscle over the last 4 weeks, 3 months or year, against the
+same span before, on a body map, with any muscle's sets week by week, and
+the muscles you've missed), **main exercises** on Progress (your main lifts,
+the three you log most until you choose, each with its latest best and a
+small line of it), **warm-up sets** on the plate calculator (the bar, then about
 40%, 60% and 80%, with the plates for each), and **your own notes** on each
 gym's page, kept on the device.
 
@@ -2340,7 +2349,7 @@ saved list always opens, wherever the gym is.
 | Workout library | Build and share | Save workouts to your account, reopen them on any device |
 | Progress charts | Your records, rep records and history | A chart for every exercise: 1-rep max, heaviest, best set, volume or reps |
 | Next-session targets | Last time's numbers | What to lift next, worked out for you |
-| Muscle balance | Sets per workout | Every muscle over the last four weeks, and the ones you've missed |
+| Muscle balance | Sets per workout | Every muscle over 4 weeks, 3 months or a year against the span before, on a body map and week by week, and the ones you've missed |
 | Warm-up sets | Mark any set as a warm-up; plates for any weight | A warm-up ramp to your weight, with the plates, on the plate calculator or added to a workout |
 | Gym notes | — | Your own notes on each gym, on your device |
 | Your plates | The usual set | The plates your gym has, for the sums and warm-ups |

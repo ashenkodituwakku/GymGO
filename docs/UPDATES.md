@@ -9,6 +9,26 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 337 · Find, order and count your workouts (15 to 20 of 20)
+
+*19 Dec 2026 · the commit "Search history, Nth workout, plan muscles, reorder My workouts, month totals"*
+
+The last of three updates for the 20 Hevy features listed in Update 335.
+
+15. **Search your workouts.** Progress → History has a search field: every word typed has to be in a workout's name, its gym's, your note on it or one of its exercises' names ("squat knee"). It says how many it found, or that none match.
+16. **"Your 25th workout"** under the name on the summary after you finish (or "Your first workout"), counted from your whole log once it's loaded.
+17. **Muscles it works** on a saved workout's page, and on a shared workout's page: each muscle's share of the planned sets, a main muscle counting a set and a helper half, as the finished workout's Muscles worked does.
+18. **Reorder My workouts.** A Reorder button under the list opens the same sheet as reordering exercises: drag the handles, or move a row up or down with a keyboard or a screen reader. The order is kept on your account (a new `position` on saved workouts, `PUT /api/workouts/order`), so it's the same on every device; one saved later goes on top. Folders stay A to Z; within each, your order. Free too, as moving to a folder is.
+19. **Month totals on Calendar:** under each month's name with workouts in it, the time you trained, the sets and the weight lifted ("2 h 46 min · 25 sets · 5,695 kg").
+20. **Months in History,** each a heading with its workouts and the same totals; while searching, the totals are of what was found.
+
+- The reorder sheet (components/ReorderSheet.tsx) takes a title and how to name and draw each row, so it orders workouts as well as exercises.
+- Checked:
+  - domain 211, server 465 and app 891 tests (new: ordering saved workouts for their owner only, one left out keeping its place and one saved later on top, after Pro ends too; 1st, 2nd, 3rd and the teens; which workout this is with the log holding it or not; a span's totals with and without weight; search by name, gym, note and exercise, accents ignored), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b337.mjs, b337b.mjs): Reorder moving the first workout down with the keyboard, Done, the server's order and the page after a reload (then put back), a saved workout's muscles (Upper back 50%, Lower back 25%, Biceps 25%), the calendar's month totals, History's month heading and a search finding 4 and then none, and a finished workout saying "Your 8th workout" (deleted after); History and the reorder sheet at 1280 dark;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone, where Reorder's drag is a finger's (the same sheet as for exercises).
+
 ## Update 336 · Charts you can read, and muscles week by week (7 to 14 of 20)
 
 *19 Dec 2026 · the commit "Chart readout, body weight ranges, muscle balance periods and map, main exercises, body CSV"*

@@ -590,9 +590,11 @@ with, and it says so once rather than "+10,605 kg" on every total. It opens on t
 month you trained in, and ‹ › step through the months with a workout.
 
 **Calendar** (Progress or Profile, free): every day you trained, month by
-month, Monday first, back to your first workout. Days you trained are
-filled in (a dot for each workout when there were two or more), with your
-weeks in a row, this month and this year above. Tap a day for its workouts,
+month, from your first day of the week (Monday to start), back to your
+first workout. Days you trained are filled in (a dot for each workout when
+there were two or more), with your weeks in a row, this month and this
+year above, and under each month's name its totals: the time you trained,
+the sets and the weight lifted. Tap a day for its workouts,
 or a month's name for its monthly report. **Year** shows the whole year as
 twelve small months, with its workouts, days and weeks trained, stepping
 back to your first year, and **2026 in review** (or whichever year): the
@@ -839,7 +841,11 @@ workouts go to your log.
   for now.
 - **Progress** (Profile → Progress): weeks in a row you've trained,
   workouts this week, your records for every exercise, and every session,
-  each of which you can open, **edit** or delete. Edit changes a logged
+  under a heading for each month with its totals (workouts, time, sets,
+  weight), each of which you can open, **edit** or delete. **Search your
+  workouts** finds them by name, gym, your note or an exercise. The
+  summary after you finish says which workout it was ("Your 25th
+  workout"). Edit changes a logged
   workout in place: its name, how many minutes it took, kg or lb, and
   every set (weight, reps, kind, RPE), with sets and exercises added or
   removed. A set left blank is named rather than dropped, at least one set
@@ -1222,6 +1228,11 @@ renaming work on Free too, since they're tidying. Each says roughly how
 long it takes ("6 exercises · about 40 min", as its page works it out), how often
 you've done it and when last ("Done 3 times, last on 24 Nov"). **Duplicate** (Pro) makes
 a copy ("Push (copy)") in the same folder to change into a variation.
+**Reorder** puts them in the order you want (drag the handles; a keyboard
+or screen reader moves them up or down), kept on your account; one saved
+later goes on top. Free too, as it's tidying. A saved workout's page (and
+a shared one's) shows **Muscles it works**: each muscle's share of its
+planned sets.
 Finish a saved workout differently (an exercise added or skipped, more or
 fewer sets, a new order) and the summary offers **Update Push to match**
 (Pro), saying what would change first.

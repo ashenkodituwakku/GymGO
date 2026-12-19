@@ -1,12 +1,28 @@
 /**
  * Which muscles a workout worked, as bars: each muscle's share of the sets
- * (lib/feed.ts muscleSplit). On a workout's page and its finish summary.
+ * (lib/feed.ts muscleSplit). On a workout's page and its finish summary;
+ * and what a plan works, from its planned sets, on a saved or shared
+ * workout's page (PlanMuscles).
  */
 
 import { StyleSheet, View } from 'react-native';
-import type { muscleSplit } from '@/lib/feed';
-import { color, space, themed } from '@/lib/theme';
+import { muscleSplit } from '@/lib/feed';
+import { color, radius, shadow, space, themed } from '@/lib/theme';
 import { Txt } from './ui';
+
+/** A plan's muscles, each one's share of its planned sets (a main muscle a set, a helper half), in a card. */
+export function PlanMuscles({ items }: { items: ReadonlyArray<{ exerciseId: string; sets: number }> }) {
+  const split = muscleSplit(items.map((item) => ({ exerciseId: item.exerciseId, sets: Array.from({ length: Math.max(0, item.sets) }, () => ({ weight: null, reps: 1 })) })));
+  if (split.length === 0) return null;
+  return (
+    <View style={styles.card}>
+      <Txt variant="label" color={color.labelSecondary} accessibilityRole="header" level={2}>
+        Muscles it works
+      </Txt>
+      <MuscleBars split={split} />
+    </View>
+  );
+}
 
 export function MuscleBars({ split, limit = 6 }: { split: ReturnType<typeof muscleSplit>; limit?: number }) {
   return (
@@ -33,6 +49,7 @@ export function MuscleBars({ split, limit = 6 }: { split: ReturnType<typeof musc
 
 const styles = themed(() =>
   StyleSheet.create({
+    card: { gap: space[3], padding: space[4], backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', ...shadow.plate },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
     label: { width: 92 },
     track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: color.fill, overflow: 'hidden' },

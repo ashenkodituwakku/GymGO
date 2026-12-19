@@ -114,7 +114,7 @@ import { SwapButton } from '@/components/ExerciseCard';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { shareLine, shareText } from '@/lib/actions';
-import { weekAfter, workoutShareText, type WeekAfter } from '@/lib/insights';
+import { ordinal, weekAfter, workoutNumber, workoutShareText, type WeekAfter } from '@/lib/insights';
 import { usePageTitle } from '@/lib/pageTitle';
 import { LIMITED } from '@/lib/limited';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
@@ -633,7 +633,9 @@ export default function TrainScreen() {
   if (done) {
     // Only from the whole log: one still loading (or that couldn't load) would undercount the week.
     const week = prefs.weeklyGoal && log.status === 'ready' ? weekAfter(log.sessions, done.session, prefs.weeklyGoal) : null;
-    return <Summary result={done} week={week} onClose={close} onProgress={() => router.replace('/progress')} />;
+    // "Your 25th workout": only from the whole log, for the same reason.
+    const count = log.status === 'ready' ? workoutNumber(log.sessions, done.session) : null;
+    return <Summary result={done} week={week} count={count} onClose={close} onProgress={() => router.replace('/progress')} />;
   }
 
   if (!session) return <NoWorkout token={token} />;
@@ -1967,12 +1969,15 @@ function RestButton({ label, name, onPress, strong = false, compact = false }: {
 function Summary({
   result,
   week,
+  count,
   onClose,
   onProgress,
 }: {
   result: { session: TrainingSession; records: NewRecord[]; compared: Compared | null };
   /** This week against your weekly goal, when you've set one. */
   week: WeekAfter | null;
+  /** Which of your workouts it is (1 for your first), once the log's loaded. */
+  count: number | null;
   onClose: () => void;
   onProgress: () => void;
 }) {
@@ -2106,6 +2111,11 @@ function Summary({
       <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
         {session.gymName ? `${session.name} · ${session.gymName}` : session.name}
       </Txt>
+      {count !== null && (
+        <Txt variant="footnote" color={color.brandOnTint} style={[styles.center, face('semibold')]}>
+          {count === 1 ? 'Your first workout' : `Your ${ordinal(count)} workout`}
+        </Txt>
+      )}
       {/* The workout in three figures, counting up as the page arrives. */}
       <View style={styles.summaryStats}>
         <SummaryStat label="time" spoken={`Time, ${durationLabel(Date.parse(session.finishedAt) - Date.parse(session.startedAt))}`}>

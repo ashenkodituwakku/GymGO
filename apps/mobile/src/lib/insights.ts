@@ -116,6 +116,64 @@ export function weekAfter(sessions: TrainingSession[], finished: TrainingSession
   return { done, goal, justMet: finishedThisWeek && done === goal, streak: goalStreak(all, goal, now) };
 }
 
+// --- Finding a workout in your history ------------------------------------------------
+
+/** Lower case without accents, so "café" finds "Cafe". */
+const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Whether a logged workout matches a search: every word typed is in its
+ * name, its gym's, your note on it or one of its exercises' names.
+ */
+export function matchesWorkout(session: TrainingSession, query: string): boolean {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const text = fold([session.name, session.gymName ?? '', session.note ?? '', ...session.exercises.map((logged) => exerciseName(logged.exerciseId))].join(' \n '));
+  return words.every((word) => text.includes(word));
+}
+
+// --- Totals for a span (a month on Calendar and in History) --------------------------
+
+export interface Totals {
+  workouts: number;
+  /** Start to finish, all told. */
+  ms: number;
+  sets: number;
+  kg: number;
+}
+
+/** What some workouts add up to: how many, how long, how many sets and how much lifted. */
+export function totalsOf(sessions: readonly TrainingSession[]): Totals {
+  let ms = 0;
+  let sets = 0;
+  let kg = 0;
+  for (const session of sessions) {
+    ms += Math.max(0, Date.parse(session.finishedAt) - Date.parse(session.startedAt));
+    sets += setCount(session);
+    kg += volumeKg(session);
+  }
+  return { workouts: sessions.length, ms, sets, kg };
+}
+
+/** "9 h 40 min · 210 sets · 23,400 kg": the time, the sets, and the weight once there's some. */
+export function totalsLine(totals: Totals, unit: 'kg' | 'lb'): string {
+  const lifted = Math.round(fromKg(totals.kg, unit));
+  return [durationLabel(totals.ms), `${totals.sets.toLocaleString('en')} ${totals.sets === 1 ? 'set' : 'sets'}`, ...(lifted > 0 ? [`${lifted.toLocaleString('en')} ${unit}`] : [])].join(' · ');
+}
+
+/** "1st", "2nd", "3rd", "11th", "22nd", "101st". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+  return `${n.toLocaleString('en')}${suffix}`;
+}
+
+/** Which workout of yours this one is, counting every one finished up to it (1 for your first). */
+export function workoutNumber(sessions: TrainingSession[], finished: TrainingSession): number {
+  const at = Date.parse(finished.finishedAt);
+  return sessions.filter((session) => session.id !== finished.id && Date.parse(session.finishedAt) <= at).length + 1;
+}
+
 /** The most weeks in a row you've ever trained at least once. */
 export function bestWeekStreak(sessions: TrainingSession[]): number {
   const weeks = [...new Set(sessions.map((session) => mondayOf(new Date(session.finishedAt)).getTime()))].sort((a, b) => a - b);

@@ -85,6 +85,7 @@
  *   DELETE /api/workouts/:id
  *   PATCH  /api/workouts/:id              Pro: { name, plan } -> the saved workout, changed; { folder } alone: anyone
  *   PATCH  /api/workouts/folders          { from, to } -> renames a folder (to null: its workouts leave it)
+ *   PUT    /api/workouts/order            { ids } -> { ordered }: My workouts in that order (anyone: it's tidying)
  *   GET    /api/own-exercises             { exercises }: the exercises you made, archived ones too (for your history's names)
  *   POST   /api/own-exercises             Pro: { name, primary, secondary, kit, timed, distance?, cue, drawnAs } -> { exercise }
  *   PATCH  /api/own-exercises/:id         Pro: the same -> { exercise }
@@ -1292,7 +1293,8 @@ export function createApp(options: AppOptions) {
     if (path === '/api/workouts' && method === 'GET') {
       const { account } = requireAccount(req);
       const rows = db
-        .prepare('select id, name, gym_id, plan_json, created_at, folder from workouts where user_id = ? order by created_at desc')
+        // In the order you put them; any saved since, newest first, above them.
+        .prepare('select id, name, gym_id, plan_json, created_at, folder from workouts where user_id = ? order by position is not null, position, created_at desc')
         .all(account.id) as Array<{ id: string; name: string; gym_id: string | null; plan_json: string; created_at: string; folder: string | null }>;
       return send(res, 200, {
         workouts: rows.map((row) => ({ id: row.id, name: row.name, gymId: row.gym_id, createdAt: row.created_at, folder: row.folder, plan: JSON.parse(row.plan_json) })),
@@ -1344,6 +1346,36 @@ export function createApp(options: AppOptions) {
       const removed = db.prepare('delete from workouts where id = ? and user_id = ?').run(decodeURIComponent(parts[2]!), account.id);
       if (removed.changes === 0) throw new HttpError(404, 'No saved workout with that id.');
       return send(res, 204);
+    }
+
+    // My workouts in the order you put them: their ids, first to last. Any of
+    // yours left out keep the place they had after these; ids that aren't
+    // yours are ignored. Tidying, so anyone may, as with folders.
+    if (method === 'PUT' && path === '/api/workouts/order') {
+      const { account } = requireAccount(req);
+      const body = (await readJson(req)) as Record<string, unknown>;
+      const ids = body.ids;
+      if (!Array.isArray(ids) || ids.length > 1000 || !ids.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 100)) {
+        throw new HttpError(400, 'Send your workouts’ ids in the order you want them.');
+      }
+      const order = [...new Set(ids as string[])];
+      const rest = (db.prepare('select id from workouts where user_id = ? order by position is not null, position, created_at desc').all(account.id) as Array<{ id: string }>)
+        .map((row) => row.id)
+        .filter((id) => !order.includes(id));
+      const place = db.prepare('update workouts set position = ? where id = ? and user_id = ?');
+      let ordered = 0;
+      db.exec('begin');
+      try {
+        order.forEach((id, index) => {
+          ordered += Number(place.run(index, id, account.id).changes);
+        });
+        rest.forEach((id, index) => place.run(order.length + index, id, account.id));
+        db.exec('commit');
+      } catch (error) {
+        db.exec('rollback');
+        throw error;
+      }
+      return send(res, 200, { ordered });
     }
 
     // A folder renamed, for all its workouts at once; renamed to null, its

@@ -758,6 +758,8 @@ export const api = {
   /** A saved workout into a folder, or out of one (null). Anyone may: it's tidying. */
   moveWorkout: (token: string, id: string, folder: string | null) =>
     request<{ workout: SavedWorkout }>('PATCH', `/api/workouts/${encodeURIComponent(id)}`, { token, body: { folder } }),
+  /** My workouts in this order, first to last. Anyone may: it's tidying. */
+  orderWorkouts: (token: string, ids: string[]) => request<{ ordered: number }>('PUT', '/api/workouts/order', { token, body: { ids } }),
   /** A folder renamed for all its workouts; to null, they leave it and the folder goes. */
   renameWorkoutFolder: (token: string, from: string, to: string | null) => request<{ moved: number }>('PATCH', '/api/workouts/folders', { token, body: { from, to } }),
 

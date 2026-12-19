@@ -4,6 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import { ExerciseCard } from '@/components/ExerciseCard';
+import { PlanMuscles } from '@/components/MuscleSplit';
 import { PlanNote } from '@/components/PlanNote';
 import { PlanSummary } from '@/components/PlanSummary';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -159,6 +160,7 @@ export default function SavedWorkoutScreen() {
           items={workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets, restSeconds: item.restSeconds, cardio: item.exercise.cardio }))}
         />
         {saved.plan.note ? <PlanNote note={saved.plan.note} /> : null}
+        <PlanMuscles items={workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets }))} />
         {workout.items.map((item, index) => (
           <ExerciseCard
             key={`${item.exercise.id}-${index}`}

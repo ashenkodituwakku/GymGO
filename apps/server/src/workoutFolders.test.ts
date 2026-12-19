@@ -125,6 +125,32 @@ describe('folders for saved workouts', () => {
     expect((await call('POST', '/api/workouts', me.token, { name: 'Odd', plan: { ...plan('db-curl'), note: 5 } })).status).toBe(400);
   });
 
+  it('keeps My workouts in the order you put them, for their owner only, new ones on top', async () => {
+    const me = await signUp();
+    const other = await signUp();
+    pro(me.id);
+    const ids: string[] = [];
+    for (const [name, exercise] of [['Push', 'bench-press'], ['Pull', 'bb-row'], ['Legs', 'back-squat']] as const) {
+      ids.push((await call('POST', '/api/workouts', me.token, { name, plan: plan(exercise) })).body!.workout.id);
+    }
+    const names = async () => ((await call('GET', '/api/workouts', me.token)).body!.workouts as Array<{ name: string }>).map((w) => w.name);
+    expect(await names()).toEqual(['Legs', 'Pull', 'Push']);
+    // After Pro ends too: ordering is tidying.
+    unpro(me.id);
+    expect(await call('PUT', '/api/workouts/order', me.token, { ids: [ids[0], ids[2], ids[1]] })).toMatchObject({ status: 200, body: { ordered: 3 } });
+    expect(await names()).toEqual(['Push', 'Legs', 'Pull']);
+    // Someone else's order can't move them; one left out keeps its place after the rest.
+    expect((await call('PUT', '/api/workouts/order', other.token, { ids: [ids[1], ids[0]] })).body!.ordered).toBe(0);
+    expect((await call('PUT', '/api/workouts/order', me.token, { ids: [ids[2]] })).body!.ordered).toBe(1);
+    expect(await names()).toEqual(['Legs', 'Push', 'Pull']);
+    // One saved since goes on top.
+    pro(me.id);
+    await call('POST', '/api/workouts', me.token, { name: 'Arms', plan: plan('db-curl') });
+    expect(await names()).toEqual(['Arms', 'Legs', 'Push', 'Pull']);
+    expect((await call('PUT', '/api/workouts/order', me.token, { ids: 'nope' })).status).toBe(400);
+    expect((await call('PUT', '/api/workouts/order', null, { ids: [] })).status).toBe(401);
+  });
+
   it('takes a folder name of up to 40 characters, or none', () => {
     expect(cleanFolder('  Week   A ')).toBe('Week A');
     expect(cleanFolder('')).toBeNull();

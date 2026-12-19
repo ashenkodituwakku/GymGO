@@ -1,6 +1,7 @@
 /**
  * Reorder exercises, from an exercise's ⋯ menu in a workout or the
- * builder: every exercise as a short row, to drag by its handle into a new
+ * builder (or My workouts, with `title`, `nameOf` and `tileOf`): every
+ * exercise as a short row, to drag by its handle into a new
  * order while the others glide out of the way, as a phone's own lists are
  * edited. Done keeps the new order; Cancel, a tap outside, Escape or
  * Android's back leaves it as it was.
@@ -79,12 +80,19 @@ export function ReorderSheet<T extends Orderable>({
   detail,
   onDone,
   onClose,
+  title = 'Reorder exercises',
+  nameOf = exerciseName,
+  tileOf = (id: string) => id,
 }: {
   items: readonly T[];
   /** The line under each name: its sets, say. */
   detail: (item: T) => string;
   onDone: (items: T[]) => void;
   onClose: () => void;
+  /** For a list of something else (My workouts): its heading, each row's name, and the exercise drawn on its tile, by `exerciseId` (there, its id). */
+  title?: string;
+  nameOf?: (id: string) => string;
+  tileOf?: (id: string) => string;
 }) {
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
@@ -134,9 +142,9 @@ export function ReorderSheet<T extends Orderable>({
       if (from < 0 || from === to) return;
       const next = dragTo(current, from, to);
       setList(next);
-      say(`${exerciseName(id)} moved to ${to + 1} of ${next.length}${groupWords(groupOf(next, to), groupOf(current, from))}`);
+      say(`${nameOf(id)} moved to ${to + 1} of ${next.length}${groupWords(groupOf(next, to), groupOf(current, from))}`);
     },
-    [say],
+    [say, nameOf],
   );
   const step = useCallback(
     (id: string, way: 'up' | 'down') => {
@@ -148,15 +156,14 @@ export function ReorderSheet<T extends Orderable>({
       setList(moved.items);
       positions.value = slotsOf(moved.items);
       const group = groupOf(moved.items, moved.at);
-      say(`${moved.group && group ? `${groupName(group)}, with ${exerciseName(id)},` : exerciseName(id)} moved to ${moved.at + 1} of ${current.length}`);
+      say(`${moved.group && group ? `${groupName(group)}, with ${nameOf(id)},` : nameOf(id)} moved to ${moved.at + 1} of ${current.length}`);
       // At the top or the bottom, its button that way goes: focus moves to the other one.
       const edge = way === 'up' ? moved.at === 0 : moved.at === current.length - 1;
       focusKeyWhenDrawn(`reorder-${id}-${edge ? (way === 'up' ? 'down' : 'up') : way}`);
     },
-    [say, positions],
+    [say, positions, nameOf],
   );
 
-  const title = 'Reorder exercises';
   const dialogName = useDialogName(title);
   // Between Cancel and Done on the narrowest phones, one word.
   const heading = screen.width < NARROW ? 'Reorder' : title;
@@ -170,6 +177,8 @@ export function ReorderSheet<T extends Orderable>({
         <ReorderRow
           key={item.exerciseId}
           id={item.exerciseId}
+          name={nameOf(item.exerciseId)}
+          tile={tileOf(item.exerciseId)}
           index={index}
           count={list.length}
           positions={positions}
@@ -230,6 +239,8 @@ export function ReorderSheet<T extends Orderable>({
 
 function ReorderRow({
   id,
+  name,
+  tile,
   index,
   count,
   positions,
@@ -241,6 +252,8 @@ function ReorderRow({
   onStep,
 }: {
   id: string;
+  name: string;
+  tile: string;
   index: number;
   count: number;
   positions: SharedValue<Record<string, number>>;
@@ -252,7 +265,6 @@ function ReorderRow({
   onStep: (id: string, way: 'up' | 'down') => void;
 }) {
   const calm = useCalm();
-  const name = exerciseName(id);
   const y = useSharedValue(index * ROW);
   const start = useSharedValue(0);
   const lift = useSharedValue(0);
@@ -315,7 +327,7 @@ function ReorderRow({
     <Animated.View style={[styles.row, place]} {...named}>
       <Animated.View style={[styles.raised, raised, { pointerEvents: 'none' }]} />
       {group && <View style={[styles.rail, group.position === 1 && styles.railFirst, group.position === group.members.length && styles.railLast]} />}
-      <ExerciseTile exerciseId={id} size={36} />
+      <ExerciseTile exerciseId={tile} size={36} />
       <View style={styles.flex}>
         <Txt variant="body" numberOfLines={1} style={face('semibold')}>
           {name}

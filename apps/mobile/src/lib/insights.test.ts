@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestWeekStreak, goalStreak, logToCsv, milestones, muscleBalance, muscleBalanceWithBefore, weeklyMuscleSets, recordsByWorkout, recordsEver, sessionsOnDay, trainingCalendar, weekAfter, weekRange, weekRecap, workoutShareText } from './insights';
+import { bestWeekStreak, goalStreak, logToCsv, matchesWorkout, milestones, muscleBalance, muscleBalanceWithBefore, ordinal, totalsLine, totalsOf, weeklyMuscleSets, workoutNumber, recordsByWorkout, recordsEver, sessionsOnDay, trainingCalendar, weekAfter, weekRange, weekRecap, workoutShareText } from './insights';
 import type { Collection, CollectedGym } from '@gymgo/domain';
 import type { LoggedExercise, TrainingSession } from './training';
 
@@ -142,6 +142,43 @@ describe('weeklyMuscleSets', () => {
     expect(new Date(weeks[2]!.start).getDate()).toBe(13);
     expect(new Date(weeks[0]!.start).getDate()).toBe(29);
     expect(weeklyMuscleSets(log, 'hamstring', 3, NOW).map((week) => week.sets)).toEqual([0, 0.5, 1]);
+  });
+});
+
+describe('which workout, and a span’s totals', () => {
+  it('says 1st, 2nd, 3rd and the teens right', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111, 1000].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th', '1,000th']);
+  });
+
+  it('counts the workouts finished up to this one, whether or not the log holds it yet', () => {
+    const first = session(at(4, 1));
+    const second = session(at(4, 3));
+    const later = session(at(4, 9));
+    const now = session(at(4, 5));
+    expect(workoutNumber([first, second, later], now)).toBe(3);
+    expect(workoutNumber([first, second, later, now], now)).toBe(3);
+    expect(workoutNumber([], now)).toBe(1);
+  });
+
+  it('adds up time, sets and weight, leaving the weight out when nothing was lifted', () => {
+    const one = { ...session(at(4, 1, 19), [{ exerciseId: 'back-squat', sets: [{ weight: 100, reps: 5 }, { weight: 100, reps: 5 }] }]), startedAt: new Date(2024, 4, 1, 18).toISOString() };
+    const two = { ...session(at(4, 2, 18), [{ exerciseId: 'plank', sets: [{ weight: null, reps: 0, seconds: 60 }] }]), startedAt: new Date(2024, 4, 2, 17, 20).toISOString() };
+    const totals = totalsOf([one, two]);
+    expect(totals).toMatchObject({ workouts: 2, sets: 3, kg: 1000 });
+    expect(totalsLine(totals, 'kg')).toBe('1 h 40 min · 3 sets · 1,000 kg');
+    expect(totalsLine(totalsOf([two]), 'kg')).toBe('40 min · 1 set');
+  });
+});
+
+describe('matchesWorkout', () => {
+  it('finds a workout by its name, gym, note or exercises, every word typed', () => {
+    const legs = { ...session(at(4, 1), [{ exerciseId: 'back-squat', sets: [{ weight: 60, reps: 8 }] }]), gymName: 'Café Gym', note: 'Left knee sore' };
+    expect(matchesWorkout(legs, 'legs')).toBe(true);
+    expect(matchesWorkout(legs, 'cafe')).toBe(true);
+    expect(matchesWorkout(legs, 'KNEE')).toBe(true);
+    expect(matchesWorkout(legs, 'squat knee')).toBe(true);
+    expect(matchesWorkout(legs, 'squat bench')).toBe(false);
+    expect(matchesWorkout(legs, '   ')).toBe(true);
   });
 });
 

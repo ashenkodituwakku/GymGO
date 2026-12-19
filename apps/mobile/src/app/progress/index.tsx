@@ -19,7 +19,9 @@ import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { Group, Row, RowChevron, TILE } from '@/components/ios';
 import { ListSkeleton } from '@/components/Skeleton';
 import { focusNextWhenGone } from '@/lib/focusNext';
-import { recordsByWorkout, weekRecap } from '@/lib/insights';
+import { matchesWorkout, recordsByWorkout, totalsLine, totalsOf, weekRecap } from '@/lib/insights';
+import { dayKey, monthLabelOf } from '@/lib/calendar';
+import { SearchField } from '@/components/SearchField';
 import { useCollection } from '@/lib/useCollection';
 import { useActiveSessionName } from '@/lib/activeSession';
 import { api } from '@/lib/api';
@@ -100,7 +102,19 @@ export default function ProgressScreen() {
   const { gyms } = useCollection();
   const recap = useMemo(() => weekRecap(log.sessions, gyms), [log.sessions, gyms]);
   const records = useMemo(() => [...personalRecords(log.sessions)].sort((a, b) => b[1].sessions - a[1].sessions || nameOf(a[0]).localeCompare(nameOf(b[0]))), [log.sessions]);
-  const days = useMemo(() => sessionsByDay(log.sessions), [log.sessions]);
+  // History, or what a search of it finds (by name, gym, note or exercise).
+  const [query, setQuery] = useState('');
+  const found = useMemo(() => (query.trim() ? log.sessions.filter((session) => matchesWorkout(session, query)) : null), [log.sessions, query]);
+  const days = useMemo(() => sessionsByDay(found ?? log.sessions), [log.sessions, found]);
+  // Each month's totals, of what's listed: "December 2026" over its days.
+  const monthTotals = useMemo(() => {
+    const byMonth = new Map<string, TrainingSession[]>();
+    for (const session of found ?? log.sessions) {
+      const key = dayKey(new Date(session.finishedAt)).slice(0, 7);
+      byMonth.set(key, [...(byMonth.get(key) ?? []), session]);
+    }
+    return new Map([...byMonth].map(([key, sessions]) => [key, totalsOf(sessions)]));
+  }, [log.sessions, found]);
   // A line for the Lifetime card: workouts and weight, all told.
   const lifetimeLine = useMemo(() => {
     const kg = log.sessions.reduce((sum, session) => sum + volumeKg(session), 0);
@@ -404,9 +418,34 @@ export default function ProgressScreen() {
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
             HISTORY
           </Txt>
+          {log.sessions.length > 1 && (
+            <SearchField value={query} onChange={setQuery} placeholder="Search your workouts" accessibilityLabel="Search your workouts by name, gym, note or exercise" />
+          )}
+          <LiveLine>
+            {found && (
+              <Txt variant="footnote" color={color.labelSecondary} style={styles.dayLabel}>
+                {found.length === 0 ? `No workouts match “${query.trim()}”.` : `${found.length} ${found.length === 1 ? 'workout' : 'workouts'} found`}
+              </Txt>
+            )}
+          </LiveLine>
           <Animated.View layout={GLIDE} style={styles.days}>
-            {days.slice(0, shownDays).map((day) => (
+            {days.slice(0, shownDays).map((day, at, shown) => {
+              // A heading where a month starts, with its totals.
+              const monthOf = (of: (typeof shown)[number]) => dayKey(new Date(of.sessions[0]!.finishedAt)).slice(0, 7);
+              const month = monthOf(day);
+              const totals = at === 0 || monthOf(shown[at - 1]!) !== month ? monthTotals.get(month) : undefined;
+              return (
               <View key={day.key} style={styles.day}>
+                {totals && (
+                  <View style={[styles.monthHead, at > 0 && styles.monthGap]}>
+                    <Txt variant="headline" accessibilityRole="header" level={3}>
+                      {monthLabelOf(Number(month.slice(0, 4)), Number(month.slice(5)) - 1)}
+                    </Txt>
+                    <Txt variant="footnote" color={color.labelSecondary} style={styles.tabular}>
+                      {`${totals.workouts} ${totals.workouts === 1 ? 'workout' : 'workouts'} · ${totalsLine(totals, unit)}`}
+                    </Txt>
+                  </View>
+                )}
                 <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={3} style={[face('semibold'), styles.dayLabel]}>
                   {day.label}
                 </Txt>
@@ -427,7 +466,8 @@ export default function ProgressScreen() {
                   ))}
                 </View>
               </View>
-            ))}
+              );
+            })}
           </Animated.View>
         </>
       )}
@@ -638,6 +678,9 @@ const styles = themed(() => StyleSheet.create({
   days: { gap: space[4] },
   day: { gap: space[2] },
   dayLabel: { marginLeft: space[4] },
+  monthHead: { gap: 2, marginLeft: space[4] },
+  monthGap: { marginTop: space[3] },
+  tabular: { fontVariant: ['tabular-nums'] },
   group: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', ...shadow.plate },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
   notePeek: { fontStyle: 'italic' },

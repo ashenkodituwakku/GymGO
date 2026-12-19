@@ -24,13 +24,14 @@ import { ListSkeleton } from '@/components/Skeleton';
 import { PrimaryButton, Segmented, Txt } from '@/components/ui';
 import { contrastFill } from '@/lib/contrastFill';
 import { useApp } from '@/lib/app-state';
+import { totalsLine, totalsOf } from '@/lib/insights';
 import { calendarMonths, calendarYear, dayWords, yearSoFar, yearsWithTraining, type CalendarDay, type CalendarMonth } from '@/lib/calendar';
 import { leadExercise } from '@/lib/exerciseGlyphs';
 import { clockText } from '@/lib/sessionEdit';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
-import { durationLabel, setCount, weekStreak, type TrainingSession } from '@/lib/training';
+import { durationLabel, setCount, unitFor, weekStreak, type TrainingSession } from '@/lib/training';
 import { firstWeekday } from '@/lib/weekStart';
 import { useTrainingLog } from '@/lib/useTraining';
 import { LIMITED } from '@/lib/limited';
@@ -44,7 +45,8 @@ export default function CalendarScreen() {
   usePageTitle('Calendar');
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { account } = useApp();
+  const { account, prefs } = useApp();
+  const unit = unitFor(prefs.country);
   const log = useTrainingLog(account.token);
   const [shown, setShown] = useState(STEP);
   const [picked, setPicked] = useState<CalendarDay | null>(null);
@@ -237,6 +239,12 @@ export default function CalendarScreen() {
               </Txt>
               {month.workouts > 0 && <Icon name="chevron" size={12} color={color.labelTertiary} />}
             </Pressable>
+            {/* The month's totals: how long you trained, the sets and the weight. */}
+            {month.workouts > 0 && (
+              <Txt variant="footnote" color={color.labelSecondary} style={styles.tabular}>
+                {totalsLine(totalsOf(month.weeks.flat().flatMap((day) => (day.inMonth ? day.sessions : []))), unit)}
+              </Txt>
+            )}
             <MonthGrid
               month={month}
               size={size}

@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { PageScroll } from '@/components/PageScroll';
+import { PlanMuscles } from '@/components/MuscleSplit';
 import { PlanNote } from '@/components/PlanNote';
 import { PlanSummary } from '@/components/PlanSummary';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -112,6 +113,7 @@ export default function SharedRoutineScreen() {
           items={workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets, restSeconds: item.restSeconds, cardio: item.exercise.cardio }))}
         />
         {routine.note ? <PlanNote note={routine.note} heading="Notes" /> : null}
+        <PlanMuscles items={workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets }))} />
         {workout.items.map((item, index) => (
           <ExerciseCard key={`${item.exercise.id}-${index}`} index={index} exercise={item.exercise} sets={item.sets} reps={item.reps} restSeconds={item.restSeconds} uses={item.uses} confirmed={item.confirmed} forGym={false} />
         ))}

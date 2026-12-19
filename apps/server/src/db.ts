@@ -424,6 +424,8 @@ function migrate(db: Db): void {
   // The folder a saved workout is kept in, or none (added 25 Nov 2026).
   const workoutColumns = db.prepare('pragma table_info(workouts)').all() as Array<{ name: string }>;
   if (!workoutColumns.some((column) => column.name === 'folder')) db.exec('alter table workouts add column folder text');
+  // Where you put it in My workouts, first 0; none for one saved since you last ordered them (added 19 Dec 2026).
+  if (!workoutColumns.some((column) => column.name === 'position')) db.exec('alter table workouts add column position integer');
   // A review's optional ratings for four aspects, 1 to 5 or none (added 18 Nov 2026).
   const reviewColumns = db.prepare('pragma table_info(reviews)').all() as Array<{ name: string }>;
   for (const aspect of ['equipment', 'cleanliness', 'atmosphere', 'value']) {

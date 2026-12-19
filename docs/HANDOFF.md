@@ -767,6 +767,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Workouts and history** (19 Dec, Update 337). Saved workouts have a
+  `position` (null until ordered); the list is `order by position is not
+  null, position, created_at desc`, so one saved since the last reorder
+  sits on top. `PUT /api/workouts/order` takes every id; any of yours left
+  out are put after, in the order they had. It's tidying, so no Pro check.
+  ReorderSheet keys rows by `exerciseId`; My workouts passes each workout's
+  id there and names and draws rows through `nameOf` and `tileOf`.
+  History's months are keyed with lib/calendar.ts `dayKey` (padded,
+  1-based months), not lib/training.ts's own (unpadded, 0-based), which is
+  only for grouping days.
 - **Charts and muscle stats** (19 Dec, Update 336). ProgressChart's tap
   and drag share one overlay: a Pressable for the tap inside a View with a
   PanResponder that only claims a mostly sideways move, so the page still

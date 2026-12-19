@@ -2,7 +2,8 @@
  * My workouts: the plans you've saved to your account (a Pro feature). They
  * stay here if Pro ends; only saving new ones stops. Sorted into folders
  * of your own (lib/workoutFolders.ts, app/workout-folder.tsx), each one
- * folding away; moving and renaming are tidying, so they work on Free too.
+ * folding away, and in the order you put them (Reorder); moving, renaming
+ * and reordering are tidying, so they work on Free too.
  */
 
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -16,6 +17,7 @@ import { Group, Row, TILE } from '@/components/ios';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ListSkeleton } from '@/components/Skeleton';
+import { ReorderSheet } from '@/components/ReorderSheet';
 import { leadExercise } from '@/lib/exerciseGlyphs';
 import { useActiveSessionGlance } from '@/lib/activeSession';
 import { api, failureText, type SavedWorkout } from '@/lib/api';
@@ -42,6 +44,8 @@ export default function MyWorkouts() {
   const [problem, setProblem] = useState<string | null>(null);
   // Folders folded away on this visit.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  // The order sheet, open.
+  const [ordering, setOrdering] = useState(false);
   // Kept while the server is away too: loading then fails and says so,
   // where a missing token would ask a signed-in person to sign in.
   const token = account.token;
@@ -241,6 +245,7 @@ export default function MyWorkouts() {
               </View>
             );
           })}
+          {workouts.length > 1 && <PrimaryButton label="Reorder" icon="sort" tone="quiet" onPress={() => setOrdering(true)} />}
           <Txt variant="footnote" color={color.labelSecondary} style={styles.footer}>
             Saved to your account and available on all your devices. Tap a workout to view, edit, share or delete it, or the folder to sort it.
           </Txt>
@@ -251,6 +256,34 @@ export default function MyWorkouts() {
             </Group>
           )}
         </>
+      )}
+      {ordering && workouts && (
+        // Folder by folder, as they're shown: the order within each is yours, the folders stay A to Z.
+        <ReorderSheet
+          title="Reorder workouts"
+          items={groups.flatMap((group) => group.workouts).map((workout) => ({ exerciseId: workout.id }))}
+          nameOf={(id) => {
+            const workout = workouts.find((each) => each.id === id);
+            return workout ? libraryTitle(workout.name, workout.plan.gymName) : '';
+          }}
+          tileOf={(id) => leadExercise(workouts.find((each) => each.id === id)?.plan.items.map((item) => item.exerciseId) ?? [])}
+          detail={(item) => {
+            const workout = workouts.find((each) => each.id === item.exerciseId);
+            if (!workout) return '';
+            const count = workout.plan.items.length;
+            return `${workout.folder ? `${workout.folder} · ` : ''}${count} ${count === 1 ? 'exercise' : 'exercises'}`;
+          }}
+          onDone={(items) => {
+            const ids = items.map((item) => item.exerciseId);
+            const before = workouts;
+            setWorkouts(ids.map((id) => before.find((each) => each.id === id)!).filter(Boolean));
+            api.orderWorkouts(token, ids).catch((error: unknown) => {
+              setWorkouts(before);
+              setProblem(failureText(error, 'Couldn’t connect to GymGO to keep the new order.'));
+            });
+          }}
+          onClose={() => setOrdering(false)}
+        />
       )}
     </PageScroll>
   );

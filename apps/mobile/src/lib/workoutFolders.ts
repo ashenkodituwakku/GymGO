@@ -27,7 +27,7 @@ export function folderNames(workouts: readonly SavedWorkout[]): string[] {
   );
 }
 
-/** The workouts by folder, each folder's in the order given (newest first from the server), those in none last. */
+/** The workouts by folder, each folder's in the order given (yours, from the server; newest first until you reorder), those in none last. */
 export function groupByFolder(workouts: readonly SavedWorkout[]): FolderGroup[] {
   const groups: FolderGroup[] = folderNames(workouts).map((folder) => ({ folder, workouts: workouts.filter((workout) => workout.folder === folder) }));
   const loose = workouts.filter((workout) => !workout.folder);

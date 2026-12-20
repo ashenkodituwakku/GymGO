@@ -3,7 +3,9 @@
  * its name, how long it's been going and the rest you're on, to tap back
  * into it. Above the tab bar on a tab, at the foot of any other page, on the
  * side away from GymPal's button so the two never meet. Not on the workout
- * itself, or on the screens that cover the app (sign-in, the welcome tour).
+ * itself, or on the screens that cover the app (sign-in, the welcome tour),
+ * and it steps aside where GymPal's button does (customising Home, a gym's
+ * card open on Explore).
  *
  * It ticks once a second by itself; the screen under it isn't drawn again.
  */
@@ -14,6 +16,8 @@ import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useActiveSessionClock } from '@/lib/activeSession';
+import { useGymPalTucked } from '@/lib/gymPalBus';
+import { useHomeEditing } from '@/lib/homeEditing';
 import { useApp } from '@/lib/app-state';
 import { GYMPAL_BUTTON, GYMPAL_EDGE, GYMPAL_PILL, GYMPAL_TAB } from '@/lib/gymPalSize';
 import { haptic } from '@/lib/haptics';
@@ -48,7 +52,10 @@ export function WorkoutBar() {
   const { prefs } = useApp();
   const { gymPalSide, gymPalLauncher, nav, foldOnMap } = useThemeChoice();
   const [now, setNow] = useState(() => Date.now());
-  const showing = clock !== null && !HIDDEN.has(pathname) && !pathname.startsWith('/card/');
+  // Out of the way where GymPal's button steps aside too: customising Home (its bar is there) and a gym's card open on Explore.
+  const editingHome = useHomeEditing();
+  const tucked = useGymPalTucked(pathname);
+  const showing = clock !== null && !HIDDEN.has(pathname) && !pathname.startsWith('/card/') && !(editingHome && TABS.has(pathname)) && !tucked;
   useEffect(() => {
     if (!showing) return;
     setNow(Date.now());

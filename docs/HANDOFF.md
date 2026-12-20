@@ -782,7 +782,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   GymPal's row and side the way GymPal.tsx does (tab bar, drawer, docked
   sidebar); if GymPal's placement changes, change the bar's too.
   PageScroll reserves GymPal's room while a workout's going even with
-  GymPal's button hidden. A plan exercise's `note` is one line, up to 200
+  GymPal's button hidden, and TabScreen adds `WORKOUT_BAR_ROOM` (Update
+  341, after the bar covered Home's last button). A plan exercise's `note`
+  is one line, up to 200
   characters, in both cleaners (domain cleanPlanItems for splits and the
   editor; the server's cleanWorkoutPlan for saved workouts); routine links
   don't carry it.

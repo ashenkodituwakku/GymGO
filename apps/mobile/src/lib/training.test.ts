@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  averageRpe,
   bestSoFar,
   clockLabel,
   finishedAtFor,
@@ -597,3 +598,12 @@ describe('more records, and charts of them', () => {
     expect(repRecords(log, 'bench-press').map((row) => `${row.reps}:${row.set.weight}`)).toEqual(['1:120', '5:100', '10:80']);
   });
 });
+
+describe('averageRpe', () => {
+  it('averages the rated working sets to a half, leaving warm-ups and unrated sets out', () => {
+    expect(averageRpe([{ weight: 40, reps: 10, kind: 'warmup', rpe: 5 }, { weight: 60, reps: 8, rpe: 8 }, { weight: 60, reps: 8, rpe: 9 }, { weight: 60, reps: 8 }])).toBe(8.5);
+    expect(averageRpe([{ weight: 60, reps: 8, rpe: 7 }, { weight: 60, reps: 8, rpe: 8 }, { weight: 60, reps: 8, rpe: 8 }])).toBe(7.5);
+    expect(averageRpe([{ weight: 60, reps: 8 }])).toBeNull();
+  });
+});
+

@@ -9,6 +9,20 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 341 · Save a template's day, RPE in an exercise's history, the workout bar out of the way
+
+*20 Dec 2026 · the commit "Save a template day, average RPE on history rows, workout bar clear of pages"*
+
+1. **Save a template's day to My workouts** (Pro). Each of GymGO's templates has **Save to my workouts** under Start: it keeps the day shown ("Full body B · Beginner full body") as one of yours, to change, put in a folder or give weights to; then the button opens it. Free accounts see "· Pro" and the Pro page.
+2. **Average RPE on an exercise's history.** Where you rated your sets (Workout settings → RPE), each time on an exercise's page says the working sets' average, to a half ("Push · RPE 8.5").
+3. **The workout bar, out of the way.** Found in the check: on Home the bar covered the last button (Customise) once you'd scrolled to the end. Tab pages now leave room under their last card while a workout's going, as other pages already did, and the bar steps aside while you customise Home or have a gym's card open on Explore, as GymPal's button does.
+
+- Checked:
+  - domain 213, server 467 and app 901 tests (new: the RPE average, warm-ups and unrated sets left out), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b341.mjs): a template's day saved, opened from the button, then deleted; at the end of Home with a workout going, Customise 14 points clear of the bar and tappable; no bar while customising;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 340 · A saved workout's history, where an exercise is used, templates by kit
 
 *20 Dec 2026 · the commit "Saved workout history, In my workouts, templates by kit"*

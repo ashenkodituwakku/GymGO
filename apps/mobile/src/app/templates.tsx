@@ -19,6 +19,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { Card, Chip, PrimaryButton, Txt } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { startSession, useActiveSessionName } from '@/lib/activeSession';
+import { api } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -46,6 +47,21 @@ export default function TemplatesScreen() {
   // And what you've got: anything, dumbbells (and a bench), or nothing at all.
   const [kit, setKit] = useState<TemplateKit | null>(null);
   const shown = TEMPLATES.filter((template) => (level === null || template.level === level) && fitsKit(templateKit(template), kit));
+
+  // A template's day kept in My workouts (Pro), to change as your own; its id once kept.
+  const saveDay = async (template: WorkoutTemplate, index: number): Promise<string | null> => {
+    const token = account.token;
+    if (!token) return null;
+    if (!billing.isPro) {
+      openPro('workouts');
+      return null;
+    }
+    const day = template.days[index]!;
+    const plan = { muscles: [], goal: null, gymName: null, items: day.items.map((item) => ({ ...item, uses: [], confirmed: false })), uncovered: [] };
+    const { workout } = await api.saveWorkout(token, { name: templateDayName(template, day).slice(0, 80), gymId: null, plan });
+    haptic.success();
+    return workout.id;
+  };
 
   const start = (template: WorkoutTemplate, index: number) => {
     const day = template.days[index]!;
@@ -156,6 +172,9 @@ export default function TemplatesScreen() {
           logged={log.status === 'ready' ? (log.sessions[0]?.id ?? '') : null}
           disabled={activeName !== null}
           onStart={(index) => start(template, index)}
+          onSave={account.token ? (index) => saveDay(template, index) : undefined}
+          proSave={!billing.isPro}
+          onOpen={(id) => router.push({ pathname: '/workouts/[id]', params: { id } })}
         />
       ))}
       <AskGymPal
@@ -184,10 +203,18 @@ function TemplateCard({
   disabled,
   onStart,
   onChange,
+  onSave,
+  proSave = false,
+  onOpen,
 }: {
   template: WorkoutTemplate;
   /** One of yours: a way to change it. */
   onChange?: () => void;
+  /** GymGO's: keeps the shown day in My workouts, to change as your own (Pro); its id once kept. */
+  onSave?: (index: number) => Promise<string | null>;
+  /** Saving is Pro and you're on Free: the button says so. */
+  proSave?: boolean;
+  onOpen?: (id: string) => void;
   next: number;
   /** The newest workout in your log, or null while it loads. */
   logged: string | null;
@@ -206,6 +233,8 @@ function TemplateCard({
     if (logged !== null) setPicked((now) => (now && now.logged === null ? { ...now, logged } : now));
   }, [logged]);
   const [open, setOpen] = useState(false);
+  // Each day kept in My workouts this visit, by its place: its id, or a problem.
+  const [kept, setKept] = useState<Record<number, string | 'saving' | 'failed'>>({});
   // A split of yours can lose a day while a later one was picked.
   const at = Math.min(day, template.days.length - 1);
   const shown = template.days[at]!;
@@ -282,6 +311,34 @@ function TemplateCard({
         disabled={disabled}
         onPress={() => onStart(at)}
       />
+      {onSave && (
+        <PrimaryButton
+          label={
+            kept[at] === 'saving'
+              ? 'Saving…'
+              : kept[at] && kept[at] !== 'failed'
+                ? 'Open in My workouts'
+                : proSave
+                  ? 'Save to my workouts · Pro'
+                  : 'Save to my workouts'
+          }
+          icon={kept[at] && kept[at] !== 'failed' && kept[at] !== 'saving' ? 'saved' : 'save'}
+          tone="quiet"
+          disabled={kept[at] === 'saving'}
+          onPress={async () => {
+            const now = kept[at];
+            if (now && now !== 'failed' && now !== 'saving') return onOpen?.(now);
+            setKept((all) => ({ ...all, [at]: 'saving' }));
+            const id = await onSave(at).catch(() => 'failed' as const);
+            setKept(({ [at]: _was, ...rest }) => (id ? { ...rest, [at]: id } : rest));
+          }}
+        />
+      )}
+      {kept[at] === 'failed' && (
+        <Txt variant="footnote" color={color.dangerInk}>
+          Couldn’t save it. Try again.
+        </Txt>
+      )}
     </Card>
   );
 }

@@ -22,6 +22,7 @@ import { useApp } from '@/lib/app-state';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { RECORD_WORD, recordHistory } from '@/lib/records';
 import {
+  averageRpe,
   ASSIST_METRICS,
   BODY_METRICS,
   EXERCISE_METRICS,
@@ -485,6 +486,8 @@ export default function ExerciseProgressScreen() {
         {done.slice(0, everyShown).map((session, index) => {
           const logged = session.exercises.find((item) => item.exerciseId === exerciseId)!;
           const summary = setsSummary(logged.sets, session.unit, addsWeight(exerciseId), exerciseId);
+          // How hard it felt, where you rated the sets (RPE, Workout settings): their average, to a half.
+          const rpe = averageRpe(logged.sets);
           // A trophy where it set a record, as Record history counts them.
           const records = recordsIn.get(session.id) ?? [];
           // Which workout it was in, and a tap to open it (app/feed/[id].tsx).
@@ -493,7 +496,7 @@ export default function ExerciseProgressScreen() {
               key={session.id}
               onPress={() => router.push({ pathname: '/feed/[id]', params: { id: session.id } })}
               accessibilityRole="link"
-              accessibilityLabel={`${dayLabel(session.finishedAt)}, ${session.name}: ${summary}.${records.length ? ` ${records.join(', ')}.` : ''} Open the workout`}
+              accessibilityLabel={`${dayLabel(session.finishedAt)}, ${session.name}: ${summary}.${rpe !== null ? ` RPE ${rpe}.` : ''}${records.length ? ` ${records.join(', ')}.` : ''} Open the workout`}
               style={({ pressed }) => [styles.row, index > 0 && styles.rowLine, pressed && { backgroundColor: color.fill }]}
             >
               <Txt variant="footnote" color={color.labelSecondary} style={styles.date}>
@@ -502,7 +505,7 @@ export default function ExerciseProgressScreen() {
               <View style={styles.flex}>
                 <Txt variant="subhead">{summary}</Txt>
                 <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
-                  {session.name}
+                  {rpe !== null ? `${session.name} · RPE ${rpe}` : session.name}
                 </Txt>
               </View>
               {records.length > 0 && (

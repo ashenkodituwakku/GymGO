@@ -12,6 +12,7 @@ import Animated, { interpolate, runOnJS, useAnimatedReaction, useAnimatedRef, us
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/lib/haptics';
 import { TabBarInset, useBottomClearance, useOverhang } from '@/lib/layout';
+import { useActiveSessionName } from '@/lib/activeSession';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
 import { GLASS_FADE, Glass, useGlassLevel } from './Glass';
@@ -37,6 +38,8 @@ export interface TabScroll {
   insetBottom: number;
 }
 export const TabScrollContext = createContext<TabScroll | null>(null);
+/** Room the workout bar needs under a tab's last card, past the usual gap. */
+const WORKOUT_BAR_ROOM = 44;
 export const useTabScroll = () => useContext(TabScrollContext);
 
 /**
@@ -129,6 +132,8 @@ function TabScreenInner({
   // Past the tab bar, plus any of the tab the phone has laid out below the screen.
   const { measureRef, onLayout, overhang } = useOverhang();
   const bottom = clearance + overhang;
+  // While a workout's going, its bar floats at the foot too (components/WorkoutBar.tsx): the last card scrolls clear of it.
+  const barRoom = useActiveSessionName() !== null ? WORKOUT_BAR_ROOM : 0;
   const top = insets.top + (Platform.OS === 'web' ? space[6] : space[3]);
   // Where the large title ends: once it has scrolled under the bar, the
   // compact title fades in on a strip of glass, as in iOS. Unknown until
@@ -230,7 +235,7 @@ function TabScreenInner({
         // The page scrolls under the floating tab bar, so it makes its own room
         // for it rather than letting iOS guess at insets.
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[styles.content, gap !== undefined && { gap }, { paddingTop: top, paddingBottom: bottom + space[8] + bottomExtra }]}
+        contentContainerStyle={[styles.content, gap !== undefined && { gap }, { paddingTop: top, paddingBottom: bottom + space[8] + bottomExtra + barRoom }]}
         // The scroll bar stops above the tab bar too (the clearance already counts the home indicator).
         scrollIndicatorInsets={{ bottom }}
         automaticallyAdjustsScrollIndicatorInsets={false}

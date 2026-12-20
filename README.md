@@ -576,7 +576,9 @@ first, with a filter for Beginner or Intermediate: **Beginner full body**
 lower** (4 days), the **Arnold split** (chest and back, shoulders and arms,
 legs) and a **Body-part split** (a muscle group a day, 5 days). Chips
 narrow them by level and by kit: **Dumbbells** (and a bench at most) or
-**No equipment**, worked out from each exercise's own kit. A
+**No equipment**, worked out from each exercise's own kit. **Save to my
+workouts** (Pro) keeps the day shown as one of My workouts, to change as
+your own. A
 superset's exercises are marked "Superset A · 1 of 2" with a bar down their
 side. Each takes turns through its days, so starting one gives you the day
 after the last you logged; any other day can be started too. They're general plans,
@@ -1249,7 +1251,8 @@ time's; **Update Push to match** keeps it at the day's heaviest set, and
 **Save to my workouts** from the summary keeps the weights you lifted. Its
 page lists **every time you've done it**, with a chart of the weight it
 moved each time, and an exercise's page lists the saved workouts it's in
-(**In my workouts**).
+(**In my workouts**). Where you rated your sets (RPE), each time on an
+exercise's page shows their average.
 Finish a saved workout differently (an exercise added or skipped, more or
 fewer sets, a new order) and the summary offers **Update Push to match**
 (Pro), saying what would change first.

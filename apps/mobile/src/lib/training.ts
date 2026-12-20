@@ -1021,3 +1021,13 @@ export function draftToLogged(items: Array<{ exerciseId: string; sets: DraftSet[
     }))
     .filter((item) => item.sets.length > 0);
 }
+
+/** The average RPE of an exercise's rated working sets, to the nearest half; null when none were rated. */
+export function averageRpe(sets: readonly LoggedSet[]): number | null {
+  const rated = workingSets(sets)
+    .map((set) => set.rpe)
+    .filter((rpe): rpe is number => typeof rpe === 'number');
+  if (rated.length === 0) return null;
+  return Math.round((rated.reduce((sum, rpe) => sum + rpe, 0) / rated.length) * 2) / 2;
+}
+

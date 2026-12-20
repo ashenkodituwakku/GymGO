@@ -164,6 +164,18 @@ describe('folders for saved workouts', () => {
     expect((await call('POST', '/api/workouts', me.token, { name: 'Odd', plan: withNotes(7) })).status).toBe(400);
   });
 
+  it('keeps a weight to lift on an exercise, in kilograms', async () => {
+    const me = await signUp();
+    pro(me.id);
+    const weighted = (weight: unknown) => ({ ...plan('bench-press'), items: [{ ...plan('bench-press').items[0], weight }] });
+    const made = await call('POST', '/api/workouts', me.token, { name: 'Heavy', plan: weighted(82.5) });
+    expect(made.status).toBe(201);
+    expect(made.body!.workout.plan.items[0].weight).toBe(82.5);
+    expect((await call('POST', '/api/workouts', me.token, { name: 'None', plan: weighted(null) })).body!.workout.plan.items[0].weight).toBeUndefined();
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Too much', plan: weighted(5000) })).status).toBe(400);
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Text', plan: weighted('heavy') })).status).toBe(400);
+  });
+
   it('takes a folder name of up to 40 characters, or none', () => {
     expect(cleanFolder('  Week   A ')).toBe('Week A');
     expect(cleanFolder('')).toBeNull();

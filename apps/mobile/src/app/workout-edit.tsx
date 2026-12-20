@@ -66,7 +66,7 @@ export default function WorkoutEditScreen() {
           const found = workouts.find((each) => each.id === id);
           if (!found) return setSaved('missing');
           setSaved(found);
-          const filled = { name: found.name, note: found.plan.note ?? '', items: found.plan.items.map(({ exerciseId, sets, reps, restSeconds, group, note }) => ({ exerciseId, sets, reps, restSeconds, ...(group ? { group } : {}), ...(note ? { note } : {}) })) };
+          const filled = { name: found.name, note: found.plan.note ?? '', items: found.plan.items.map(({ exerciseId, sets, reps, restSeconds, group, note, weight }) => ({ exerciseId, sets, reps, restSeconds, ...(group ? { group } : {}), ...(note ? { note } : {}), ...(weight ? { weight } : {}) })) };
           setGym({ id: found.gymId, name: found.plan.gymName });
           setDraft(filled);
           setOriginal(JSON.stringify(filled));

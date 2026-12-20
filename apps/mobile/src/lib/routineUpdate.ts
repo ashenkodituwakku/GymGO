@@ -6,7 +6,8 @@
  * exercise doesn't quietly drop it from the plan.
  *
  * An exercise kept keeps its reps, rest and kit from the plan; only its
- * sets follow the day (working sets: warm-ups aren't part of a plan). One
+ * sets follow the day (working sets: warm-ups aren't part of a plan), and
+ * its weight, where the plan sets one, becomes the day's heaviest. One
  * added takes its reps from what you did. A superset stays only where its
  * neighbours still share its letter.
  *
@@ -14,7 +15,7 @@
  */
 
 import type { SavedWorkoutPlan } from './api';
-import { workingSets, type LoggedExercise, type TrainingSession } from './training';
+import { toKg, workingSets, type LoggedExercise, type TrainingSession } from './training';
 
 type PlanItem = SavedWorkoutPlan['items'][number];
 
@@ -24,6 +25,8 @@ export interface RoutineChange {
   removed: number;
   /** Exercises kept whose number of sets changed. */
   sets: number;
+  /** Exercises kept with a weight in the plan that the day's heaviest set differs from. */
+  weights: number;
   moved: boolean;
 }
 
@@ -46,6 +49,14 @@ function repsFrom(logged: LoggedExercise): string {
   return reps.length ? range(reps) : '8–12';
 }
 
+/** The heaviest working set's weight, in kilograms, to the hundredth; null with no weight on it. */
+export function topWeightKg(logged: LoggedExercise, unit: TrainingSession['unit']): number | null {
+  const weights = workingSets(logged.sets)
+    .map((set) => set.weight)
+    .filter((weight): weight is number => weight !== null && weight > 0);
+  return weights.length ? Math.round(toKg(Math.max(...weights), unit) * 100) / 100 : null;
+}
+
 /** Each logged exercise paired with the plan item it came from (the first unused one with its id), or null if added. */
 function pair(plan: SavedWorkoutPlan, session: TrainingSession): Array<{ logged: LoggedExercise; from: number | null }> {
   const used = new Set<number>();
@@ -65,9 +76,14 @@ export function routineChange(plan: SavedWorkoutPlan, session: TrainingSession):
   const added = pairs.length - kept.length;
   const removed = plan.items.length - kept.length;
   const sets = kept.filter((entry) => workingSets(entry.logged.sets).length !== plan.items[entry.from!]!.sets).length;
+  const weights = kept.filter((entry) => {
+    const planned = plan.items[entry.from!]!.weight;
+    const top = topWeightKg(entry.logged, session.unit);
+    return planned !== undefined && top !== null && Math.abs(top - planned) >= 0.05;
+  }).length;
   const order = kept.map((entry) => entry.from!);
   const moved = order.some((at, index) => index > 0 && at < order[index - 1]!);
-  return { changed: added > 0 || removed > 0 || sets > 0 || moved, added, removed, sets, moved };
+  return { changed: added > 0 || removed > 0 || sets > 0 || weights > 0 || moved, added, removed, sets, weights, moved };
 }
 
 /** The saved workout as the day went, ready to send; null when there's nothing to keep or too much. */
@@ -77,7 +93,9 @@ export function routineFromSession(plan: SavedWorkoutPlan, session: TrainingSess
   const items: PlanItem[] = pairs.map(({ logged, from }) => {
     const sets = Math.min(10, Math.max(1, workingSets(logged.sets).length));
     if (from === null) return { exerciseId: logged.exerciseId, sets, reps: repsFrom(logged), restSeconds: 90, uses: [], confirmed: false };
-    return { ...plan.items[from]!, sets };
+    const planned = plan.items[from]!;
+    const top = planned.weight !== undefined ? topWeightKg(logged, session.unit) : null;
+    return { ...planned, sets, ...(top !== null ? { weight: top } : {}) };
   });
   // A superset only where a neighbour still shares the letter.
   const grouped = items.map((item, at) => {
@@ -97,6 +115,7 @@ export function changeLine(change: RoutineChange): string {
     change.added ? `${change.added} ${change.added === 1 ? 'exercise' : 'exercises'} added` : null,
     change.removed ? `${change.removed} not done` : null,
     change.sets ? `${change.sets} with different sets` : null,
+    change.weights ? `${change.weights} with new ${change.weights === 1 ? 'weight' : 'weights'}` : null,
     change.moved && !change.added && !change.removed ? 'a new order' : null,
   ].filter(Boolean);
   return parts.join(', ');

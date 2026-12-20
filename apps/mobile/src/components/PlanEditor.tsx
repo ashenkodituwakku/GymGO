@@ -7,7 +7,8 @@
  * own (lib/planEdit.ts keeps it tidy).
  */
 
-import { PLAN_ITEM_NOTE, cleanReps } from '@gymgo/domain';
+import { PLAN_ITEM_NOTE, PLAN_WEIGHT_MAX, cleanReps } from '@gymgo/domain';
+import { useApp } from '@/lib/app-state';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
@@ -15,8 +16,8 @@ import { haptic } from '@/lib/haptics';
 import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, withSets, type PlanItem } from '@/lib/planEdit';
 import { addAsGroup, groupName, groupOf, leaveGroup, supersetCandidates, supersetWith, tidyGroups } from '@/lib/supersets';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
-import { restLabel } from '@/lib/training';
-import { exerciseById, exerciseName } from '@/lib/workout';
+import { fromKg, parseWeight, restLabel, toKg, unitFor } from '@/lib/training';
+import { addsWeight, exerciseById, exerciseName, isAssisted, setMeasure } from '@/lib/workout';
 import { AddExercise, ExercisePicker } from './AddExercise';
 import { ChoiceSheet, askActionsNatively, type SheetAction } from './ChoiceSheet';
 import { ExerciseTile } from './ExerciseGlyph';
@@ -50,6 +51,10 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
   const [resting, setResting] = useState<number | null>(null);
   // The exercise whose note is being added (one with a note always shows its box).
   const [noting, setNoting] = useState<string | null>(null);
+  // A weight as it's typed, by exercise, until you leave the box: kept in kilograms, shown in your unit.
+  const [weightText, setWeightText] = useState<Record<string, string>>({});
+  const { prefs } = useApp();
+  const unit = unitFor(prefs.country);
   // An exercise's menu, and what it opened: Superset with…, Replace's picker, Reorder exercises.
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [pairing, setPairing] = useState<number | null>(null);
@@ -119,6 +124,9 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
         const group = groupOf(items, index);
         const repsOk = cleanReps(item.reps) !== null;
         const finisher = exercise?.cardio === true;
+        // A weight to lift: for sets counted in reps, not a hold, a carry or a move done with help.
+        const weighable = !finisher && setMeasure(item.exerciseId) === 'reps' && !isAssisted(item.exerciseId);
+        const shownWeight = weightText[item.exerciseId] ?? (item.weight ? String(Number(fromKg(item.weight, unit).toFixed(1))) : '');
         if (replacing === index) {
           return (
             <ExercisePicker
@@ -210,6 +218,38 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                     {item.restSeconds === 0 ? 'No rest' : restLabel(item.restSeconds)}
                   </Txt>
                 </Pressable>
+              </View>
+            )}
+            {weighable && (
+              <View style={styles.weightRow}>
+                <Txt variant="footnote" color={color.labelSecondary} style={styles.weightLabel}>
+                  Weight
+                </Txt>
+                <Input
+                  value={shownWeight}
+                  onChangeText={(typed) => {
+                    setWeightText((now) => ({ ...now, [item.exerciseId]: typed }));
+                    const value = parseWeight(typed.replace(',', '.'));
+                    if (typed.trim() === '') at(index, { weight: undefined });
+                    else if (typeof value === 'number' && value > 0 && toKg(value, unit) <= PLAN_WEIGHT_MAX) at(index, { weight: Math.round(toKg(value, unit) * 100) / 100 });
+                  }}
+                  onBlur={() =>
+                    setWeightText((now) => {
+                      const { [item.exerciseId]: _left, ...rest } = now;
+                      return rest;
+                    })
+                  }
+                  placeholder="Any"
+                  placeholderTextColor={color.labelTertiary}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                  maxLength={7}
+                  style={styles.weight}
+                  accessibilityLabel={`${name}: weight to lift, in ${unit}${addsWeight(item.exerciseId) ? ', added to your body weight' : ''}. Leave it blank for none`}
+                />
+                <Txt variant="footnote" color={color.labelSecondary}>
+                  {addsWeight(item.exerciseId) ? `${unit} added` : unit}
+                </Txt>
               </View>
             )}
             {/* A note on it in this plan ("seat on 4"), shown when you train it. */}
@@ -344,6 +384,9 @@ const styles = themed(() =>
     small: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
     smallOff: { opacity: 0.5 },
     dose: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[2] },
+    weightRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+    weightLabel: { minWidth: 52 },
+    weight: { width: 84, height: 40, borderRadius: radius.sm, backgroundColor: color.fill, textAlign: 'center', fontSize: 16, color: color.label, ...face('semibold') },
     stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     sets: { minWidth: 22, textAlign: 'center' },
     reps: { width: 84, height: 40, borderRadius: radius.sm, backgroundColor: color.fill, textAlign: 'center', fontSize: 16, color: color.label, ...face('semibold') },

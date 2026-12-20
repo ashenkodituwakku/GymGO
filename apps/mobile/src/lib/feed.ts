@@ -7,7 +7,9 @@
  */
 
 import { againPlan } from './again';
-import { exerciseById, exerciseName, muscleLabel, type Muscle } from './workout';
+import { exerciseById, exerciseName, isAssisted, muscleLabel, type Muscle } from './workout';
+import { topWeightKg } from './routineUpdate';
+import { PLAN_WEIGHT_MAX } from '@gymgo/domain';
 import { distanceLabel, durationLabel, formatWeight, fromKg, isTimedSet, repsWords, secondsLabel, timedSetLine, workingSets, type LoggedSet, type NewRecord, type WeightUnit, weightShown } from './training';
 import { RECORD_WORD } from './records';
 import type { FeedItem, FeedPerson, HeadToHeadBest } from './api';
@@ -182,7 +184,12 @@ export function friendWorkoutPlan(item: Pick<FeedItem, 'name' | 'exercises' | 'u
   // A friend's own exercises are theirs alone; yours (saving your own workout) stay.
   const plan = againPlan({ ...item, workoutId: null, gymId: null, exercises: keepOwn ? item.exercises : item.exercises.filter((exercise) => !exercise.exerciseId.startsWith('mine-')) });
   if (!plan || plan.items.length === 0) return null;
-  const items = plan.items.slice(0, 12).map((entry) => ({ ...entry, sets: Math.min(10, Math.max(1, entry.sets)), reps: entry.reps.slice(0, 20), uses: [] as string[], confirmed: false }));
+  // Your own workout keeps the weights you lifted (each exercise's heaviest set), to start from next time; a friend's doesn't.
+  const items = plan.items.slice(0, 12).map((entry) => {
+    const logged = keepOwn ? item.exercises.find((each) => each.exerciseId === entry.exerciseId) : undefined;
+    const weight = logged && !isAssisted(entry.exerciseId) ? topWeightKg(logged, item.unit) : null;
+    return { ...entry, sets: Math.min(10, Math.max(1, entry.sets)), reps: entry.reps.slice(0, 20), uses: [] as string[], confirmed: false, ...(weight !== null && weight <= PLAN_WEIGHT_MAX ? { weight } : {}) };
+  });
   const muscles = muscleSplit(item.exercises)
     .slice(0, 4)
     .map((part) => part.muscle);

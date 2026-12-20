@@ -18,7 +18,7 @@ import { haptic } from '@/lib/haptics';
 import { libraryTitle, startSavedWorkout, workoutFromSaved } from '@/lib/savedWorkouts';
 import { packRoutine, routineLink } from '@/lib/routineLink';
 import { shareWorkoutLink } from '@/lib/actions';
-import { unitFor } from '@/lib/training';
+import { formatWeight, fromKg, unitFor } from '@/lib/training';
 import { color, radius, space, themed } from '@/lib/theme';
 import { GOALS, MUSCLES, muscleLabel, workoutText, type Goal, type Muscle } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -173,6 +173,7 @@ export default function SavedWorkoutScreen() {
             confirmed={item.confirmed}
             forGym={saved.gymId !== null}
             note={item.note}
+            weight={item.weight ? formatWeight(Number(fromKg(item.weight, unitFor(prefs.country)).toFixed(1)), unitFor(prefs.country)) : undefined}
           />
         ))}
         {missing > 0 && (

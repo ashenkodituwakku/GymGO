@@ -15,7 +15,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { MilestonesCard, MuscleBalanceCard, WeekCard } from '@/components/TrainingInsights';
 import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
-import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
+import { PrimaryButton, Segmented, Txt, LiveLine } from '@/components/ui';
 import { Group, Row, RowChevron, TILE } from '@/components/ios';
 import { ListSkeleton } from '@/components/Skeleton';
 import { focusNextWhenGone } from '@/lib/focusNext';
@@ -58,6 +58,7 @@ import { ScreenOptions } from '@/components/ScreenOptions';
 import { BodyWeightCard } from '@/components/BodyWeightCard';
 import { RecoveryMap } from '@/components/RecoveryMap';
 import { RECORD_WORD, recentRecords } from '@/lib/records';
+import { forgetWorkoutPhotos } from '@/lib/workoutPhotos';
 import { MainExercises } from '@/components/MainExercises';
 import { LIMITED } from '@/lib/limited';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
@@ -102,7 +103,23 @@ export default function ProgressScreen() {
   // Your week as a picture to share: this week's, or last week's until this one has something.
   const { gyms } = useCollection();
   const recap = useMemo(() => weekRecap(log.sessions, gyms), [log.sessions, gyms]);
-  const records = useMemo(() => [...personalRecords(log.sessions)].sort((a, b) => b[1].sessions - a[1].sessions || nameOf(a[0]).localeCompare(nameOf(b[0]))), [log.sessions]);
+  // Your records, the ones you do most first; or the ones done lately, or A to Z.
+  const [recordOrder, setRecordOrder] = useState<'most' | 'recent' | 'name'>('most');
+  const records = useMemo(() => {
+    const last = new Map<string, number>();
+    for (const session of log.sessions) {
+      const at = Date.parse(session.finishedAt);
+      for (const logged of session.exercises) if (at > (last.get(logged.exerciseId) ?? 0)) last.set(logged.exerciseId, at);
+    }
+    const byName = (a: string, b: string) => nameOf(a).localeCompare(nameOf(b));
+    return [...personalRecords(log.sessions)].sort((a, b) =>
+      recordOrder === 'name'
+        ? byName(a[0], b[0])
+        : recordOrder === 'recent'
+          ? (last.get(b[0]) ?? 0) - (last.get(a[0]) ?? 0) || byName(a[0], b[0])
+          : b[1].sessions - a[1].sessions || byName(a[0], b[0]),
+    );
+  }, [log.sessions, recordOrder]);
   // History, or what a search of it finds (by name, gym, note or exercise).
   const [query, setQuery] = useState('');
   const found = useMemo(() => (query.trim() ? log.sessions.filter((session) => matchesWorkout(session, query)) : null), [log.sessions, query]);
@@ -363,6 +380,17 @@ export default function ProgressScreen() {
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
             YOUR RECORDS
           </Txt>
+          {records.length > 3 && (
+            <Segmented
+              options={[
+                { value: 'most', label: 'Most done' },
+                { value: 'recent', label: 'Recent' },
+                { value: 'name', label: 'A to Z' },
+              ]}
+              value={recordOrder}
+              onChange={setRecordOrder}
+            />
+          )}
           <Animated.View layout={GLIDE} style={styles.group}>
             {records.map(([exerciseId, record], index) => {
               const best = record.heaviestSet;
@@ -496,6 +524,7 @@ export default function ProgressScreen() {
                       onToggle={() => setOpen(open === session.id ? null : session.id)}
                       onDelete={async () => {
                         await api.deleteTraining(token, session.id);
+                        void forgetWorkoutPhotos(session.id);
                         log.remove(session.id);
                       }}
                     />

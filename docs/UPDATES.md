@@ -9,6 +9,21 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 339 · Weights in your saved workouts, photos on a workout, records sorted
+
+*20 Dec 2026 · the commit "Weights in saved workouts, workout photos, sort your records"*
+
+1. **A weight on each exercise in a saved workout.** Make your own (and a split's day) has a Weight box under each exercise counted in reps (not a hold, a carry or a move done with help): in your unit, blank for none, kept in kilograms. When you train it, its weight boxes start from it, ahead of the aim and last time's. The workout's page shows it beside sets, reps and rest ("62.5 kg"). **Update Push to match** now also keeps it at the day's heaviest working set ("1 with new weight"), and **Save to my workouts** on the summary keeps the weights you lifted, each exercise's heaviest set (a friend's workout saved from the feed doesn't take theirs). The server and the shared rules take `weight` on a plan's exercise: above 0 and up to 1,000 kg.
+2. **Photos on a workout.** Your own workout's page and the summary after you finish have Photos: up to 4 pictures from it, made 1,200 pixels across at most as fresh JPEGs without the original's details, kept on this device only, like progress photos. Never uploaded, never in the feed or shown to friends. Tap one to see it large, or remove it; deleting the workout removes its photos too (lib/workoutPhotos.ts).
+3. **Your records, sorted** Most done (as before), Recent (done lately) or A to Z, once there are more than 3.
+
+- Collars on the plate calculator were looked at and left out: not something the training app it's modelled on has.
+- Checked:
+  - domain 213, server 467 and app 899 tests (new: a plan weight kept to the hundredth, none, 0, over 1,000 or text turned down, on the server and in the shared rules; Update to match taking the day's heaviest where the plan has a weight; 135 lb kept as 61.23 kg; your own workout's weights kept on saving and a friend's not; photos kept clean, up to 4, added and forgotten with the workout), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b339.mjs): records sorted three ways; 62.5 kg typed for bench press, saved, shown on the workout's page and as the first set's weight in the workout (then put back); a photo added from a file to a workout, opened and removed;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone, where Add photo opens the phone's photo library.
+
 ## Update 338 · A bar back to your workout, recent records, notes on exercises
 
 *20 Dec 2026 · the commit "Workout bar, recent records, body map on muscle splits, muscle radar, exercise notes in saved workouts"*

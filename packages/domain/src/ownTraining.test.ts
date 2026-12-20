@@ -106,6 +106,17 @@ describe('a split of your own', () => {
     expect(with_(5)).toMatchObject({ ok: false });
   });
 
+  it('keeps a weight to lift in kilograms, above 0 and up to 1,000', () => {
+    const with_ = (weight: unknown) => cleanPlanItems([{ exerciseId: 'bench-press', sets: 3, reps: '8', restSeconds: 60, weight }], 'Upper');
+    const kept = with_(61.234);
+    expect(kept.ok && kept.value[0]!.weight).toBe(61.23);
+    const none = with_(null);
+    expect(none.ok && 'weight' in none.value[0]!).toBe(false);
+    expect(with_(0)).toMatchObject({ ok: false, problem: 'Upper, exercise 1: a weight of up to 1,000 kg.' });
+    expect(with_(1001)).toMatchObject({ ok: false });
+    expect(with_('60')).toMatchObject({ ok: false });
+  });
+
   it('says what’s wrong, naming the day and exercise', () => {
     const problem = (input: unknown) => {
       const result = cleanSplit(input);

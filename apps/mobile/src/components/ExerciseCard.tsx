@@ -34,6 +34,7 @@ export function ExerciseCard({
   onLink,
   onUnlink,
   note,
+  weight,
 }: {
   index: number;
   exercise: Exercise;
@@ -54,6 +55,8 @@ export function ExerciseCard({
   onUnlink?: () => void;
   /** Your note on it in this plan. */
   note?: string;
+  /** The weight the plan sets for it, as written ("60 kg"). */
+  weight?: string;
 }) {
   const muscles = exercise.primary.map(muscleLabel).join(' · ');
   return (
@@ -81,7 +84,7 @@ export function ExerciseCard({
         </Txt>
       ) : (
         <>
-          <Specs sets={sets} reps={reps} restSeconds={restSeconds} />
+          <Specs sets={sets} reps={reps} restSeconds={restSeconds} weight={weight} />
           <Txt variant="footnote" color={color.labelSecondary}>
             {exercise.cue}
           </Txt>
@@ -105,16 +108,17 @@ export function ExerciseCard({
 const PLAN_REPS = 3;
 
 /** Sets, reps and rest side by side, the numbers large. */
-export function Specs({ sets, reps, restSeconds }: { sets: number; reps: string; restSeconds: number }) {
+export function Specs({ sets, reps, restSeconds, weight }: { sets: number; reps: string; restSeconds: number; weight?: string }) {
   // A hold's or a carry's second number is a time or a distance, not reps.
   const measure = repsMeasure(reps);
   const cells = [
     { value: String(sets), label: sets === 1 ? 'set' : 'sets' },
     { value: reps, label: measure.label },
+    ...(weight ? [{ value: weight, label: 'weight' }] : []),
     { value: restSeconds ? restLabel(restSeconds) : 'None', label: 'rest' },
   ];
   return (
-    <View style={styles.specs} accessible accessibilityLabel={`${sets} ${cells[0]!.label} of ${measure.spoken}${restSeconds ? `, ${restSeconds} seconds rest` : ''}`}>
+    <View style={styles.specs} accessible accessibilityLabel={`${sets} ${cells[0]!.label} of ${measure.spoken}${weight ? ` at ${weight}` : ''}${restSeconds ? `, ${restSeconds} seconds rest` : ''}`}>
       {cells.map((cell, at) => (
         <View key={cell.label} style={[styles.spec, at > 0 && styles.specLine]}>
           <Txt variant="headline" style={styles.specValue} numberOfLines={1}>

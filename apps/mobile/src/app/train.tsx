@@ -33,6 +33,7 @@ import { againPlan, emptyWorkoutName } from '@/lib/again';
 import { addedPlan, agoLabel, daysAgo, recentExercises } from '@/lib/exerciseLibrary';
 import { AddExercise, ExercisePicker } from '@/components/AddExercise';
 import { MuscleBars } from '@/components/MuscleSplit';
+import { WorkoutPhotos } from '@/components/WorkoutPhotos';
 import { PlanNote } from '@/components/PlanNote';
 import { friendWorkoutPlan, muscleSplit } from '@/lib/feed';
 import { ApiError, api, apiBase, type SavedWorkout } from '@/lib/api';
@@ -1084,7 +1085,9 @@ const ExerciseLog = memo(function ExerciseLog({
   const lastWeight = typedWeight(last?.sets.find((set) => set.weight)?.weight ?? null);
   const targetWeight = typedWeight(target?.weight ?? null);
   // An assisted move's aim of no help ("Try it with none") leaves the box blank, not last time's help.
-  const weightGuess = assisted && target ? targetWeight : (targetWeight ?? (lastWeight !== null && last ? Number(fromKg(toKg(lastWeight, last.unit), unit).toFixed(1)) : null));
+  // The saved workout's weight for it comes first, as you set it there; then the aim, then last time's.
+  const planWeight = item.weight && !assisted ? Number(fromKg(item.weight, unit).toFixed(1)) : null;
+  const weightGuess = planWeight ?? (assisted && target ? targetWeight : (targetWeight ?? (lastWeight !== null && last ? Number(fromKg(toKg(lastWeight, last.unit), unit).toFixed(1)) : null)));
   const repsGuess = target?.reps ?? repRange(item.reps)?.low ?? null;
   // By the clock or the tape, what a set stands for until you type: last time's at the same place,
   // else the nearest set above this time, else the plan's ("30–45 s" → 0:30).
@@ -2225,6 +2228,8 @@ function Summary({
       <View style={styles.noteCard}>
         <SessionNote session={session} />
       </View>
+      {/* Photos from it, kept on this device (components/WorkoutPhotos.tsx). */}
+      <WorkoutPhotos sessionId={session.id} name={session.name} />
       {/* GymGO Max: GymPal's take on this workout, when asked (components/CoachNote.tsx). */}
       <CoachNote sessionId={session.id} />
       <View style={styles.finish}>

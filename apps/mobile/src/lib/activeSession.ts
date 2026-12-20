@@ -25,6 +25,8 @@ export interface ActiveItem {
   group?: string;
   /** The plan's note on it ("seat on 4"), shown under its name. */
   note?: string;
+  /** The plan's weight for it, in kilograms: what its weight boxes start from. */
+  weight?: number;
 }
 
 export interface ActiveSession {
@@ -81,7 +83,7 @@ export function startSession(plan: {
   gymId: string | null;
   gymName: string | null;
   unit: WeightUnit;
-  items: Array<{ exerciseId: string; sets: number; reps: string; restSeconds: number; group?: string; note?: string }>;
+  items: Array<{ exerciseId: string; sets: number; reps: string; restSeconds: number; group?: string; note?: string; weight?: number }>;
   note?: string | null;
 }): void {
   loaded = true;
@@ -100,6 +102,7 @@ export function startSession(plan: {
       restSeconds: item.restSeconds,
       ...(item.group ? { group: item.group } : {}),
       ...(item.note ? { note: item.note } : {}),
+      ...(item.weight ? { weight: item.weight } : {}),
       sets: Array.from({ length: Math.max(1, item.sets) }, () => ({ weight: '', reps: '', done: false })),
     })),
     restEndsAt: null,

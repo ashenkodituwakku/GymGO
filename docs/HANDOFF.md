@@ -767,6 +767,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Plan weights and workout photos** (20 Dec, Update 339). A plan
+  exercise's `weight` is kilograms, whatever unit you see: the editor
+  converts as you type and the workout converts back into the session's
+  unit. It comes first in the weight guess (before the aim), so Update to
+  match is what keeps it current. Workout photos share the progress
+  photos' vault (same file names by id) and `pickAndKeepPhoto`; the list
+  per workout is device-only, and Progress's delete forgets them. If
+  another place ever deletes a logged workout, call `forgetWorkoutPhotos`
+  there too.
 - **Workout bar and exercise notes** (20 Dec, Update 338). WorkoutBar
   reads `useActiveSessionClock`, cached on name, start and rest only, and
   ticks itself once a second, so nothing under it redraws. It works out

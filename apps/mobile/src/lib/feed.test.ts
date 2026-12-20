@@ -125,6 +125,14 @@ describe('a friend’s workout, to keep', () => {
     expect(kept.plan.items[0]!.sets).toBe(10);
     expect(kept.plan.items[1]).toMatchObject({ sets: 3, reps: '8', uses: [], confirmed: false });
   });
+  it('keeps the weights you lifted when it’s your own workout, and not a friend’s', () => {
+    const workout = { id: 'w', name: 'Push', unit: 'lb' as const, startedAt: '2026-11-23T10:00:00Z', finishedAt: '2026-11-23T11:00:00Z', exercises: [
+      { exerciseId: 'bench-press', sets: [{ weight: 95, reps: 10, kind: 'warmup' as const }, { weight: 135, reps: 8 }, { weight: 145, reps: 6 }] },
+      { exerciseId: 'push-up', sets: [{ weight: null, reps: 20 }] },
+    ] };
+    expect(friendWorkoutPlan(workout, { keepOwn: true })!.plan.items.map((item) => item.weight ?? null)).toEqual([65.77, null]);
+    expect(friendWorkoutPlan(workout)!.plan.items.map((item) => item.weight ?? null)).toEqual([null, null]);
+  });
   it('is nothing when only their own exercises are in it', () => {
     expect(friendWorkoutPlan({ id: 'w', name: 'Mine', unit: 'kg', startedAt: '2026-11-23T10:00:00Z', finishedAt: '2026-11-23T11:00:00Z', exercises: [{ exerciseId: 'mine-abcdefghij', sets: [{ weight: 10, reps: 10 }] }] })).toBeNull();
   });

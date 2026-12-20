@@ -189,6 +189,8 @@ import {
   cleanCollectedGym,
   mergeCollectedGym,
   isDoneSet,
+  cleanPlanWeight,
+  PLAN_WEIGHT_MAX,
   type CollectedGym,
 } from '@gymgo/domain';
 import {
@@ -493,7 +495,10 @@ function cleanWorkoutPlan(input: unknown) {
       itemNote = item.note.replace(/\s+/g, ' ').trim() || null;
       if (itemNote && itemNote.length > MAX_ITEM_NOTE) throw new HttpError(400, `Keep a note on an exercise to ${MAX_ITEM_NOTE} characters.`);
     }
-    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}) };
+    // The weight to lift, in kilograms (the app's lib/planEdit.ts): what its weight boxes start from.
+    const weight = cleanPlanWeight(item.weight);
+    if (weight === 'bad') throw new HttpError(400, `Give an exercise’s weight as up to ${PLAN_WEIGHT_MAX.toLocaleString('en')} kg.`);
+    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}), ...(weight !== null ? { weight } : {}) };
   });
   // Your notes on it (seat heights, cues, how to progress): shown when you train it. Blank is none.
   let note: string | null = null;

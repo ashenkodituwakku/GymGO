@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SavedWorkoutPlan } from './api';
-import { changeLine, routineChange, routineFromSession } from './routineUpdate';
+import { changeLine, routineChange, routineFromSession, topWeightKg } from './routineUpdate';
 import type { TrainingSession } from './training';
 
 const plan: SavedWorkoutPlan = {
@@ -31,7 +31,7 @@ const day = (exercises: TrainingSession['exercises']): TrainingSession => ({
 describe('updating a saved workout to match the day', () => {
   it('sees nothing to change when the day followed the plan', () => {
     const same = day(plan.items.map((item) => ({ exerciseId: item.exerciseId, sets: [set(40, 30, { kind: 'warmup' }), set(60, 8), set(60, 8), set(60, 8)] })));
-    expect(routineChange(plan, same)).toEqual({ changed: false, added: 0, removed: 0, sets: 0, moved: false });
+    expect(routineChange(plan, same)).toEqual({ changed: false, added: 0, removed: 0, sets: 0, weights: 0, moved: false });
   });
 
   it('counts an exercise added, one not done and sets that changed, and says so', () => {
@@ -41,7 +41,7 @@ describe('updating a saved workout to match the day', () => {
       { exerciseId: 'dips', sets: [set(0, 10), set(0, 8)] },
     ]);
     const change = routineChange(plan, different);
-    expect(change).toEqual({ changed: true, added: 1, removed: 1, sets: 1, moved: false });
+    expect(change).toEqual({ changed: true, added: 1, removed: 1, sets: 1, weights: 0, moved: false });
     expect(changeLine(change)).toBe('1 exercise added, 1 not done, 1 with different sets');
   });
 
@@ -74,4 +74,22 @@ describe('updating a saved workout to match the day', () => {
   it('has nothing to keep from a day with no working sets', () => {
     expect(routineFromSession(plan, day([{ exerciseId: 'bench-press', sets: [set(40, 10, { kind: 'warmup' })] }]))).toBeNull();
   });
+
+  it('keeps a plan’s weights current: the day’s heaviest set where the plan sets one, none where it doesn’t', () => {
+    const weighted = { ...plan, items: [{ ...plan.items[0]!, weight: 60 }, plan.items[1]!, plan.items[2]!] } as SavedWorkoutPlan;
+    const heavier = day([
+      { exerciseId: 'bench-press', sets: [set(40, 10, { kind: 'warmup' }), set(62.5, 8), set(62.5, 8), set(60, 8)] },
+      { exerciseId: 'incline-db', sets: [set(20, 10), set(20, 10), set(20, 10)] },
+      { exerciseId: 'cable-fly', sets: [set(15, 12), set(15, 12), set(15, 12)] },
+    ]);
+    const change = routineChange(weighted, heavier);
+    expect(change).toMatchObject({ changed: true, weights: 1, sets: 0 });
+    expect(changeLine(change)).toBe('1 with new weight');
+    const next = routineFromSession(weighted, heavier)!;
+    expect(next.items.map((item) => item.weight ?? null)).toEqual([62.5, null, null]);
+    // In pounds, kept in kilograms.
+    expect(topWeightKg({ exerciseId: 'bench-press', sets: [set(135, 5)] }, 'lb')).toBe(61.23);
+    expect(topWeightKg({ exerciseId: 'pull-up', sets: [{ weight: null, reps: 8 }] }, 'kg')).toBeNull();
+  });
 });
+

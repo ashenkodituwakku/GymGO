@@ -414,6 +414,8 @@ export interface PlannedExercise {
   group?: string;
   /** Your note on it in this plan ("seat on 4"), shown when you train it. */
   note?: string;
+  /** The weight to lift, in kilograms, set in the plan. */
+  weight?: number;
 }
 
 export interface Workout {

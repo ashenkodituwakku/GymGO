@@ -48,10 +48,12 @@ const today = () => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-/** Picks one from your photos and keeps it; 'cancelled', 'full' or 'failed' otherwise. */
-export async function addProgressPhoto(): Promise<ProgressPhoto | 'cancelled' | 'full' | 'failed'> {
-  await progressPhotos.ready();
-  if (progressPhotos.get().length >= MAX_PROGRESS_PHOTOS) return 'full';
+/**
+ * Picks a picture from your photos, makes it 1,200 pixels across at most as
+ * a fresh JPEG (none of the original's metadata) and keeps it on this
+ * device; its id, or 'cancelled' or 'failed'. Workout photos use it too.
+ */
+export async function pickAndKeepPhoto(): Promise<string | 'cancelled' | 'failed'> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1, exif: false });
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return 'cancelled';
@@ -61,13 +63,21 @@ export async function addProgressPhoto(): Promise<ProgressPhoto | 'cancelled' | 
     const image = await context.renderAsync();
     const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    if (!(await keepPhoto(id, saved))) return 'failed';
-    const photo = { id, addedOn: today(), note: '' };
-    progressPhotos.update((now) => [...now, photo]);
-    return photo;
+    return (await keepPhoto(id, saved)) ? id : 'failed';
   } catch {
     return 'failed';
   }
+}
+
+/** Picks one from your photos and keeps it; 'cancelled', 'full' or 'failed' otherwise. */
+export async function addProgressPhoto(): Promise<ProgressPhoto | 'cancelled' | 'full' | 'failed'> {
+  await progressPhotos.ready();
+  if (progressPhotos.get().length >= MAX_PROGRESS_PHOTOS) return 'full';
+  const id = await pickAndKeepPhoto();
+  if (id === 'cancelled' || id === 'failed') return id;
+  const photo = { id, addedOn: today(), note: '' };
+  progressPhotos.update((now) => [...now, photo]);
+  return photo;
 }
 
 export async function removeProgressPhoto(id: string): Promise<void> {

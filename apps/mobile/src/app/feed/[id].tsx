@@ -40,6 +40,7 @@ import { addsWeight } from '@/lib/workout';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { MaxBadge } from '@/components/MaxBadge';
 import { MuscleBars } from '@/components/MuscleSplit';
+import { WorkoutPhotos } from '@/components/WorkoutPhotos';
 
 const MAX_COMMENT = 300;
 
@@ -317,6 +318,8 @@ export default function FeedWorkoutScreen() {
               <MuscleBars split={split} figures />
             </Card>
           )}
+          {/* Your own: photos from it, kept on this device (components/WorkoutPhotos.tsx). */}
+          {item.you && <WorkoutPhotos sessionId={item.id} name={item.name} />}
 
           {/* Do it yourself, or see how you stack up. */}
           {!item.you && (

@@ -846,7 +846,10 @@ workouts go to your log.
   workouts** finds them by name, gym, your note or an exercise. The
   summary after you finish says which workout it was ("Your 25th
   workout"). **Recent records** lists the latest records you've broken
-  across every exercise. While a workout's going, a bar at the foot of
+  across every exercise; **Your records** sorts by Most done, Recent or A
+  to Z. **Photos** on your own workout's page and the summary after you
+  finish keep up to 4 pictures from it on this device only (never
+  uploaded, never shown to friends); deleting the workout deletes them. While a workout's going, a bar at the foot of
   every other screen shows its name, its time and the rest you're on; tap
   it to go back. Edit changes a logged
   workout in place: its name, how many minutes it took, kg or lb, and
@@ -1237,7 +1240,11 @@ later goes on top. Free too, as it's tidying. A saved workout's page (and
 a shared one's) shows **Muscles it works**: each muscle's share of its
 planned sets, on the body too. **Add note** on an exercise in Make your
 own (or a split's day) keeps a note on it for that workout ("seat on 4",
-up to 200 characters), shown on its page and under it while you train.
+up to 200 characters), shown on its page and under it while you train. A
+**Weight** on an exercise there (optional, in your unit, kept in kilograms)
+is what its weight boxes start from when you train it, ahead of last
+time's; **Update Push to match** keeps it at the day's heaviest set, and
+**Save to my workouts** from the summary keeps the weights you lifted.
 Finish a saved workout differently (an exercise added or skipped, more or
 fewer sets, a new order) and the summary offers **Update Push to match**
 (Pro), saying what would change first.

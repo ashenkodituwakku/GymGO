@@ -23,6 +23,8 @@ export interface ActiveItem {
   muscle?: Muscle;
   /** Its superset or circuit: neighbours sharing a letter (lib/supersets.ts). */
   group?: string;
+  /** The plan's note on it ("seat on 4"), shown under its name. */
+  note?: string;
 }
 
 export interface ActiveSession {
@@ -79,7 +81,7 @@ export function startSession(plan: {
   gymId: string | null;
   gymName: string | null;
   unit: WeightUnit;
-  items: Array<{ exerciseId: string; sets: number; reps: string; restSeconds: number; group?: string }>;
+  items: Array<{ exerciseId: string; sets: number; reps: string; restSeconds: number; group?: string; note?: string }>;
   note?: string | null;
 }): void {
   loaded = true;
@@ -97,6 +99,7 @@ export function startSession(plan: {
       reps: item.reps,
       restSeconds: item.restSeconds,
       ...(item.group ? { group: item.group } : {}),
+      ...(item.note ? { note: item.note } : {}),
       sets: Array.from({ length: Math.max(1, item.sets) }, () => ({ weight: '', reps: '', done: false })),
     })),
     restEndsAt: null,
@@ -150,6 +153,26 @@ export function sessionGlance(session: ActiveSession | null): SessionGlance | nu
   const key = `${setsDone}|${session.name}`;
   if (key !== glanceCache.key) glanceCache = { key, value: { name: session.name, setsDone } };
   return glanceCache.value;
+}
+
+/** What the workout bar shows on other screens: the name, when it started and when the rest you're on ends. */
+export interface SessionClock {
+  name: string;
+  startedAt: string;
+  restEndsAt: number | null;
+}
+
+let clockCache: { key: string | null; value: SessionClock | null } = { key: null, value: null };
+
+/** The same clock object until the name, start or rest change: not redrawn with each number typed or set ticked. */
+export function sessionClock(session: ActiveSession | null): SessionClock | null {
+  const key = session ? `${session.name}|${session.startedAt}|${session.restEndsAt ?? ''}` : null;
+  if (key !== clockCache.key) clockCache = { key, value: session ? { name: session.name, startedAt: session.startedAt, restEndsAt: session.restEndsAt } : null };
+  return clockCache.value;
+}
+
+export function useActiveSessionClock(): SessionClock | null {
+  return useSyncExternalStore(subscribe, () => sessionClock(current), () => null);
 }
 
 /**

@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Pressable, Pressy } from './motion';
 import { contrastFill } from '@/lib/contrastFill';
 import { rovingDays } from '@/lib/roving';
@@ -16,6 +16,7 @@ import {
   goalStreak,
   milestones,
   BALANCE_PERIODS,
+  groupSets,
   muscleBalanceWithBefore,
   sessionsOnDay,
   trainingCalendar,
@@ -31,6 +32,7 @@ import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
 import { SmallFigures } from './MuscleFigures';
+import { MuscleRadar } from './MuscleRadar';
 import { Segmented, Txt } from './ui';
 import { mix } from '@/lib/looks';
 import type { Muscle } from '@/lib/workout';
@@ -384,7 +386,6 @@ export function MuscleBalanceCard({ sessions, isPro, onPro, now }: { sessions: T
   const weekStart = firstWeekday();
   const { now: balance, before } = useMemo(() => muscleBalanceWithBefore(sessions, days, at === undefined ? new Date() : new Date(at)), [sessions, days, at]);
   const weeks = useMemo(() => (open ? weeklyMuscleSets(sessions, open, 12, at === undefined ? new Date() : new Date(at)) : null), [sessions, open, at, weekStart]);
-  const window = useWindowDimensions();
   if (!isPro) {
     return (
       <ProOffer
@@ -424,8 +425,10 @@ export function MuscleBalanceCard({ sessions, isPro, onPro, now }: { sessions: T
         </Txt>
       ) : (
         <>
+          {/* On the body, and by group against the span before (side by side where there's room). */}
           <View style={styles.map}>
-            <SmallFigures width={window.width < 360 ? 56 : 66} fillFor={shade} />
+            <SmallFigures width={48} fillFor={shade} />
+            <MuscleRadar now={groupSets(balance)} before={compared ? groupSets(before) : null} />
           </View>
           <View style={styles.bars}>
             {trained.map((item) => {
@@ -575,7 +578,7 @@ const styles = themed(() =>
     barValue: { width: 34, textAlign: 'right', fontVariant: ['tabular-nums'] },
     barChange: { width: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
     barBlock: { gap: space[2] },
-    map: { alignItems: 'center' },
+    map: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space[2] },
     readout: { fontVariant: ['tabular-nums'] },
     weeks: { gap: space[1], padding: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.fill },
     weekCols: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 56 },

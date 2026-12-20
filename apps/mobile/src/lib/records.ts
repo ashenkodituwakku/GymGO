@@ -82,3 +82,26 @@ export function recordHistory(sessions: readonly TrainingSession[], exerciseId: 
   }
   return moments.reverse().slice(0, limit);
 }
+
+export interface RecentRecord extends RecordMoment {
+  exerciseId: string;
+}
+
+/**
+ * Your latest records across every exercise, newest first: one for each
+ * exercise in a workout (its best kind, as the finish screen picks), from
+ * the log's records in one pass (recordsTimeline).
+ */
+export function recentRecords(sessions: readonly TrainingSession[], timeline: ReadonlyMap<string, NewRecord[]> = recordsTimeline([...sessions]), limit = 5): RecentRecord[] {
+  const found: RecentRecord[] = [];
+  for (const session of [...sessions].sort(byFinish).reverse()) {
+    const records = timeline.get(session.id) ?? [];
+    for (const exerciseId of [...new Set(records.map((record) => record.exerciseId))]) {
+      const record = bestRecord(records.filter((each) => each.exerciseId === exerciseId))!;
+      found.push({ sessionId: session.id, name: session.name, date: session.finishedAt, kind: record.kind, line: recordLine(session, record), exerciseId });
+      if (found.length === limit) return found;
+    }
+  }
+  return found;
+}
+

@@ -96,6 +96,16 @@ describe('a split of your own', () => {
     expect(cleaned.ok && cleaned.value.map((item) => item.group ?? '-')).toEqual(['A', 'A', '-', '-', '-']);
   });
 
+  it('keeps a note on an exercise, on one line, up to 200 characters', () => {
+    const with_ = (note: unknown) => cleanPlanItems([{ exerciseId: 'bench-press', sets: 3, reps: '8', restSeconds: 60, note }], 'Upper');
+    const kept = with_('  Seat on 4,\n slow down ');
+    expect(kept.ok && kept.value[0]!.note).toBe('Seat on 4, slow down');
+    const blank = with_('   ');
+    expect(blank.ok && 'note' in blank.value[0]!).toBe(false);
+    expect(with_('x'.repeat(201))).toMatchObject({ ok: false, problem: 'Upper, exercise 1: a note of up to 200 characters.' });
+    expect(with_(5)).toMatchObject({ ok: false });
+  });
+
   it('says what’s wrong, naming the day and exercise', () => {
     const problem = (input: unknown) => {
       const result = cleanSplit(input);

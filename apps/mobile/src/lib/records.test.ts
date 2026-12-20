@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestRecord, recordHistory, recordLine } from './records';
+import { bestRecord, recentRecords, recordHistory, recordLine } from './records';
 import type { TrainingSession } from './training';
 
 const session: TrainingSession = {
@@ -66,3 +66,25 @@ describe('an exercise’s record history', () => {
     expect(recordHistory([], 'bench-press')).toEqual([]);
   });
 });
+
+describe('recentRecords', () => {
+  const day = (id: string, date: string, exercises: TrainingSession['exercises']): TrainingSession =>
+    ({ id, name: id, unit: 'kg', startedAt: `${date}T07:00:00Z`, finishedAt: `${date}T08:00:00Z`, workoutId: null, gymId: null, exercises }) as TrainingSession;
+
+  it('lists the latest records across exercises, newest first, one per exercise in a workout', () => {
+    const log = [
+      day('a', '2026-10-01', [{ exerciseId: 'bench-press', sets: [{ weight: 80, reps: 5 }] }, { exerciseId: 'back-squat', sets: [{ weight: 100, reps: 5 }] }]),
+      day('b', '2026-10-03', [{ exerciseId: 'bench-press', sets: [{ weight: 85, reps: 5 }] }]),
+      day('c', '2026-10-05', [{ exerciseId: 'back-squat', sets: [{ weight: 110, reps: 5 }] }, { exerciseId: 'bench-press', sets: [{ weight: 70, reps: 5 }] }]),
+    ];
+    const recent = recentRecords(log);
+    // The first time is a starting point; c broke the squat's records, b the bench's; the lighter bench in c broke none.
+    expect(recent.map((record) => [record.sessionId, record.exerciseId, record.kind])).toEqual([
+      ['c', 'back-squat', 'heaviest'],
+      ['b', 'bench-press', 'heaviest'],
+    ]);
+    expect(recent[0]!.line).toBe('110\u00a0kg × 5');
+    expect(recentRecords(log, undefined, 1)).toHaveLength(1);
+  });
+});
+

@@ -33,6 +33,7 @@ export function ExerciseCard({
   nextName = null,
   onLink,
   onUnlink,
+  note,
 }: {
   index: number;
   exercise: Exercise;
@@ -51,6 +52,8 @@ export function ExerciseCard({
   nextName?: string | null;
   onLink?: () => void;
   onUnlink?: () => void;
+  /** Your note on it in this plan. */
+  note?: string;
 }) {
   const muscles = exercise.primary.map(muscleLabel).join(' · ');
   return (
@@ -84,6 +87,14 @@ export function ExerciseCard({
           </Txt>
         </>
       )}
+      {note ? (
+        <View style={styles.note}>
+          <Icon name="note" size={14} color={color.brandOnTint} />
+          <Txt variant="footnote" color={color.label} style={styles.flex}>
+            {note}
+          </Txt>
+        </View>
+      ) : null}
       <KitUsed uses={uses} confirmed={confirmed} forGym={forGym} />
       {onLink && onUnlink && <GroupControls name={exercise.name} group={group} nextName={nextName} onLink={onLink} onUnlink={onUnlink} />}
     </View>
@@ -171,6 +182,7 @@ function KitUsed({ uses, confirmed, forGym }: { uses: Kit[]; confirmed: boolean;
 
 const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], padding: space[2], paddingHorizontal: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.brandTint },
   exercise: {
     gap: space[3],
     padding: space[4],

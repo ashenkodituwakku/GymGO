@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestWeekStreak, goalStreak, logToCsv, matchesWorkout, milestones, muscleBalance, muscleBalanceWithBefore, ordinal, totalsLine, totalsOf, weeklyMuscleSets, workoutNumber, recordsByWorkout, recordsEver, sessionsOnDay, trainingCalendar, weekAfter, weekRange, weekRecap, workoutShareText } from './insights';
+import { bestWeekStreak, goalStreak, groupSets, logToCsv, matchesWorkout, milestones, muscleBalance, muscleBalanceWithBefore, ordinal, totalsLine, totalsOf, weeklyMuscleSets, workoutNumber, recordsByWorkout, recordsEver, sessionsOnDay, trainingCalendar, weekAfter, weekRange, weekRecap, workoutShareText } from './insights';
 import type { Collection, CollectedGym } from '@gymgo/domain';
 import type { LoggedExercise, TrainingSession } from './training';
 
@@ -127,6 +127,17 @@ describe('muscle balance over a span, against the span before', () => {
 
   it('leaves out a session finished after the span', () => {
     expect(muscleBalance([session(at(4, 16))], 28, NOW).sessions).toBe(0);
+  });
+});
+
+describe('groupSets', () => {
+  it('adds the muscles up into six groups, in order', () => {
+    const groups = groupSets(muscleBalance([session(at(4, 14), [{ exerciseId: 'back-squat', sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }] }])], 28, NOW));
+    expect(groups.map((group) => group.label)).toEqual(['Chest', 'Shoulders', 'Arms', 'Core', 'Legs', 'Back']);
+    // A back squat: quads and glutes a set each, hamstrings and adductors a half each; the lower back a half.
+    expect(groups.find((group) => group.id === 'legs')!.sets).toBe(6);
+    expect(groups.find((group) => group.id === 'back')!.sets).toBe(1);
+    expect(groups.find((group) => group.id === 'chest')!.sets).toBe(0);
   });
 });
 

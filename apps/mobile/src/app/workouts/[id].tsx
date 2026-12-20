@@ -172,6 +172,7 @@ export default function SavedWorkoutScreen() {
             uses={item.uses}
             confirmed={item.confirmed}
             forGym={saved.gymId !== null}
+            note={item.note}
           />
         ))}
         {missing > 0 && (

@@ -9,6 +9,24 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 338 · A bar back to your workout, recent records, notes on exercises
+
+*20 Dec 2026 · the commit "Workout bar, recent records, body map on muscle splits, muscle radar, exercise notes in saved workouts"*
+
+You asked for more Hevy features until your weekly limit resets. They come in batches like this one, each checked and pushed before the next.
+
+1. **The workout in progress, on every screen.** While a workout's going, a bar sits at the foot of every other screen (above the tab bar on a tab): its name, how long it's been going, and the rest you're on counting down. Tap it to go back. It sits beside GymPal's button, on the other side, and pages leave room under their last row for it. Not on the workout itself, sign-in or the welcome tour (components/WorkoutBar.tsx).
+2. **Recent records** on Progress, above Your records: the latest records you've broken across every exercise, newest first, one per exercise in a workout ("Heaviest yet · 100 kg × 5"), each opening its exercise.
+3. **The body beside every muscle split:** front and back figures shaded by each muscle's share, on a logged workout's page, the summary after you finish, and a saved or shared workout's Muscles it works.
+4. **Muscle groups as a radar** (Pro, in Muscle balance): chest, shoulders, arms, core, legs and back, the span you picked against the span before (dashed), beside the body map.
+5. **A note on each exercise in a saved workout.** Add note under an exercise in Make your own (and a split's day) keeps a note on it for that workout, up to 200 characters on one line. It shows on the workout's page and under the exercise while you train it, above your own note on the exercise itself. The server keeps it (`note` on a plan's exercises, in packages/domain's cleanPlanItems and the server's cleanWorkoutPlan).
+
+- Checked:
+  - domain 212, server 466 and app 895 tests (new: a plan exercise's note kept tidy, blank dropped, too long or not text turned down, on the server and in the shared rules; the workout bar's clock not changing as sets are ticked; a note going into the workout; recent records across exercises; the six groups), typecheck, lint and the empty-text scan;
+  - in a browser at 390 light and 1280 dark (scratchpad b338.mjs): the bar on Home and Progress beside GymPal's button with the rest counting down, tapping it back to the workout, none on the workout or once it's ended; Recent records; the radar; a logged workout's muscle split with the body; a note added in the editor, saved, on the workout's page and in the workout (then put back);
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 337 · Find, order and count your workouts (15 to 20 of 20)
 
 *19 Dec 2026 · the commit "Search history, Nth workout, plan muscles, reorder My workouts, month totals"*

@@ -331,6 +331,22 @@ export function muscleBalance(sessions: TrainingSession[], days = 28, now: Date 
   return { muscles, unknownSets, sessions: inWindow, days };
 }
 
+/** The six groups the muscles add up to, for the radar: one look at where the work goes. */
+export const MUSCLE_GROUPS: ReadonlyArray<{ id: string; label: string; muscles: readonly Muscle[] }> = [
+  { id: 'chest', label: 'Chest', muscles: ['chest'] },
+  { id: 'shoulders', label: 'Shoulders', muscles: ['deltoids'] },
+  { id: 'arms', label: 'Arms', muscles: ['biceps', 'triceps', 'forearm'] },
+  { id: 'core', label: 'Core', muscles: ['abs', 'obliques'] },
+  { id: 'legs', label: 'Legs', muscles: ['gluteal', 'quadriceps', 'hamstring', 'adductors', 'calves'] },
+  { id: 'back', label: 'Back', muscles: ['upper-back', 'trapezius', 'lower-back'] },
+];
+
+/** A balance's sets by group, in MUSCLE_GROUPS' order. */
+export function groupSets(balance: MuscleBalance): Array<{ id: string; label: string; sets: number }> {
+  const of = new Map(balance.muscles.map((item) => [item.muscle, item.sets]));
+  return MUSCLE_GROUPS.map((group) => ({ id: group.id, label: group.label, sets: group.muscles.reduce((sum, muscle) => sum + (of.get(muscle) ?? 0), 0) }));
+}
+
 /** Muscle balance over the last `days` days, and over the same number of days just before them. */
 export function muscleBalanceWithBefore(sessions: TrainingSession[], days = 28, now: Date = new Date()): { now: MuscleBalance; before: MuscleBalance } {
   const end = new Date(dayStart(now));

@@ -8,7 +8,9 @@
 import { StyleSheet, View } from 'react-native';
 import { muscleSplit } from '@/lib/feed';
 import { color, radius, shadow, space, themed } from '@/lib/theme';
+import { SmallFigures } from './MuscleFigures';
 import { Txt } from './ui';
+import { mix } from '@/lib/looks';
 
 /** A plan's muscles, each one's share of its planned sets (a main muscle a set, a helper half), in a card. */
 export function PlanMuscles({ items }: { items: ReadonlyArray<{ exerciseId: string; sets: number }> }) {
@@ -19,14 +21,24 @@ export function PlanMuscles({ items }: { items: ReadonlyArray<{ exerciseId: stri
       <Txt variant="label" color={color.labelSecondary} accessibilityRole="header" level={2}>
         Muscles it works
       </Txt>
-      <MuscleBars split={split} />
+      <MuscleBars split={split} figures />
     </View>
   );
 }
 
-export function MuscleBars({ split, limit = 6 }: { split: ReturnType<typeof muscleSplit>; limit?: number }) {
+export function MuscleBars({ split, limit = 6, figures = false }: { split: ReturnType<typeof muscleSplit>; limit?: number; figures?: boolean }) {
+  const most = Math.max(0, ...split.map((part) => part.share));
   return (
     <>
+      {/* The same on the body, front and back: the bigger a muscle's share, the deeper its shade. */}
+      {figures && most > 0 && (
+        <View style={styles.figures}>
+          <SmallFigures width={52} fillFor={(muscle) => {
+            const share = split.find((part) => part.muscle === muscle)?.share ?? 0;
+            return share > 0 ? mix(color.bodyIdle, color.brand, 0.25 + 0.75 * (share / most)) : undefined;
+          }} />
+        </View>
+      )}
       {split.slice(0, limit).map((part) => {
         const percent = Math.round(part.share * 100);
         return (
@@ -49,6 +61,7 @@ export function MuscleBars({ split, limit = 6 }: { split: ReturnType<typeof musc
 
 const styles = themed(() =>
   StyleSheet.create({
+    figures: { alignItems: 'center' },
     card: { gap: space[3], padding: space[4], backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', ...shadow.plate },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
     label: { width: 92 },

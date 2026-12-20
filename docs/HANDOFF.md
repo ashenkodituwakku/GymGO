@@ -767,6 +767,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Workout bar and exercise notes** (20 Dec, Update 338). WorkoutBar
+  reads `useActiveSessionClock`, cached on name, start and rest only, and
+  ticks itself once a second, so nothing under it redraws. It works out
+  GymPal's row and side the way GymPal.tsx does (tab bar, drawer, docked
+  sidebar); if GymPal's placement changes, change the bar's too.
+  PageScroll reserves GymPal's room while a workout's going even with
+  GymPal's button hidden. A plan exercise's `note` is one line, up to 200
+  characters, in both cleaners (domain cleanPlanItems for splits and the
+  editor; the server's cleanWorkoutPlan for saved workouts); routine links
+  don't carry it.
 - **Workouts and history** (19 Dec, Update 337). Saved workouts have a
   `position` (null until ordered); the list is `order by position is not
   null, position, created_at desc`, so one saved since the last reorder

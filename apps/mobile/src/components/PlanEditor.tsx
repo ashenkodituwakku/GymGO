@@ -7,7 +7,7 @@
  * own (lib/planEdit.ts keeps it tidy).
  */
 
-import { cleanReps } from '@gymgo/domain';
+import { PLAN_ITEM_NOTE, cleanReps } from '@gymgo/domain';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
@@ -48,6 +48,8 @@ const planDetail = (item: PlanItem) => (exerciseById(item.exerciseId)?.cardio ? 
 export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onChange: (items: PlanItem[]) => void; where: string }) {
   // The exercise whose rest is being picked.
   const [resting, setResting] = useState<number | null>(null);
+  // The exercise whose note is being added (one with a note always shows its box).
+  const [noting, setNoting] = useState<string | null>(null);
   // An exercise's menu, and what it opened: Superset with…, Replace's picker, Reorder exercises.
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [pairing, setPairing] = useState<number | null>(null);
@@ -210,6 +212,39 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                 </Pressable>
               </View>
             )}
+            {/* A note on it in this plan ("seat on 4"), shown when you train it. */}
+            {item.note !== undefined || noting === item.exerciseId ? (
+              <Input
+                value={item.note ?? ''}
+                onChangeText={(note) => at(index, { note })}
+                onBlur={() => {
+                  const tidy = (item.note ?? '').replace(/\s+/g, ' ').trim();
+                  if (noting === item.exerciseId) setNoting(null);
+                  if (tidy !== (item.note ?? '')) at(index, tidy ? { note: tidy } : { note: undefined });
+                }}
+                autoFocus={noting === item.exerciseId && item.note === undefined}
+                placeholder="Seat height, grip, tempo…"
+                maxLength={PLAN_ITEM_NOTE}
+                style={styles.note}
+                accessibilityLabel={`Note on ${name} in this workout`}
+              />
+            ) : (
+              <Pressable
+                onPress={() => {
+                  haptic.select();
+                  setNoting(item.exerciseId);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Add a note on ${name}`}
+                hitSlop={6}
+                style={({ pressed }) => [styles.addNote, pressed && { opacity: 0.6 }]}
+              >
+                <Icon name="note" size={14} color={color.brandOnTint} />
+                <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
+                  Add note
+                </Txt>
+              </Pressable>
+            )}
             <LiveLine>
               {!repsOk && !finisher && (
                 <Txt variant="caption" color={color.dangerInk}>
@@ -297,6 +332,8 @@ function SmallButton({
 const styles = themed(() =>
   StyleSheet.create({
     list: { gap: space[3] },
+    note: { minHeight: 40, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 15 },
+    addNote: { flexDirection: 'row', alignItems: 'center', gap: space[1], alignSelf: 'flex-start' },
     empty: { textAlign: 'center', paddingVertical: space[2] },
     card: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     // Inset from the card's rounded corners, as a workout's cards have it.

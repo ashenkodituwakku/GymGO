@@ -314,7 +314,7 @@ export default function FeedWorkoutScreen() {
               <Txt variant="headline" accessibilityRole="header">
                 Muscle split
               </Txt>
-              <MuscleBars split={split} />
+              <MuscleBars split={split} figures />
             </Card>
           )}
 

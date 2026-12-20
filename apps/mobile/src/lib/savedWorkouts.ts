@@ -15,7 +15,7 @@ export function workoutFromSaved(plan: SavedWorkoutPlan): { workout: Workout; mi
   const items = plan.items.flatMap((item) => {
     const exercise = exerciseById(item.exerciseId);
     if (!exercise) return [];
-    return [{ exercise, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, uses: item.uses as Kit[], confirmed: item.confirmed, ...(item.group ? { group: item.group } : {}) }];
+    return [{ exercise, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, uses: item.uses as Kit[], confirmed: item.confirmed, ...(item.group ? { group: item.group } : {}), ...(item.note ? { note: item.note } : {}) }];
   });
   return { workout: { items, uncovered: plan.uncovered as Muscle[] }, missing: plan.items.length - items.length };
 }
@@ -29,7 +29,7 @@ export function startSavedWorkout(saved: SavedWorkout, unit: WeightUnit): void {
     gymId: saved.gymId,
     gymName: saved.plan.gymName,
     unit,
-    items: workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, group: item.group })),
+    items: workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, group: item.group, note: item.note })),
     note: saved.plan.note ?? null,
   });
 }

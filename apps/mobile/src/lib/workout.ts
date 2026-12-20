@@ -412,6 +412,8 @@ export interface PlannedExercise {
   muscle?: Muscle;
   /** Its superset or circuit: neighbours sharing a letter (lib/supersets.ts). */
   group?: string;
+  /** Your note on it in this plan ("seat on 4"), shown when you train it. */
+  note?: string;
 }
 
 export interface Workout {

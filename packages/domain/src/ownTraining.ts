@@ -163,7 +163,12 @@ export interface SplitItem {
   restSeconds: number;
   /** Its superset or circuit: a letter shared with the exercises beside it. */
   group?: string;
+  /** A note on it in this plan ("seat on 4"), on one line, shown when you train it. */
+  note?: string;
 }
+
+/** Longest note on one exercise in a plan. */
+export const PLAN_ITEM_NOTE = 200;
 
 export interface SplitDay {
   name: string;
@@ -205,7 +210,10 @@ export function cleanPlanItems(input: unknown, where: string): Cleaned<SplitItem
     const rest = raw.restSeconds;
     if (typeof rest !== 'number' || !Number.isInteger(rest) || rest < 0 || rest > 600) return { ok: false, problem: `${place}: rest of up to 10 minutes.` };
     const group = typeof raw.group === 'string' && /^[A-L]$/.test(raw.group) ? raw.group : undefined;
-    items.push({ exerciseId: raw.exerciseId, sets, reps, restSeconds: rest, ...(group ? { group } : {}) });
+    if (raw.note !== undefined && raw.note !== null && typeof raw.note !== 'string') return { ok: false, problem: `${place}: a note is text.` };
+    const note = typeof raw.note === 'string' ? raw.note.replace(/\s+/g, ' ').trim() : '';
+    if (note.length > PLAN_ITEM_NOTE) return { ok: false, problem: `${place}: a note of up to ${PLAN_ITEM_NOTE} characters.` };
+    items.push({ exerciseId: raw.exerciseId, sets, reps, restSeconds: rest, ...(group ? { group } : {}), ...(note ? { note } : {}) });
   }
   // A letter only where it joins neighbours: a lone one, or one split by another exercise, is dropped.
   return { ok: true, value: items.map((item, at) => (item.group && (items[at - 1]?.group === item.group || items[at + 1]?.group === item.group) ? item : withoutGroup(item))) };

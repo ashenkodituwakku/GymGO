@@ -486,7 +486,14 @@ function cleanWorkoutPlan(input: unknown) {
     if (!exerciseId || sets === null || !reps || restSeconds === null) throw new HttpError(400, 'Some details in this workout aren’t valid.');
     // Its superset or circuit: a letter shared with its neighbours (the app's lib/supersets.ts).
     const group = typeof item.group === 'string' && /^[A-L]$/.test(item.group) ? item.group : null;
-    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}) };
+    // A note on this exercise in this workout ("seat on 4", "slow down"), on one line. Blank is none.
+    let itemNote: string | null = null;
+    if (item.note !== undefined && item.note !== null) {
+      if (typeof item.note !== 'string') throw new HttpError(400, 'An exercise’s note is text.');
+      itemNote = item.note.replace(/\s+/g, ' ').trim() || null;
+      if (itemNote && itemNote.length > MAX_ITEM_NOTE) throw new HttpError(400, `Keep a note on an exercise to ${MAX_ITEM_NOTE} characters.`);
+    }
+    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}) };
   });
   // Your notes on it (seat heights, cues, how to progress): shown when you train it. Blank is none.
   let note: string | null = null;
@@ -508,6 +515,9 @@ function cleanWorkoutPlan(input: unknown) {
 
 /** Longest note on a saved workout. */
 export const MAX_WORKOUT_NOTE = 500;
+
+/** Longest note on one exercise in a saved workout. */
+export const MAX_ITEM_NOTE = 200;
 
 /** Sessions kept per account: years of training; the cap only stops a runaway script. */
 export const MAX_TRAINING_SESSIONS = 5000;

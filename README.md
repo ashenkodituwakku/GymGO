@@ -845,7 +845,10 @@ workouts go to your log.
   weight), each of which you can open, **edit** or delete. **Search your
   workouts** finds them by name, gym, your note or an exercise. The
   summary after you finish says which workout it was ("Your 25th
-  workout"). Edit changes a logged
+  workout"). **Recent records** lists the latest records you've broken
+  across every exercise. While a workout's going, a bar at the foot of
+  every other screen shows its name, its time and the rest you're on; tap
+  it to go back. Edit changes a logged
   workout in place: its name, how many minutes it took, kg or lb, and
   every set (weight, reps, kind, RPE), with sets and exercises added or
   removed. A set left blank is named rather than dropped, at least one set
@@ -1232,7 +1235,9 @@ a copy ("Push (copy)") in the same folder to change into a variation.
 or screen reader moves them up or down), kept on your account; one saved
 later goes on top. Free too, as it's tidying. A saved workout's page (and
 a shared one's) shows **Muscles it works**: each muscle's share of its
-planned sets.
+planned sets, on the body too. **Add note** on an exercise in Make your
+own (or a split's day) keeps a note on it for that workout ("seat on 4",
+up to 200 characters), shown on its page and under it while you train.
 Finish a saved workout differently (an exercise added or skipped, more or
 fewer sets, a new order) and the summary offers **Update Push to match**
 (Pro), saying what would change first.

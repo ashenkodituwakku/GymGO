@@ -1390,6 +1390,15 @@ const ExerciseLog = memo(function ExerciseLog({
         </View>
       )}
 
+      {/* The saved workout's note on it, for this workout ("seat on 4"); yours on the exercise itself is below. */}
+      {item.note ? (
+        <View style={styles.itemNote} accessible accessibilityLabel={`In this workout: ${item.note}`}>
+          <Icon name="note" size={14} color={color.brandOnTint} />
+          <Txt variant="footnote" color={color.label} style={styles.flex}>
+            {item.note}
+          </Txt>
+        </View>
+      ) : null}
       <ExerciseNote exerciseId={item.exerciseId} name={name} editing={noting} onEditing={setNoting} />
 
       {(!timed || last) && (
@@ -2210,7 +2219,7 @@ function Summary({
           <Txt variant="label" color={color.labelSecondary} accessibilityRole="header" level={2}>
             Muscles worked
           </Txt>
-          <MuscleBars split={split} limit={5} />
+          <MuscleBars split={split} limit={5} figures />
         </View>
       )}
       <View style={styles.noteCard}>
@@ -2436,6 +2445,7 @@ const styles = themed(() => StyleSheet.create({
   barFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 3, backgroundColor: color.brandFill },
   platesButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: space[2] + 2, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
   guides: { gap: space[1] },
+  itemNote: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.brandTint },
   target: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1], padding: space[2], borderRadius: radius.sm, backgroundColor: color.goodTint },
   proHint: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 2 },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[1] },

@@ -151,6 +151,19 @@ describe('folders for saved workouts', () => {
     expect((await call('PUT', '/api/workouts/order', null, { ids: [] })).status).toBe(401);
   });
 
+  it('keeps a note on each exercise in a workout, on one line, up to 200 characters', async () => {
+    const me = await signUp();
+    pro(me.id);
+    const withNotes = (note: unknown) => ({ ...plan('bench-press'), items: [{ ...plan('bench-press').items[0], note }, { ...plan('db-curl').items[0] }] });
+    const made = await call('POST', '/api/workouts', me.token, { name: 'Chest', plan: withNotes('  Seat on 4,\n  slow down  ') });
+    expect(made.status).toBe(201);
+    expect(made.body!.workout.plan.items[0].note).toBe('Seat on 4, slow down');
+    expect(made.body!.workout.plan.items[1].note).toBeUndefined();
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Blank', plan: withNotes('   ') })).body!.workout.plan.items[0].note).toBeUndefined();
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Long', plan: withNotes('x'.repeat(201)) })).status).toBe(400);
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Odd', plan: withNotes(7) })).status).toBe(400);
+  });
+
   it('takes a folder name of up to 40 characters, or none', () => {
     expect(cleanFolder('  Week   A ')).toBe('Week A');
     expect(cleanFolder('')).toBeNull();

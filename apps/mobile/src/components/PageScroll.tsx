@@ -33,6 +33,7 @@ import { GYMPAL_REACH } from '@/lib/gymPalSize';
 import { useThemeChoice } from '@/lib/themePrefs';
 import { ambientGlow, color } from '@/lib/theme';
 import { useClearOfFloaters } from '@/lib/clearOfFloaters';
+import { useActiveSessionName } from '@/lib/activeSession';
 import { usePageGroundDrawn } from './pageGround';
 
 /** GymPal's button on a page, however tall it is (lib/gymPalSize.ts), and a little air over it. */
@@ -51,7 +52,8 @@ export const PageScroll = forwardRef(function PageScroll(
 ) {
   // GymPal's button (the tab on the edge, or the corner one) sits over a page's bottom corner:
   // the last row scrolls clear of it rather than ending under it.
-  const palButton = useThemeChoice().gymPalLauncher !== 'hidden';
+  // So does the workout bar while a workout's going (components/WorkoutBar.tsx), in the same row.
+  const palButton = useThemeChoice().gymPalLauncher !== 'hidden' || useActiveSessionName() !== null;
   const screenBottom = useScreenBottom(palButton ? Math.max(gap, PAL_ROOM) : gap);
   const { measureRef, onLayout: measure, overhang } = useOverhang();
   const memory = useContext(ScrollMemory);

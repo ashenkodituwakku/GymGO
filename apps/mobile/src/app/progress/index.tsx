@@ -26,7 +26,7 @@ import { useCollection } from '@/lib/useCollection';
 import { useActiveSessionName } from '@/lib/activeSession';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
-import { timeLabel } from '@/lib/copy';
+import { dateLabel, timeLabel } from '@/lib/copy';
 import { haptic } from '@/lib/haptics';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import {
@@ -57,6 +57,7 @@ import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { BodyWeightCard } from '@/components/BodyWeightCard';
 import { RecoveryMap } from '@/components/RecoveryMap';
+import { RECORD_WORD, recentRecords } from '@/lib/records';
 import { MainExercises } from '@/components/MainExercises';
 import { LIMITED } from '@/lib/limited';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
@@ -128,6 +129,7 @@ export default function ProgressScreen() {
   // The records each workout broke, in one pass through the log (lib/training.ts recordsTimeline), for the trophies on
   // those shown: Show more reads them from it rather than going through the log again.
   const timeline = useMemo(() => recordsTimeline(log.sessions), [log.sessions]);
+  const recent = useMemo(() => recentRecords(log.sessions, timeline), [log.sessions, timeline]);
   const recordCounts = useMemo(
     () => recordsByWorkout(log.sessions, new Set(days.slice(0, shownDays).flatMap((day) => day.sessions.map((session) => session.id))), timeline),
     [log.sessions, days, shownDays, timeline],
@@ -319,6 +321,40 @@ export default function ProgressScreen() {
             MAIN EXERCISES
           </Txt>
           <MainExercises sessions={log.sessions} pinned={prefs.mainExercises} unit={unit} />
+        </>
+      )}
+
+      {/* The latest records broken, across every exercise: what's moving lately. */}
+      {recent.length > 0 && (
+        <>
+          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            RECENT RECORDS
+          </Txt>
+          <View style={styles.group}>
+            {recent.map((record, index) => (
+              <Pressable
+                key={`${record.sessionId}-${record.exerciseId}`}
+                onPress={() => router.push({ pathname: '/progress/[exercise]', params: { exercise: record.exerciseId } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${nameOf(record.exerciseId)}: ${RECORD_WORD[record.kind].toLowerCase()}${record.line ? `, ${record.line}` : ''}, ${dateLabel(record.date)}`}
+                style={({ pressed }) => [styles.row, index > 0 && styles.rowLine, pressed && { backgroundColor: color.fill }]}
+              >
+                <ExerciseTile exerciseId={record.exerciseId} size={40} />
+                <View style={styles.flex}>
+                  <Txt variant="body" style={face('medium')} numberOfLines={1}>
+                    {nameOf(record.exerciseId)}
+                  </Txt>
+                  <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
+                    {record.line ? `${RECORD_WORD[record.kind]} · ${keepTogether(record.line)}` : RECORD_WORD[record.kind]}
+                  </Txt>
+                </View>
+                <Icon name="trophy" size={15} color={color.maybeInk} />
+                <Txt variant="footnote" color={color.labelSecondary} style={styles.recentDate}>
+                  {dateLabel(record.date)}
+                </Txt>
+              </Pressable>
+            ))}
+          </View>
         </>
       )}
 
@@ -681,6 +717,7 @@ const styles = themed(() => StyleSheet.create({
   monthHead: { gap: 2, marginLeft: space[4] },
   monthGap: { marginTop: space[3] },
   tabular: { fontVariant: ['tabular-nums'] },
+  recentDate: { minWidth: 44, textAlign: 'right' },
   group: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', ...shadow.plate },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
   notePeek: { fontStyle: 'italic' },

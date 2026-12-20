@@ -9,6 +9,21 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 343 · One-line text truncates again in a browser, and small follow-ups
+
+*20 Dec 2026 · the commit "Fix one-line text wrapping on the web; usually N min; plan weights for holds"*
+
+1. **A browser bug, everywhere: text meant for one line ran onto two.** Since 22 Nov (4add786b), a global style gave every text `text-wrap: pretty` (and headings `text-wrap: balance`) for nicer line breaks. That shorthand also sets the wrapping mode back on, which undid react-native-web's no-wrap for every text with a one-line limit (`numberOfLines={1}`), so in a browser names, rows and the new workout bar wrapped instead of ending in "…". It's now the longhand `text-wrap-style`, which keeps the nicer breaks and leaves one-line text alone, as it always was on a phone. Checked on 14 main screens: nothing is cut short at 390 points; at 320 a few long lines end in "…" (a feed card's exercise line, a recent record's line, the weather's place), as on a phone.
+2. **How long a saved workout usually takes you.** Done twice or more, its line in My workouts says so from your own times: "Done 3 times, last on 24 Nov · usually 52 min", the middle of your last 5.
+3. **A weight on a hold in a saved workout.** The editor's Weight box now shows for holds that take one (Update 342), so a weighted plank's weight can be set too.
+4. On a narrow phone, the workout bar puts the rest first ("Rest 1:12 · 42:05"), so it's the time so far that's cut, never the rest; and Main exercises leaves out its small line under 360 points, so names fit.
+
+- Checked:
+  - domain 213, server 467 and app 903 tests (new: the usual time from the middle of the last 5, said only after twice), typecheck, lint and the empty-text scan;
+  - in a browser at 320 and 390 (scratchpad n320.mjs, trunc.mjs): the bar's name and times on one line, Main exercises' names in full at 320, and the list of what truncates on 14 screens;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone (where nothing changes for item 1: it was a browser-only bug).
+
 ## Update 342 · A weight on a plank
 
 *20 Dec 2026 · the commit "Weighted holds: a weight beside a plank's time"*

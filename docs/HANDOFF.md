@@ -767,6 +767,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **Web text wrapping** (20 Dec, Update 343). Use `text-wrap-style`, never
+  the `text-wrap` shorthand, in any global style: the shorthand sets
+  text-wrap-mode back to wrap and beats react-native-web's nowrap class
+  (an attribute selector outranks a class), so every numberOfLines={1}
+  wrapped in browsers from 22 Nov to 20 Dec. scratchpad trunc.mjs lists
+  what a page truncates.
 - **Plan weights and workout photos** (20 Dec, Update 339). A plan
   exercise's `weight` is kilograms, whatever unit you see: the editor
   converts as you type and the workout converts back into the session's

@@ -132,7 +132,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     // A button's or chip's label centred by its letters, not its line (Txt's `trim`).
     '[data-trim]{text-box:trim-both cap alphabetic}' +
     // A page's big headline grows with the window (Txt's `fluid`).
-    '[data-fluid]{font-size:clamp(2rem,1rem + 5vw,4rem)!important;line-height:1.1!important;text-wrap:balance}' +
+    '[data-fluid]{font-size:clamp(2rem,1rem + 5vw,4rem)!important;line-height:1.1!important;text-wrap-style:balance}' +
     // An acronym in a sentence in small capitals (Txt's `acronyms`), made from the capitals if the face has none.
     '[data-acronym]{font-variant-caps:all-small-caps;font-synthesis:small-caps;letter-spacing:0.03em}' +
     // Narrow columns break long words with a hyphen (Txt's `hyphens`; the page says it's in English). A word that
@@ -172,7 +172,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     // A field marked wrong (a password that doesn't match) is red; forced colours make every border alike, so it's dashed round as well.
     '*:has(> input[aria-invalid=true]),*:has(> textarea[aria-invalid=true]){outline:2px dashed CanvasText;outline-offset:2px}}' +
     // Headings break into even lines rather than leaving one word on the last; paragraphs avoid ending on a lone word.
-    '[role=heading]{text-wrap:balance}div[dir=auto]{text-wrap:pretty}';
+    // The longhand text-wrap-style: the text-wrap shorthand also sets text-wrap-mode back to wrap, which undid every
+    // one-line text's nowrap (numberOfLines={1}), so names ran onto two lines instead of ending in "…".
+    '[role=heading]{text-wrap-style:balance}div[dir=auto]{text-wrap-style:pretty}';
   document.head.appendChild(css);
   // An icon-only button's name under a mouse (components/tooltips.web.ts).
   if (document.body) installTooltips();

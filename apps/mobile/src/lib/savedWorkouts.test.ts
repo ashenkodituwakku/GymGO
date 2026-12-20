@@ -62,5 +62,23 @@ describe('how often a saved workout is done', () => {
     expect(doneLine({ count: 1, last }, now, 'en-AU')).toBe('Done once, on 24 Nov');
     expect(doneLine({ count: 3, last }, now, 'en-AU')).toBe('Done 3 times, last on 24 Nov');
     expect(doneLine({ count: 2, last: new Date(2025, 2, 2, 10).toISOString() }, now, 'en-AU')).toBe('Done 2 times, last on 2 Mar 2025');
+    // Done twice or more: how long it usually takes you.
+    expect(doneLine({ count: 3, last, minutes: 52 }, now, 'en-AU')).toBe('Done 3 times, last on 24 Nov · usually 52 min');
+    expect(doneLine({ count: 3, last, minutes: 65 }, now, 'en-AU')).toBe('Done 3 times, last on 24 Nov · usually 1 h 5 min');
+    expect(doneLine({ count: 1, last, minutes: 52 }, now, 'en-AU')).toBe('Done once, on 24 Nov');
+  });
+
+  it('takes the middle of your last 5 times as how long it usually takes', () => {
+    const timed = (finishedAt: string, minutes: number) => ({ ...done('a', finishedAt), startedAt: new Date(Date.parse(finishedAt) - minutes * 60_000).toISOString() });
+    const use = workoutUse([
+      timed('2026-10-01T10:00:00Z', 90),
+      timed('2026-11-01T10:00:00Z', 40),
+      timed('2026-11-08T10:00:00Z', 50),
+      timed('2026-11-15T10:00:00Z', 45),
+      timed('2026-11-22T10:00:00Z', 70),
+      timed('2026-11-29T10:00:00Z', 48),
+    ]);
+    // The oldest (90) is past the last 5; of 40, 50, 45, 70 and 48 the middle is 48.
+    expect(use.get('a')).toEqual({ count: 6, last: '2026-11-29T10:00:00Z', minutes: 48 });
   });
 });

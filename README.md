@@ -1238,7 +1238,8 @@ workout, or Move to folder on its page): folders are listed A to Z, fold
 away, and can be renamed or removed (the workouts stay). Moving and
 renaming work on Free too, since they're tidying. Each says roughly how
 long it takes ("6 exercises · about 40 min", as its page works it out), how often
-you've done it and when last ("Done 3 times, last on 24 Nov"). **Duplicate** (Pro) makes
+you've done it, when last and, from twice, how long it usually takes you
+("Done 3 times, last on 24 Nov · usually 52 min"). **Duplicate** (Pro) makes
 a copy ("Push (copy)") in the same folder to change into a variation.
 **Reorder** puts them in the order you want (drag the handles; a keyboard
 or screen reader moves them up or down), kept on your account; one saved

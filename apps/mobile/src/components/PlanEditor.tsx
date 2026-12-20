@@ -17,7 +17,7 @@ import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, withSets, type Pl
 import { addAsGroup, groupName, groupOf, leaveGroup, supersetCandidates, supersetWith, tidyGroups } from '@/lib/supersets';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { fromKg, parseWeight, restLabel, toKg, unitFor } from '@/lib/training';
-import { addsWeight, exerciseById, exerciseName, isAssisted, setMeasure } from '@/lib/workout';
+import { addsWeight, exerciseById, exerciseName, holdsWeight, isAssisted, setMeasure } from '@/lib/workout';
 import { AddExercise, ExercisePicker } from './AddExercise';
 import { ChoiceSheet, askActionsNatively, type SheetAction } from './ChoiceSheet';
 import { ExerciseTile } from './ExerciseGlyph';
@@ -124,8 +124,8 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
         const group = groupOf(items, index);
         const repsOk = cleanReps(item.reps) !== null;
         const finisher = exercise?.cardio === true;
-        // A weight to lift: for sets counted in reps, not a hold, a carry or a move done with help.
-        const weighable = !finisher && setMeasure(item.exerciseId) === 'reps' && !isAssisted(item.exerciseId);
+        // A weight: for sets counted in reps (not a move done with help), and holds that take one (a weighted plank).
+        const weighable = !finisher && ((setMeasure(item.exerciseId) === 'reps' && !isAssisted(item.exerciseId)) || holdsWeight(item.exerciseId));
         const shownWeight = weightText[item.exerciseId] ?? (item.weight ? String(Number(fromKg(item.weight, unit).toFixed(1))) : '');
         if (replacing === index) {
           return (

@@ -86,21 +86,35 @@ export function libraryDetails(workouts: SavedWorkout[], locale?: string): Map<s
   return lines;
 }
 
-/** How often each saved workout has been done (sessions started from it), and when last. */
-export function workoutUse(sessions: readonly TrainingSession[]): Map<string, { count: number; last: string }> {
-  const use = new Map<string, { count: number; last: string }>();
+/**
+ * How often each saved workout has been done (sessions started from it),
+ * when last, and how long it usually takes you: the middle of your last 5
+ * times, in whole minutes (left out when none took a minute or more).
+ */
+export function workoutUse(sessions: readonly TrainingSession[]): Map<string, { count: number; last: string; minutes?: number }> {
+  const times = new Map<string, Array<{ at: string; minutes: number }>>();
   for (const session of sessions) {
     if (!session.workoutId) continue;
-    const seen = use.get(session.workoutId);
-    if (!seen) use.set(session.workoutId, { count: 1, last: session.finishedAt });
-    else use.set(session.workoutId, { count: seen.count + 1, last: session.finishedAt > seen.last ? session.finishedAt : seen.last });
+    const minutes = Math.round((Date.parse(session.finishedAt) - Date.parse(session.startedAt)) / 60_000);
+    times.set(session.workoutId, [...(times.get(session.workoutId) ?? []), { at: session.finishedAt, minutes }]);
+  }
+  const use = new Map<string, { count: number; last: string; minutes?: number }>();
+  for (const [workoutId, done] of times) {
+    const newest = [...done].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+    const recent = newest.slice(0, 5).map((each) => each.minutes).filter((minutes) => minutes >= 1).sort((a, b) => a - b);
+    const middle = recent.length ? recent[Math.floor((recent.length - 1) / 2)]! : null;
+    use.set(workoutId, { count: done.length, last: newest[0]!.at, ...(middle !== null ? { minutes: middle } : {}) });
   }
   return use;
 }
 
-/** "Done once, on 24 Nov", "Done 3 times, last on 24 Nov" (the year when it isn't this one). */
-export function doneLine(use: { count: number; last: string }, now: Date = new Date(), locale?: string): string {
+/** "Done once, on 24 Nov", "Done 3 times, last on 24 Nov · usually 52 min" (the year when it isn't this one). */
+export function doneLine(use: { count: number; last: string; minutes?: number }, now: Date = new Date(), locale?: string): string {
   const date = new Date(use.last);
   const day = formatDate(date, { day: 'numeric', month: 'short', ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }, locale);
-  return use.count === 1 ? `Done once, on ${day}` : `Done ${use.count} times, last on ${day}`;
+  const line = use.count === 1 ? `Done once, on ${day}` : `Done ${use.count} times, last on ${day}`;
+  // Done twice or more: how long it usually takes you, from your own times.
+  if (use.count < 2 || !use.minutes) return line;
+  const usually = use.minutes < 60 ? `${use.minutes} min` : `${Math.floor(use.minutes / 60)} h${use.minutes % 60 ? ` ${use.minutes % 60} min` : ''}`;
+  return `${line} · usually ${usually}`;
 }

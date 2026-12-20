@@ -6,7 +6,7 @@
 
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { defaultRange, inRange, rangesFor } from '@/lib/chartRange';
 import { dateLabel } from '@/lib/copy';
@@ -42,6 +42,8 @@ const MEASURE: Partial<Record<ExerciseMetric, string>> = {
 
 export function MainExercises({ sessions, pinned, unit }: { sessions: TrainingSession[]; pinned: readonly string[] | null; unit: WeightUnit }) {
   const router = useRouter();
+  // On the narrowest phones the name needs the room more than the little line does.
+  const roomy = useWindowDimensions().width >= 360;
   const { ids, chosen } = useMemo(() => mainExercises(sessions, pinned), [sessions, pinned]);
   const [now] = useState(() => new Date());
   const rows = useMemo(
@@ -117,7 +119,7 @@ export function MainExercises({ sessions, pinned, unit }: { sessions: TrainingSe
                     </Txt>
                   )}
                 </View>
-                <Sparkline values={values} />
+                {roomy && <Sparkline values={values} />}
                 <Icon name="chevron" size={13} color={color.labelTertiary} />
               </Pressable>
             );

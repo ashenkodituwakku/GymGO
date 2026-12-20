@@ -104,7 +104,8 @@ export function WorkoutBar() {
               {clock.name}
             </Txt>
             <Txt variant="footnote" color={resting ? color.brandOnTint : color.labelSecondary} numberOfLines={1} style={styles.tabular}>
-              {rest ? `${elapsed} · Rest ${rest}` : elapsed}
+              {/* The rest first: on a narrow phone it's what's cut last. */}
+              {rest ? `Rest ${rest} · ${elapsed}` : elapsed}
             </Txt>
           </View>
           <Icon name="chevron" size={13} color={color.labelTertiary} />

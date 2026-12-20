@@ -12,6 +12,7 @@
 
 import type { Split } from '@gymgo/domain';
 import type { TrainingSession } from './training';
+import { exerciseById } from './workout';
 
 export interface TemplateItem {
   exerciseId: string;
@@ -277,3 +278,24 @@ export function upNext(sessions: readonly TrainingSession[]): { template: Workou
   const template = allTemplates().find((candidate) => candidate.name === plan);
   return template ? { template, day: nextTemplateDay(template, sessions) } : null;
 }
+
+/** What a template can be done with: no equipment at all, dumbbells (and a bench), or a gym's kit. */
+export type TemplateKit = 'none' | 'dumbbells' | 'gym';
+
+const DUMBBELL_KIT = new Set<string>(['dumbbells', 'bench']);
+
+/**
+ * The least kit a template needs: body weight if every exercise has a way
+ * with nothing, dumbbells if every one has a way with dumbbells and a bench
+ * at most, else a gym. An exercise GymGO doesn't know counts as a gym's.
+ */
+export function templateKit(template: Pick<WorkoutTemplate, 'days'>): TemplateKit {
+  const needs = template.days.flatMap((day) => day.items.map((item) => exerciseById(item.exerciseId)?.needs ?? null));
+  if (needs.every((options) => options?.some((option) => option.length === 0))) return 'none';
+  if (needs.every((options) => options?.some((option) => option.every((kit) => DUMBBELL_KIT.has(kit))))) return 'dumbbells';
+  return 'gym';
+}
+
+/** Whether a template fits a kit filter: dumbbells fits one needing nothing, too. */
+export const fitsKit = (kit: TemplateKit, wanted: TemplateKit | null): boolean => wanted === null || kit === wanted || (wanted === 'dumbbells' && kit === 'none');
+

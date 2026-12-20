@@ -9,6 +9,21 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 340 · A saved workout's history, where an exercise is used, templates by kit
+
+*20 Dec 2026 · the commit "Saved workout history, In my workouts, templates by kit"*
+
+1. **Every time you've done a saved workout**, on its page under its buttons ("Done 4 times"): a chart of the weight it moved each time (tap a point for that day and Open workout), then each time, newest first, with how long it took, its sets and the weight moved, opening that workout. The first 5, then Show all (components/WorkoutHistory.tsx).
+2. **In my workouts** on an exercise's page: the saved workouts it's in and how it's planned in each ("3 × 8–10 · 62.5 kg"), opening the workout (components/InMyWorkouts.tsx).
+3. **Templates by kit.** Under the level chips: **Any kit**, **Dumbbells** (and a bench at most) or **No equipment**, worked out from the kit each exercise needs (lib/templates.ts `templateKit`). Dumbbells includes the ones that need nothing.
+
+- Per-set rep targets ("12, 10, 8") were looked at and left for later: the reps rules are read in about ten places (the aim, ranges, routine links), so it's its own change.
+- Checked:
+  - domain 213, server 467 and app 900 tests (new: the kit each template needs, and the filter), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b340.mjs): a saved workout done twice from its page (50 and 55 kg × 8), its history with the chart (+40 kg) and both rows, bench press's In my workouts, and the templates by kit (8, 1 and 1); the two workouts deleted after;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 339 · Weights in your saved workouts, photos on a workout, records sorted
 
 *20 Dec 2026 · the commit "Weights in saved workouts, workout photos, sort your records"*

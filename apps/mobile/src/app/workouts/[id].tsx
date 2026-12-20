@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { PlanMuscles } from '@/components/MuscleSplit';
+import { WorkoutHistory } from '@/components/WorkoutHistory';
 import { PlanNote } from '@/components/PlanNote';
 import { PlanSummary } from '@/components/PlanSummary';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -239,6 +240,8 @@ export default function SavedWorkoutScreen() {
             )}
           </LiveLine>
         </View>
+        {/* Every time you've done it, from your log (components/WorkoutHistory.tsx). */}
+        <WorkoutHistory workoutId={saved.id} />
       </PageScroll>
     </>
   );

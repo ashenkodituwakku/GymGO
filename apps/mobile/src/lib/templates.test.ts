@@ -90,3 +90,21 @@ describe('workoutTitle', () => {
     expect(upNext(switched)).toEqual({ template: fiveByFive, day: 1 });
   });
 });
+
+describe('the kit a template needs', () => {
+  it('finds the ones you can do with nothing, or with dumbbells and a bench, and filters by them', async () => {
+    const { TEMPLATES: all, fitsKit: fits, templateKit: kitOf } = await import('./templates');
+    const kits = all.map((template) => kitOf(template));
+    // GymGO's own list has body-weight and gym templates.
+    expect(kits).toContain('none');
+    expect(kits).toContain('gym');
+    const day = (exerciseIds: string[]) => ({ days: [{ name: 'A', items: exerciseIds.map((exerciseId) => ({ exerciseId, sets: 3, reps: '8', restSeconds: 60 })) }] }) as never;
+    expect(kitOf(day(['push-up', 'plank']))).toBe('none');
+    expect(kitOf(day(['db-bench', 'push-up']))).toBe('dumbbells');
+    expect(kitOf(day(['back-squat']))).toBe('gym');
+    expect(fits('none', 'dumbbells')).toBe(true);
+    expect(fits('gym', 'dumbbells')).toBe(false);
+    expect(fits('gym', null)).toBe(true);
+  });
+});
+

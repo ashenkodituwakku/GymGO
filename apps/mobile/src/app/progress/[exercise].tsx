@@ -51,6 +51,7 @@ import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, isAssis
 import { METRES_PER_MILE, cardioDistanceLabel, distanceUnit, followsUnit } from '@/lib/distanceUnit';
 import { usePageTitle } from '@/lib/pageTitle';
 import { MuscleFigures } from '@/components/MuscleFigures';
+import { InMyWorkouts } from '@/components/InMyWorkouts';
 import { PageScroll } from '@/components/PageScroll';
 import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -550,6 +551,9 @@ export default function ExerciseProgressScreen() {
           </View>
         </>
       )}
+
+      {/* The saved workouts it's in, and how it's planned there. */}
+      <InMyWorkouts exerciseId={exerciseId} />
 
       <PrimaryButton label="Back" tone="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
     </PageScroll>

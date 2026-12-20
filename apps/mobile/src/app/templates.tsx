@@ -22,7 +22,7 @@ import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
-import { TEMPLATES, nextTemplateDay, templateDayName, templateOfSplit, type WorkoutTemplate } from '@/lib/templates';
+import { TEMPLATES, fitsKit, nextTemplateDay, templateDayName, templateKit, templateOfSplit, type TemplateKit, type WorkoutTemplate } from '@/lib/templates';
 import { useOwnTraining } from '@/lib/ownTraining';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { unitFor } from '@/lib/training';
@@ -43,7 +43,9 @@ export default function TemplatesScreen() {
   const activeName = useActiveSessionName();
   const programme = useProgramme();
   const [level, setLevel] = useState<WorkoutTemplate['level'] | null>(null);
-  const shown = TEMPLATES.filter((template) => level === null || template.level === level);
+  // And what you've got: anything, dumbbells (and a bench), or nothing at all.
+  const [kit, setKit] = useState<TemplateKit | null>(null);
+  const shown = TEMPLATES.filter((template) => (level === null || template.level === level) && fitsKit(templateKit(template), kit));
 
   const start = (template: WorkoutTemplate, index: number) => {
     const day = template.days[index]!;
@@ -129,6 +131,22 @@ export default function TemplatesScreen() {
           />
         ))}
       </View>
+      <View style={styles.levels} accessibilityLabel="Equipment">
+        {([null, 'dumbbells', 'none'] as const).map((each) => (
+          <Chip
+            key={each ?? 'any'}
+            label={each === null ? 'Any kit' : each === 'dumbbells' ? 'Dumbbells' : 'No equipment'}
+            accessibilityLabel={each === null ? 'Any equipment' : each === 'dumbbells' ? 'Dumbbells and a bench at most' : 'No equipment'}
+            selected={kit === each}
+            onPress={() => setKit(each)}
+          />
+        ))}
+      </View>
+      {shown.length === 0 && (
+        <Txt variant="subhead" color={color.labelSecondary}>
+          None of these. Try another level or kit, or make your own split above.
+        </Txt>
+      )}
       {shown.map((template) => (
         <TemplateCard
           key={template.id}

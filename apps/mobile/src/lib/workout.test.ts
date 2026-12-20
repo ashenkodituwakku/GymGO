@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EQUIPMENT_TYPES } from '@gymgo/domain';
 import { MELBOURNE_GYMS } from '@gymgo/melbourne-data';
-import { EXERCISES, generateWorkout, type Kit, knownKit, MUSCLES, TYPICAL_KIT, wayToDo, exerciseName, exercisePreview, swapFor, swapInWorkout, doseFor, addsWeight } from './workout';
+import { EXERCISES, generateWorkout, type Kit, knownKit, MUSCLES, TYPICAL_KIT, wayToDo, exerciseName, exercisePreview, swapFor, swapInWorkout, doseFor, addsWeight, holdsWeight } from './workout';
 
 describe('the exercise library', () => {
   it('only names equipment GymGO tracks, and every muscle can be trained with typical kit', () => {
@@ -148,3 +148,14 @@ describe('a workout in a line or two', () => {
     expect(exercisePreview([])).toBe('');
   });
 });
+
+describe('holdsWeight', () => {
+  it('gives a weight box to holds that can take one, not to cardio, reps or carries', () => {
+    expect(['plank', 'side-plank', 'wall-sit', 'hollow-hold'].every(holdsWeight)).toBe(true);
+    expect(holdsWeight('mountain-climber')).toBe(false);
+    expect(holdsWeight('bench-press')).toBe(false);
+    expect(holdsWeight('farmer-carry')).toBe(false);
+    expect(holdsWeight('not-an-exercise')).toBe(false);
+  });
+});
+

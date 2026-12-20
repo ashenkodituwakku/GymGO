@@ -724,7 +724,9 @@ workouts go to your log.
   to start where roads use them, and a bare number too big for the unit,
   such as 2000, is read as metres), or be left blank; the finish screen and
   the exercise's page then give the **best pace** (a rower's split per
-  500 m, a treadmill's or bike's per km or per mile). A farmer's carry is logged by the weight carried and
+  500 m, a treadmill's or bike's per km or per mile). A plank, side plank,
+  wall sit or hollow hold (and a timed exercise of your own) can take a
+  **weight** beside its time, blank for none ("10 kg · 45 s"). A farmer's carry is logged by the weight carried and
   **metres**. A blank one stands for last time's at the same place, else
   the set above, else the plan. They have their own records (**Longest
   yet**, **Furthest yet**) and chart, add nothing to the weight lifted, and

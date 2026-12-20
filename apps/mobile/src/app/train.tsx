@@ -108,7 +108,7 @@ import { libraryDetails, libraryTitle, startSavedWorkout } from '@/lib/savedWork
 import { changeLine, routineChange, routineFromSession } from '@/lib/routineUpdate';
 import { inOrderOf, removeExercise, removeSet, replaceExercise } from '@/lib/liveEdits';
 import { useTrainingLog } from '@/lib/useTraining';
-import { TYPICAL_KIT, addsWeight, exerciseName, isAssisted, knownKit, setMeasure, swapFor, tracksDistance, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
+import { TYPICAL_KIT, addsWeight, exerciseName, isAssisted, knownKit, setMeasure, swapFor, tracksDistance, holdsWeight, warmUpKit, type Exercise, type Kit, exerciseById } from '@/lib/workout';
 import { addAsGroup, groupName, groupOf, leaveGroup, nextUp, restAfter, supersetCandidates, supersetWith, type GroupInfo } from '@/lib/supersets';
 import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
@@ -1103,6 +1103,8 @@ const ExerciseLog = memo(function ExerciseLog({
   };
   // A rower, treadmill or air bike: how far beside how long, optional (lib/workout.ts tracksDistance).
   const distanceToo = measure === 'time' && tracksDistance(item.exerciseId);
+  // A hold that can take a weight (a weighted plank): a weight box before its time, blank for none.
+  const holdWeight = measure === 'time' && !distanceToo && holdsWeight(item.exerciseId);
   // A treadmill's or bike's typed in your unit, km or miles (Workout settings → Distance); a rower's in metres.
   const cardioIn = distanceInput(item.exerciseId, true);
   // Its distance until you type: last time's at the same place, else the set above's (never the plan's time).
@@ -1189,7 +1191,7 @@ const ExerciseLog = memo(function ExerciseLog({
     }
     if (timed) {
       // A time (typed, from the stopwatch, else last time's or the plan's), or a distance and any weight carried.
-      const weight = measure === 'distance' ? tidyWeight(set.weight, unit).trim() || weightFor(item.sets, at, weightGuess) : '';
+      const weight = measure === 'distance' || holdWeight ? tidyWeight(set.weight, unit).trim() || weightFor(item.sets, at, weightGuess) : '';
       if (parseWeight(weight) === undefined) return setHint(`That weight doesn’t read as a number of ${unit}.`);
       const patch: Partial<ActiveItem['sets'][number]> = { done: true, weight, reps: '' };
       // Ticked while its stopwatch runs: the stopwatch stops, and its time goes in.
@@ -1443,7 +1445,7 @@ const ExerciseLog = memo(function ExerciseLog({
           <Txt variant="caption" color={color.labelSecondary} style={styles.setCol}>
             SET
           </Txt>
-          {measure === 'distance' && (
+          {(measure === 'distance' || holdWeight) && (
             <>
               <Txt variant="caption" color={color.labelSecondary} style={styles.inputCol}>
                 {unit.toUpperCase()}
@@ -1460,8 +1462,8 @@ const ExerciseLog = memo(function ExerciseLog({
               {distanceHeading(cardioIn)}
             </Txt>
           )}
-          {/* With a time and a distance, both boxes show last time's, so no Previous column to squeeze them. */}
-          {last && !distanceToo ? (
+          {/* With a time and a distance (or a weight and a time), both boxes show last time's, so no Previous column to squeeze them. */}
+          {last && !distanceToo && !holdWeight ? (
             <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]}>
               PREVIOUS
             </Txt>
@@ -1518,7 +1520,7 @@ const ExerciseLog = memo(function ExerciseLog({
           </Pressable>
           {timed && (
             <>
-              {measure === 'distance' && (
+              {(measure === 'distance' || holdWeight) && (
                 <>
                   <Input
                     value={set.weight}
@@ -1536,7 +1538,7 @@ const ExerciseLog = memo(function ExerciseLog({
                     accessibilityLabel={`${name}, ${tags[at]!.spoken} weight in ${unit}, blank for none`}
                   />
                   <Txt variant="subhead" color={color.labelTertiary} style={styles.times} aria-hidden>
-                    ×
+                    {holdWeight ? '·' : '×'}
                   </Txt>
                 </>
               )}
@@ -1654,7 +1656,7 @@ const ExerciseLog = memo(function ExerciseLog({
           {(() => {
             const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight, item.exerciseId) : null;
             // A hold's Previous is a time, a carry's a distance; last time's reps don't go in their boxes.
-            if (!previous || distanceToo || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
+            if (!previous || distanceToo || holdWeight || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
             // Tap to copy last time's set in, while the set's still to do.
             const copy = timed
               ? measure === 'time'

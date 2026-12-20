@@ -9,6 +9,17 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 342 · A weight on a plank
+
+*20 Dec 2026 · the commit "Weighted holds: a weight beside a plank's time"*
+
+- **Weight and time on a hold.** A plank, side plank, wall sit or hollow hold, and any timed exercise of your own that isn't on a cardio machine, has a weight box before its time in a workout ("10 kg · 45 s"), blank for none, as a farmer's carry has before its metres (lib/workout.ts `holdsWeight`). The server already kept a weight on a timed set; the workout screen now asks for it. Like the time, a blank weight stands for last time's at the same place, else the set above. With both boxes there, the Previous column goes, as it does on a rower (both show last time's in grey), and the line above the sets still says last time's.
+- Checked:
+  - domain 213, server 467 and app 902 tests (new: which holds take a weight), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b342.mjs): a plank with 10 kg and 0:45 ticked and finished, logged as 10 kg, 0 reps, 45 seconds, and shown as "10 kg · 45 s" on the summary (then deleted);
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 341 · Save a template's day, RPE in an exercise's history, the workout bar out of the way
 
 *20 Dec 2026 · the commit "Save a template day, average RPE on history rows, workout bar clear of pages"*

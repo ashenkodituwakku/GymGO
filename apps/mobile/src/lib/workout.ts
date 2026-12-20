@@ -448,6 +448,21 @@ const DISTANCE_PLAN: Record<string, string> = { 'farmer-carry': '30–40 m', 'sl
 type Measure = 'reps' | 'time' | 'distance';
 const measureOf = (exercise: Exercise): Measure => (TIMED.has(exercise.id) || exercise.timed ? 'time' : DISTANCE.has(exercise.id) || exercise.distance ? 'distance' : 'reps');
 
+/** Holds that can take a weight (a plate on your back in a plank, a dumbbell on your lap in a wall sit). */
+const WEIGHTED_HOLDS = new Set(['plank', 'side-plank', 'wall-sit', 'hollow-hold']);
+
+/**
+ * Whether a set by the clock can have a weight beside its time: GymGO's
+ * holds that take one, and any of your own timed exercises not on a cardio
+ * machine. Blank is none, as for a carry.
+ */
+export function holdsWeight(exerciseId: string): boolean {
+  const exercise = exerciseById(exerciseId);
+  if (!exercise || measureOf(exercise) !== 'time' || tracksDistance(exerciseId)) return false;
+  if (WEIGHTED_HOLDS.has(exercise.id)) return true;
+  return !!exercise.own && !exercise.needs.some((option) => option.some((kit) => DISTANCE_MACHINES.includes(kit)));
+}
+
 /**
  * How a set of this exercise is logged while you train: reps, a time (a
  * hold, or a cardio finisher such as a rower or bike sprints) or a distance

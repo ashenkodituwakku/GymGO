@@ -34,6 +34,7 @@ import {
   weekStreak,
   streakOf,
   weightFor,
+  workingIndex,
   withWarmUps,
   setTags,
   exerciseSeries,
@@ -227,6 +228,11 @@ describe('an untyped set', () => {
     expect(weightFor(sets, 4, 20)).toBe('25'); // the nearest, not the first
     expect(weightFor(sets, 0, 20)).toBe('20');
     expect(weightFor([{ weight: '' }, { weight: '' }], 1, null)).toBe('');
+  });
+
+  it('knows which working set it is, past any warm-ups', () => {
+    const sets = [{ kind: 'warmup' as const }, { kind: 'warmup' as const }, {}, { kind: 'drop' as const }, {}];
+    expect(sets.map((_, at) => workingIndex(sets, at))).toEqual([null, null, 0, 1, 2]);
   });
 });
 

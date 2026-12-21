@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { PlanMuscles } from '@/components/MuscleSplit';
-import { repsShown } from '@/lib/planEdit';
+import { repsShown, weightSpan } from '@/lib/planEdit';
 import { WorkoutHistory } from '@/components/WorkoutHistory';
 import { PlanNote } from '@/components/PlanNote';
 import { PlanSummary } from '@/components/PlanSummary';
@@ -20,7 +20,7 @@ import { haptic } from '@/lib/haptics';
 import { libraryTitle, startSavedWorkout, workoutFromSaved } from '@/lib/savedWorkouts';
 import { packRoutine, routineLink } from '@/lib/routineLink';
 import { shareWorkoutLink } from '@/lib/actions';
-import { formatWeight, fromKg, unitFor } from '@/lib/training';
+import { formatWeight, fromKg, unitFor, type WeightUnit } from '@/lib/training';
 import { color, radius, space, themed } from '@/lib/theme';
 import { GOALS, MUSCLES, muscleLabel, workoutText, type Goal, type Muscle } from '@/lib/workout';
 import { usePageTitle } from '@/lib/pageTitle';
@@ -170,12 +170,13 @@ export default function SavedWorkoutScreen() {
             exercise={item.exercise}
             sets={item.sets}
             reps={repsShown(item)}
+            perSet={perSetRows(item, unitFor(prefs.country))}
             restSeconds={item.restSeconds}
             uses={item.uses}
             confirmed={item.confirmed}
             forGym={saved.gymId !== null}
             note={item.note}
-            weight={item.weight ? formatWeight(Number(fromKg(item.weight, unitFor(prefs.country)).toFixed(1)), unitFor(prefs.country)) : undefined}
+            weight={weightLine(item, unitFor(prefs.country))}
           />
         ))}
         {missing > 0 && (
@@ -246,6 +247,23 @@ export default function SavedWorkoutScreen() {
       </PageScroll>
     </>
   );
+}
+
+/** Each set's target and weight, written out, for a plan set by set; none otherwise. */
+function perSetRows(item: { sets: number; reps: string; weight?: number; setReps?: readonly string[]; setWeights?: ReadonlyArray<number | null> }, unit: WeightUnit) {
+  if (!item.setReps && !item.setWeights) return undefined;
+  return Array.from({ length: item.sets }, (_, at) => {
+    const kg = item.setWeights ? item.setWeights[at] : item.weight;
+    return { reps: item.setReps?.[at] ?? item.reps, ...(kg ? { weight: formatWeight(Number(fromKg(kg, unit).toFixed(1)), unit) } : {}) };
+  });
+}
+
+/** The plan's weight for an exercise in your unit ("80 kg"), or the span of a weight for each set ("60–80 kg"). */
+function weightLine(item: { weight?: number; setWeights?: ReadonlyArray<number | null> }, unit: WeightUnit): string | undefined {
+  const span = weightSpan(item);
+  if (!span) return undefined;
+  const shown = (kg: number) => Number(fromKg(kg, unit).toFixed(1));
+  return span.low === span.high ? formatWeight(shown(span.high), unit) : `${shown(span.low)}–${formatWeight(shown(span.high), unit)}`;
 }
 
 const styles = themed(() => StyleSheet.create({

@@ -85,6 +85,7 @@ import {
   warmUpSets,
   type WarmUpStyle,
   weightFor,
+  workingIndex,
   withWarmUps,
   type NewRecord,
   type SetKind,
@@ -1089,10 +1090,17 @@ const ExerciseLog = memo(function ExerciseLog({
   const planWeight = item.weight && !assisted ? Number(fromKg(item.weight, unit).toFixed(1)) : null;
   const weightGuess = planWeight ?? (assisted && target ? targetWeight : (targetWeight ?? (lastWeight !== null && last ? Number(fromKg(toKg(lastWeight, last.unit), unit).toFixed(1)) : null)));
   const repsGuess = target?.reps ?? repRange(item.reps)?.low ?? null;
-  // A saved workout's target for this set (a pyramid: 12, 10, 8) comes first, as you set it there.
+  // A saved workout's target and weight for this set (a pyramid: 12, 10, 8 at 60, 70, 80) come first, as you set
+  // them there. Counted over working sets, so warm-ups added above don't shift them.
   const repsGuessAt = (at: number): number | null => {
-    const own = item.setReps?.[at];
+    const place = workingIndex(item.sets, at);
+    const own = place === null ? undefined : item.setReps?.[place];
     return (own ? repRange(own)?.low : undefined) ?? repsGuess;
+  };
+  const weightAt = (at: number): string => {
+    const place = workingIndex(item.sets, at);
+    const own = place === null || assisted ? null : (item.setWeights?.[place] ?? null);
+    return own ? String(Number(fromKg(own, unit).toFixed(1))) : weightFor(item.sets, at, weightGuess);
   };
   // By the clock or the tape, what a set stands for until you type: last time's at the same place,
   // else the nearest set above this time, else the plan's ("30–45 s" → 0:30).
@@ -1196,7 +1204,7 @@ const ExerciseLog = memo(function ExerciseLog({
     }
     if (timed) {
       // A time (typed, from the stopwatch, else last time's or the plan's), or a distance and any weight carried.
-      const weight = measure === 'distance' || holdWeight ? tidyWeight(set.weight, unit).trim() || weightFor(item.sets, at, weightGuess) : '';
+      const weight = measure === 'distance' || holdWeight ? tidyWeight(set.weight, unit).trim() || weightAt(at) : '';
       if (parseWeight(weight) === undefined) return setHint(`That weight doesn’t read as a number of ${unit}.`);
       const patch: Partial<ActiveItem['sets'][number]> = { done: true, weight, reps: '' };
       // Ticked while its stopwatch runs: the stopwatch stops, and its time goes in.
@@ -1235,7 +1243,7 @@ const ExerciseLog = memo(function ExerciseLog({
     }
     // As typed, tidied ("62.5 kg" → "62.5", "135 lb" in kg converted, "8 reps" → "8"): ticking straight
     // from the box comes before the box's own tidy on leaving it.
-    const weight = tidyWeight(set.weight, unit).trim() || (bodyWeight || timed ? '' : weightFor(item.sets, at, weightGuess));
+    const weight = tidyWeight(set.weight, unit).trim() || (bodyWeight || timed ? '' : weightAt(at));
     const reps = timed ? '1' : tidyReps(set.reps).trim() || (repsGuessAt(at) !== null ? String(repsGuessAt(at)) : '');
     if (!timed && (parseReps(reps) === undefined || parseReps(reps) === 0)) return setHint('Type how many reps you did.');
     if (parseWeight(weight) === undefined) return setHint(`That weight doesn’t read as a number of ${unit}.`);
@@ -1534,7 +1542,7 @@ const ExerciseLog = memo(function ExerciseLog({
                       const tidy = tidyWeight(set.weight, unit);
                       if (tidy !== set.weight) setAt(at, { weight: tidy });
                     }}
-                    placeholder={weightFor(item.sets, at, weightGuess) || '—'}
+                    placeholder={weightAt(at) || '—'}
                     placeholderTextColor={color.labelTertiary}
                     keyboardType="decimal-pad"
                     inputMode="decimal"
@@ -1626,7 +1634,7 @@ const ExerciseLog = memo(function ExerciseLog({
                   const tidy = tidyWeight(set.weight, unit);
                   if (tidy !== set.weight) setAt(at, { weight: tidy });
                 }}
-                placeholder={bodyWeight ? 'BW' : weightFor(item.sets, at, weightGuess) || '—'}
+                placeholder={bodyWeight ? 'BW' : weightAt(at) || '—'}
                 placeholderTextColor={color.labelTertiary}
                 keyboardType="decimal-pad"
                 inputMode="decimal"

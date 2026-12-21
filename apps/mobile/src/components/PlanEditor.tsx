@@ -13,7 +13,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
-import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, repsSpan, withSets, type PlanItem } from '@/lib/planEdit';
+import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, repsSpan, topOf, withSets, type PlanItem } from '@/lib/planEdit';
 import { addAsGroup, groupName, groupOf, leaveGroup, supersetCandidates, supersetWith, tidyGroups } from '@/lib/supersets';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { fromKg, parseWeight, restLabel, toKg, unitFor } from '@/lib/training';
@@ -69,13 +69,24 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
   // Each change said to a screen reader: focus goes back to a menu button, so the change isn't seen.
   const { say, region } = useAnnouncer();
   const at = (index: number, patch: Partial<PlanItem>) => onChange(items.map((item, other) => (other === index ? { ...item, ...patch } : item)));
-  // One set's target, as it's typed; the reps follow as their span, for anything that reads one target.
+  // Set by set: each set's reps and weight. The first change fills both from the one target and weight; the reps
+  // then follow as their span, and the weight as the heaviest, for anything that reads one.
   const setTarget = (index: number, set: number, target: string) =>
     onChange(
       items.map((item, other) => {
-        if (other !== index || !item.setReps) return item;
-        const setReps = item.setReps.map((each, place) => (place === set ? target : each));
+        if (other !== index) return item;
+        const setReps = (item.setReps ?? Array.from({ length: item.sets }, () => item.reps)).map((each, place) => (place === set ? target : each));
         return { ...item, setReps, reps: repsSpan(setReps) ?? item.reps };
+      }),
+    );
+  const setWeightAt = (index: number, set: number, kg: number | null) =>
+    onChange(
+      items.map((item, other) => {
+        if (other !== index) return item;
+        const setWeights = (item.setWeights ?? Array.from({ length: item.sets }, () => item.weight ?? null)).map((each, place) => (place === set ? kg : each));
+        const { weight: _weight, ...rest } = item;
+        const top = topOf(setWeights);
+        return { ...rest, setWeights, ...(top !== undefined ? { weight: top } : {}) };
       }),
     );
 
@@ -136,6 +147,9 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
         // A weight: for sets counted in reps (not a move done with help), and holds that take one (a weighted plank).
         const weighable = !finisher && ((setMeasure(item.exerciseId) === 'reps' && !isAssisted(item.exerciseId)) || holdsWeight(item.exerciseId));
         const shownWeight = weightText[item.exerciseId] ?? (item.weight ? String(Number(fromKg(item.weight, unit).toFixed(1))) : '');
+        // Set by set: a target (and a weight) for each set, once either differs.
+        const perSet = !finisher && (item.setReps !== undefined || item.setWeights !== undefined);
+        const timedReps = setMeasure(item.exerciseId, item.reps) !== 'reps';
         if (replacing === index) {
           return (
             <ExercisePicker
@@ -204,13 +218,13 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                     disabled={item.sets >= 10}
                     onPress={() => onChange(items.map((each, other) => (other === index ? withSets(each, each.sets + 1) : each)))}
                   />
-                  {!item.setReps && (
+                  {!perSet && (
                     <Txt variant="subhead" color={color.labelTertiary}>
                       ×
                     </Txt>
                   )}
                 </View>
-                {!item.setReps && (
+                {!perSet && (
                   <Input
                     value={item.reps}
                     onChangeText={(reps) => at(index, { reps })}
@@ -243,7 +257,7 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                 </Pressable>
               </View>
             )}
-            {weighable && (
+            {weighable && !perSet && (
               <View style={styles.weightRow}>
                 <Txt variant="footnote" color={color.labelSecondary} style={styles.weightLabel}>
                   Weight
@@ -276,38 +290,89 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                 </Txt>
               </View>
             )}
-            {/* A target for each set (a pyramid: 12, 10, 8), when you want them to differ. */}
-            {item.setReps && !finisher && (
-              <View style={styles.perSet} role="group" accessibilityLabel={`${name}: a target for each set`}>
-                {item.setReps.map((target, set) => (
-                  <View key={set} style={styles.perSetCell}>
-                    <Txt variant="caption" color={color.labelSecondary}>
-                      {`Set ${set + 1}`}
+            {/* Set by set (a pyramid: 12, 10, 8 at 60, 70, 80): a row for each set, as in a workout. */}
+            {perSet && (
+              <View style={styles.perSet} role="group" accessibilityLabel={`${name}: each set`}>
+                <View style={styles.perSetRow}>
+                  <Txt variant="caption" color={color.labelSecondary} style={styles.perSetNumber}>
+                    SET
+                  </Txt>
+                  {weighable && (
+                    <Txt variant="caption" color={color.labelSecondary} style={styles.perSetHead}>
+                      {(addsWeight(item.exerciseId) ? `+${unit}` : unit).toUpperCase()}
                     </Txt>
-                    <Input
-                      value={target}
-                      onChangeText={(typed) => setTarget(index, set, typed)}
-                      onBlur={() => {
-                        const tidy = cleanReps(target);
-                        if (tidy && tidy !== target) setTarget(index, set, tidy);
-                      }}
-                      autoCorrect={false}
-                      autoCapitalize="none"
-                      maxLength={12}
-                      style={[styles.perSetInput, cleanReps(target) === null && styles.repsBad]}
-                      accessibilityLabel={`${name}, set ${set + 1}: reps${cleanReps(target) === null ? '. Not a number, range or time yet' : ''}`}
-                    />
-                  </View>
-                ))}
+                  )}
+                  {weighable && <View style={styles.perSetTimes} />}
+                  <Txt variant="caption" color={color.labelSecondary} style={styles.perSetHead}>
+                    {timedReps ? 'TIME' : 'REPS'}
+                  </Txt>
+                </View>
+                {Array.from({ length: item.sets }, (_, set) => {
+                  const target = item.setReps?.[set] ?? item.reps;
+                  const targetOk = cleanReps(target) !== null;
+                  const key = `${item.exerciseId}:${set}`;
+                  const kg = item.setWeights ? item.setWeights[set] : item.weight;
+                  const shown = weightText[key] ?? (kg ? String(Number(fromKg(kg, unit).toFixed(1))) : '');
+                  return (
+                    <View key={set} style={styles.perSetRow}>
+                      <Txt variant="subhead" color={color.labelSecondary} style={[styles.perSetNumber, face('semibold')]}>
+                        {String(set + 1)}
+                      </Txt>
+                      {weighable && (
+                        <Input
+                          value={shown}
+                          onChangeText={(typed) => {
+                            setWeightText((now) => ({ ...now, [key]: typed }));
+                            const value = parseWeight(typed.replace(',', '.'));
+                            if (typed.trim() === '') setWeightAt(index, set, null);
+                            else if (typeof value === 'number' && value > 0 && toKg(value, unit) <= PLAN_WEIGHT_MAX)
+                              setWeightAt(index, set, Math.round(toKg(value, unit) * 100) / 100);
+                          }}
+                          onBlur={() =>
+                            setWeightText((now) => {
+                              const { [key]: _left, ...rest } = now;
+                              return rest;
+                            })
+                          }
+                          placeholder="Any"
+                          placeholderTextColor={color.labelTertiary}
+                          keyboardType="decimal-pad"
+                          inputMode="decimal"
+                          maxLength={7}
+                          style={styles.perSetInput}
+                          accessibilityLabel={`${name}, set ${set + 1}: weight in ${unit}${addsWeight(item.exerciseId) ? ' added' : ''}. Leave it blank for none`}
+                        />
+                      )}
+                      {weighable && (
+                        <Txt variant="subhead" color={color.labelTertiary} style={styles.perSetTimes}>
+                          ×
+                        </Txt>
+                      )}
+                      <Input
+                        value={target}
+                        onChangeText={(typed) => setTarget(index, set, typed)}
+                        onBlur={() => {
+                          const tidy = cleanReps(target);
+                          if (tidy && tidy !== target) setTarget(index, set, tidy);
+                        }}
+                        autoCorrect={false}
+                        autoCapitalize="none"
+                        maxLength={12}
+                        style={[styles.perSetInput, !targetOk && styles.repsBad]}
+                        accessibilityLabel={`${name}, set ${set + 1}: reps${targetOk ? '' : '. Not a number, range or time yet'}`}
+                      />
+                    </View>
+                  );
+                })}
                 <Pressable
                   onPress={() => {
                     haptic.select();
-                    at(index, { setReps: undefined });
+                    at(index, { setReps: undefined, setWeights: undefined });
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`Use one target for every set of ${name}`}
                   hitSlop={6}
-                  style={({ pressed }) => [styles.addNote, styles.perSetDone, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [styles.addNote, pressed && { opacity: 0.6 }]}
                 >
                   <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
                     Use one target
@@ -348,13 +413,13 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                     Add note
                   </Txt>
                 </Pressable>
-                {!item.setReps && !finisher && item.sets > 1 && (
+                {!perSet && !finisher && item.sets > 1 && (
                   <TargetEachSet name={name} onPress={() => at(index, { setReps: Array.from({ length: item.sets }, () => item.reps) })} />
                 )}
               </View>
             )}
             {/* With a note shown, Target each set still has its place under it. */}
-            {(item.note !== undefined || noting === item.exerciseId) && !item.setReps && !finisher && item.sets > 1 && (
+            {(item.note !== undefined || noting === item.exerciseId) && !perSet && !finisher && item.sets > 1 && (
               <TargetEachSet name={name} onPress={() => at(index, { setReps: Array.from({ length: item.sets }, () => item.reps) })} />
             )}
             <LiveLine>
@@ -463,10 +528,15 @@ const styles = themed(() =>
     note: { minHeight: 40, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 15 },
     addNote: { flexDirection: 'row', alignItems: 'center', gap: space[1], alignSelf: 'flex-start' },
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4] },
-    perSet: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space[2] },
-    perSetCell: { gap: 2, alignItems: 'center' },
+    perSet: { gap: space[2] },
+    perSetRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+    perSetNumber: { width: 32, textAlign: 'center' },
+    perSetHead: { flex: 1, maxWidth: 96, textAlign: 'center' },
+    perSetTimes: { width: 12, textAlign: 'center' },
     perSetInput: {
-      width: 64,
+      flex: 1,
+      maxWidth: 96,
+      minWidth: 0,
       height: 40,
       borderRadius: radius.sm,
       backgroundColor: color.fill,
@@ -475,7 +545,6 @@ const styles = themed(() =>
       color: color.label,
       ...face('semibold'),
     },
-    perSetDone: { paddingBottom: space[2] + 2 },
     empty: { textAlign: 'center', paddingVertical: space[2] },
     card: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     // Inset from the card's rounded corners, as a workout's cards have it.

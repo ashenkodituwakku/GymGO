@@ -83,6 +83,16 @@ describe('updating a saved workout to match the day', () => {
     expect(fewer.items[0]!.setReps).toEqual(['12', '10']);
   });
 
+  it('keeps a weight for each set as each set was lifted, and sees one lifted at another weight', () => {
+    const ramp = { ...plan, items: [{ ...plan.items[0]!, weight: 80, setWeights: [60, 70, 80] }] } as SavedWorkoutPlan;
+    const as = day([{ exerciseId: 'bench-press', sets: [set(40, 10, { kind: 'warmup' }), set(60, 5), set(70, 5), set(80, 5)] }]);
+    expect(routineChange(ramp, as).weights).toBe(0);
+    const heavier = day([{ exerciseId: 'bench-press', sets: [set(60, 5), set(72.5, 5), set(82.5, 5), set(85, 3)] }]);
+    expect(routineChange(ramp, heavier)).toMatchObject({ weights: 1, sets: 1 });
+    const next = routineFromSession(ramp, heavier)!;
+    expect(next.items[0]).toMatchObject({ sets: 4, weight: 85, setWeights: [60, 72.5, 82.5, 85] });
+  });
+
   it('keeps a plan’s weights current: the day’s heaviest set where the plan sets one, none where it doesn’t', () => {
     const weighted = { ...plan, items: [{ ...plan.items[0]!, weight: 60 }, plan.items[1]!, plan.items[2]!] } as SavedWorkoutPlan;
     const heavier = day([

@@ -16,7 +16,7 @@
 
 import type { SavedWorkoutPlan } from './api';
 import { toKg, workingSets, type LoggedExercise, type TrainingSession } from './training';
-import { resizeSetReps } from './planEdit';
+import { resizePerSet } from './planEdit';
 
 type PlanItem = SavedWorkoutPlan['items'][number];
 
@@ -58,6 +58,14 @@ export function topWeightKg(logged: LoggedExercise, unit: TrainingSession['unit'
   return weights.length ? Math.round(toKg(Math.max(...weights), unit) * 100) / 100 : null;
 }
 
+/** Each working set's weight, in kilograms, to the hundredth; null for a set with none. */
+function setWeightsKg(logged: LoggedExercise, unit: TrainingSession['unit']): Array<number | null> {
+  return workingSets(logged.sets).map((set) => (set.weight !== null && set.weight > 0 ? Math.round(toKg(set.weight, unit) * 100) / 100 : null));
+}
+
+const sameWeight = (a: number | null | undefined, b: number | null | undefined) =>
+  (a ?? null) === null ? (b ?? null) === null : b !== null && b !== undefined && Math.abs(a! - b) < 0.05;
+
 /** Each logged exercise paired with the plan item it came from (the first unused one with its id), or null if added. */
 function pair(plan: SavedWorkoutPlan, session: TrainingSession): Array<{ logged: LoggedExercise; from: number | null }> {
   const used = new Set<number>();
@@ -78,6 +86,9 @@ export function routineChange(plan: SavedWorkoutPlan, session: TrainingSession):
   const removed = plan.items.length - kept.length;
   const sets = kept.filter((entry) => workingSets(entry.logged.sets).length !== plan.items[entry.from!]!.sets).length;
   const weights = kept.filter((entry) => {
+    // A weight for each set: any set lifted at another weight (the ones past the plan's end count as sets).
+    const each = plan.items[entry.from!]!.setWeights;
+    if (each) return setWeightsKg(entry.logged, session.unit).some((weight, at) => at < each.length && !sameWeight(each[at], weight));
     const planned = plan.items[entry.from!]!.weight;
     const top = topWeightKg(entry.logged, session.unit);
     return planned !== undefined && top !== null && Math.abs(top - planned) >= 0.05;
@@ -97,7 +108,14 @@ export function routineFromSession(plan: SavedWorkoutPlan, session: TrainingSess
     const planned = plan.items[from]!;
     const top = planned.weight !== undefined ? topWeightKg(logged, session.unit) : null;
     // Set-by-set targets follow the new number of sets: the last again for a set added, the ones past the end dropped.
-    return { ...planned, sets, ...(top !== null ? { weight: top } : {}), ...(planned.setReps ? { setReps: resizeSetReps(planned.setReps, sets) } : {}) };
+    // A weight for each set becomes what each set was lifted at.
+    return {
+      ...planned,
+      sets,
+      ...(top !== null ? { weight: top } : {}),
+      ...(planned.setReps ? { setReps: resizePerSet(planned.setReps, sets, '') } : {}),
+      ...(planned.setWeights ? { setWeights: resizePerSet(setWeightsKg(logged, session.unit), sets, null) } : {}),
+    };
   });
   // A superset only where a neighbour still shares the letter.
   const grouped = items.map((item, at) => {

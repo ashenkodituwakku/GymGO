@@ -18,7 +18,7 @@ export function workoutFromSaved(plan: SavedWorkoutPlan): { workout: Workout; mi
     // Kept without its kit (the editor, GymPal and templates keep none): its usual kit, rather than "Body weight" on a dumbbell row.
     // One that can be done with no kit at all stays as kept.
     const uses = item.uses.length > 0 || exercise.needs.length === 0 || exercise.needs.some((option) => option.length === 0) ? (item.uses as Kit[]) : exercise.needs[0]!;
-    return [{ exercise, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, uses, confirmed: item.confirmed, ...(item.group ? { group: item.group } : {}), ...(item.note ? { note: item.note } : {}), ...(item.weight ? { weight: item.weight } : {}), ...(item.setReps ? { setReps: item.setReps } : {}) }];
+    return [{ exercise, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, uses, confirmed: item.confirmed, ...(item.group ? { group: item.group } : {}), ...(item.note ? { note: item.note } : {}), ...(item.weight ? { weight: item.weight } : {}), ...(item.setReps ? { setReps: item.setReps } : {}), ...(item.setWeights ? { setWeights: item.setWeights } : {}) }];
   });
   return { workout: { items, uncovered: plan.uncovered as Muscle[] }, missing: plan.items.length - items.length };
 }
@@ -32,7 +32,7 @@ export function startSavedWorkout(saved: SavedWorkout, unit: WeightUnit): void {
     gymId: saved.gymId,
     gymName: saved.plan.gymName,
     unit,
-    items: workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, group: item.group, note: item.note, weight: item.weight, setReps: item.setReps })),
+    items: workout.items.map((item) => ({ exerciseId: item.exercise.id, sets: item.sets, reps: item.reps, restSeconds: item.restSeconds, group: item.group, note: item.note, weight: item.weight, setReps: item.setReps, setWeights: item.setWeights })),
     note: saved.plan.note ?? null,
   });
 }
@@ -41,8 +41,8 @@ export function startSavedWorkout(saved: SavedWorkout, unit: WeightUnit): void {
  * What makes two plans the same: the gym, and each exercise with its sets,
  * reps and rest. The builder uses it so Save doesn't keep a second copy.
  */
-export function planSignature(gymId: string | null, items: ReadonlyArray<{ exerciseId: string; sets: number; reps: string; restSeconds: number; group?: string; setReps?: readonly string[] }>): string {
-  return `${gymId ?? ''}|${items.map((item) => `${item.exerciseId}:${item.sets}:${item.reps}:${item.restSeconds}${item.group ? `:${item.group}` : ''}${item.setReps ? `:${item.setReps.join('/')}` : ''}`).join(',')}`;
+export function planSignature(gymId: string | null, items: ReadonlyArray<{ exerciseId: string; sets: number; reps: string; restSeconds: number; group?: string; setReps?: readonly string[]; setWeights?: ReadonlyArray<number | null> }>): string {
+  return `${gymId ?? ''}|${items.map((item) => `${item.exerciseId}:${item.sets}:${item.reps}:${item.restSeconds}${item.group ? `:${item.group}` : ''}${item.setReps ? `:${item.setReps.join('/')}` : ''}${item.setWeights ? `:${item.setWeights.join('/')}` : ''}`).join(',')}`;
 }
 
 /** A saved name ends with its gym ("Legs · Equinox"); the line under it names the gym, so the title needn't. */

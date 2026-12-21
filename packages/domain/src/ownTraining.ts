@@ -172,6 +172,12 @@ export interface SplitItem {
    * set, each as `reps` is written. None when every set aims for `reps`.
    */
   setReps?: string[];
+  /**
+   * A weight for each set, in kilograms, in order (60, 70, 80: a ramp), one
+   * per set; null for a set with none. `weight` then holds the heaviest.
+   * None when every set takes the same.
+   */
+  setWeights?: Array<number | null>;
 }
 
 /** Longest note on one exercise in a plan. */
@@ -189,6 +195,20 @@ export function cleanSetReps(value: unknown, sets: number): string[] | null | 'b
   const each = value.map((target) => cleanReps(target));
   if (each.some((target) => target === null)) return 'bad';
   return new Set(each).size > 1 ? (each as string[]) : null;
+}
+
+/**
+ * A plan's set-by-set weights: one for each of its `sets`, each a weight as
+ * cleanPlanWeight reads it or null for none; null for none at all (or all
+ * the same, which says no more than `weight`); 'bad' when one doesn't read,
+ * or the count isn't the sets'.
+ */
+export function cleanSetWeights(value: unknown, sets: number): Array<number | null> | null | 'bad' {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value) || value.length !== sets) return 'bad';
+  const each = value.map((weight) => cleanPlanWeight(weight));
+  if (each.some((weight) => weight === 'bad')) return 'bad';
+  return new Set(each).size > 1 ? (each as Array<number | null>) : null;
 }
 
 /** Heaviest weight a plan can set, in kilograms. */
@@ -248,7 +268,9 @@ export function cleanPlanItems(input: unknown, where: string): Cleaned<SplitItem
     if (weight === 'bad') return { ok: false, problem: `${place}: a weight of up to ${PLAN_WEIGHT_MAX.toLocaleString('en')} kg.` };
     const setReps = cleanSetReps(raw.setReps, sets);
     if (setReps === 'bad') return { ok: false, problem: `${place}: a target for each set, as a number (8), a range (8–10) or a time (30 s).` };
-    items.push({ exerciseId: raw.exerciseId, sets, reps, restSeconds: rest, ...(group ? { group } : {}), ...(note ? { note } : {}), ...(weight !== null ? { weight } : {}), ...(setReps ? { setReps } : {}) });
+    const setWeights = cleanSetWeights(raw.setWeights, sets);
+    if (setWeights === 'bad') return { ok: false, problem: `${place}: a weight of up to ${PLAN_WEIGHT_MAX.toLocaleString('en')} kg for each set, or none.` };
+    items.push({ exerciseId: raw.exerciseId, sets, reps, restSeconds: rest, ...(group ? { group } : {}), ...(note ? { note } : {}), ...(weight !== null ? { weight } : {}), ...(setReps ? { setReps } : {}), ...(setWeights ? { setWeights } : {}) });
   }
   // A letter only where it joins neighbours: a lone one, or one split by another exercise, is dropped.
   return { ok: true, value: items.map((item, at) => (item.group && (items[at - 1]?.group === item.group || items[at + 1]?.group === item.group) ? item : withoutGroup(item))) };

@@ -48,12 +48,29 @@ export function replacePlanItem(old: PlanItem, exercise: Exercise): PlanItem {
 /** Sets from 1 to 10. */
 export const withSets = (item: PlanItem, sets: number): PlanItem => {
   const count = Math.max(1, Math.min(10, Math.round(sets)));
-  return { ...item, sets: count, ...(item.setReps ? { setReps: resizeSetReps(item.setReps, count) } : {}) };
+  return {
+    ...item,
+    sets: count,
+    ...(item.setReps ? { setReps: resizePerSet(item.setReps, count, '') } : {}),
+    ...(item.setWeights ? { setWeights: resizePerSet(item.setWeights, count, null) } : {}),
+  };
 };
 
-/** Set-by-set targets for a new number of sets: the last one again for each set added, the ones past the end dropped. */
-export function resizeSetReps(setReps: readonly string[], sets: number): string[] {
-  return Array.from({ length: sets }, (_, at) => setReps[at] ?? setReps[setReps.length - 1] ?? '');
+/** Set-by-set targets or weights for a new number of sets: the last one again for each set added, the ones past the end dropped. */
+export function resizePerSet<T>(values: readonly T[], sets: number, none: T): T[] {
+  return Array.from({ length: sets }, (_, at) => (at < values.length ? values[at]! : values.length ? values[values.length - 1]! : none));
+}
+
+/** The heaviest of set-by-set weights, which a plan's `weight` holds for anything that reads one; none with none. */
+export function topOf(setWeights: ReadonlyArray<number | null>): number | undefined {
+  const kept = setWeights.filter((weight): weight is number => weight !== null && weight > 0);
+  return kept.length ? Math.max(...kept) : undefined;
+}
+
+/** The span of a plan's weights, in kilograms, for a line ("60–80"): the lightest and heaviest, or its one weight. */
+export function weightSpan(item: { weight?: number; setWeights?: ReadonlyArray<number | null> }): { low: number; high: number } | null {
+  const kept = (item.setWeights ?? [item.weight ?? null]).filter((weight): weight is number => weight !== null && weight > 0);
+  return kept.length ? { low: Math.min(...kept), high: Math.max(...kept) } : null;
 }
 
 /**

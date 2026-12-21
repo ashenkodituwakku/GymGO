@@ -187,6 +187,18 @@ describe('folders for saved workouts', () => {
     expect((await call('POST', '/api/workouts', me.token, { name: 'Short', plan: pyramid(['12', '10']) })).status).toBe(400);
   });
 
+  it('keeps a weight for each set, one per set', async () => {
+    const me = await signUp();
+    pro(me.id);
+    const ramp = (setWeights: unknown) => ({ ...plan('bench-press'), items: [{ ...plan('bench-press').items[0], weight: 80, setWeights }] });
+    const made = await call('POST', '/api/workouts', me.token, { name: 'Ramp', plan: ramp([60, 70, 80]) });
+    expect(made.status).toBe(201);
+    expect(made.body!.workout.plan.items[0].setWeights).toEqual([60, 70, 80]);
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Flat', plan: ramp([80, 80, 80]) })).body!.workout.plan.items[0].setWeights).toBeUndefined();
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Short', plan: ramp([60, 70]) })).status).toBe(400);
+    expect((await call('POST', '/api/workouts', me.token, { name: 'Heavy', plan: ramp([60, 70, 5000]) })).status).toBe(400);
+  });
+
   it('takes a folder name of up to 40 characters, or none', () => {
     expect(cleanFolder('  Week   A ')).toBe('Week A');
     expect(cleanFolder('')).toBeNull();

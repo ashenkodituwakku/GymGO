@@ -35,6 +35,7 @@ export function ExerciseCard({
   onUnlink,
   note,
   weight,
+  perSet,
 }: {
   index: number;
   exercise: Exercise;
@@ -57,6 +58,8 @@ export function ExerciseCard({
   note?: string;
   /** The weight the plan sets for it, as written ("60 kg"). */
   weight?: string;
+  /** Set by set (a pyramid), each set's target and weight as written: listed under the sets and rest. */
+  perSet?: ReadonlyArray<{ reps: string; weight?: string }>;
 }) {
   const muscles = exercise.primary.map(muscleLabel).join(' · ');
   return (
@@ -84,7 +87,8 @@ export function ExerciseCard({
         </Txt>
       ) : (
         <>
-          <Specs sets={sets} reps={reps} restSeconds={restSeconds} weight={weight} />
+          <Specs sets={sets} reps={reps} restSeconds={restSeconds} weight={perSet ? undefined : weight} bySet={!!perSet} />
+          {perSet && <PerSet rows={perSet} />}
           <Txt variant="footnote" color={color.labelSecondary}>
             {exercise.cue}
           </Txt>
@@ -107,13 +111,34 @@ export function ExerciseCard({
 /** How many reps a plan's icons show before they rest. */
 const PLAN_REPS = 3;
 
-/** Sets, reps and rest side by side, the numbers large. */
-export function Specs({ sets, reps, restSeconds, weight }: { sets: number; reps: string; restSeconds: number; weight?: string }) {
+/** Each set's weight and target, one to a row, for a plan set by set. */
+function PerSet({ rows }: { rows: ReadonlyArray<{ reps: string; weight?: string }> }) {
+  return (
+    <View style={styles.perSet}>
+      {rows.map((row, at) => {
+        const measure = repsMeasure(row.reps);
+        return (
+          <View key={at} style={styles.perSetRow} accessible accessibilityLabel={`Set ${at + 1}: ${row.weight ? `${row.weight}, ` : ''}${measure.spoken}`}>
+            <Txt variant="footnote" color={color.labelSecondary}>
+              {`Set ${at + 1}`}
+            </Txt>
+            <Txt variant="subhead" style={[styles.specValue, face('semibold')]}>
+              {row.weight ? `${row.weight} × ${row.reps}` : `${row.reps}${measure.label === 'reps' ? ' reps' : ''}`}
+            </Txt>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Sets, reps and rest side by side, the numbers large; with `bySet`, sets and rest, each set listed under them. */
+export function Specs({ sets, reps, restSeconds, weight, bySet = false }: { sets: number; reps: string; restSeconds: number; weight?: string; bySet?: boolean }) {
   // A hold's or a carry's second number is a time or a distance, not reps.
   const measure = repsMeasure(reps);
   const cells = [
     { value: String(sets), label: sets === 1 ? 'set' : 'sets' },
-    { value: reps, label: measure.label },
+    ...(bySet ? [] : [{ value: reps, label: measure.label }]),
     ...(weight ? [{ value: weight, label: 'weight' }] : []),
     { value: restSeconds ? restLabel(restSeconds) : 'None', label: 'rest' },
   ];
@@ -212,6 +237,8 @@ const styles = themed(() => StyleSheet.create({
   spec: { flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: space[1] },
   specLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.separator },
   specValue: { fontVariant: ['tabular-nums'] },
+  perSet: { borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.fill, paddingVertical: space[1], paddingHorizontal: space[3] },
+  perSetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space[1] },
   finisher: { paddingVertical: space[2], paddingHorizontal: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.fill, overflow: 'hidden' },
   kit: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   kitWords: { flexShrink: 1 },

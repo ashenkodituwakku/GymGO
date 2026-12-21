@@ -191,6 +191,7 @@ import {
   isDoneSet,
   cleanPlanWeight,
   cleanSetReps,
+  cleanSetWeights,
   PLAN_WEIGHT_MAX,
   type CollectedGym,
 } from '@gymgo/domain';
@@ -502,7 +503,9 @@ function cleanWorkoutPlan(input: unknown) {
     // A target for each set (a pyramid: 12, 10, 8), as the app's editor writes them; none when they're all the same.
     const setReps = cleanSetReps(item.setReps, sets);
     if (setReps === 'bad') throw new HttpError(400, 'Give each set a target of reps, a range or a time, one for each set.');
-    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}), ...(weight !== null ? { weight } : {}), ...(setReps ? { setReps } : {}) };
+    const setWeights = cleanSetWeights(item.setWeights, sets);
+    if (setWeights === 'bad') throw new HttpError(400, 'Give each set a weight of up to 1,000 kg, or none, one for each set.');
+    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}), ...(weight !== null ? { weight } : {}), ...(setReps ? { setReps } : {}), ...(setWeights ? { setWeights } : {}) };
   });
   // Your notes on it (seat heights, cues, how to progress): shown when you train it. Blank is none.
   let note: string | null = null;

@@ -91,8 +91,9 @@ describe('a saved workout read back', () => {
     expect(workout.items.map((each) => each.uses)).toEqual([['dumbbells', 'bench'], ['smith_machine'], [], []]);
   });
 
-  it('keeps each set’s target', () => {
-    const { workout } = workoutFromSaved(plan([{ ...item('db-row'), setReps: ['12', '10', '8', '6'] } as never]) as never);
-    expect(workout.items[0]!.setReps).toEqual(['12', '10', '8', '6']);
+  it('keeps each set’s target and weight, and tells a plan with them from one without', () => {
+    const { workout } = workoutFromSaved(plan([{ ...item('db-row'), setReps: ['12', '10', '8', '6'], weight: 27.5, setWeights: [20, 22.5, 25, 27.5] } as never]) as never);
+    expect(workout.items[0]).toMatchObject({ setReps: ['12', '10', '8', '6'], weight: 27.5, setWeights: [20, 22.5, 25, 27.5] });
+    expect(planSignature(null, [{ ...item('db-row'), setWeights: [20, 25, 25, 25] }])).not.toBe(planSignature(null, [{ ...item('db-row'), setWeights: [20, 22.5, 25, 27.5] }]));
   });
 });

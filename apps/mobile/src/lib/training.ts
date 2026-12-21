@@ -271,6 +271,15 @@ export function weightFor(sets: ReadonlyArray<{ weight: string; kind?: SetKind }
   return guess !== null ? String(guess) : '';
 }
 
+/**
+ * Which working set a set is (0 for the first), counting past warm-ups, so a plan's target for each set
+ * lines up however many warm-ups are added; null for a warm-up.
+ */
+export function workingIndex(sets: ReadonlyArray<{ kind?: SetKind }>, at: number): number | null {
+  if (sets[at]?.kind === 'warmup') return null;
+  return sets.slice(0, at).filter((set) => set.kind !== 'warmup').length;
+}
+
 /** "8–10" → 8 to 10; "5" → 5 to 5; timed or distance work ("30–45 s") → null. */
 export function repRange(reps: string): { low: number; high: number } | null {
   const match = /^(\d+)(?:\s*[–-]\s*(\d+))?$/.exec(reps.trim());

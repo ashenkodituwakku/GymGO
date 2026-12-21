@@ -130,6 +130,20 @@ describe('a split of your own', () => {
     expect(with_(['12', 'lots', '8'])).toMatchObject({ ok: false });
   });
 
+  it('keeps a weight for each set, one per set, none for a set without, or none when they’re all the same', () => {
+    const with_ = (setWeights: unknown, sets = 3) => cleanPlanItems([{ exerciseId: 'bench-press', sets, reps: '5', restSeconds: 60, weight: 80, setWeights }], 'Upper');
+    const kept = with_([60, null, 80.004]);
+    expect(kept.ok && kept.value[0]!.setWeights).toEqual([60, null, 80]);
+    const same = with_([70, 70, 70]);
+    expect(same.ok && 'setWeights' in same.value[0]!).toBe(false);
+    const none = with_([null, null, null]);
+    expect(none.ok && 'setWeights' in none.value[0]!).toBe(false);
+    expect(with_([60, 70])).toMatchObject({ ok: false, problem: 'Upper, exercise 1: a weight of up to 1,000 kg for each set, or none.' });
+    expect(with_([60, 0, 80])).toMatchObject({ ok: false });
+    expect(with_([60, 70, 1200])).toMatchObject({ ok: false });
+    expect(with_(['60', 70, 80])).toMatchObject({ ok: false });
+  });
+
   it('says what’s wrong, naming the day and exercise', () => {
     const problem = (input: unknown) => {
       const result = cleanSplit(input);

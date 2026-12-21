@@ -418,6 +418,8 @@ export interface PlannedExercise {
   weight?: number;
   /** A target for each set ("12", "10", "8"), when they differ. */
   setReps?: string[];
+  /** A weight for each set, in kilograms (60, 70, 80), null for none, when they differ. */
+  setWeights?: Array<number | null>;
 }
 
 export interface Workout {

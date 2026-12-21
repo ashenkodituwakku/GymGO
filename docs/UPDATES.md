@@ -9,6 +9,19 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 345 · A weight for each set
+
+*21 Dec 2026 · the commit "Set-by-set weights in saved workouts; targets line up past warm-ups"*
+
+1. **A weight for each set** (a ramp: 60, 70, 80 kg). In the workout editor, **Target each set** now opens a small table, a row for each set as in a workout: its weight (for exercises that take one) and its reps. Each starts from the plan's one weight and reps; a blank weight is none. The workout's page lists each set under its sets and rest ("Set 2 · 22.5 kg × 10"), which also fits a 320-point phone better than the figures did, and in a workout each set's boxes suggest its own weight and reps. **Update to match** keeps each set's weight as you lifted it. The server keeps them with the workout, one per set (each a weight of up to 1,000 kg, or none), and drops them when they're all the same. The plan's weight becomes the heaviest, for anything that reads one.
+2. **Fixed: set targets after warm-ups.** Found in the check: with warm-up sets added above them, each set's target from Update 344 went to the wrong set (the first warm-up took set 1's). Targets and weights now count working sets only, however many warm-ups are added.
+
+- Checked:
+  - domain 215, server 469 and app 913 tests (new: a weight for each set kept by the server's rules; resizing; the heaviest and the span; Update to match with them; which working set a set is past warm-ups), typecheck, lint and the empty-text scan;
+  - in a browser at 320 and 390 (scratchpad b345/b345.mjs, card.mjs): a dumbbell row set to 20, 22.5, 25 and 27.5 kg for 12, 10, 8 and 6, saved as 27.5 kg and "6–12" with both lists, listed on its page in light and dark, suggested set by set in the workout, still set by set after two warm-ups were added (then put back as it was);
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 344 · A target for each set, and a saved workout's kit
 
 *21 Dec 2026 · the commit "Set-by-set targets in saved workouts; usual kit on saved cards"*

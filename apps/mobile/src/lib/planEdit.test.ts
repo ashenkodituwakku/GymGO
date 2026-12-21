@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptPlan, planItemFor, planProblem, removeItem, replacePlanItem, repsShown, repsSpan, resizeSetReps, withSets, type PlanItem } from './planEdit';
+import { keptPlan, planItemFor, planProblem, removeItem, replacePlanItem, repsShown, repsSpan, resizePerSet, topOf, weightSpan, withSets, type PlanItem } from './planEdit';
 import { exerciseById } from './workout';
 
 const item = (exerciseId: string, group?: string): PlanItem => ({ exerciseId, sets: 3, reps: '8–10', restSeconds: 90, ...(group ? { group } : {}) });
@@ -54,7 +54,9 @@ describe('a target for each set', () => {
     expect(withSets(pyramid, 4).setReps).toEqual(['12', '10', '8', '8']);
     expect(withSets(pyramid, 2).setReps).toEqual(['12', '10']);
     expect(withSets({ ...pyramid, setReps: undefined }, 4).setReps).toBeUndefined();
-    expect(resizeSetReps(['10–12', '8'], 1)).toEqual(['10–12']);
+    expect(resizePerSet(['10–12', '8'], 1, '')).toEqual(['10–12']);
+    expect(resizePerSet([60, null], 3, null)).toEqual([60, null, null]);
+    expect(withSets({ ...pyramid, setWeights: [50, 55, 60] }, 4).setWeights).toEqual([50, 55, 60, 60]);
   });
 
   it('shows them in order, and the reps alone without them', () => {
@@ -67,6 +69,14 @@ describe('a target for each set', () => {
     expect(repsSpan(['6-8', '10'])).toBe('6–10');
     expect(repsSpan(['30 s', '45 s'])).toBe('30 s');
     expect(repsSpan(['12', 'lots'])).toBeNull();
+  });
+
+  it('holds the heaviest of each set’s weights, and spans them for a line', () => {
+    expect(topOf([60, null, 80])).toBe(80);
+    expect(topOf([null, null])).toBeUndefined();
+    expect(weightSpan({ weight: 80, setWeights: [60, null, 80] })).toEqual({ low: 60, high: 80 });
+    expect(weightSpan({ weight: 70 })).toEqual({ low: 70, high: 70 });
+    expect(weightSpan({})).toBeNull();
   });
 
   it('is checked by the server’s rules: one per set, and dropped when they’re all the same', () => {

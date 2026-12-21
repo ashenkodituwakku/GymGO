@@ -767,12 +767,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
-- **Set-by-set targets** (21 Dec, Update 344). A plan item's `setReps`
-  is one target per set, written as reps are; `reps` stays and holds their
-  span (lib/planEdit `repsSpan`) for anything that reads one target
-  (routine links, GymPal, older apps). Anything that changes `sets` must
-  resize it (`resizeSetReps`: withSets and routineUpdate do), or the
-  server refuses the plan. Saved plans' `uses` are often empty (the editor,
+- **Set-by-set targets and weights** (21 Dec, Updates 344 and 345). A
+  plan item's `setReps` is one target per set, written as reps are, and
+  `setWeights` one weight per set in kg (null for none); `reps` holds the
+  targets' span (lib/planEdit `repsSpan`) and `weight` the heaviest
+  (`topOf`), for anything that reads one (routine links, GymPal, older
+  apps). Anything that changes `sets` must resize both (`resizePerSet`:
+  withSets and routineUpdate do), or the server refuses the plan. In a
+  workout they're indexed by working set (lib/training `workingIndex`),
+  never by row, as warm-ups can be added above. Saved plans' `uses` are often empty (the editor,
   GymPal, templates, the feed keep none): workoutFromSaved shows the
   exercise's usual kit then.
 - **Web text wrapping** (20 Dec, Update 343). Use `text-wrap-style`, never

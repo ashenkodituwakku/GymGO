@@ -767,6 +767,13 @@ mobile 550, domain 191 and web 39 tests, all passing.
   their places for Next, and feeds `chapterRanges` to the strip and the
   light. With calm, Opening returns static styles (its progress 1 would be
   "gone").
+- **A set row's width at 320 points** (21 Dec, Updates 346 and 347). The
+  card leaves 256 points for a row in app/train.tsx: set number 36, boxes
+  at least 64 (56 with `squeeze`), tick 30, gaps 8 (6 with `squeeze`).
+  A row with a third thing (RPE's column, a hold's stopwatch) needs
+  `squeeze`, and under 360 points (`roomy`) the Previous column goes for
+  any row with two boxes. scratchpad b347/b347.mjs lists anything past the
+  edge or squeezed to a sliver.
 - **Set-by-set targets and weights** (21 Dec, Updates 344 and 345). A
   plan item's `setReps` is one target per set, written as reps are, and
   `setWeights` one weight per set in kg (null for none); `reps` holds the

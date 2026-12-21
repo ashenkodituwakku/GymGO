@@ -38,7 +38,8 @@ export function Celebration({ style }: { style: CelebrationStyle }) {
   }, [still, t, style]);
   if (still) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    // Clipped to its place: pieces flying past the sides widened a browser's page, which then scrolled sideways.
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden' }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {style === 'fireworks' ? (
         <Fireworks t={t} width={width} height={height} />
       ) : style === 'stars' || style === 'emoji' ? (

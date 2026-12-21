@@ -975,7 +975,7 @@ function menuActions(items: ActiveItem[], index: number): Array<SheetAction<Menu
 function setsDone(item: ActiveItem): string {
   const done = item.sets.filter((set) => set.done).length;
   const all = item.sets.length;
-  return done ? `${done} of ${all} sets done` : `${all} ${all === 1 ? 'set' : 'sets'}`;
+  return done ? `${done} of ${all} ${all === 1 ? 'set' : 'sets'} done` : `${all} ${all === 1 ? 'set' : 'sets'}`;
 }
 
 /** Under the menu's title: the ticked sets that removing it would take too. */
@@ -1127,6 +1127,9 @@ const ExerciseLog = memo(function ExerciseLog({
   const distanceToo = measure === 'time' && tracksDistance(item.exerciseId);
   // A hold that can take a weight (a weighted plank): a weight box before its time, blank for none.
   const holdWeight = measure === 'time' && !distanceToo && holdsWeight(item.exerciseId);
+  // Closer gaps and narrower boxes where a row holds more: RPE's column, or a weighted hold's weight, time and
+  // stopwatch on a phone under 360 points (at 64-point boxes its tick ran past the card).
+  const squeeze = rpeColumn || (holdWeight && !roomy);
   // A treadmill's or bike's typed in your unit, km or miles (Workout settings → Distance); a rower's in metres.
   const cardioIn = distanceInput(item.exerciseId, true);
   // Its distance until you type: last time's at the same place, else the set above's (never the plan's time).
@@ -1336,7 +1339,7 @@ const ExerciseLog = memo(function ExerciseLog({
         {/* How far it's got, its name and its plan; Swap, Rest and Plates sit in a row of their own under all this. */}
         <View style={styles.flex}>
           <Txt variant="label" color={color.brand} numberOfLines={1}>
-            {`${group ? `${groupTag(group)} · ` : ''}${item.sets.filter((set) => set.done).length} of ${item.sets.length} sets done`}
+            {`${group ? `${groupTag(group)} · ` : ''}${item.sets.filter((set) => set.done).length} of ${item.sets.length} ${item.sets.length === 1 ? 'set' : 'sets'} done`}
           </Txt>
           <Txt variant="headline">{name}</Txt>
           <Txt variant="footnote" color={color.labelSecondary} style={styles.meta}>
@@ -1463,19 +1466,19 @@ const ExerciseLog = memo(function ExerciseLog({
 
       {/* Headings are words to read, so secondary grey (tertiary is for what needn't be). */}
       {timed && (
-        <View style={styles.setHead}>
+        <View style={[styles.setHead, squeeze && styles.tight]}>
           <Txt variant="caption" color={color.labelSecondary} style={styles.setCol}>
             SET
           </Txt>
           {(measure === 'distance' || holdWeight) && (
             <>
-              <Txt variant="caption" color={color.labelSecondary} style={styles.inputCol}>
+              <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, squeeze && styles.narrow]}>
                 {unit.toUpperCase()}
               </Txt>
               <View style={styles.times} />
             </>
           )}
-          <Txt variant="caption" color={color.labelSecondary} style={styles.inputCol}>
+          <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, squeeze && styles.narrow]}>
             {measure === 'time' ? 'TIME' : 'METRES'}
           </Txt>
           {measure === 'time' && <View style={styles.watchCol} />}
@@ -1485,8 +1488,8 @@ const ExerciseLog = memo(function ExerciseLog({
             </Txt>
           )}
           {/* With a time and a distance (or a weight and a time), both boxes show last time's, so no Previous column to squeeze them. */}
-          {last && !distanceToo && !holdWeight ? (
-            <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]}>
+          {last && !distanceToo && !holdWeight && (roomy || measure !== 'distance') ? (
+            <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]} numberOfLines={1}>
               PREVIOUS
             </Txt>
           ) : (
@@ -1496,15 +1499,15 @@ const ExerciseLog = memo(function ExerciseLog({
         </View>
       )}
       {!timed && (
-        <View style={[styles.setHead, rpeColumn && styles.tight]}>
+        <View style={[styles.setHead, squeeze && styles.tight]}>
           <Txt variant="caption" color={color.labelSecondary} style={styles.setCol}>
             SET
           </Txt>
-          <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, rpeColumn && styles.narrow]}>
+          <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, squeeze && styles.narrow]}>
             {bodyWeight ? 'ADDED' : assisted ? 'HELP' : unit.toUpperCase()}
           </Txt>
           <View style={styles.times} />
-          <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, rpeColumn && styles.narrow]}>
+          <Txt variant="caption" color={color.labelSecondary} style={[styles.inputCol, squeeze && styles.narrow]}>
             REPS
           </Txt>
           {/* Last time's set at the same place, in the room before the tick (not beside RPE's column: no room). */}
@@ -1524,7 +1527,7 @@ const ExerciseLog = memo(function ExerciseLog({
           a screen reader would otherwise say "Set 1 done" once per exercise. */}
       {item.sets.map((set, at) => (
         <Fragment key={at}>
-        <View style={[styles.setRow, rpeColumn && styles.tight, set.done && styles.setDone, !!bests[at] && styles.setBest]}>
+        <View style={[styles.setRow, squeeze && styles.tight, set.done && styles.setDone, !!bests[at] && styles.setBest]}>
           {/* The set's number, or W, D or F: a tap picks what kind of set it is. */}
           <Pressable
             onPress={() => pickKind(at)}
@@ -1556,7 +1559,7 @@ const ExerciseLog = memo(function ExerciseLog({
                     keyboardType="decimal-pad"
                     inputMode="decimal"
                     editable={!set.done}
-                    style={[styles.input, set.done && styles.inputDone]}
+                    style={[styles.input, squeeze && styles.narrow, set.done && styles.inputDone]}
                     accessibilityLabel={`${name}, ${tags[at]!.spoken} weight in ${unit}, blank for none`}
                   />
                   <Txt variant="subhead" color={color.labelTertiary} style={styles.times} aria-hidden>
@@ -1586,7 +1589,7 @@ const ExerciseLog = memo(function ExerciseLog({
                   keyboardType={measure === 'time' ? 'numbers-and-punctuation' : 'decimal-pad'}
                   inputMode={measure === 'time' ? 'text' : 'decimal'}
                   editable={!set.done}
-                  style={[styles.input, set.done && styles.inputDone]}
+                  style={[styles.input, squeeze && styles.narrow, set.done && styles.inputDone]}
                   accessibilityLabel={`${name}, ${tags[at]!.spoken} ${measure === 'time' ? 'time, in minutes and seconds' : 'distance in metres'}`}
                 />
               )}
@@ -1623,7 +1626,7 @@ const ExerciseLog = memo(function ExerciseLog({
                   keyboardType="decimal-pad"
                   inputMode="decimal"
                   editable={!set.done}
-                  style={[styles.input, set.done && styles.inputDone]}
+                  style={[styles.input, squeeze && styles.narrow, set.done && styles.inputDone]}
                   accessibilityLabel={`${name}, ${tags[at]!.spoken} distance in ${distanceWords(cardioIn)}, blank for none`}
                 />
               )}
@@ -1648,7 +1651,7 @@ const ExerciseLog = memo(function ExerciseLog({
                 keyboardType="decimal-pad"
                 inputMode="decimal"
                 editable={!set.done}
-                style={[styles.input, rpeColumn && styles.narrow, set.done && styles.inputDone]}
+                style={[styles.input, squeeze && styles.narrow, set.done && styles.inputDone]}
                 accessibilityLabel={assisted ? `${name}, ${tags[at]!.spoken} help in ${unit}, blank for none` : `${name}, ${tags[at]!.spoken} weight in ${unit}${bodyWeight ? ', blank for body weight' : ''}`}
               />
               {/* Between the boxes, decoration: the headings above say weight and reps. */}
@@ -1670,7 +1673,7 @@ const ExerciseLog = memo(function ExerciseLog({
                 keyboardType="number-pad"
                 inputMode="numeric"
                 editable={!set.done}
-                style={[styles.input, rpeColumn && styles.narrow, set.done && styles.inputDone]}
+                style={[styles.input, squeeze && styles.narrow, set.done && styles.inputDone]}
                 accessibilityLabel={`${name}, ${tags[at]!.spoken} reps`}
               />
             </>
@@ -1678,7 +1681,7 @@ const ExerciseLog = memo(function ExerciseLog({
           {(() => {
             const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight, item.exerciseId) : null;
             // A hold's Previous is a time, a carry's a distance; last time's reps don't go in their boxes.
-            if (!previous || distanceToo || holdWeight || (!timed && !roomy) || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
+            if (!previous || distanceToo || holdWeight || (!roomy && (!timed || measure === 'distance')) || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
             // Tap to copy last time's set in, while the set's still to do.
             const copy = timed
               ? measure === 'time'
@@ -2433,7 +2436,7 @@ function SetsBar({ done, planned }: { done: number; planned: number }) {
       style={styles.barTrack}
       onLayout={fill.onLayout}
       accessibilityRole="progressbar"
-      accessibilityLabel={`${done} of ${planned} sets done`}
+      accessibilityLabel={`${done} of ${planned} ${planned === 1 ? 'set' : 'sets'} done`}
       accessibilityValue={{ min: 0, max: planned, now: done }}
     >
       <Animated.View style={[styles.barFill, fill.style]} />

@@ -9,6 +9,23 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 347 · A workout on a 320-point phone, and the summary's confetti
+
+*21 Dec 2026 · the commit "Fit weighted holds and carries at 320 points; confetti no longer widens the page"*
+
+A check of a live workout with one of each kind of exercise (warm-ups and a drop set, a weighted pull-up, an assisted pull-up, a weighted plank, a farmer's carry, rower intervals, a superset; RPE on and off) at 320, 360 and 390 points, looking for anything wider than the screen or squeezed out of its place (scratchpad b347/b347.mjs), then of the summary after finishing it (finish.mjs). What it found:
+
+1. **A weighted plank's tick ran past the card** at 320 points: its weight box, time box and stopwatch left the tick 28 points short. Under 360 points those rows now take the closer gaps and narrower boxes a row with RPE already does, and fit exactly.
+2. **A farmer's carry's Previous column** (beside its weight and metres) was a sliver at 320, as reps' was before Update 346: its heading broke a letter to a line. It goes under 360 points too; the line above the sets still says last time's.
+3. **"0 of 1 sets done"** on an exercise of one set (rower intervals) now reads "0 of 1 set done", there, under its name in Reorder exercises and to a screen reader.
+4. **The summary scrolled sideways in a browser** while its confetti fell: pieces flying past the sides made the page 483 points wide on a 320-point screen. The celebration is clipped to the page now, whichever style you picked; nothing about it looks different.
+
+- Checked:
+  - domain 215, server 469 and app 918 tests, typecheck, lint and the empty-text scan;
+  - in a browser (scratchpad b347): the live workout at 320 (RPE off and on), 360 and 390 with nothing past the edge and no text squeezed; the summary at 320 with the page 320 wide; then deleted;
+  - the sweeps of 57 screens at 320 light, 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 346 · What's next, on the rest timer
 
 *21 Dec 2026 · the commit "Up next on the rest timer; no Previous column under 360 points"*

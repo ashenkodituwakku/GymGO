@@ -190,6 +190,7 @@ import {
   mergeCollectedGym,
   isDoneSet,
   cleanPlanWeight,
+  cleanSetReps,
   PLAN_WEIGHT_MAX,
   type CollectedGym,
 } from '@gymgo/domain';
@@ -498,7 +499,10 @@ function cleanWorkoutPlan(input: unknown) {
     // The weight to lift, in kilograms (the app's lib/planEdit.ts): what its weight boxes start from.
     const weight = cleanPlanWeight(item.weight);
     if (weight === 'bad') throw new HttpError(400, `Give an exercise’s weight as up to ${PLAN_WEIGHT_MAX.toLocaleString('en')} kg.`);
-    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}), ...(weight !== null ? { weight } : {}) };
+    // A target for each set (a pyramid: 12, 10, 8), as the app's editor writes them; none when they're all the same.
+    const setReps = cleanSetReps(item.setReps, sets);
+    if (setReps === 'bad') throw new HttpError(400, 'Give each set a target of reps, a range or a time, one for each set.');
+    return { exerciseId, sets, reps, restSeconds, uses: texts(item.uses, 4, 40), confirmed: item.confirmed === true, ...(group ? { group } : {}), ...(itemNote ? { note: itemNote } : {}), ...(weight !== null ? { weight } : {}), ...(setReps ? { setReps } : {}) };
   });
   // Your notes on it (seat heights, cues, how to progress): shown when you train it. Blank is none.
   let note: string | null = null;

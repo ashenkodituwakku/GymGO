@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined } }));
 
 import type { SavedWorkout } from './api';
-import { libraryDetails, libraryTitle, planSignature, doneLine, workoutUse } from './savedWorkouts';
+import { libraryDetails, libraryTitle, planSignature, doneLine, workoutFromSaved, workoutUse } from './savedWorkouts';
 
 const item = (exerciseId: string, reps = '8–10') => ({ exerciseId, sets: 4, reps, restSeconds: 90, uses: [], confirmed: false });
 const saved = (id: string, name: string, createdAt: string, items = [item('bench'), item('fly')]): SavedWorkout => ({
@@ -80,5 +80,19 @@ describe('how often a saved workout is done', () => {
     ]);
     // The oldest (90) is past the last 5; of 40, 50, 45, 70 and 48 the middle is 48.
     expect(use.get('a')).toEqual({ count: 6, last: '2026-11-29T10:00:00Z', minutes: 48 });
+  });
+});
+
+describe('a saved workout read back', () => {
+  const plan = (items: ReturnType<typeof item>[]) => ({ version: 1 as const, muscles: [], goal: null, gymName: null, items, uncovered: [] });
+
+  it('shows an exercise kept without its kit with its usual kit, not as body weight', () => {
+    const { workout } = workoutFromSaved(plan([item('db-row'), { ...item('bench-press'), uses: ['smith_machine'] as never[] }, item('push-up'), item('lunge')]) as never);
+    expect(workout.items.map((each) => each.uses)).toEqual([['dumbbells', 'bench'], ['smith_machine'], [], []]);
+  });
+
+  it('keeps each set’s target', () => {
+    const { workout } = workoutFromSaved(plan([{ ...item('db-row'), setReps: ['12', '10', '8', '6'] } as never]) as never);
+    expect(workout.items[0]!.setReps).toEqual(['12', '10', '8', '6']);
   });
 });

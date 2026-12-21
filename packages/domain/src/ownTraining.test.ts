@@ -117,6 +117,19 @@ describe('a split of your own', () => {
     expect(with_('60')).toMatchObject({ ok: false });
   });
 
+  it('keeps a target for each set, one per set, or none when they’re all the same', () => {
+    const with_ = (setReps: unknown, sets = 3) => cleanPlanItems([{ exerciseId: 'bench-press', sets, reps: '8–12', restSeconds: 60, setReps }], 'Upper');
+    const pyramid = with_(['12', '10 ', '8-8']);
+    expect(pyramid).toMatchObject({ ok: false });
+    const kept = with_(['12', '10', '8']);
+    expect(kept.ok && kept.value[0]!.setReps).toEqual(['12', '10', '8']);
+    const same = with_(['10', '10', '10']);
+    expect(same.ok && 'setReps' in same.value[0]!).toBe(false);
+    expect(with_(['12', '10'])).toMatchObject({ ok: false, problem: 'Upper, exercise 1: a target for each set, as a number (8), a range (8–10) or a time (30 s).' });
+    expect(with_('12, 10, 8')).toMatchObject({ ok: false });
+    expect(with_(['12', 'lots', '8'])).toMatchObject({ ok: false });
+  });
+
   it('says what’s wrong, naming the day and exercise', () => {
     const problem = (input: unknown) => {
       const result = cleanSplit(input);

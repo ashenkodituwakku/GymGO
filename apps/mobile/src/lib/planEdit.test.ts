@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptPlan, planItemFor, planProblem, removeItem, replacePlanItem, withSets, type PlanItem } from './planEdit';
+import { keptPlan, planItemFor, planProblem, removeItem, replacePlanItem, repsShown, repsSpan, resizeSetReps, withSets, type PlanItem } from './planEdit';
 import { exerciseById } from './workout';
 
 const item = (exerciseId: string, group?: string): PlanItem => ({ exerciseId, sets: 3, reps: '8–10', restSeconds: 90, ...(group ? { group } : {}) });
@@ -44,5 +44,35 @@ describe('replacing an exercise in the builder', () => {
     expect(plank.sets).toBe(4);
     expect(plank.reps).toBe(planItemFor(ex('plank')).reps);
     expect(plank.reps).not.toBe('8–10');
+  });
+});
+
+describe('a target for each set', () => {
+  const pyramid: PlanItem = { exerciseId: 'bench-press', sets: 3, reps: '8–12', restSeconds: 120, setReps: ['12', '10', '8'] };
+
+  it('follows the number of sets: the last again for a set added, the ones past the end dropped', () => {
+    expect(withSets(pyramid, 4).setReps).toEqual(['12', '10', '8', '8']);
+    expect(withSets(pyramid, 2).setReps).toEqual(['12', '10']);
+    expect(withSets({ ...pyramid, setReps: undefined }, 4).setReps).toBeUndefined();
+    expect(resizeSetReps(['10–12', '8'], 1)).toEqual(['10–12']);
+  });
+
+  it('shows them in order, and the reps alone without them', () => {
+    expect(repsShown(pyramid)).toBe('12, 10, 8');
+    expect(repsShown({ reps: '8–10' })).toBe('8–10');
+  });
+
+  it('stands for them with their span where one target fits', () => {
+    expect(repsSpan(['12', '10', '8'])).toBe('8–12');
+    expect(repsSpan(['6-8', '10'])).toBe('6–10');
+    expect(repsSpan(['30 s', '45 s'])).toBe('30 s');
+    expect(repsSpan(['12', 'lots'])).toBeNull();
+  });
+
+  it('is checked by the server’s rules: one per set, and dropped when they’re all the same', () => {
+    expect(planProblem([{ ...pyramid, setReps: ['12', '10'] }], 'Push')).toMatch(/a target for each set/);
+    expect(planProblem([{ ...pyramid, setReps: ['12', 'x', '8'] }], 'Push')).toMatch(/a target for each set/);
+    expect(keptPlan([{ ...pyramid, setReps: ['12', '10-11', '8'] }], 'Push')[0]!.setReps).toEqual(['12', '10–11', '8']);
+    expect(keptPlan([{ ...pyramid, setReps: ['10', '10', '10'] }], 'Push')[0]!.setReps).toBeUndefined();
   });
 });

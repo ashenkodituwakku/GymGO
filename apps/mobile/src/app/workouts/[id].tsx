@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { PlanMuscles } from '@/components/MuscleSplit';
+import { repsShown } from '@/lib/planEdit';
 import { WorkoutHistory } from '@/components/WorkoutHistory';
 import { PlanNote } from '@/components/PlanNote';
 import { PlanSummary } from '@/components/PlanSummary';
@@ -168,7 +169,7 @@ export default function SavedWorkoutScreen() {
             index={index}
             exercise={item.exercise}
             sets={item.sets}
-            reps={item.reps}
+            reps={repsShown(item)}
             restSeconds={item.restSeconds}
             uses={item.uses}
             confirmed={item.confirmed}

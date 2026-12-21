@@ -9,6 +9,19 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 344 · A target for each set, and a saved workout's kit
+
+*21 Dec 2026 · the commit "Set-by-set targets in saved workouts; usual kit on saved cards"*
+
+1. **A target for each set** (a pyramid: 12, 10, 8). In the workout editor, an exercise with two or more sets has **Target each set** beside Add note: it puts a small box under each set, filled with the reps, for that set's own target (a number, a range or a time, as reps are). **Use one target** goes back to one. One set more repeats the last target; one fewer drops the last. The workout's page shows them under reps ("12, 10, 8, 6"), the line under the exercise's name in a workout says them, and each set's reps box suggests its own. **Update to match** after a workout keeps them in step with the sets you did. The server keeps them with the workout, checks there's one per set and each is written as reps are, and drops them when they're all the same. The plan's reps become their span ("6–12"): that's what a routine link, an older version of the app or anything else that reads one target shows.
+2. **The right kit on a saved workout's cards.** Found in the check: the editor, GymPal's saved workouts, templates and friends' workouts keep each exercise without its kit, so a dumbbell row's card said "Body weight". A card now shows the exercise's usual kit when none was kept ("Dumbbells + Bench"); a move that can be done with no kit (a walking lunge) stays as kept, and at a gym it says "(not confirmed here)", as for any kit the gym hasn't confirmed.
+
+- Checked:
+  - domain 214, server 468 and app 910 tests (new: one target per set and each like reps, kept by the server; following the number of sets; the span; Update to match; the usual kit when none was kept), typecheck, lint and the empty-text scan;
+  - in a browser at 390 (scratchpad b344/b344.mjs, b344b.mjs): a dumbbell row's 4 sets set to 12, 10, 8, 6 in the editor, one set more repeating 6 and taken off again, saved as "6–12" with the four targets, shown on its page, said in the live workout with 12, 10, 8 and 6 in the reps boxes, and gone with Use one target (then put back as it was); the row's card says Dumbbells + Bench;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone.
+
 ## Update 343 · One-line text truncates again in a browser, and small follow-ups
 
 *20 Dec 2026 · the commit "Fix one-line text wrapping on the web; usually N min; plan weights for holds"*

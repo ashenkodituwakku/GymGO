@@ -13,7 +13,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { focusKeyWhenDrawn } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
-import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, withSets, type PlanItem } from '@/lib/planEdit';
+import { PLAN_RESTS, planItemFor, removeItem, replacePlanItem, repsSpan, withSets, type PlanItem } from '@/lib/planEdit';
 import { addAsGroup, groupName, groupOf, leaveGroup, supersetCandidates, supersetWith, tidyGroups } from '@/lib/supersets';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { fromKg, parseWeight, restLabel, toKg, unitFor } from '@/lib/training';
@@ -69,6 +69,15 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
   // Each change said to a screen reader: focus goes back to a menu button, so the change isn't seen.
   const { say, region } = useAnnouncer();
   const at = (index: number, patch: Partial<PlanItem>) => onChange(items.map((item, other) => (other === index ? { ...item, ...patch } : item)));
+  // One set's target, as it's typed; the reps follow as their span, for anything that reads one target.
+  const setTarget = (index: number, set: number, target: string) =>
+    onChange(
+      items.map((item, other) => {
+        if (other !== index || !item.setReps) return item;
+        const setReps = item.setReps.map((each, place) => (place === set ? target : each));
+        return { ...item, setReps, reps: repsSpan(setReps) ?? item.reps };
+      }),
+    );
 
   const act = (index: number, action: PlanAction) => {
     const item = items[index];
@@ -122,7 +131,7 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
         const name = exerciseName(item.exerciseId);
         const exercise = exerciseById(item.exerciseId);
         const group = groupOf(items, index);
-        const repsOk = cleanReps(item.reps) !== null;
+        const repsOk = cleanReps(item.reps) !== null && (item.setReps ?? []).every((target) => cleanReps(target) !== null);
         const finisher = exercise?.cardio === true;
         // A weight: for sets counted in reps (not a move done with help), and holds that take one (a weighted plank).
         const weighable = !finisher && ((setMeasure(item.exerciseId) === 'reps' && !isAssisted(item.exerciseId)) || holdsWeight(item.exerciseId));
@@ -180,29 +189,43 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
             ) : (
               <View style={styles.dose}>
                 <View style={styles.stepper} accessibilityLabel={`${name}: ${item.sets} sets`} role="group">
-                  <SmallButton icon="minus" label={`One set fewer of ${name}`} disabled={item.sets <= 1} onPress={() => onChange(items.map((each, other) => (other === index ? withSets(each, each.sets - 1) : each)))} />
+                  <SmallButton
+                    icon="minus"
+                    label={`One set fewer of ${name}`}
+                    disabled={item.sets <= 1}
+                    onPress={() => onChange(items.map((each, other) => (other === index ? withSets(each, each.sets - 1) : each)))}
+                  />
                   <Txt variant="headline" style={styles.sets}>
                     {item.sets}
                   </Txt>
-                  <SmallButton icon="plus" label={`One set more of ${name}`} disabled={item.sets >= 10} onPress={() => onChange(items.map((each, other) => (other === index ? withSets(each, each.sets + 1) : each)))} />
-                  <Txt variant="subhead" color={color.labelTertiary}>
-                    ×
-                  </Txt>
+                  <SmallButton
+                    icon="plus"
+                    label={`One set more of ${name}`}
+                    disabled={item.sets >= 10}
+                    onPress={() => onChange(items.map((each, other) => (other === index ? withSets(each, each.sets + 1) : each)))}
+                  />
+                  {!item.setReps && (
+                    <Txt variant="subhead" color={color.labelTertiary}>
+                      ×
+                    </Txt>
+                  )}
                 </View>
-                <Input
-                  value={item.reps}
-                  onChangeText={(reps) => at(index, { reps })}
-                  onBlur={() => {
-                    const tidy = cleanReps(item.reps);
-                    if (tidy && tidy !== item.reps) at(index, { reps: tidy });
-                  }}
-                  placeholder="8–10"
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  maxLength={12}
-                  style={[styles.reps, !repsOk && styles.repsBad]}
-                  accessibilityLabel={`${name}: reps, as a number (8), a range (8–10) or a time (30 s)${repsOk ? '' : '. Not one of those yet'}`}
-                />
+                {!item.setReps && (
+                  <Input
+                    value={item.reps}
+                    onChangeText={(reps) => at(index, { reps })}
+                    onBlur={() => {
+                      const tidy = cleanReps(item.reps);
+                      if (tidy && tidy !== item.reps) at(index, { reps: tidy });
+                    }}
+                    placeholder="8–10"
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    maxLength={12}
+                    style={[styles.reps, !repsOk && styles.repsBad]}
+                    accessibilityLabel={`${name}: reps, as a number (8), a range (8–10) or a time (30 s)${repsOk ? '' : '. Not one of those yet'}`}
+                  />
+                )}
                 <Pressable
                   onPress={() => {
                     haptic.select();
@@ -231,7 +254,8 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                     setWeightText((now) => ({ ...now, [item.exerciseId]: typed }));
                     const value = parseWeight(typed.replace(',', '.'));
                     if (typed.trim() === '') at(index, { weight: undefined });
-                    else if (typeof value === 'number' && value > 0 && toKg(value, unit) <= PLAN_WEIGHT_MAX) at(index, { weight: Math.round(toKg(value, unit) * 100) / 100 });
+                    else if (typeof value === 'number' && value > 0 && toKg(value, unit) <= PLAN_WEIGHT_MAX)
+                      at(index, { weight: Math.round(toKg(value, unit) * 100) / 100 });
                   }}
                   onBlur={() =>
                     setWeightText((now) => {
@@ -252,6 +276,45 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                 </Txt>
               </View>
             )}
+            {/* A target for each set (a pyramid: 12, 10, 8), when you want them to differ. */}
+            {item.setReps && !finisher && (
+              <View style={styles.perSet} role="group" accessibilityLabel={`${name}: a target for each set`}>
+                {item.setReps.map((target, set) => (
+                  <View key={set} style={styles.perSetCell}>
+                    <Txt variant="caption" color={color.labelSecondary}>
+                      {`Set ${set + 1}`}
+                    </Txt>
+                    <Input
+                      value={target}
+                      onChangeText={(typed) => setTarget(index, set, typed)}
+                      onBlur={() => {
+                        const tidy = cleanReps(target);
+                        if (tidy && tidy !== target) setTarget(index, set, tidy);
+                      }}
+                      autoCorrect={false}
+                      autoCapitalize="none"
+                      maxLength={12}
+                      style={[styles.perSetInput, cleanReps(target) === null && styles.repsBad]}
+                      accessibilityLabel={`${name}, set ${set + 1}: reps${cleanReps(target) === null ? '. Not a number, range or time yet' : ''}`}
+                    />
+                  </View>
+                ))}
+                <Pressable
+                  onPress={() => {
+                    haptic.select();
+                    at(index, { setReps: undefined });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Use one target for every set of ${name}`}
+                  hitSlop={6}
+                  style={({ pressed }) => [styles.addNote, styles.perSetDone, pressed && { opacity: 0.6 }]}
+                >
+                  <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
+                    Use one target
+                  </Txt>
+                </Pressable>
+              </View>
+            )}
             {/* A note on it in this plan ("seat on 4"), shown when you train it. */}
             {item.note !== undefined || noting === item.exerciseId ? (
               <Input
@@ -269,21 +332,30 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
                 accessibilityLabel={`Note on ${name} in this workout`}
               />
             ) : (
-              <Pressable
-                onPress={() => {
-                  haptic.select();
-                  setNoting(item.exerciseId);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Add a note on ${name}`}
-                hitSlop={6}
-                style={({ pressed }) => [styles.addNote, pressed && { opacity: 0.6 }]}
-              >
-                <Icon name="note" size={14} color={color.brandOnTint} />
-                <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
-                  Add note
-                </Txt>
-              </Pressable>
+              <View style={styles.actions}>
+                <Pressable
+                  onPress={() => {
+                    haptic.select();
+                    setNoting(item.exerciseId);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add a note on ${name}`}
+                  hitSlop={6}
+                  style={({ pressed }) => [styles.addNote, pressed && { opacity: 0.6 }]}
+                >
+                  <Icon name="note" size={14} color={color.brandOnTint} />
+                  <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
+                    Add note
+                  </Txt>
+                </Pressable>
+                {!item.setReps && !finisher && item.sets > 1 && (
+                  <TargetEachSet name={name} onPress={() => at(index, { setReps: Array.from({ length: item.sets }, () => item.reps) })} />
+                )}
+              </View>
+            )}
+            {/* With a note shown, Target each set still has its place under it. */}
+            {(item.note !== undefined || noting === item.exerciseId) && !item.setReps && !finisher && item.sets > 1 && (
+              <TargetEachSet name={name} onPress={() => at(index, { setReps: Array.from({ length: item.sets }, () => item.reps) })} />
             )}
             <LiveLine>
               {!repsOk && !finisher && (
@@ -318,7 +390,12 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
         onAdd={(exercises, asGroup) => change(asGroup ? addAsGroup(items, exercises.map(planItemFor)) : [...items, ...exercises.map(planItemFor)])}
       />
       {menuFor !== null && items[menuFor] && (
-        <ChoiceSheet title={exerciseName(items[menuFor]!.exerciseId)} actions={planActions(items, menuFor)} onAction={(action) => act(menuFor, action)} onClose={() => setMenuFor(null)} />
+        <ChoiceSheet
+          title={exerciseName(items[menuFor]!.exerciseId)}
+          actions={planActions(items, menuFor)}
+          onAction={(action) => act(menuFor, action)}
+          onClose={() => setMenuFor(null)}
+        />
       )}
       {pairing !== null && items[pairing] && <PairSheet items={items} index={pairing} onPick={(other) => pairWith(pairing, other)} onClose={() => setPairing(null)} />}
       {reordering !== null && (
@@ -339,17 +416,7 @@ export function PlanEditor({ items, onChange, where }: { items: PlanItem[]; onCh
   );
 }
 
-function SmallButton({
-  icon,
-  label,
-  onPress,
-  disabled = false,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
+function SmallButton({ icon, label, onPress, disabled = false }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable
       onPress={() => {
@@ -369,11 +436,46 @@ function SmallButton({
   );
 }
 
+/** Turns on a target for each set. */
+function TargetEachSet({ name, onPress }: { name: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`Set a target for each set of ${name}`}
+      hitSlop={6}
+      style={({ pressed }) => [styles.addNote, pressed && { opacity: 0.6 }]}
+    >
+      <Icon name="list" size={14} color={color.brandOnTint} />
+      <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
+        Target each set
+      </Txt>
+    </Pressable>
+  );
+}
+
 const styles = themed(() =>
   StyleSheet.create({
     list: { gap: space[3] },
     note: { minHeight: 40, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill, color: color.label, fontSize: 15 },
     addNote: { flexDirection: 'row', alignItems: 'center', gap: space[1], alignSelf: 'flex-start' },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4] },
+    perSet: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space[2] },
+    perSetCell: { gap: 2, alignItems: 'center' },
+    perSetInput: {
+      width: 64,
+      height: 40,
+      borderRadius: radius.sm,
+      backgroundColor: color.fill,
+      textAlign: 'center',
+      fontSize: 16,
+      color: color.label,
+      ...face('semibold'),
+    },
+    perSetDone: { paddingBottom: space[2] + 2 },
     empty: { textAlign: 'center', paddingVertical: space[2] },
     card: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     // Inset from the card's rounded corners, as a workout's cards have it.

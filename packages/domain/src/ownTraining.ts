@@ -167,10 +167,29 @@ export interface SplitItem {
   note?: string;
   /** The weight to lift, in kilograms: what its weight boxes start from when you train it. None for no set weight. */
   weight?: number;
+  /**
+   * A target for each set, in order ("12", "10", "8": a pyramid), one per
+   * set, each as `reps` is written. None when every set aims for `reps`.
+   */
+  setReps?: string[];
 }
 
 /** Longest note on one exercise in a plan. */
 export const PLAN_ITEM_NOTE = 200;
+
+/**
+ * A plan's set-by-set targets: one for each of its `sets`, each a reps
+ * target as cleanReps reads it; null for none (or all the same, which says
+ * no more than `reps`); 'bad' when there's one that doesn't read, or the
+ * count isn't the sets'.
+ */
+export function cleanSetReps(value: unknown, sets: number): string[] | null | 'bad' {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value) || value.length !== sets) return 'bad';
+  const each = value.map((target) => cleanReps(target));
+  if (each.some((target) => target === null)) return 'bad';
+  return new Set(each).size > 1 ? (each as string[]) : null;
+}
 
 /** Heaviest weight a plan can set, in kilograms. */
 export const PLAN_WEIGHT_MAX = 1000;
@@ -227,7 +246,9 @@ export function cleanPlanItems(input: unknown, where: string): Cleaned<SplitItem
     if (note.length > PLAN_ITEM_NOTE) return { ok: false, problem: `${place}: a note of up to ${PLAN_ITEM_NOTE} characters.` };
     const weight = cleanPlanWeight(raw.weight);
     if (weight === 'bad') return { ok: false, problem: `${place}: a weight of up to ${PLAN_WEIGHT_MAX.toLocaleString('en')} kg.` };
-    items.push({ exerciseId: raw.exerciseId, sets, reps, restSeconds: rest, ...(group ? { group } : {}), ...(note ? { note } : {}), ...(weight !== null ? { weight } : {}) });
+    const setReps = cleanSetReps(raw.setReps, sets);
+    if (setReps === 'bad') return { ok: false, problem: `${place}: a target for each set, as a number (8), a range (8–10) or a time (30 s).` };
+    items.push({ exerciseId: raw.exerciseId, sets, reps, restSeconds: rest, ...(group ? { group } : {}), ...(note ? { note } : {}), ...(weight !== null ? { weight } : {}), ...(setReps ? { setReps } : {}) });
   }
   // A letter only where it joins neighbours: a lone one, or one split by another exercise, is dropped.
   return { ok: true, value: items.map((item, at) => (item.group && (items[at - 1]?.group === item.group || items[at + 1]?.group === item.group) ? item : withoutGroup(item))) };

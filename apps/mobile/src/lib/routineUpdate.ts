@@ -16,6 +16,7 @@
 
 import type { SavedWorkoutPlan } from './api';
 import { toKg, workingSets, type LoggedExercise, type TrainingSession } from './training';
+import { resizeSetReps } from './planEdit';
 
 type PlanItem = SavedWorkoutPlan['items'][number];
 
@@ -95,7 +96,8 @@ export function routineFromSession(plan: SavedWorkoutPlan, session: TrainingSess
     if (from === null) return { exerciseId: logged.exerciseId, sets, reps: repsFrom(logged), restSeconds: 90, uses: [], confirmed: false };
     const planned = plan.items[from]!;
     const top = planned.weight !== undefined ? topWeightKg(logged, session.unit) : null;
-    return { ...planned, sets, ...(top !== null ? { weight: top } : {}) };
+    // Set-by-set targets follow the new number of sets: the last again for a set added, the ones past the end dropped.
+    return { ...planned, sets, ...(top !== null ? { weight: top } : {}), ...(planned.setReps ? { setReps: resizeSetReps(planned.setReps, sets) } : {}) };
   });
   // A superset only where a neighbour still shares the letter.
   const grouped = items.map((item, at) => {

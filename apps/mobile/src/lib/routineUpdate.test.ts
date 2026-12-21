@@ -75,6 +75,14 @@ describe('updating a saved workout to match the day', () => {
     expect(routineFromSession(plan, day([{ exerciseId: 'bench-press', sets: [set(40, 10, { kind: 'warmup' })] }]))).toBeNull();
   });
 
+  it('keeps a target for each set in step with the sets done', () => {
+    const pyramid = { ...plan, items: [{ ...plan.items[0]!, setReps: ['12', '10', '8'] }] } as SavedWorkoutPlan;
+    const more = routineFromSession(pyramid, day([{ exerciseId: 'bench-press', sets: [set(50, 12), set(55, 10), set(60, 8), set(60, 8)] }]))!;
+    expect(more.items[0]!.setReps).toEqual(['12', '10', '8', '8']);
+    const fewer = routineFromSession(pyramid, day([{ exerciseId: 'bench-press', sets: [set(50, 12), set(55, 10)] }]))!;
+    expect(fewer.items[0]!.setReps).toEqual(['12', '10']);
+  });
+
   it('keeps a plan’s weights current: the day’s heaviest set where the plan sets one, none where it doesn’t', () => {
     const weighted = { ...plan, items: [{ ...plan.items[0]!, weight: 60 }, plan.items[1]!, plan.items[2]!] } as SavedWorkoutPlan;
     const heavier = day([

@@ -1089,6 +1089,11 @@ const ExerciseLog = memo(function ExerciseLog({
   const planWeight = item.weight && !assisted ? Number(fromKg(item.weight, unit).toFixed(1)) : null;
   const weightGuess = planWeight ?? (assisted && target ? targetWeight : (targetWeight ?? (lastWeight !== null && last ? Number(fromKg(toKg(lastWeight, last.unit), unit).toFixed(1)) : null)));
   const repsGuess = target?.reps ?? repRange(item.reps)?.low ?? null;
+  // A saved workout's target for this set (a pyramid: 12, 10, 8) comes first, as you set it there.
+  const repsGuessAt = (at: number): number | null => {
+    const own = item.setReps?.[at];
+    return (own ? repRange(own)?.low : undefined) ?? repsGuess;
+  };
   // By the clock or the tape, what a set stands for until you type: last time's at the same place,
   // else the nearest set above this time, else the plan's ("30–45 s" → 0:30).
   const plannedLow = planLow(item.reps);
@@ -1231,7 +1236,7 @@ const ExerciseLog = memo(function ExerciseLog({
     // As typed, tidied ("62.5 kg" → "62.5", "135 lb" in kg converted, "8 reps" → "8"): ticking straight
     // from the box comes before the box's own tidy on leaving it.
     const weight = tidyWeight(set.weight, unit).trim() || (bodyWeight || timed ? '' : weightFor(item.sets, at, weightGuess));
-    const reps = timed ? '1' : tidyReps(set.reps).trim() || (repsGuess !== null ? String(repsGuess) : '');
+    const reps = timed ? '1' : tidyReps(set.reps).trim() || (repsGuessAt(at) !== null ? String(repsGuessAt(at)) : '');
     if (!timed && (parseReps(reps) === undefined || parseReps(reps) === 0)) return setHint('Type how many reps you did.');
     if (parseWeight(weight) === undefined) return setHint(`That weight doesn’t read as a number of ${unit}.`);
     setHint(null);
@@ -1319,7 +1324,7 @@ const ExerciseLog = memo(function ExerciseLog({
           <Txt variant="headline">{name}</Txt>
           <Txt variant="footnote" color={color.labelSecondary} style={styles.meta}>
             {/* A finisher's plan is its cue ("6 × 250 m hard"), never "3 × see cue". */}
-            {(timed && item.planned <= 1) || item.reps === 'see cue' ? exercise?.cue ?? item.reps : `${item.planned} × ${item.reps}${item.restSeconds ? ` · ${restLabel(item.restSeconds)} rest` : ''}`}
+            {(timed && item.planned <= 1) || item.reps === 'see cue' ? exercise?.cue ?? item.reps : `${item.setReps?.length ? item.setReps.join(', ') : `${item.planned} × ${item.reps}`}${item.restSeconds ? ` · ${restLabel(item.restSeconds)} rest` : ''}`}
           </Txt>
         </View>
         {/* Its menu: reorder the list, make a superset, put another exercise in its place, or take it out. */}
@@ -1643,7 +1648,7 @@ const ExerciseLog = memo(function ExerciseLog({
                   const tidy = tidyReps(set.reps);
                   if (tidy !== set.reps) setAt(at, { reps: tidy });
                 }}
-                placeholder={repsGuess !== null ? String(repsGuess) : '—'}
+                placeholder={repsGuessAt(at) !== null ? String(repsGuessAt(at)) : '—'}
                 placeholderTextColor={color.labelTertiary}
                 keyboardType="number-pad"
                 inputMode="numeric"

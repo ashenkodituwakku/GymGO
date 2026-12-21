@@ -12,6 +12,7 @@
 import { cleanPlanItems, cleanReps, type SplitItem } from '@gymgo/domain';
 import { addedPlan } from './exerciseLibrary';
 import { tidyGroups } from './supersets';
+import { repRange } from './training';
 import { exerciseById, setMeasure, type Exercise } from './workout';
 
 export type PlanItem = SplitItem;
@@ -45,7 +46,32 @@ export function replacePlanItem(old: PlanItem, exercise: Exercise): PlanItem {
 }
 
 /** Sets from 1 to 10. */
-export const withSets = (item: PlanItem, sets: number): PlanItem => ({ ...item, sets: Math.max(1, Math.min(10, Math.round(sets))) });
+export const withSets = (item: PlanItem, sets: number): PlanItem => {
+  const count = Math.max(1, Math.min(10, Math.round(sets)));
+  return { ...item, sets: count, ...(item.setReps ? { setReps: resizeSetReps(item.setReps, count) } : {}) };
+};
+
+/** Set-by-set targets for a new number of sets: the last one again for each set added, the ones past the end dropped. */
+export function resizeSetReps(setReps: readonly string[], sets: number): string[] {
+  return Array.from({ length: sets }, (_, at) => setReps[at] ?? setReps[setReps.length - 1] ?? '');
+}
+
+/**
+ * The reps that stand for set-by-set targets where only one fits (an older app, a friend's copy): the span of
+ * them ("8–12" for 12, 10, 8), or the first set's when they aren't all counted in reps. Null while one isn't valid.
+ */
+export function repsSpan(setReps: readonly string[]): string | null {
+  const kept = setReps.map((target) => cleanReps(target));
+  if (kept.length === 0 || kept.some((target) => target === null)) return null;
+  const ranges = (kept as string[]).map((target) => repRange(target));
+  if (ranges.some((range) => range === null)) return kept[0]!;
+  const low = Math.min(...ranges.map((range) => range!.low));
+  const high = Math.max(...ranges.map((range) => range!.high));
+  return low === high ? String(low) : `${low}–${high}`;
+}
+
+/** "12, 10, 8" for set-by-set targets, else the reps as written. */
+export const repsShown = (item: { reps: string; setReps?: readonly string[] }) => (item.setReps?.length ? item.setReps.join(', ') : item.reps);
 
 /** What's wrong with the plan, naming the exercise, or null when it can be kept. */
 export function planProblem(items: readonly PlanItem[], where: string): string | null {

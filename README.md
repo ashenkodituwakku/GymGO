@@ -1276,7 +1276,10 @@ exercises only, numbers within bounds, text kept short; a broken one says
 Name it, give it **notes** if you like (seat heights, cues: they show on
 its page and at the top of the workout while you train it), add exercises with the picker (GymGO's and your own), then set
 each one's sets (− and +), reps ("8", "8–10" or "30 s"; anything else is
-said under it) and rest; each one's ⋯ menu reorders them, makes
+said under it) and rest; **Target each set** gives each set its own
+target (a pyramid: 12, 10, 8), which the workout's page shows and each
+set's reps box suggests while you train it, and **Use one target** goes
+back to one; each one's ⋯ menu reorders them, makes
 supersets, replaces one or removes it. A
 built plan's **Change** opens it there to do the same. **Start workout**
 is free, like the builder; **Keep in My workouts** is Pro, and a kept

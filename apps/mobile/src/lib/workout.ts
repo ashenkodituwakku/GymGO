@@ -416,6 +416,8 @@ export interface PlannedExercise {
   note?: string;
   /** The weight to lift, in kilograms, set in the plan. */
   weight?: number;
+  /** A target for each set ("12", "10", "8"), when they differ. */
+  setReps?: string[];
 }
 
 export interface Workout {

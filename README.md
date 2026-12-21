@@ -766,7 +766,9 @@ workouts go to your log.
   rest for this workout: off, or 30 s to 5 min. The plan line and the
   timer follow; a superset still rests for the longest of its exercises.
 - **Rest timer.** Ticking a set starts the rest the plan calls for (90 s,
-  say), in a glass bar at the bottom with −15, +15 and Skip. **Start rest**
+  say), in a glass bar at the bottom with −15, +15 and Skip, and what's
+  next under it ("Up next · Barbell bench press, set 2 · 70 kg × 10": the
+  weight and reps once typed or set in the saved workout). **Start rest**
   under the workout's name starts one any time (as long as the next
   exercise's), and with **Start rest after each set** off, that's the only
   way one starts. An exercise you add rests as long as your default. The phone

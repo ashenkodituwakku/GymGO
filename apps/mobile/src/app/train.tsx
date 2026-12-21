@@ -46,6 +46,7 @@ import { cancelRestAlert, scheduleRestAlert } from '@/lib/restAlert';
 import { compareWithLast, signed, type Compared } from '@/lib/compare';
 import { previousSet } from '@/lib/previous';
 import { RECORD_WORD, bestRecord, recordLine } from '@/lib/records';
+import { upNextLine } from '@/lib/restNext';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
 import { templateDayName, upNext, workoutTitle } from '@/lib/templates';
 import { RecordCard } from '@/components/Celebrate';
@@ -940,7 +941,7 @@ export default function TrainScreen() {
       </PageScroll>
 
       {/* Above the bottom of the screen, even if the page reaches past it. */}
-      {restEndsAt !== null && <RestBar endsAt={restEndsAt} total={session.restTotal} bottom={insets.bottom + page.overhang} />}
+      {restEndsAt !== null && <RestBar endsAt={restEndsAt} total={session.restTotal} bottom={insets.bottom + page.overhang} next={upNextLine(session.items, session.unit)} />}
     </View>
   );
 }
@@ -1068,7 +1069,12 @@ const ExerciseLog = memo(function ExerciseLog({
   // Last time in this saved workout first, when that's what you've asked for (Profile).
   const last = useMemo(() => lastTime(history, item.exerciseId, workoutId), [history, item.exerciseId, workoutId]);
   const bests = useMemo(() => bestSoFar(item.sets, unit, before, measure, assisted), [item.sets, unit, before, measure, assisted]);
-  const target: Target | null = useMemo(() => (isPro && !timed ? programmeTarget(last, item.reps, unit, easier) : null), [isPro, timed, last, item.reps, unit, easier]);
+  // A saved workout set by set (a pyramid, a ramp) says each set's aim itself: the one aim for every set would contradict it.
+  const bySet = item.setReps !== undefined || item.setWeights !== undefined;
+  const target: Target | null = useMemo(
+    () => (isPro && !timed && !bySet ? programmeTarget(last, item.reps, unit, easier) : null),
+    [isPro, timed, bySet, last, item.reps, unit, easier],
+  );
   const [hint, setHint] = useState<string | null>(null);
   // The set whose type is being picked (a sheet), and the set asking how hard it was (a row of chips under it).
   const [typing, setTyping] = useState<number | null>(null);
@@ -1080,6 +1086,9 @@ const ExerciseLog = memo(function ExerciseLog({
   const tags = useMemo(() => setTags(item.sets), [item.sets]);
   // With RPE on, its own column in each set's row: closer gaps and fields so it fits a 320-point phone.
   const rpeColumn = rpeOn && !timed;
+  // Under 360 points the boxes leave the Previous column a sliver ("6…" for 60 × 8): it goes, and the line above
+  // the sets still says last time's.
+  const roomy = useWindowDimensions().width >= 360;
 
   // What to show until you type: the target, else last time, else the plan.
   // Help (kept below zero) stands as the amount you'd type.
@@ -1499,8 +1508,8 @@ const ExerciseLog = memo(function ExerciseLog({
             REPS
           </Txt>
           {/* Last time's set at the same place, in the room before the tick (not beside RPE's column: no room). */}
-          {!rpeColumn && last ? (
-            <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]}>
+          {!rpeColumn && last && roomy ? (
+            <Txt variant="caption" color={color.labelSecondary} style={[styles.previousCol, styles.previous]} numberOfLines={1}>
               PREVIOUS
             </Txt>
           ) : (
@@ -1669,7 +1678,7 @@ const ExerciseLog = memo(function ExerciseLog({
           {(() => {
             const previous = !rpeColumn ? previousSet(last, item.sets, at, unit, bodyWeight, item.exerciseId) : null;
             // A hold's Previous is a time, a carry's a distance; last time's reps don't go in their boxes.
-            if (!previous || distanceToo || holdWeight || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
+            if (!previous || distanceToo || holdWeight || (!timed && !roomy) || (timed && !(measure === 'time' ? previous.time : previous.distance))) return <View style={styles.previousCol} />;
             // Tap to copy last time's set in, while the set's still to do.
             const copy = timed
               ? measure === 'time'
@@ -1903,7 +1912,7 @@ const timeLeft = (endsAt: number, at: number) => Math.max(0, (endsAt - at) / 100
 const REST_IN = FadeInDown.duration(300).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 const REST_OUT = FadeOutDown.duration(200).easing(LEAVE_CURVE).reduceMotion(ReduceMotion.System);
 
-function RestBar({ endsAt, total, bottom }: { endsAt: number; total: number; bottom: number }) {
+function RestBar({ endsAt, total, bottom, next }: { endsAt: number; total: number; bottom: number; next: string | null }) {
   const now = useNow(true);
   // The clock as it draws, not at the last tick: a rest started between ticks
   // (the next set ticked, or +15) would otherwise show a second too many.
@@ -1953,6 +1962,14 @@ function RestBar({ endsAt, total, bottom }: { endsAt: number; total: number; bot
           <RestButton label="+15" onPress={() => onChange(leftNow() + 15)} name="Fifteen seconds more" compact={compact} />
           <RestButton label="Skip" onPress={() => onChange(0)} name="Skip the rest" strong compact={compact} />
         </View>
+        {/* What's next, so the bar can be loaded while you rest (lib/restNext.ts). */}
+        {next && (
+          <View style={[styles.restNext, compact && styles.restNextCompact]}>
+            <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
+              {`Up next · ${next}`}
+            </Txt>
+          </View>
+        )}
       </Glass>
     </Animated.View>
   );
@@ -2563,6 +2580,8 @@ const styles = themed(() => StyleSheet.create({
   restRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], paddingVertical: space[3] },
   restRowCompact: { gap: 6, paddingHorizontal: space[3] },
   restClock: { fontVariant: ['tabular-nums'] },
+  restNext: { marginTop: -space[2], paddingHorizontal: space[4], paddingBottom: space[3] },
+  restNextCompact: { paddingHorizontal: space[3] },
   restButtonCompact: { paddingHorizontal: 10 },
   restButton: { paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.brandTint },
   restButtonStrong: { backgroundColor: color.brandFill },

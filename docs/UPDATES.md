@@ -9,6 +9,20 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 346 · What's next, on the rest timer
+
+*21 Dec 2026 · the commit "Up next on the rest timer; no Previous column under 360 points"*
+
+1. **What's next, while you rest.** The rest timer says what comes once it's up, so the bar can be loaded in time: "Up next · Barbell bench press, set 2 · 70 kg × 10". It names the exercise and set (round a superset, as the workout goes; "warm-up" for one), and adds the weight and reps where they're known: typed already, or set in the saved workout, set by set. Nothing from last time is guessed there; the set's own boxes show that. A hold or a carry gets its name and set alone, an added weight reads "+10 kg", and an assisted machine's help is left out (lib/restNext.ts).
+2. **No single aim on a workout set by set.** An exercise whose saved workout sets each set's reps or weight (Updates 344 and 345) no longer shows the one aim for every set ("Aim: 60 kg × 9. Stay at this weight…"), which said the opposite of a ramp; each set's boxes show its own.
+3. **Found in the check: Previous on a 320-point phone.** Under 360 points the weight and reps boxes left the Previous column a sliver: its heading broke a letter to a line and "60 × 8" showed as "6…". On a phone that narrow the column now goes, and the line above the sets still says last time's.
+
+- Checked:
+  - domain 215, server 469 and app 918 tests (new: what comes next, with typed and planned weights and reps, set by set, past warm-ups, round a superset, for a hold, an added weight and an assisted machine), typecheck, lint and the empty-text scan;
+  - in a browser at 320 (dark) and 390 (light) (scratchpad b346/b346.mjs): a ramp of 60, 70 and 80 kg for 12, 10 and 8, set 1 ticked, the rest timer saying set 2 at 70 kg × 10, then 72.5 once typed, then the next exercise once the bench was done; on two lines at 320, with "70 kg × 10" kept together; no aim; no Previous column at 320;
+  - the sweeps of 57 screens at 390 light and 1280 dark, and the Android and iOS bundles built.
+- Not checked: on a phone, or the lock-screen alert (unchanged: it names the next exercise).
+
 ## Update 345 · A weight for each set
 
 *21 Dec 2026 · the commit "Set-by-set weights in saved workouts; targets line up past warm-ups"*

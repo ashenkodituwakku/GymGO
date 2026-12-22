@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 356 · Pages that slide like an app's
 
-*22 Dec 2026 · `HASH`*
+*22 Dec 2026 · `259a5b1`*
 
 You asked for more on the look and the animations. This is about the move you make most: opening something and going back.
 

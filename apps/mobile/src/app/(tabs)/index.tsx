@@ -38,6 +38,7 @@ import { setHomeEditing } from '@/lib/homeEditing';
 import { availableWidgets, shownWidgets, type HomeWidgetId } from '@/lib/homeWidgets';
 import { EditBar, EditableWidgets, EmptyWidget, WidgetGallery } from '@/components/HomeEditor';
 import { useTrainingLog } from '@/lib/useTraining';
+import { REGIONS } from '@/lib/cityRegions';
 import { useCollection } from '@/lib/useCollection';
 import { collectionStats } from '@/lib/collection';
 import { useApp } from '@/lib/app-state';
@@ -72,18 +73,6 @@ function greeting(minute: number): string {
 /** How many of a region's cities show before "N more". */
 const CITIES_SHOWN = 12;
 
-
-/** How Home groups the built-in cities. */
-/** Other cities by where they are: the US and Australia on their own, the rest by continent (their clock's). */
-const REGIONS: Array<{ label: string; country?: string; has: (city: City) => boolean }> = [
-  { label: 'USA', country: 'US', has: (city) => city.country === 'US' },
-  { label: 'Australia', country: 'AU', has: (city) => city.country === 'AU' },
-  { label: 'Europe', has: (city) => city.timezone.startsWith('Europe/') },
-  { label: 'The Americas', has: (city) => city.timezone.startsWith('America/') && city.country !== 'US' },
-  { label: 'Asia and the Middle East', has: (city) => city.timezone.startsWith('Asia/') },
-  { label: 'Africa', has: (city) => city.timezone.startsWith('Africa/') },
-  { label: 'New Zealand and the Pacific', has: (city) => city.timezone.startsWith('Pacific/') },
-];
 
 export default function Home() {
   useGlassRedraw();
@@ -646,7 +635,7 @@ export default function Home() {
           <>
                   {groups.length > 0 && (
                     <View style={styles.section}>
-                      <SectionHeader title={city ? 'Other cities' : 'Cities'} />
+                      <SectionHeader title={city ? 'Other cities' : 'Cities'} action="Globe" onAction={() => router.push('/globe')} />
                       <Txt variant="footnote" color={color.labelSecondary} style={styles.anywhere}>
                         {LIMITED ? 'Cities with GymGO data.' : 'Anywhere else, type a town on the map or move the map and tap Search this area.'}
                       </Txt>

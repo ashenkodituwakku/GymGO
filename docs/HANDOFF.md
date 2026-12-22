@@ -118,6 +118,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **The globe** (22 Dec, Update 350). app/globe.tsx, lib/solid/globe.ts;
+  the land is lib/solid/globeLand.ts, written by
+  apps/mobile/scripts/globe-land.mjs. In view.ts, a corner's `metal` of 2
+  (GLOW) shines whatever the light, and `Look.towards` moves the light.
 - **Medals, and gyms by region** (22 Dec, Update 349). lib/medals.ts works
   medals out from the log (steps are insights.ts's ladders); lib/solid/medal.ts
   is the shape. The owner wants the logo cut into them: its outline is

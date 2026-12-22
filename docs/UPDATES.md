@@ -9,6 +9,22 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 350 · Around the world: a 3D globe of every city with gyms
+
+*22 Dec 2026 · the commit "Around the world: a 3D globe of every city GymGO has gyms in"*
+
+A globe you can turn, with a beacon on each of the 63 cities GymGO has gyms built in for, taller where there are more. It works on gymgo.site too.
+
+1. **Day and night as they are now.** The sun is where it really is at this minute, so a city in the dark is dark, its beacon shining.
+2. **Pick a city**, on the globe or from the list: the globe turns to it, a line of beads runs there from where you're searching, and a card says its time, how many gyms it has and how far it is, with a button to its gyms on the map.
+3. **Cities you've trained in** are green, from the gyms you've checked in at.
+4. Opened from Globe beside Home's Other cities, Profile's search and GymPal. The land is dots from Natural Earth's public-domain map, in 2 KB; the drawing is GymGO's own, loaded only there. The phone apps, and a browser without WebGL, draw it flat over the city you pick.
+
+- Checked:
+  - app tests (new: the sun at the equinox and the solstices, land against sea, the way there, picking only the near side, gyms counted by city), typecheck and lint;
+  - in a browser at 390 light and dark, 320 without WebGL and 1280; tapping a beacon, picking from the list and going to its gyms.
+- Not checked: on a phone, or Safari on an iPhone.
+
 ## Update 349 · Medals in 3D with GymGO's logo cut into them, and a quicker first load
 
 *22 Dec 2026 · `2893c7e`*

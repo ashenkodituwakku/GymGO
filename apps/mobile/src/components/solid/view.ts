@@ -62,6 +62,8 @@ export interface Look {
   key: number;
   /** Extra light all round for metal to catch: for something that is nearly all metal, and faces you. */
   shine?: number;
+  /** Which way the main light is, when it isn't over your left shoulder (the sun, on the globe). */
+  towards?: Vec3;
 }
 
 const LIGHT: Vec3 = [0.42, 0.78, 0.46];
@@ -114,7 +116,9 @@ void main() {
   float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
   matte += (pow(max(dot(n, h), 0.0), 48.0) * 0.22 * shade + edge * 0.1) * sky;
   vec3 shiny = vPaint * studio(reflect(-v, n)) * mix(0.72, 1.0, shade) + pow(max(dot(n, h), 0.0), 140.0) * 0.9 * shade;
-  vec3 light = mix(matte, shiny, vMetal);
+  vec3 light = mix(matte, shiny, min(vMetal, 1.0));
+  // Lit from within: a city on the globe, day or night.
+  if (vMetal > 1.5) light = vPaint * (0.92 + 0.08 * max(dot(n, v), 0.0));
   light = light / (1.0 + max(light - 0.8, 0.0) * 0.6);
   result = vec4(pow(clamp(light, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
 }`;
@@ -364,6 +368,17 @@ export class SolidView {
     this.draw();
   }
 
+  /** Turn to face this way by the shorter way round. */
+  face(yaw: number, pitch: number): void {
+    const round = Math.PI * 2;
+    this.turnTo(yaw + round * Math.round((this.yaw - yaw) / round), pitch);
+  }
+
+  /** Where it's looked at from. */
+  eye(): Vec3 {
+    return this.matrix().eye;
+  }
+
   /** Once round and back to how it stood, quick then settling (nothing with Reduce Motion). */
   spinRound(): void {
     const { yaw, pitch } = this.camera;
@@ -502,9 +517,10 @@ export class SolidView {
       canvas.height = h;
     }
     const { eye, seen } = this.matrix();
-    const sunAt = scene.middle.map((value, k) => value + LIGHT[k]! * scene.reach * 2) as unknown as Vec3;
+    const towards = look.towards ?? LIGHT;
+    const length = Math.hypot(...towards);
+    const sunAt = scene.middle.map((value, k) => value + (towards[k]! / length) * scene.reach * 2) as unknown as Vec3;
     const lit = multiply(orthographic(scene.reach, scene.reach * 0.4, scene.reach * 4), lookAt(sunAt, scene.middle));
-    const length = Math.hypot(...LIGHT);
 
     // What the light sees, for the shadows.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowTarget);
@@ -529,7 +545,7 @@ export class SolidView {
     gl.uniformMatrix4fv(this.at(this.shape, 'seen'), false, seen);
     gl.uniformMatrix4fv(this.at(this.shape, 'lit'), false, lit);
     gl.uniform3f(this.at(this.shape, 'eye'), ...(eye as [number, number, number]));
-    gl.uniform3f(this.at(this.shape, 'sun'), LIGHT[0] / length, LIGHT[1] / length, LIGHT[2] / length);
+    gl.uniform3f(this.at(this.shape, 'sun'), towards[0] / length, towards[1] / length, towards[2] / length);
     gl.uniform3f(this.at(this.shape, 'sky'), ...(look.sky as [number, number, number]));
     gl.uniform3f(this.at(this.shape, 'bounce'), ...(look.bounce as [number, number, number]));
     gl.uniform1f(this.at(this.shape, 'key'), look.key);

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 355 · The wide pages undone; a sleeker finish and better motion
 
-*22 Dec 2026 · `a07af27`, `HASH`*
+*22 Dec 2026 · `a07af27`, `7603993`*
 
 You said the widened pages looked bad and to put them back, then to work on the look and the animations so GymGO feels sleeker and more premium.
 

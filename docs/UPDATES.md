@@ -38,7 +38,7 @@ Also: on phones, the Street View card's two buttons sit side by side.
   - the welcome again, by finger, mouse and without 3D; a slow server, no server, and signing out;
   - the Android and iOS bundles built.
 - Not checked: on a phone, or Safari on an iPhone.
-- For you to decide: the Privacy Policy says the website keeps "your settings and sign-in" in the browser. It keeps a copy of your workouts now too, so that sentence could say so. It's unchanged until you approve the wording.
+- The Privacy Policy now says a copy of your workouts is kept in the browser and on the phone, and deleted when you sign out (you approved this on 22 Dec). Its date is 22 December 2026. Nobody is asked to agree again, as nothing more is sent to GymGO.
 
 ## Update 352 · The welcome as a story you scroll, on gymgo.site too
 

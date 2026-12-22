@@ -125,7 +125,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   Columns.tsx gives a wide window two columns (Home's `WIDE_WIDGETS`,
   Profile, PlaceCard's `columns`). lib/trainingCopy.ts keeps the training log
   on the device for lib/useTraining.ts; lib/session.ts `storeToken(null)`
-  deletes it. apps/mobile/babel.config.js leaves the worklets' source text
+  deletes it. The Privacy Policy says so in two places (approved 22 Dec;
+  LEGAL_UPDATED moved, LEGAL_VERSION not, so nobody agrees again).
+  apps/mobile/babel.config.js leaves the worklets' source text
   out of web builds only. Expo's unstable tree shaking was tried: 48 KB
   smaller compressed and four times as slow to build, so it's not used.
 - **The welcome as a story** (22 Dec, Update 352). The owner doesn't want

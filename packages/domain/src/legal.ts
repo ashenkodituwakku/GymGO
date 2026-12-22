@@ -17,10 +17,11 @@
 /** Bumped whenever the terms or privacy policy change in a way people should see. */
 export const LEGAL_VERSION = '2026-12-13.1';
 /**
- * The date, as the documents show it (13 December's: the free trial is 7 days, and GymPal builds a new
+ * The date, as the documents show it (22 December's: a copy of the training log is kept on the device; it says so without
+ * a new LEGAL_VERSION, as nothing more is sent or kept by GymGO, so nobody has to agree again. 13 December's: the free trial is 7 days, and GymPal builds a new
  * account's first workout from the welcome questions; 28 November's named OpenAI, which answers Pro and Max).
  */
-export const LEGAL_UPDATED = '13 December 2026';
+export const LEGAL_UPDATED = '22 December 2026';
 
 export type LegalDocId = 'terms' | 'privacy' | 'refunds' | 'community';
 export const LEGAL_DOC_IDS: readonly LegalDocId[] = ['terms', 'privacy', 'refunds', 'community'];
@@ -244,7 +245,7 @@ function privacy(op: LegalOperator): LegalSection[] {
       blocks: [
         {
           list: [
-            'Settings you make on a device (your country, appearance and trips, for example) are kept on that device, and while you’re signed in so are your display name and profile picture, so they still show when the server can’t be reached. What your account keeps is listed under “With an account” below.',
+            'Settings you make on a device (your country, appearance and trips, for example) are kept on that device, and while you’re signed in so are your display name and profile picture and a copy of your training log, so they still show when the server can’t be reached. Signing out deletes that copy. What your account keeps is listed under “With an account” below.',
             'Using GymGO’s website without an account, what you set up there (saved gyms, workouts, your training log and settings) is kept in that browser only, and GymGO keeps nothing about you.',
             'If you let GymGO use your location, it’s used on your device to find gyms near you and measure how far they are. It is never sent to GymGO or anyone else. Outside the cities GymGO carries, the app asks the server for the gyms in the map squares around you (about 30 km across, the same for everyone in them), never your position.',
             'When you search an area or type a town, the server looks it up on OpenStreetMap’s services (Overpass and Photon). It sends them the area or the name, not anything about you.',
@@ -362,7 +363,7 @@ function privacy(op: LegalOperator): LegalSection[] {
     {
       heading: 'Cookies and tracking',
       blocks: [
-        'GymGO uses no cookies for tracking and no analytics, advertising or tracking code. The website version keeps your settings and sign-in in your browser’s own storage, as the app does on your phone.',
+        'GymGO uses no cookies for tracking and no analytics, advertising or tracking code. The website version keeps your settings, your sign-in and a copy of your workouts in your browser’s own storage, as the app does on your phone. The copy of your workouts is deleted when you sign out.',
       ],
     },
     {

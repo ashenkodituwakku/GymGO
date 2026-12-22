@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 351 · A new welcome: one coin that becomes everything
 
-*22 Dec 2026 · the commit "A new welcome: hold a coin until it opens, then answer by moving things in 3D"*
+*22 Dec 2026 · `cb88eb1`*
 
 You asked for the onboarding to be more interactive and cooler, after a look at the best professional and artistic ones online.
 

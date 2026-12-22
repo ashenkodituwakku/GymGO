@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 356 · Pages that slide like an app's
+
+*22 Dec 2026 · `HASH`*
+
+You asked for more on the look and the animations. This is about the move you make most: opening something and going back.
+
+1. **Pages slide over each other.** On a phone's browser a page used to vanish as the next one faded in over nothing. Now the new page slides in over the one you were on, which moves back and darkens; Back slides it away and brings the old one forward.
+2. **Sheets rise.** Pro, Compare, Plates and a gym opened full screen from the map come up from below with rounded corners, while the page behind steps back. Closing drops them down again.
+3. **Safari's own swipe back** is left to Safari, so it doesn't play twice.
+4. **One look for search.** Profile, Exercises, countries and the rest have Home's clean search bar.
+5. **Profile's three numbers** sit on the card under a fine line, in place of a grey box.
+6. **Home says it once.** With a workout going, it showed both a green "Back to your workout" card and the bar at the bottom. The bar stays.
+
+On a computer pages still rise gently into place. With Reduce Motion they simply appear. The phone apps have had their system's own slides all along.
+
+- Checked:
+  - app tests, typecheck and lint;
+  - each move frame by frame in light and dark, going back halfway through, and pressing Back twice;
+  - no dropped frames at normal speed; slowed four times, one short hitch as a new page is built;
+  - the limited site's first visit and welcome, a workout under way, no accessibility faults on five pages; the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone, the swipe back included.
+
 ## Update 355 · The wide pages undone; a sleeker finish and better motion
 
 *22 Dec 2026 · `a07af27`, `7603993`*

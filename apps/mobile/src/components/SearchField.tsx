@@ -184,7 +184,9 @@ const styles = themed(() =>
       paddingHorizontal: 11,
       borderRadius: radius.md,
       borderCurve: 'continuous',
-      backgroundColor: color.fill,
+      // A clean face with a fine edge, on the page or on a card, as Home's search has.
+      backgroundColor: color.plate,
+      ...shadow.plate,
     },
     // Focused: lifted off the page, as a card (faded in over the field's own fill).
     lift: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },

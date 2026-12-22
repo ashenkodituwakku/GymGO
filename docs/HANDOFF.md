@@ -118,6 +118,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Page slides in a phone's browser** (22 Dec, Update 356).
+  components/stackSlide.web.ts: `slideOver` (a page opening, called by
+  Redrawn.tsx) and `slideAway` (WebBack, and the gym page's shrink button).
+  The web stack hides every page but one, so the page underneath is shown
+  again, inert, for the length of the slide. `sheet` kinds rise: modals, and
+  a gym with `from=map`. Screens with `animation: 'fade'` don't slide.
 - **Finish and motion** (22 Dec, Update 355). The owner disliked two-column
   pages on a computer ("hella ugly"): keep every page one column.
   components/finish.web.ts is the browser's CSS motion: `rises` (cards, on

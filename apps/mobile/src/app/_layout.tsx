@@ -400,7 +400,7 @@ function ThemedStack() {
             children
           ) : (
             <ClearOfSidebar>
-              <Redrawn kind={options.presentation === 'modal' ? 'sheet' : 'page'}>{children}</Redrawn>
+              <Redrawn kind={options.animation === 'fade' ? 'tab' : options.presentation === 'modal' || (route.params as { from?: string } | undefined)?.from === 'map' ? 'sheet' : 'page'}>{children}</Redrawn>
             </ClearOfSidebar>
           )
         }

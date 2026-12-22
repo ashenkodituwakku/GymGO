@@ -8,8 +8,8 @@
  */
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { startTransition, useEffect, useMemo, useOptimistic, useState } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { startTransition, useEffect, useMemo, useOptimistic, useRef, useState } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { MOVE_CURVE, Pressable, damp, useArrival } from '@/components/motion';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { LogoPlate, useGymMark } from '@/components/BrandLogo';
@@ -39,6 +39,7 @@ import { WorkoutFit } from '@/components/WorkoutFit';
 import { ClassTimetable } from '@/components/ClassTimetable';
 import { NoPhoto, PrimaryButton, Txt } from '@/components/ui';
 import { GymPageSkeleton } from '@/components/Skeleton';
+import { slideAway, slides } from '@/components/stackSlide';
 import { shareGym } from '@/lib/actions';
 import { googleStreetViewEmbedUrl } from '@/lib/present';
 import { useApp } from '@/lib/app-state';
@@ -70,6 +71,7 @@ export default function GymPage() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [googleOpen, setGoogleOpen] = useState(false);
+  const shrink = useRef<ViewInstance>(null);
 
   const asOf = useMemo(() => new Date(), [filters, data.records]);
   const result = useMemo(() => resultFor(filters, data.records, id, asOf, data.ratings), [id, filters, data.records, asOf, data.ratings]);
@@ -150,7 +152,7 @@ export default function GymPage() {
         style={styles.page}
         contentContainerStyle={styles.content}
       >
-        <Animated.View entering={fromMap ? EXPAND_IN : arrival} style={[styles.column, { width: cardWidth }]}>
+        <Animated.View entering={fromMap ? (slides() ? undefined : EXPAND_IN) : arrival} style={[styles.column, { width: cardWidth }]}>
           <View style={styles.title}>
             <GymFace location={location} />
             <Txt variant="largeTitle" accessibilityRole="header" level={1}>
@@ -283,14 +285,14 @@ export default function GymPage() {
           ...(fromMap
             ? {
                 headerLeft: () => (
-                  <View style={styles.headerLeft}>
+                  <View ref={shrink} style={styles.headerLeft}>
                     <HeaderButton
                       icon="collapse"
                       label="Back to the map"
                       onPress={() => {
                         // Back to the map with this gym's pop-up open, however the page was reached.
                         requestExplore({ gymId: location.id });
-                        router.navigate('/explore');
+                        slideAway(shrink.current, () => router.navigate('/explore'));
                       }}
                     />
                   </View>

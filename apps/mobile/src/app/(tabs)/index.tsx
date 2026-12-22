@@ -29,7 +29,7 @@ import { Avatar } from '@/components/Avatar';
 import { SearchButton, SectionHeader, TabScreen } from '@/components/ios';
 import { useHoverShine } from '@/components/hoverShine';
 import { Txt } from '@/components/ui';
-import { startSession, useActiveSessionGlance, useActiveSessionName } from '@/lib/activeSession';
+import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { WeekStrip } from '@/components/TrainingInsights';
 import { CollectionStrip, HereNudge } from '@/components/CollectCard';
 import { WeatherCompact, WeatherHours } from '@/components/Weather';
@@ -789,7 +789,6 @@ export default function Home() {
       {shortcutsFirst && !editing && shortcutsView}
       </View>
 
-      {activeName !== null && <ResumeBanner />}
       <HereNudge here={here} records={data.listed} onOpen={(id) => router.push({ pathname: '/gym/[id]', params: { id } })} />
 
       {/* Your widgets, in your order; editing, as an iPhone's Home Screen is (components/HomeEditor.tsx). */}
@@ -856,38 +855,6 @@ export default function Home() {
 }
 
 /** Home's Up next on a training programme: its next day, in one tap, and the way to the programme. */
-/**
- * Back to your workout, while one is going: its name and the sets done. By
- * itself, following each set ticked, so the rest of Home isn't drawn again.
- */
-function ResumeBanner() {
-  const router = useRouter();
-  const active = useActiveSessionGlance();
-  if (!active) return null;
-  return (
-    <Pressy
-      onPress={() => {
-        haptic.select();
-        router.push('/train');
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`Back to your workout: ${active.name}`}
-      style={styles.resume}
-    >
-      <View style={styles.resumeIcon}>
-        <Icon name="play" size={16} color={color.onBrand} />
-      </View>
-      <View style={styles.flex}>
-        <Txt variant="headline">Back to your workout</Txt>
-        <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
-          {active.name} · {active.setsDone} sets done
-        </Txt>
-      </View>
-      <Icon name="chevron" size={14} color={color.labelTertiary} />
-    </Pressy>
-  );
-}
-
 function ProgrammeUpNext({
   programme,
   dayIndex,
@@ -1030,15 +997,6 @@ const styles = themed(() => StyleSheet.create({
     borderCurve: 'continuous',
   },
 
-  resume: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    padding: space[3],
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    backgroundColor: color.goodTint,
-  },
   trip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1080,7 +1038,6 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: color.plate,
     ...shadow.plate,
   },
-  resumeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.good, alignItems: 'center', justifyContent: 'center' },
   // Wider than a phone: the banner as it was, compact.
   workoutWide: {
     flexDirection: 'row',

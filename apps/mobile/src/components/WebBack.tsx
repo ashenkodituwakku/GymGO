@@ -13,11 +13,13 @@
  */
 
 import { router } from 'expo-router';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { useRef } from 'react';
+import { StyleSheet, useWindowDimensions, type ViewInstance } from 'react-native';
 import { haptic } from '@/lib/haptics';
 import { HEADER_EDGE, color, face, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
+import { slideAway } from './stackSlide';
 import { Txt } from './ui';
 
 export function WebBack({
@@ -32,12 +34,14 @@ export function WebBack({
   home?: { label: string; href: '/' | '/sign-in' };
 }) {
   const where = canGoBack ? label : home.label;
+  const pill = useRef<ViewInstance>(null);
   const narrow = useWindowDimensions().width < 360;
   return (
     <Pressable
+      ref={pill}
       onPress={() => {
         haptic.select();
-        if (canGoBack && onPress) onPress();
+        if (canGoBack && onPress) slideAway(pill.current, onPress);
         else router.replace(home.href);
       }}
       accessibilityRole="button"

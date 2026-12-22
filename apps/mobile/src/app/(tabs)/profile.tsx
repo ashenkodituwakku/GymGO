@@ -236,7 +236,7 @@ export default function Profile() {
               {meStats.map((stat, at) => (
                 <View key={stat.label} style={[styles.meStat, at > 0 && styles.meStatLine]}>
                   <Txt variant="figure">{stat.value}</Txt>
-                  <Txt variant="caption" color={color.labelSecondaryOnFill}>
+                  <Txt variant="caption" color={color.labelSecondary}>
                     {stat.label}
                   </Txt>
                 </View>
@@ -797,7 +797,8 @@ const styles = themed(() => StyleSheet.create({
   // Drawn in capitals, written as words: VoiceOver can spell out a word typed in capitals.
   badgeCaps: { textTransform: 'uppercase' },
   badgeStrong: { backgroundColor: color.brandFill },
-  meStats: { flexDirection: 'row', paddingVertical: space[2] + 2, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.fill },
+  // Under a fine rule, on the card's own face.
+  meStats: { flexDirection: 'row', paddingTop: space[4], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
   meStat: { flex: 1, alignItems: 'center', gap: 1 },
   meStatLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.separator },
   proCard: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.brandFill },

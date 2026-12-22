@@ -29,6 +29,7 @@ const CSS = `
   ${Array.from({ length: 16 }, (_, at) => `${STILL} [data-wave] > *:nth-child(${at + 1}) { animation-delay: ${60 + at * 26}ms; }`).join('\n  ')}
   ${STILL} [data-lit] { animation: gg-drift 9s ease-in-out 4 alternate both; }
 }
+[data-gg-waiting] { opacity: 0.4; }
 [data-steps-aside] { transition: opacity 260ms cubic-bezier(0.2, 0, 0, 1), scale 320ms cubic-bezier(0.2, 0, 0, 1), translate 320ms cubic-bezier(0.2, 0, 0, 1); }
 html[data-gg-away] [data-steps-aside]:not(:focus-within) { opacity: 0; scale: 0.7; translate: 0 18px; pointer-events: none; }
 html[data-gg-calm] [data-steps-aside] { transition: none; }

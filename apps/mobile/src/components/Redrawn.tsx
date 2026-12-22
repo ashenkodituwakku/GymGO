@@ -28,6 +28,7 @@ import Animated, { ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, 
 import { subscribeTheme, themeVersion } from '@/lib/theme';
 import { motionReducedHere } from '@/lib/themePrefs';
 import { useGlassLevel } from './Glass';
+import { SLIDE_MS, slideOver, slides, swipedBack } from './stackSlide';
 import { EASE_SCREEN, EASE_SCREEN_CSS } from './motion';
 
 /** The theme's version, redrawing whoever reads it when the colours change. */
@@ -178,8 +179,8 @@ function ScreenIn({ kind, focused, children }: { kind: ScreenKind; focused: bool
  */
 function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focused: boolean; children: ReactNode }) {
   const ref = useRef<ViewInstance>(null);
-  /** Set while the screen waits dimmed under a page opened over it. */
-  const dimmed = useRef<Animation | null>(null);
+  /** Waiting to dim, once the page opened over it has slid across (`data-gg-waiting`, which finish.web.ts dims). */
+  const dimming = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** The arrival this started, to stop if another starts: not asked of the page (getAnimations made the browser work out every style on it, at each tab switched to). */
   const arriving = useRef<Animation | null>(null);
 
@@ -188,8 +189,8 @@ function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focuse
     if (!element || typeof element.animate !== 'function') return;
     arriving.current?.cancel();
     arriving.current = null;
-    dimmed.current?.cancel();
-    dimmed.current = null;
+    clearTimeout(dimming.current);
+    element.removeAttribute('data-gg-waiting');
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || motionReducedHere()) return;
     arriving.current = element.animate(
       [
@@ -202,6 +203,8 @@ function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focuse
 
   // Opening, and a tab switched to: before the first frame is painted, so it never flashes up first.
   useLayoutEffect(() => {
+    // A phone's page slides in over the one before it, whole (stackSlide.web.ts).
+    if (kind !== 'tab' && slideOver(ref.current, kind === 'sheet')) return;
     if (kind === 'sheet') play(SHEET);
     else if (kind === 'page') play(phoneWide() ? PAGE : PAGE_WIDE);
     else if (focused) play(TAB);
@@ -211,11 +214,18 @@ function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focuse
   // A tab switched to has just played its own arrival, which cleared the dimming.
   useFocusEffect(
     useCallback(() => {
-      if (dimmed.current) play(phoneWide() ? BACK : BACK_WIDE);
+      const back = ref.current as unknown as HTMLElement | null;
+      clearTimeout(dimming.current);
+      // Back by the browser's own button: it comes up from a little dimmed. Slid back to, it's there already.
+      if (back?.hasAttribute?.('data-gg-waiting') && swipedBack()) back.removeAttribute('data-gg-waiting');
+      else if (back?.hasAttribute?.('data-gg-waiting')) play(phoneWide() ? BACK : BACK_WIDE);
       // Left for a page over it, or another tab: it waits dimmed, out of sight, so it doesn't flash bright on the way back.
       return () => {
         const element = ref.current as unknown as HTMLElement | null;
-        if (element && typeof element.animate === 'function') dimmed.current = element.animate([{ opacity: BACK.opacity }], { duration: 0, fill: 'forwards' });
+        if (!element?.setAttribute) return;
+        const wait = () => element.setAttribute('data-gg-waiting', '');
+        if (slides()) dimming.current = setTimeout(wait, SLIDE_MS + 60);
+        else wait();
       };
     }, [play]),
   );

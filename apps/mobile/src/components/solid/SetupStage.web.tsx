@@ -18,16 +18,16 @@ import { Txt } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 import { activeCities } from '@/lib/places';
 import { barCorners, barMesh, LARGEST, loadPlates, plateMesh } from '@/lib/solid/barbell';
-import { citiesMesh, earthMesh, sunAt } from '@/lib/solid/globe';
-import type { Vec3 } from '@/lib/solid/matrix';
-import { markCorners, markMesh } from '@/lib/solid/mark';
+import { citiesMesh, earthMesh } from '@/lib/solid/globe';
+import { orbit, type Vec3 } from '@/lib/solid/matrix';
+import { MARK_TURN, markCorners, markMesh } from '@/lib/solid/mark';
 import { dayX, dumbbellMesh, matMesh, repAt, towerFor, weekDayAt, weekMesh, type SetupScene } from '@/lib/solid/setup';
 import { skylineColours } from '@/lib/solid/skylineColours';
 import { color, currentTheme, face } from '@/lib/theme';
 import { facing, globeColours } from './globeLook';
 import type { StageProps } from './SetupStage';
 import { SetupFlat } from './SetupFlat';
-import { MARK, MARK_PRO } from './storyLook';
+import { MARK_PRO, markFor } from './storyLook';
 import type { Camera, Look, Part, Sign, SolidView } from './view';
 
 const RAD = Math.PI / 180;
@@ -37,6 +37,11 @@ const IN = 0.62;
 /** How far away it goes to change, in lengths of where it stands. */
 const FAR = 6;
 const TURNS = 2.8;
+/** The mark doesn't spin, as it's only itself from the front: how far to each side it swings, and how much of a spin it comes and goes with. */
+const MARK_SWAY = -0.36;
+const MARK_SPIN = 0.14;
+const isMark = (kind: SetupScene['kind']) => kind === 'mark' || kind === 'pro';
+const spinOf = (kind: SetupScene['kind']) => (isMark(kind) ? MARK_SPIN : 1);
 /** How high a rep lifts the bar, in metres. */
 const LIFT = 0.24;
 const OFF_BAR = 1.5;
@@ -44,7 +49,7 @@ const OFF_BAR = 1.5;
 const corners = (x: number, y: readonly [number, number], z: number): Vec3[] => [-x, x].flatMap((a) => y.flatMap((b) => [-z, z].map((c): Vec3 => [a, b, c])));
 
 function setting(scene: SetupScene): { camera: Camera; scene: { middle: Vec3; reach: number; ground: number } } {
-  if (scene.kind === 'mark' || scene.kind === 'pro') return { camera: { target: [0, 0, 0], fit: markCorners().map(([x, y, z]): Vec3 => [x * 1.12, y * 1.12, z]), yaw: -0.4, pitch: 0.14, fov: 0.5, pitchMin: -0.8, pitchMax: 0.9 }, scene: { middle: [0, 0, 0], reach: 0.9, ground: -0.56 } };
+  if (scene.kind === 'mark' || scene.kind === 'pro') return { camera: { target: [0, 0, 0], fit: markCorners().map(([x, y, z]): Vec3 => [x * 1.12, y * 1.12, z]), yaw: MARK_SWAY, pitch: 0.1, fov: 0.5, pitchMin: -0.3, pitchMax: 0.5, turn: MARK_TURN }, scene: { middle: [0, 0, 0], reach: 0.9, ground: -0.56 } };
   if (scene.kind === 'globe') {
     const over = facing(scene.country);
     return { camera: { target: [0, 0, 0], fit: [...corners(1.1, [0, 0], 0), [0, 1.1, 0], [0, -1.1, 0], [0, 0, 1.1], [0, 0, -1.1]], yaw: over.lng * RAD, pitch: over.lat * RAD * 0.72, fov: 0.45, pitchMin: -1.25, pitchMax: 1.25 }, scene: { middle: [0, 0, 0], reach: 1.6, ground: -9 } };
@@ -54,11 +59,21 @@ function setting(scene: SetupScene): { camera: Camera; scene: { middle: Vec3; re
   return { camera: { target: [0.42, 0.06, 0], fit: [...barCorners(), [0.7, LARGEST + LIFT, 0], [-0.7, LARGEST + LIFT, 0]], yaw: 0.92, pitch: 0.22, fov: 0.42, pitchMin: -0.05, pitchMax: 1.1 }, scene: { middle: [0, 0, 0], reach: 1.4, ground: -LARGEST - 0.004 } };
 }
 
-function lookFor(kind: SetupScene['kind']): Look {
+/** Over your left shoulder as you look at a country, so it's always day there (the globe's own page has the sun where it is). */
+const lampOver = (country: string | null): Vec3 => {
+  const { lng, lat } = facing(country);
+  return orbit([0, 0, 0], 1, lng * RAD - 0.55, lat * RAD * 0.72 + 0.5);
+};
+
+const markColours = (kind: SetupScene['kind']) => (kind === 'pro' ? MARK_PRO : markFor(currentTheme().scheme));
+
+function lookFor(scene: SetupScene): Look {
+  const { kind } = scene;
   const dark = kind === 'pro' || currentTheme().scheme === 'dark';
-  if (kind === 'globe') return { sky: dark ? [0.17, 0.18, 0.26] : [0.42, 0.43, 0.5], bounce: dark ? [0.13, 0.13, 0.2] : [0.38, 0.38, 0.46], key: dark ? 1.1 : 0.72, shadow: 0, towards: sunAt(new Date()).towards };
+  if (scene.kind === 'globe') return { sky: dark ? [0.17, 0.18, 0.26] : [0.56, 0.58, 0.74], bounce: dark ? [0.13, 0.13, 0.2] : [0.5, 0.52, 0.7], key: dark ? 1.1 : 0.5, shadow: 0, towards: lampOver(scene.country) };
   const base: Look = dark ? { sky: [0.5, 0.53, 0.6], bounce: [0.22, 0.22, 0.25], shadow: 0.5, key: 0.85 } : { sky: [0.66, 0.68, 0.72], bounce: [0.42, 0.41, 0.42], shadow: kind === 'week' ? 0.2 : 0.26, key: kind === 'week' ? 0.66 : 0.85 };
-  return kind === 'mark' || kind === 'pro' ? { ...base, shadow: kind === 'pro' ? 0 : base.shadow, shine: dark ? 0.16 : 0.3, studio: 1.5 } : base;
+  // It hangs in the air: no shadow under it.
+  return isMark(kind) ? { ...base, shadow: 0, studio: 1.5, fold: markColours(kind).fold } : base;
 }
 
 interface OnBar {
@@ -107,6 +122,7 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
           };
           let plates: OnBar[] = [];
           let ids = 0;
+          let swayed = 0;
           let lift = 0;
           let reps = 0;
           let repsFor = '';
@@ -117,7 +133,7 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
 
           const parts = (): Part[] => {
             const zero: Vec3 = [0, 0, 0];
-            if (shown.kind === 'mark') return [{ key: 'mark', mesh: kept('mark', () => markMesh(MARK)), offset: zero }];
+            if (shown.kind === 'mark') return [{ key: 'mark', mesh: kept(`mark:${markColours('mark').top}`, () => markMesh(markColours('mark'))), offset: zero }];
             if (shown.kind === 'pro') return [{ key: 'pro', mesh: kept('pro', () => markMesh(MARK_PRO)), offset: zero }];
             if (shown.kind === 'globe') {
               const { country } = shown;
@@ -157,9 +173,10 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
           /** Another scene in the canvas, from far away. */
           const put = (next: SetupScene) => {
             shown = next;
+            swayed = 0;
             const place = setting(next);
             made.setScene(place.camera, place.scene);
-            made.setLook(lookFor(next.kind));
+            made.setLook(lookFor(next));
             plates = [];
             heights = [0, 0, 0, 0, 0, 0, 0];
             week = null;
@@ -178,12 +195,13 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
             if (want.kind === 'globe' && shown.kind === 'globe' && want.country !== shown.country) {
               shown = want;
               const over = facing(want.country);
+              made.setLook(lookFor(want));
               made.face(over.lng * RAD, over.lat * RAD * 0.72);
             }
             if (want.kind === 'kit') shown = want;
             if (want.kind === 'mark') {
               shown = want;
-              if (!instantly) made.pose({ by: seconds * 1.5 });
+              if (!instantly && phase === 'still') made.pose({ yaw: MARK_SWAY * Math.cos((swayed += seconds * 1.6)) });
               more = !instantly;
             }
             if (want.kind === 'bar') {
@@ -263,11 +281,11 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
             if (phase === 'out') {
               t += seconds;
               const k = Math.min(1, t / OUT);
-              made.pose({ by: seconds * (3 + k * 20), near: 1 + k * k * (FAR - 1) });
+              made.pose({ by: seconds * (3 + k * 20) * spinOf(shown.kind), near: 1 + k * k * (FAR - 1) });
               node.style.opacity = String(1 - k * k * k);
               if (k === 1) {
                 put(want);
-                made.pose({ by: -TURNS, near: FAR });
+                made.pose({ by: -TURNS * spinOf(shown.kind), near: FAR });
                 phase = 'in';
                 t = 0;
               }
@@ -278,7 +296,7 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
               // A touch past its size, and back.
               const c = 1.4;
               const back = 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2;
-              made.pose({ by: spun(k) - spun(was), near: 1 + (1 - back) * (FAR - 1) * (1 - k * 0.5) });
+              made.pose({ by: (spun(k) - spun(was)) * spinOf(shown.kind), near: 1 + (1 - back) * (FAR - 1) * (1 - k * 0.5) });
               node.style.opacity = String(Math.min(1, k * 3));
               if (k === 1) {
                 made.pose({ near: 1 });
@@ -300,7 +318,7 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
           };
           run.current = () => made.animate(step);
           put(first);
-          made.pose({ by: -TURNS, near: FAR });
+          made.pose({ by: -TURNS * spinOf(first.kind), near: FAR });
           node.style.opacity = '0';
           run.current();
           setState('ready');
@@ -319,7 +337,7 @@ export function SetupStage({ scene, height, unit, onDay }: StageProps) {
   }, []);
 
   useEffect(() => run.current(), [scene, unit, calm]);
-  useEffect(() => view.current?.setLook(lookFor(latest.current.scene.kind)), [theme]);
+  useEffect(() => view.current?.setLook(lookFor(latest.current.scene)), [theme]);
 
   if (state === 'flat') return <SetupFlat scene={scene} height={height} unit={unit} />;
   return (

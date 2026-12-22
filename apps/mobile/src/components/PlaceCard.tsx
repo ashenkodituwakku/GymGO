@@ -29,6 +29,7 @@ import { directionsUrl, openDirectionsUrl, openPage, shareGym, shareLine } from 
 import { addressLines, callQuestions, depositLine, priceLine } from '@/lib/present';
 import { color, currentLook, face, NO_TOUCH, radius, shadow, space, themed, type } from '@/lib/theme';
 import { haptic } from '@/lib/haptics';
+import { Columns } from './Columns';
 import { Icon, type IconName } from './Icon';
 import { StateGlyphRow } from './StateGlyphRow';
 import { useApp } from '@/lib/app-state';
@@ -153,6 +154,7 @@ export function PlaceCard({
   saveAndShareElsewhere = false,
   staged = false,
   actionsFirst = false,
+  columns = false,
 }: {
   /**
    * The row of actions (Go, Call, Website, Save, Share) above the photos, as
@@ -161,6 +163,8 @@ export function PlaceCard({
    * its foot (on a small iPhone, behind the tab bar altogether).
    */
   actionsFirst?: boolean;
+  /** Two columns side by side (a gym's page on a computer): the answer and what joining costs, and everything else beside it. */
+  columns?: boolean;
   /**
    * The folded detail a frame after the rest (Explore's card, opened as the
    * map flies to the gym). Not on the gym's own page, which puts its scroll
@@ -262,8 +266,9 @@ export function PlaceCard({
     openPage(location.website);
   };
 
-  return (
-    <View style={styles.wrap}>
+  // What you came to find out: the way there, what it costs to join, and whether you can go.
+  const answer = (
+    <>
       {!actionsFirst && photos}
 
       {/* Actions -------------------------------------------------------- */}
@@ -403,7 +408,10 @@ export function PlaceCard({
           />
         </Animated.View>
       )}
-
+    </>
+  );
+  const more = (
+    <>
       {collect}
       {dayPass}
       {busy}
@@ -728,8 +736,9 @@ export function PlaceCard({
           Demo listing. This gym, its prices and hours are made up for testing.
         </Txt>
       )}
-    </View>
+    </>
   );
+  return <View style={styles.wrap}>{columns ? <Columns even gap={space[3]} main={answer} beside={more} /> : <>{answer}{more}</>}</View>;
 }
 
 function Fact({ icon, value, caption, tint, unknown = false }: { icon: IconName; value: string; caption: string; tint: string; unknown?: boolean }) {

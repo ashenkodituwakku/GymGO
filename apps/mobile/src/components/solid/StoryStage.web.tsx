@@ -18,19 +18,19 @@ import { citiesMesh, earthMesh } from '@/lib/solid/globe';
 import { markCorners, markMesh } from '@/lib/solid/mark';
 import { distanceFor, type Vec3 } from '@/lib/solid/matrix';
 import { cityCorners, skyline, skylineMesh } from '@/lib/solid/skyline';
-import { CHAPTERS, chapterAt, ease, exampleYear, OPENING, platesOn, poseOf, type Chapter } from '@/lib/solid/story';
+import { CHAPTERS, chapterAt, ease, exampleYear, heldPose, OPENING, platesOn, poseOf, type Chapter } from '@/lib/solid/story';
 import type { StoryStageProps } from './StoryStage';
 import { StoryFlat } from './StoryFlat';
 import { MARK, STORY_CITY, STORY_GLOBE } from './storyLook';
 import type { Camera, Look, Part, Sign, SolidView } from './view';
 
 const ZERO: Vec3 = [0, 0, 0];
-/** The mark's light, polished metal in a dark studio; and the world's, a low sun. */
-const METAL: Look = { sky: [0.5, 0.53, 0.62], bounce: [0.2, 0.2, 0.28], shadow: 0, key: 0.95, shine: 0.16, studio: 1.5, towards: [0.42, 0.78, 0.46] };
-const NIGHT: Look = { sky: [0.2, 0.21, 0.32], bounce: [0.12, 0.12, 0.2], shadow: 0, key: 1.15, shine: 0, studio: 0, towards: [0.7, 0.55, 0.6] };
+/** The mark's light, one soft lamp in a dark studio; and the world's, a low sun. */
+const STUDIO: Look = { fold: MARK.fold, sky: [0.5, 0.53, 0.62], bounce: [0.2, 0.2, 0.28], shadow: 0, key: 0.95, studio: 1.5, towards: [0.42, 0.78, 0.46] };
+const NIGHT: Look = { sky: [0.2, 0.21, 0.32], bounce: [0.12, 0.12, 0.2], shadow: 0, key: 1.15, towards: [0.7, 0.55, 0.6] };
 const mixed = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** From the one light to the other, as you go through the mark. */
-const lightAt = (t: number): Look => ({ sky: mixed(METAL.sky, NIGHT.sky, t), bounce: mixed(METAL.bounce, NIGHT.bounce, t), shadow: 0, key: METAL.key + (NIGHT.key - METAL.key) * t, shine: METAL.shine! * (1 - t), studio: METAL.studio, towards: mixed(METAL.towards!, NIGHT.towards!, t) });
+const lightAt = (t: number): Look => ({ ...STUDIO, sky: mixed(STUDIO.sky, NIGHT.sky, t), bounce: mixed(STUDIO.bounce, NIGHT.bounce, t), shadow: 0, key: STUDIO.key + (NIGHT.key - STUDIO.key) * t, towards: mixed(STUDIO.towards!, NIGHT.towards!, t) });
 /** The world as it waits beyond the mark: this many times smaller, so it's near enough to be seen through it. */
 const BEYOND = 0.3;
 const FREE = { pitchMin: -1.4, pitchMax: 1.4, yaw: 0, pitch: 0 };
@@ -73,11 +73,11 @@ export function StoryStage({ index, wide, ref }: StoryStageProps) {
           const kept = (key: string, make: () => Float32Array) => (made[key] ??= make());
           const globeFit: Vec3[] = [[-1.08, 0, 0], [1.08, 0, 0], [0, 1.08, 0], [0, -1.08, 0], [0, 0, 1.08]];
           const settings: Record<Chapter, { camera: Camera; scene: { middle: Vec3; reach: number; ground: number }; look: Look }> = {
-            open: { camera: { ...FREE, target: ZERO, fit: markCorners(), fov: 0.5 }, scene: { middle: ZERO, reach: 0.9, ground: -9 }, look: METAL },
+            open: { camera: { ...FREE, target: ZERO, fit: markCorners(), fov: 0.5 }, scene: { middle: ZERO, reach: 0.9, ground: -9 }, look: STUDIO },
             find: { camera: { ...FREE, target: ZERO, fit: globeFit, fov: 0.5 }, scene: { middle: ZERO, reach: 1.5, ground: -9 }, look: NIGHT },
             train: { camera: { ...FREE, target: [0.42, 0, 0], fit: barCorners(), fov: 0.42 }, scene: { middle: ZERO, reach: 1.4, ground: -LARGEST - 0.004 }, look: { sky: [0.5, 0.52, 0.6], bounce: [0.16, 0.16, 0.22], shadow: 0.6, key: 0.95 } },
             year: { camera: { ...FREE, target: [0, 1, 0], fit: cityCorners(city), fov: 0.5 }, scene: { middle: ZERO, reach: 27, ground: 0 }, look: { sky: [0.46, 0.48, 0.58], bounce: [0.18, 0.18, 0.26], shadow: 0.5, key: 0.95 } },
-            begin: { camera: { ...FREE, target: ZERO, fit: markCorners(), fov: 0.5 }, scene: { middle: ZERO, reach: 0.9, ground: -9 }, look: METAL },
+            begin: { camera: { ...FREE, target: ZERO, fit: markCorners(), fov: 0.5 }, scene: { middle: ZERO, reach: 0.9, ground: -9 }, look: STUDIO },
           };
           const canvasView = new SolidView(node, settings.open.camera, settings.open.scene, () => false);
           view = canvasView;
@@ -136,7 +136,12 @@ export function StoryStage({ index, wide, ref }: StoryStageProps) {
             if (Math.abs(to - at) < 0.0004) at = to;
             const { chapter, t } = chapterAt(at);
             // With Reduce Motion, each as it is in the middle of its chapter.
-            const pose = poseOf(chapter, calm ? (chapter === 'open' ? 0.2 : chapter === 'begin' ? 1 : 0.76) : t);
+            const turns = chapter === 'open' || chapter === 'begin';
+            // The mark sways where it waits.
+            if (turns && !calm) turned = (turned + Math.min(0.1, seconds) * 0.8) % (Math.PI * 2);
+            const sway = calm || !turns ? 0 : Math.sin(turned) * (chapter === 'begin' ? 0.34 * ease(t, 0.5, 1) : 0.16 * (1 - ease(t, 0, 0.6)));
+            const placed = poseOf(chapter, calm ? (chapter === 'open' ? 0.2 : chapter === 'begin' ? 1 : 0.76) : t);
+            const pose = heldPose({ ...placed, yaw: placed.yaw + sway }, chapter === 'begin' && !calm ? charge : 0);
             if (chapter !== shown) {
               shown = chapter;
               const place = settings[chapter];
@@ -145,17 +150,12 @@ export function StoryStage({ index, wide, ref }: StoryStageProps) {
               canvasView.setSigns(signs(chapter));
             }
             if (chapter === 'open') canvasView.setLook(lightAt(calm ? 0 : ease(t, 0.62, 1)));
-            const turns = chapter === 'open' || chapter === 'begin';
-            // The mark sways where it waits, and spins up as it's held.
-            if (turns && !calm) turned += Math.min(0.1, seconds) * (0.7 + charge * charge * 22);
-            const sway = calm || !turns ? 0 : chapter === 'begin' ? (charge > 0.02 ? turned : Math.sin(turned) * 0.32) : Math.sin(turned) * 0.12 * (1 - ease(t, 0, 0.6));
-            if (charge <= 0.02 && chapter === 'begin') turned %= Math.PI * 2;
             canvasView.rise = chapter === 'year' ? pose.play : 1;
             // Beside the words on a wide page; over them on a phone. In the middle to go through the mark.
-            const centre = calm ? 1 : chapter === 'open' ? 1 - ease(t, 0.3, 0.75) : chapter === 'find' ? ease(t, 0, 0.42) : 1;
+            const centre = calm ? 1 : chapter === 'open' ? 1 - ease(t, 0.3, 0.75) : chapter === 'find' ? ease(t, 0, 0.42) : chapter === 'begin' ? 1 - ease(charge, 0, 0.7) : 1;
             canvasView.shift = beside ? [(chapter === 'year' ? 0.46 : 0.42) * centre, 0] : [0, 0.3 * centre];
             const back = beside ? { open: 1.42, find: 1.42, train: 1.75, year: 2.05, begin: 1.42 }[chapter] : 1.12;
-            canvasView.pose({ yaw: pose.yaw + sway + (beside && chapter === 'train' ? 0.26 * ease(t, 0, 0.6) : 0), pitch: pose.pitch, target: pose.target, near: pose.near * back * (1 - charge * 0.18) });
+            canvasView.pose({ yaw: pose.yaw + (beside && chapter === 'train' ? 0.26 * ease(t, 0, 0.6) : 0), pitch: pose.pitch, target: pose.target, near: pose.near * back });
             node.style.opacity = pose.shown.toFixed(3);
             canvasView.setParts(parts(chapter, pose.play, back));
             return at !== to || (turns && !calm && pose.shown > 0 && document.visibilityState === 'visible');

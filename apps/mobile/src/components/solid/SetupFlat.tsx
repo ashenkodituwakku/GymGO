@@ -6,18 +6,19 @@ import { BarDiagram } from '@/components/BarDiagram';
 import { Icon } from '@/components/Icon';
 import { activeCities } from '@/lib/places';
 import { towerFor, type SetupScene } from '@/lib/solid/setup';
-import { color, radius, themed } from '@/lib/theme';
+import { color, currentTheme, radius, themed } from '@/lib/theme';
 import type { WeightUnit } from '@/lib/training';
 import { facing, globeColours } from './globeLook';
 import { GlobeFlat } from './GlobeFlat';
 import { MarkFlat } from './MarkFlat';
+import { MARK_PRO, markFor } from './storyLook';
 
 export function SetupFlat({ scene, height, unit }: { scene: SetupScene; height: number; unit: WeightUnit }) {
   return (
     <View style={[styles.stage, { height }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View key={scene.kind} entering={ZoomIn.duration(320).reduceMotion(ReduceMotion.System)} style={styles.full}>
         {scene.kind === 'mark' || scene.kind === 'pro' ? (
-          <MarkFlat size={height * 0.7} pro={scene.kind === 'pro'} />
+          <MarkFlat size={height * 0.7} colours={scene.kind === 'pro' ? MARK_PRO : markFor(currentTheme().scheme)} />
         ) : scene.kind === 'globe' ? (
           <GlobeFlat cities={GLOBE} picked={null} home={facing(scene.country)} height={height} colours={globeColours()} />
         ) : scene.kind === 'bar' ? (

@@ -38,6 +38,8 @@ import { ReviewsSection } from '@/components/ReviewsSection';
 import { WorkoutFit } from '@/components/WorkoutFit';
 import { ClassTimetable } from '@/components/ClassTimetable';
 import { NoPhoto, PrimaryButton, Txt } from '@/components/ui';
+import { TWO_COLUMNS_WIDE, useTwoColumns } from '@/components/Columns';
+import { useSidebarInset } from '@/components/Sidebar';
 import { GymPageSkeleton } from '@/components/Skeleton';
 import { shareGym } from '@/lib/actions';
 import { googleStreetViewEmbedUrl } from '@/lib/present';
@@ -108,7 +110,11 @@ export default function GymPage() {
   // bar drew all of it again (some 760 parts) before the button could answer, about a fifth of a second on a slower
   // phone. Its parts ask your account only who you are, so your saved gyms changing doesn't reach them; and the
   // Liquid Glass level, which the page drawing again carried to its cards (useGlassRedraw), is followed here.
-  const cardWidth = Math.min(width, PAGE_COLUMN);
+  const twoColumns = useTwoColumns();
+  const inset = useSidebarInset();
+  const cardWidth = twoColumns ? Math.min(width - inset, TWO_COLUMNS_WIDE) : Math.min(width, PAGE_COLUMN);
+  // The photos' column, with the page's own edges.
+  const photoWidth = twoColumns ? (cardWidth - space[4] * 2 - space[6]) / 2 + space[4] * 2 : cardWidth;
   const who = useMemo<AccountWho>(() => ({ state: account.state, token: account.token, account: account.account }), [account.state, account.token, account.account]);
   const glassNow = useGlassLevel();
   const { visitMinuteOfDay, visitDate, placeName } = filters;
@@ -127,7 +133,7 @@ export default function GymPage() {
     const googleFallback = (
       <GoogleGate what={googlePhotos ? 'Photos' : 'Street View'}>
         {googlePhotos ? (
-          <GooglePhotos photos={place!.photos} width={cardWidth - space[4] * 2} />
+          <GooglePhotos photos={place!.photos} width={photoWidth - space[4] * 2} />
         ) : (
           <View style={styles.streetView}>
             <GoogleEmbed
@@ -165,6 +171,7 @@ export default function GymPage() {
             visitMinute={visitMinuteOfDay}
             visitDate={visitDate}
             saveAndShareElsewhere
+            columns={twoColumns}
             onOpenGoogle={() => setGoogleOpen(true)}
             onOpenWorkout={() => router.push({ pathname: '/workout/[id]', params: { id: location.id } })}
             asOf={asOf}
@@ -179,7 +186,7 @@ export default function GymPage() {
                   website={location.website}
                   account={who}
                   onSignIn={() => router.push('/sign-in')}
-                  width={cardWidth}
+                  width={photoWidth}
                   fallback={googleFallback}
                 />
               )
@@ -240,7 +247,7 @@ export default function GymPage() {
       </PageScroll>
     );
     // The glass level too: a change of it alone draws the page again in place (useGlassRedraw), not afresh.
-  }, [result, fromMap, arrival, cardWidth, visitMinuteOfDay, visitDate, placeName, asOf, ratingsRead, place, googlePhotos, who, isPro, openPro, router, requestExplore, glassNow]);
+  }, [result, fromMap, arrival, cardWidth, photoWidth, twoColumns, visitMinuteOfDay, visitDate, placeName, asOf, ratingsRead, place, googlePhotos, who, isPro, openPro, router, requestExplore, glassNow]);
 
   if (waiting) {
     return (

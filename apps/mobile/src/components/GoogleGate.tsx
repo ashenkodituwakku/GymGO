@@ -77,10 +77,10 @@ const styles = themed(() =>
   StyleSheet.create({
     card: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
-    glyph: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    glyph: { width: 24, height: 36, alignItems: 'center', justifyContent: 'center' },
     flex: { flex: 1, gap: 2 },
-    // Wraps on a narrow phone, where "Always show" ran off the card.
-    actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[4], rowGap: space[2], paddingLeft: 36 + space[3] },
+    // Side by side on most phones; wraps on a narrow one, where "Always show" ran off the card.
+    actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], rowGap: space[2], paddingLeft: 24 + space[3] },
     // Tinted, not filled: loading Google's content is a choice to offer, not the page's main action (Apple keeps
     // the accent for those, one or two a screen; on a gym's page that's Go).
     show: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.brandTint },

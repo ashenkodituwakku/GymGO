@@ -118,6 +118,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **The logo in 3D, wide layouts, the log's copy** (22 Dec, Update 353).
+  lib/solid/mark.ts builds the logo from arcs and lines; its satin and the
+  ribbon's folds are in view.ts's shader (`RIBBON`, `Look.fold`), its colours
+  in storyLook.ts. Never show it from behind (`MARK_TURN`). components/
+  Columns.tsx gives a wide window two columns (Home's `WIDE_WIDGETS`,
+  Profile, PlaceCard's `columns`). lib/trainingCopy.ts keeps the training log
+  on the device for lib/useTraining.ts; lib/session.ts `storeToken(null)`
+  deletes it. apps/mobile/babel.config.js leaves the worklets' source text
+  out of web builds only. Expo's unstable tree shaking was tried: 48 KB
+  smaller compressed and four times as slow to build, so it's not used.
 - **The welcome as a story** (22 Dec, Update 352). The owner doesn't want
   badges or coins in the onboarding. app/welcome.tsx shows
   components/WelcomeStory.tsx (a scroller with nothing in it but length; the

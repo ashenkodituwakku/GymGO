@@ -209,7 +209,7 @@ export default function ProgressScreen() {
       )}
       {start}
 
-      {log.status === 'loading' && <ListSkeleton rows={4} label="Loading your log" />}
+      {log.status === 'loading' && <ListSkeleton rows={10} label="Loading your log" />}
       <LiveLine>
         {log.error && (
           <View style={styles.problem}>

@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { forgetCopy } from './trainingCopy';
 
 const KEY = 'gymgo.session.v1';
 /** Not secret: only that someone has signed in on this device. */
@@ -20,6 +21,8 @@ export async function loadToken(): Promise<string | null> {
 }
 
 export async function storeToken(token: string | null): Promise<void> {
+  // Signed out: the copy of that account's workouts goes too.
+  if (token === null) await forgetCopy();
   try {
     if (Platform.OS === 'web') {
       if (token) await AsyncStorage.setItem(KEY, token);

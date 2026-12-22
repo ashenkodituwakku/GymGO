@@ -15,6 +15,7 @@ import { ARRIVE_CURVE, FADE_IN, Pressy, useCalm } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { OrDivider, SocialButtons, type TokenHandler } from '@/components/SocialSignIn';
+import { Columns, TWO_COLUMNS_WIDE, useTwoColumns } from '@/components/Columns';
 import { Group, ROW, Row, TILE, TabScreen } from '@/components/ios';
 import { GymPalMark } from '@/components/GymPal';
 import { openGymPal } from '@/lib/gymPalBus';
@@ -58,6 +59,7 @@ export default function Profile() {
   // The same copy of your log Home and the workout screen read: no extra request.
   const log = useTrainingLog(account.token);
   const router = useRouter();
+  const twoColumns = useTwoColumns();
   const params = useLocalSearchParams<{ checkout?: string }>();
   const [about, setAbout] = useState<AboutKey | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -195,20 +197,9 @@ export default function Profile() {
     </>
   );
 
-  return (
-    <TabScreen title="Profile" glow>
-      <SearchField value={query} onChange={setQuery} placeholder="Search" accessibilityLabel="Search settings and tools" cancel />
-      {/* The results and Profile's groups fade into each other's place, as the search starts and ends. */}
-      {searching && (
-        <Animated.View key="results" entering={FADE_IN} style={styles.swap}>
-          {results}
-        </Animated.View>
-      )}
-      {/* Profile's groups stay drawn while a search is on, only hidden (React's Activity): building them all again as
-          the search ended took a phone a third of a second. They fade back in as they did when they were built anew. */}
-      <Activity mode={searching ? 'hidden' : 'visible'}>
-        <Animated.View entering={FADE_IN}>
-        <Animated.View style={[styles.swap, groupsFade]}>
+  // Profile's groups, down one column, or side by side on a computer's wide window.
+  const cardBlock = (
+    <>
         {me ? (
           <Pressy
             onPress={() => router.push('/account')}
@@ -254,21 +245,33 @@ export default function Profile() {
         )}
 
         {me && me.termsVersion !== undefined && me.termsVersion !== LEGAL_VERSION && <NewTermsCard />}
-
+    </>
+  );
+  const trainingBlock = (
+    <>
         <TrainingGroup meId={me?.id ?? null} isPro={billing.isPro} />
-
+    </>
+  );
+  const proBlock = (
+    <>
         {plan && !LIMITED && <ProCard isPro={billing.isPro} line={proLine} trial={Boolean(billing.trial)} canBuy={canBuy} onOpen={() => openPro()} />}
         {billing.isPro && me && CAN_BUY_HERE && billing.subscription?.manageable !== false && (
           <Group>
             <Row icon="settings" tile={TILE.grey} title="Manage subscription" subtitle="Change plan, payment or cancel" onPress={() => void manage()} />
           </Group>
         )}
-
+    </>
+  );
+  const gymsBlock = (
+    <>
         <YourGymsGroup signedIn={Boolean(me)} saved={account.saved.length} collected={Object.keys(collection.gyms).length} recents={recents.length} compare={compare.length} />
 
         {/* Friends and leaderboards live on the server, which the limited website hasn't got. */}
         {!LIMITED && <FriendsGroup />}
-
+    </>
+  );
+  const moderationBlock = (
+    <>
         {moderator && account.token && (
           <Group header="Moderation">
             <Row
@@ -281,7 +284,10 @@ export default function Profile() {
             />
           </Group>
         )}
-
+    </>
+  );
+  const settingsBlock = (
+    <>
         <Group header="Settings" footer={Platform.OS === 'web' ? undefined : 'Sounds follow your phone’s silent switch, and play over your music without stopping it.'}>
           <Row
             icon="globe"
@@ -364,10 +370,39 @@ export default function Profile() {
             />
           )}
         </Group>
-
+    </>
+  );
+  const aboutBlock = (
+    <>
         <AboutGroup about={about} gymPal={prefs.gymPal} onToggle={toggle} />
 
         <LegalGroup about={about} privacyChoices={Boolean(adsState.privacyChoices)} onToggle={toggle} />
+    </>
+  );
+  return (
+    <TabScreen title="Profile" glow maxWidth={twoColumns ? TWO_COLUMNS_WIDE : undefined}>
+      <SearchField value={query} onChange={setQuery} placeholder="Search" accessibilityLabel="Search settings and tools" cancel />
+      {/* The results and Profile's groups fade into each other's place, as the search starts and ends. */}
+      {searching && (
+        <Animated.View key="results" entering={FADE_IN} style={styles.swap}>
+          {results}
+        </Animated.View>
+      )}
+      {/* Profile's groups stay drawn while a search is on, only hidden (React's Activity): building them all again as
+          the search ended took a phone a third of a second. They fade back in as they did when they were built anew. */}
+      <Activity mode={searching ? 'hidden' : 'visible'}>
+        <Animated.View entering={FADE_IN}>
+        <Animated.View style={[styles.swap, groupsFade]}>
+        {twoColumns ? (
+          <Columns
+            even
+            gap={space[5]}
+            main={<>{cardBlock}{trainingBlock}{gymsBlock}{moderationBlock}</>}
+            beside={<>{proBlock}{settingsBlock}{aboutBlock}</>}
+          />
+        ) : (
+          <>{cardBlock}{trainingBlock}{proBlock}{gymsBlock}{moderationBlock}{settingsBlock}{aboutBlock}</>
+        )}
 
         <LiveLine>
           {error && (

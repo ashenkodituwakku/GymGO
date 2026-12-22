@@ -118,7 +118,7 @@ export function Globe3D({ cities, picked, home, now, height, colours, onPick, la
 
   useEffect(() => {
     const dark = currentTheme().scheme === 'dark';
-    view.current?.setLook({ sky: dark ? [0.17, 0.18, 0.26] : [0.42, 0.43, 0.5], bounce: dark ? [0.13, 0.13, 0.2] : [0.38, 0.38, 0.46], key: dark ? 1.1 : 0.72, shadow: 0, towards: sunAt(new Date(now)).towards });
+    view.current?.setLook({ sky: dark ? [0.17, 0.18, 0.26] : [0.56, 0.58, 0.74], bounce: dark ? [0.13, 0.13, 0.2] : [0.5, 0.52, 0.7], key: dark ? 1.1 : 0.5, shadow: 0, towards: sunAt(new Date(now)).towards });
   }, [state, now, colours]);
 
   if (state === 'flat') return <GlobeFlat cities={cities} picked={picked} home={home} height={height} colours={colours} />;

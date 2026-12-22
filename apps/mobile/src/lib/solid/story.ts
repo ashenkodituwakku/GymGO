@@ -8,6 +8,7 @@
  */
 
 import type { TrainingSession } from '../training';
+import { MARK_TURN } from './mark';
 import type { Vec3 } from './matrix';
 
 export const CHAPTERS = ['open', 'find', 'train', 'year', 'begin'] as const;
@@ -67,8 +68,14 @@ export function poseOf(chapter: Chapter, t: number): Pose {
     return { near: closing(closing(0.85, 0.42, end), 0.2, go), yaw: 1.5 - ease(t, 0, 0.95) * 0.72, pitch: 0.06 + ease(t, 0, 0.7) * 0.14, target: [between(0.2, 0.84, end), 0, 0], shown, play: Math.min(1, Math.max(0, (t - 0.02) / 0.6)) };
   }
   if (chapter === 'year') return { near: closing(closing(1.05, 0.74, ease(t, 0, 0.6)), 0.3, go), yaw: -0.5 + t * 0.95, pitch: 0.3 + ease(t, 0, 0.6) * 0.3 - go * 0.2, target: [0, 1, 0], shown, play: Math.min(1, Math.max(0, (t - 0.04) / 0.6)) };
-  // Here to stay.
-  return { near: closing(2, 1, ease(t, 0, 1)), yaw: -2.4 + ease(t, 0, 1) * 2.1, pitch: 0.14, target: [0, 0, 0], shown: ease(t, 0, 0.16), play: t };
+  // Here to stay, swinging round to face you: never from behind, where a G isn't one.
+  return { near: closing(2, 1, ease(t, 0, 1)), yaw: -MARK_TURN * (1 - ease(t, 0, 1)), pitch: 0.1, target: [0, 0, 0], shown: ease(t, 0, 0.16), play: t };
+}
+
+/** Held to begin: in through the G's opening, as far as it's been held (0 to 1), and back out if it's let go. */
+export function heldPose(pose: Pose, share: number): Pose {
+  const k = ease(share, 0, 1);
+  return { ...pose, near: closing(pose.near, 0.09, k), yaw: pose.yaw * (1 - k), pitch: pose.pitch * (1 - k), target: [OPENING[0] * k, 0, 0] };
 }
 
 /** Which chapter this is, and how far through it: `at` runs from 0 to the last one's number. */

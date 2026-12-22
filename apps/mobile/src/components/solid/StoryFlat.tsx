@@ -9,7 +9,7 @@ import { skyline } from '@/lib/solid/skyline';
 import { CHAPTERS, exampleYear } from '@/lib/solid/story';
 import { GlobeFlat } from './GlobeFlat';
 import { MarkFlat } from './MarkFlat';
-import { STORY_CITY, STORY_GLOBE } from './storyLook';
+import { MARK, STORY_CITY, STORY_GLOBE } from './storyLook';
 import { SkylineFlat } from './SkylineFlat';
 
 export function StoryFlat({ index, wide }: { index: number; wide: boolean }) {
@@ -31,7 +31,7 @@ export function StoryFlat({ index, wide }: { index: number; wide: boolean }) {
         ) : chapter === 'year' ? (
           <SkylineFlat city={city} colours={STORY_CITY} height={size} />
         ) : (
-          <MarkFlat size={size * 0.72} />
+          <MarkFlat size={size * 0.72} colours={MARK} />
         )}
       </Animated.View>
     </View>

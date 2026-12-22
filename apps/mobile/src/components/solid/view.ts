@@ -64,6 +64,8 @@ export interface Look {
   shine?: number;
   /** How near the studio's lights are, 0 being far off: near, they sweep across a flat face as it turns. */
   studio?: number;
+  /** The mark's: what its colour is multiplied by, deep in its ribbon's folds. */
+  fold?: Vec3;
   /** Which way the main light is, when it isn't over your left shoulder (the sun, on the globe). */
   towards?: Vec3;
 }
@@ -73,12 +75,12 @@ const LIGHT: Vec3 = [0.42, 0.78, 0.46];
 const SHAPE_VS = `#version 300 es
 layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec3 paint; layout(location=3) in vec2 more;
 uniform mat4 seen, lit; uniform vec3 offset; uniform float rise, size;
-out vec3 vPlace, vFacing, vPaint; out vec4 vLit; out float vMetal;
+out vec3 vPlace, vFacing, vPaint; out vec4 vLit; out float vMetal; out vec2 vOwn;
 void main() {
   float t = clamp(rise * 1.7 - more.y, 0.0, 0.7) / 0.7;
   float grown = more.y > 0.0 ? 1.0 - pow(1.0 - t, 3.0) : 1.0;
   vec3 p = vec3(place.x, place.y * grown, place.z) * size + offset;
-  vPlace = p; vFacing = facing; vPaint = paint; vMetal = more.x;
+  vOwn = place.xy; vPlace = p; vFacing = facing; vPaint = paint; vMetal = more.x;
   vLit = lit * vec4(p, 1.0);
   gl_Position = seen * vec4(p, 1.0);
 }`;
@@ -98,8 +100,8 @@ float lightAt(vec4 at, float slope) {
 
 const SHAPE_FS = `#version 300 es
 precision highp float;
-in vec3 vPlace, vFacing, vPaint; in vec4 vLit; in float vMetal;
-uniform vec3 eye, sun, sky, bounce; uniform float key, shine, near;
+in vec3 vPlace, vFacing, vPaint; in vec4 vLit; in float vMetal; in vec2 vOwn;
+uniform vec3 eye, sun, sky, bounce, fold; uniform float key, shine, near;
 out vec4 result;
 ${SHADE}
 float studio(vec3 r) {
@@ -107,6 +109,15 @@ float studio(vec3 r) {
   float box = smoothstep(0.62, 0.9, dot(r, normalize(vec3(0.35, 0.75, 0.55))));
   float strip = smoothstep(0.86, 0.97, dot(r, normalize(vec3(-0.75, 0.35, 0.45))));
   return base + box * 0.85 + strip * 0.5;
+}
+// How deep in shadow the mark's ribbon is where it goes under itself: down the left of the G, and under the arrow.
+float folded(vec2 p) {
+  float a = 0.459 - distance(p, vec2(0.0054, -0.2055));
+  float left = smoothstep(-0.002, 0.004, a) * exp(-max(a, 0.0) / 0.075) * smoothstep(-0.2, 0.2, p.y) * smoothstep(-0.05, -0.15, p.x);
+  vec2 q = p - vec2(0.17, -0.225);
+  float b = 0.1 - length(q);
+  float right = smoothstep(-0.002, 0.004, b) * exp(-max(b, 0.0) / 0.06) * smoothstep(-0.5, 0.9, dot(normalize(q + 1e-4), vec2(0.6, 0.8))) * step(p.y, -0.12);
+  return max(left, right);
 }
 void main() {
   vec3 n = normalize(vFacing), v = normalize(eye - vPlace);
@@ -123,7 +134,15 @@ void main() {
   vec3 shiny = vPaint * (studio(r) + sweep) * mix(0.72, 1.0, shade) + pow(max(dot(n, h), 0.0), 140.0) * 0.9 * shade;
   vec3 light = mix(matte, shiny, min(vMetal, 1.0));
   // Lit from within: a city on the globe, day or night.
-  if (vMetal > 1.5) light = vPaint * (0.92 + 0.08 * max(dot(n, v), 0.0));
+  if (vMetal > 1.5 && vMetal < 2.5) light = vPaint * (0.92 + 0.08 * max(dot(n, v), 0.0));
+  // The mark: satin, in one big soft light. Its darks are the ribbon's own violet, never grey.
+  if (vMetal > 2.5) {
+    float front = smoothstep(0.25, 0.9, n.z);
+    vec3 paint = mix(vPaint, vPaint * fold, folded(vOwn) * front);
+    float lamp = smoothstep(-0.75, 0.95, dot(r, normalize(vec3(-0.35, 0.8, 0.45))));
+    float glint = smoothstep(0.86, 0.99, dot(r, normalize(vec3(-0.35, 0.8, 0.45))));
+    light = paint * mix(mix(vec3(0.34, 0.3, 0.62), vec3(0.74, 0.74, 0.96), front), vec3(1.06), lamp) + glint * mix(0.5, 0.16, front) * paint.b + edge * vec3(0.1, 0.1, 0.24);
+  }
   light = light / (1.0 + max(light - 0.8, 0.0) * 0.6);
   result = vec4(pow(clamp(light, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
 }`;
@@ -592,6 +611,7 @@ export class SolidView {
     gl.uniform1f(this.at(this.shape, 'key'), look.key);
     gl.uniform1f(this.at(this.shape, 'shine'), look.shine ?? 0);
     gl.uniform1f(this.at(this.shape, 'near'), look.studio ?? 0);
+    gl.uniform3f(this.at(this.shape, 'fold'), ...((look.fold ?? [1, 1, 1]) as [number, number, number]));
     gl.uniform1f(this.at(this.shape, 'soft'), 0.0028);
     gl.uniform1i(this.at(this.shape, 'shadows'), 0);
     this.shapes(this.shape);

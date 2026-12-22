@@ -9,6 +9,37 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 353 · The logo done right in 3D, a real layout for computers, faster pages
+
+*22 Dec 2026 · `HASH`*
+
+You said the silver rotating logo looked off in places, and asked for the whole look and speed of GymGO to be gone over.
+
+**The logo.** Turned at every angle, three things were wrong: spinning showed the G from behind, backwards, with its arrow pointing the wrong way; edge on it was a purple slab; and the metal went a dirty grey, worst on a light page.
+
+1. It's the real logo now: the white ribbon with its two blue folds, made from the logo's own curves, so light runs round its edges smoothly. On a light page it's the app icon's blue. Pro's is violet.
+2. It never turns its back. It swings gently from side to side.
+3. **Hold to begin** draws you in through the G, and back out if you let go.
+4. The globe on a light page was grey at night; it's a clean blue. In the welcome it's always daytime where you train.
+
+**On a computer.** Home, Profile and a gym's page were one phone-width column with the sides empty. On a wide window they're two columns: on Home, gyms and your workout on the left with your week, the weather and cities beside them; on Profile, your training beside your settings; a gym's page shows whether you can go and what it costs beside its address, prices and hours, with far less scrolling. Your own order on Home is kept, and phones are as they were.
+
+**Faster.**
+
+1. Your workouts are kept on your device too, so Progress, Exercises, Workout and the calendar open with them in at once, then check for anything newer. With a slow server, Progress took 0.9 seconds instead of 3.5. They open without a connection as well, and say so. Signing out deletes the copy, and another account never sees it.
+2. Those pages used to draw empty and then jump as your workouts arrived. They don't now.
+3. The website's first download is 340 KB smaller (55 KB compressed): text only the phone apps use was going to browsers too.
+
+Also: on phones, the Street View card's two buttons sit side by side.
+
+- Checked:
+  - app tests (new: the logo's outline against the logo itself, that it's never seen from behind, the workouts' copy), typecheck and lint;
+  - 40 screens in a browser on a phone's size, and the changed ones in dark and at 1280, 1440 and 1600; no accessibility faults on Home, Profile, a gym's page, Progress and the globe;
+  - the welcome again, by finger, mouse and without 3D; a slow server, no server, and signing out;
+  - the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone.
+- For you to decide: the Privacy Policy says the website keeps "your settings and sign-in" in the browser. It keeps a copy of your workouts now too, so that sentence could say so. It's unchanged until you approve the wording.
+
 ## Update 352 · The welcome as a story you scroll, on gymgo.site too
 
 *22 Dec 2026 · `b1bbbe3`*

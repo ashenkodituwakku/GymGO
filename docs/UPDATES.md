@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 348 · 3D: the loaded bar, your training year as a city, and the map
 
-*22 Dec 2026 · the commit "3D barbell, training skyline and 3D map; hiding GymPal's button no longer crashes"*
+*22 Dec 2026 · `099911e`*
 
 You asked for better design and performance, and new features including 3D. Everything here is drawn from your own numbers or OpenStreetMap's, with nothing made up.
 

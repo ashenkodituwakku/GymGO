@@ -9,6 +9,7 @@
  * something.
  */
 
+import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,10 +39,12 @@ export function LimitedBanner() {
   );
 }
 
-/** The top of every screen on the website: the limited version's bar, or the offer of the other version. */
+/** The top of every screen on the website: the limited version's bar, or the offer of the other version. Not on the welcome, which is a minute long and the whole page. */
 export function WebsiteBanner() {
   const offer = useOtherVersion();
-  useBrowserBarColour(offer || LIMITED ? ground() : color.groupedBackground);
+  const welcoming = usePathname() === '/welcome';
+  useBrowserBarColour(welcoming ? null : offer || LIMITED ? ground() : color.groupedBackground);
+  if (welcoming) return null;
   if (offer) return <SwitchBanner />;
   return LIMITED ? <LimitedBanner /> : null;
 }
@@ -53,7 +56,7 @@ export function WebsiteBanner() {
  * banner as a band of its own), else the page's own, in the look and the
  * light or dark chosen in Appearance (index.html can only follow the phone's).
  */
-function useBrowserBarColour(colour: string | null) {
+export function useBrowserBarColour(colour: string | null) {
   useEffect(() => {
     if (colour === null || typeof document === 'undefined') return;
     const tags = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));

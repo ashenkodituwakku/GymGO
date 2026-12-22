@@ -8,7 +8,6 @@
  * to give one, and it's hidden from a screen reader.
  */
 
-import type { Ref } from 'react';
 import type { WeightUnit } from '@/lib/training';
 import type { SetupScene } from '@/lib/solid/setup';
 import { SetupFlat } from './SetupFlat';
@@ -19,12 +18,6 @@ export interface StageProps {
   unit: WeightUnit;
   /** A day's tile tapped, on the week. */
   onDay?: (day: number) => void;
-  ref?: Ref<StageHandle>;
-}
-
-export interface StageHandle {
-  /** How far a press and hold has got, 0 to 1: the coin spins up with it. */
-  charge: (share: number) => void;
 }
 
 export function SetupStage({ scene, height, unit }: StageProps) {

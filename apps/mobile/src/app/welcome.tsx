@@ -1,96 +1,161 @@
 /**
- * The welcome, once, straight after making an account: GymGO's coin on a dark
- * page, held until it bursts open, then a few questions answered by moving
- * things about rather than filling in a form (components/WelcomeSetup.tsx
- * says each). Then on to the workout it built if you start it, Pro if you try
- * it, or wherever you were going (a link opened before signing up), or Home.
+ * The welcome, once, straight after making an account: what GymGO does, told
+ * by scrolling (components/WelcomeStory.tsx), then a few questions, each
+ * changing the thing in the middle of the page (components/WelcomeSetup.tsx).
+ * Then on to the workout it built if you start it, Pro if you try it, or
+ * wherever you were going (a link opened before signing up), or Home.
  *
- * Behind it all, pools of soft colour (components/Aurora.tsx), under the dark
- * until you begin. With Reduce Motion the dark simply goes.
+ * On the website, someone's first visit without an account gets a short one
+ * (`visit`, lib/firstVisit.ts): the story, their country, then the gyms or
+ * the questions that build a workout, whichever they choose.
  */
 
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { Easing, FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Aurora } from '@/components/Aurora';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useBrowserBarColour } from '@/components/LimitedBanner';
 import { useCalm } from '@/components/motion';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { STORY_DARK, StoryGround } from '@/components/StoryGround';
 import { Txt } from '@/components/ui';
 import { WelcomeSetup, type SetupEnd } from '@/components/WelcomeSetup';
+import { WelcomeStory } from '@/components/WelcomeStory';
+import { visitStore } from '@/lib/firstVisit';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
-import { color, space, themed } from '@/lib/theme';
+import { playSound } from '@/lib/sounds';
+import { color, currentTheme, space, themed } from '@/lib/theme';
 
 export default function WelcomeScreen() {
   useGlassRedraw();
   usePageTitle('Welcome');
   const router = useRouter();
-  const { next } = useLocalSearchParams<{ next?: string }>();
+  const { next, visit } = useLocalSearchParams<{ next?: string; visit?: string }>();
   const insets = useSafeAreaInsets();
+  const calm = useCalm();
   const [begun, setBegun] = useState(false);
+  // The Pro page at the end is on the story's dark.
+  const [dark, setDark] = useState(false);
+  // The strip above the page on a phone's browser, in the colour of its top.
+  useBrowserBarColour(begun && !dark ? color.groupedBackground : STORY_DARK);
+  const visiting = visit === '1';
+  useEffect(() => {
+    if (visiting) visitStore.set(true);
+  }, [visiting]);
   // Away, to the workout it built (started), Pro's screen (its free trial), or wherever you were going.
   const finish = (to: SetupEnd) => {
     haptic.success();
+    // It opened over the tabs: back to them, on the one asked for.
+    if (visiting && to !== '/train' && router.canGoBack()) return router.dismissTo((to ?? '/') as Href);
     router.replace((to ?? (next && next.startsWith('/') && !next.startsWith('//') ? next : '/')) as Href);
+  };
+  // Whether a finger (or a mouse button) is down, wherever it started (web): see Guard.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const on = () => (pressed.current = true);
+    const off = () => (pressed.current = false);
+    document.addEventListener('pointerdown', on, true);
+    document.addEventListener('pointerup', off, true);
+    document.addEventListener('pointercancel', off, true);
+    return () => {
+      document.removeEventListener('pointerdown', on, true);
+      document.removeEventListener('pointerup', off, true);
+      document.removeEventListener('pointercancel', off, true);
+    };
+  }, []);
+  const begin = () => {
+    playSound('record');
+    setBegun(true);
   };
   return (
     <View style={styles.page}>
-      <Aurora />
-      <Night open={begun} />
       <ScreenOptions options={{ headerShown: false }} />
       <Txt variant="body" accessibilityRole="header" level={1} style={styles.unseen}>
         Welcome to GymGO
       </Txt>
-      <View style={[styles.fill, { paddingTop: insets.top, paddingBottom: insets.bottom + space[3] }]}>
-        <WelcomeSetup onDone={finish} onBegin={() => setBegun(true)} />
-      </View>
+      {!begun ? (
+        <WelcomeStory visiting={visiting} onDone={begin} />
+      ) : (
+        <>
+          <Glow />
+          {dark && (
+            <Animated.View entering={FadeIn.duration(420).reduceMotion(ReduceMotion.System)} style={StyleSheet.absoluteFill}>
+              <StoryGround y={20} />
+            </Animated.View>
+          )}
+          <View style={[styles.fill, { paddingTop: insets.top, paddingBottom: insets.bottom + space[3] }]}>
+            <WelcomeSetup visiting={visiting} onDone={finish} onDark={setDark} />
+          </View>
+          {!calm && <Lift />}
+          <Guard pressed={pressed} />
+        </>
+      )}
     </View>
   );
 }
 
-/** The dark it opens on, GymGO's violet glowing up from behind the coin. Opened, light spreads out from the coin and the dark goes with it. */
-function Night({ open }: { open: boolean }) {
-  const { width, height } = useWindowDimensions();
-  const calm = useCalm();
-  const t = useSharedValue(0);
-  const [gone, setGone] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    t.value = withTiming(1, { duration: calm ? 1 : 780, easing: Easing.bezier(0.3, 0, 0.2, 1) });
-    const timer = setTimeout(() => setGone(true), calm ? 20 : 820);
-    return () => clearTimeout(timer);
-  }, [open, calm, t]);
-  const reach = Math.hypot(width, height) * 1.15;
-  const light = useAnimatedStyle(() => ({ opacity: t.value === 0 ? 0 : 1 - Math.max(0, (t.value - 0.6) / 0.4), transform: [{ scale: Math.min(1, t.value / 0.6) }] }));
-  const dark = useAnimatedStyle(() => ({ opacity: t.value < 0.58 ? 1 : 0 }));
-  // Stars, where the numbers put them: the same each time.
-  const stars = useMemo(() => Array.from({ length: 46 }, (_, k) => ({ x: (k * 61.8) % 100, y: (k * 38.2 + (k % 7) * 9) % 100, r: 0.5 + ((k * 13) % 10) / 9, o: 0.16 + ((k * 7) % 10) / 22 })), []);
-  if (gone) return null;
+/** One soft light behind the thing in the middle, on the page's own plain ground. */
+function Glow() {
+  const strength = currentTheme().scheme === 'dark' ? 0.26 : 0.13;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.clip]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[StyleSheet.absoluteFill, dark]}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <RadialGradient id="night" cx="50%" cy="32%" r="78%">
-              <Stop offset="0" stopColor="#4A3BE0" />
-              <Stop offset="0.36" stopColor="#251B8C" />
-              <Stop offset="0.72" stopColor="#120D47" />
-              <Stop offset="1" stopColor="#080620" />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#night)" />
-          {stars.map((star, k) => (
-            <Circle key={k} cx={`${star.x}%`} cy={`${star.y}%`} r={star.r} fill="#FFFFFF" opacity={star.o} />
-          ))}
-        </Svg>
-      </Animated.View>
-      <Animated.View style={[styles.light, { width: reach * 2, height: reach * 2, borderRadius: reach, left: width / 2 - reach, top: height * 0.3 - reach }, light]} />
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id="glow" cx="50%" cy="16%" r="58%">
+            <Stop offset="0" stopColor={color.brand} stopOpacity={strength} />
+            <Stop offset="1" stopColor={color.brand} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#glow)" />
+      </Svg>
     </View>
   );
+}
+
+/**
+ * The finger that held Hold to begin is still down as the questions come, over
+ * their Continue: letting go mustn't press it. Over everything until it's up,
+ * and the tap a browser makes of that is past. In the phone apps a touch stays
+ * with what it started on.
+ */
+function Guard({ pressed }: { /** Whether a finger is down. */ pressed: RefObject<boolean> }) {
+  const [up, setUp] = useState(Platform.OS !== 'web');
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    let timer = 0;
+    const lift = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setUp(true), 350);
+    };
+    const ends = ['pointerup', 'pointercancel', 'touchend', 'touchcancel'] as const;
+    for (const kind of ends) document.addEventListener(kind, lift, true);
+    // Nothing held (Skip, or a key): only for as long as the page takes to come.
+    timer = window.setTimeout(() => setUp(true), pressed.current ? 8000 : 350);
+    return () => {
+      clearTimeout(timer);
+      for (const kind of ends) document.removeEventListener(kind, lift, true);
+    };
+  }, [pressed]);
+  return up ? null : <View style={StyleSheet.absoluteFill} aria-hidden />;
+}
+
+/** The story's dark, lifting off the questions as they come. */
+function Lift() {
+  const t = useSharedValue(1);
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    t.value = withTiming(0, { duration: 640, easing: Easing.bezier(0.4, 0, 0.2, 1) });
+    const timer = setTimeout(() => setGone(true), 680);
+    return () => clearTimeout(timer);
+  }, [t]);
+  const lifting = useAnimatedStyle(() => ({ opacity: t.value }));
+  if (gone) return null;
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: STORY_DARK }, lifting]} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
 }
 
 const styles = themed(() =>
@@ -99,7 +164,5 @@ const styles = themed(() =>
     unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', pointerEvents: 'none' } as object,
     page: { flex: 1, backgroundColor: color.groupedBackground },
     fill: { flex: 1 },
-    clip: { overflow: 'hidden' },
-    light: { position: 'absolute', backgroundColor: color.card },
   }),
 );

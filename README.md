@@ -1336,29 +1336,32 @@ up, resetting a password, the legal pages, bug reports, Stripe's callbacks,
 Pro's prices and image files (phones and browsers load those without the
 app's sign-in; each is reached only from a signed-in screen). A route added
 later is closed unless it's put on that list. Straight after making an
-account there's a **welcome**, one thing in the middle of the page that each
-answer changes, in 3D in a browser. GymGO's coin turns on a dark page: hold
-**Hold to begin** and it spins up until the page bursts open. The coin
-becomes the globe, which turns to the country you pick; then a bar, or
-dumbbells and a mat, for a gym or home (at home, tick the kit you have); the
-bar does your goal's reps at its weight and pace, then loads up for how long
-you've trained; then your week, each day you tap a tower as tall as the
-minutes you pick. Then what to work (the body lights up where it will) and,
-while location is on, whether to find gyms near you. Last, a blank coin:
-**Hold to promise** strikes your week into your first medal, today's date on
-its back (kept on that device, in Your medals). Every question can be
-skipped, has its own buttons, and is used: where the app opens, the workout
-builder's start, your weekly goal. A key, a screen reader or a second short
-tap does what a hold does, and with Reduce Motion nothing moves. Then **your first workout**, built from the
+account there's a **welcome**. First a story you scroll, in 3D in a browser:
+through GymGO's logo to the world and its cities with gyms, a bar loading
+up, a year of training as a city (an example, and it says so), and the logo
+again, to **Hold to begin**. **Skip** is always there. Then the questions,
+one thing in the middle of the page that each answer changes: the globe
+turns to the country you pick; then a bar, or dumbbells and a mat, for a gym
+or home (at home, tick the kit you have); the bar does your goal's reps at
+its weight and pace, then loads up for how long you've trained; then your
+week, each day you tap a tower as tall as the minutes you pick. Then what to
+work (the body lights up where it will) and, while location is on, whether
+to find gyms near you. Every question can be skipped, has its own buttons,
+and is used: where the app opens, the workout builder's start, your weekly
+goal. A key, a screen reader or a second short tap does what a hold does,
+and with Reduce Motion nothing moves. On the website, someone's first visit
+without an account gets the story, their country, then **Find a gym** or
+**Build a workout**, once. Then **your first workout**, built from the
 answers (lib/firstWorkout.ts): by GymPal, once per account, when it's on
 (see GymPal below), else by GymGO's own builder, and the screen says which.
 Someone new to lifting gets a set fewer of each, and no barbell or squat
 rack yet at a gym; at home, only their kit. Start it now, or **Start later**
 to keep it on Home as **Your first workout** (on that device, until it's
-started or removed with ×). Last, on a free account where Pro is sold, Pro:
-its free trial when the account has one, the three things Pro leads with,
-**Try Pro free** (the Pro screen) or **Not now**. Behind the welcome and
-the sign-in page are slow pools of soft colour (still with Reduce Motion). The sign-up
+started or removed with ×). Last, on a free account where Pro is sold, Pro,
+beside Free: its free trial when the account has one, with the day it ends
+and the price that starts then, **Try Pro free** (the Pro screen) or **Not
+now**. Behind the sign-in page are slow pools of soft colour (still with
+Reduce Motion). The sign-up
 page has a brand panel beside the form on a wide screen, and a password
 strength meter (advice only; 8 characters is the rule). Each field keeps
 its name in view (it rises above what you type), a slip in a common email

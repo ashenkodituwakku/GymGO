@@ -38,7 +38,7 @@ export function HoldButton({ label, icon, seconds = 1.15, night = false, onProgr
   };
   const tick = (at: number) => {
     const state = now.current;
-    const passed = state.last ? Math.min(0.05, (at - state.last) / 1000) : 1 / 60;
+    const passed = state.last ? Math.min(0.25, (at - state.last) / 1000) : 1 / 60;
     state.last = at;
     // It drains quicker than it fills.
     state.share = Math.min(1, Math.max(0, state.share + (state.down ? passed / seconds : -passed * 2.4)));
@@ -95,7 +95,7 @@ export function HoldButton({ label, icon, seconds = 1.15, night = false, onProgr
 const styles = themed(() =>
   StyleSheet.create({
     button: { height: 58, borderRadius: radius.pill, overflow: 'hidden', justifyContent: 'center', backgroundColor: color.brandFill, ...({ userSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'manipulation' } as object), ...dropShadow(0.16, 16, 6, 4) },
-    night: { backgroundColor: 'rgba(255, 255, 255, 0.82)' },
+    night: { backgroundColor: '#D8D4FF' },
     fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, transformOrigin: 'left', backgroundColor: 'rgba(0, 0, 0, 0.24)' } as object,
     nightFill: { backgroundColor: '#FFFFFF' },
     words: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

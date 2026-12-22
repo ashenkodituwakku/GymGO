@@ -21,17 +21,20 @@ import { MedalFlat } from '@/components/solid/MedalFlat';
 import type { SkylineHandle } from '@/components/solid/Skyline3D';
 import { LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
-import { fullDay } from '@/lib/calendar';
+import { shortDay } from '@/lib/calendar';
 import { haptic } from '@/lib/haptics';
 import { LIMITED } from '@/lib/limited';
-import { firstMedal, medalShelves, promiseMedal, type Medal } from '@/lib/medals';
-import { promiseStore } from '@/lib/promise';
+import { firstMedal, medalShelves, type Medal } from '@/lib/medals';
 import { usePageTitle } from '@/lib/pageTitle';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
 import { color, radius, shadow, space, themed } from '@/lib/theme';
 import { useTrainingLog } from '@/lib/useTraining';
 
-const dayOf = (iso: string) => fullDay(new Date(iso));
+/** "14 Mar 2026". */
+const dayOf = (iso: string) => {
+  const date = new Date(iso);
+  return `${shortDay(date).split(' ').slice(1).join(' ')} ${date.getFullYear()}`;
+};
 
 export default function MedalsScreen() {
   useGlassRedraw();
@@ -42,18 +45,15 @@ export default function MedalsScreen() {
   const log = useTrainingLog(account.token);
   const shelves = useMemo(() => medalShelves(log.sessions), [log.sessions]);
   const all = useMemo(() => shelves.flatMap((shelf) => shelf.medals), [shelves]);
-  // Made by this account, on this device.
-  const kept = promiseStore.use();
-  const promise = useMemo(() => (kept && account.token && kept.accountId === (account.account?.id ?? null) ? promiseMedal(kept) : null), [kept, account.token, account.account?.id]);
   const [picked, setPicked] = useState<string | null>(typeof m === 'string' ? m : null);
-  const medal = useMemo(() => (picked === 'promise' ? promise : all.find((each) => each.id === picked)) ?? (promise && !all.some((each) => each.earned) ? promise : firstMedal(shelves)), [all, shelves, picked, promise]);
+  const medal = useMemo(() => all.find((each) => each.id === picked) ?? firstMedal(shelves), [all, shelves, picked]);
   const scroll = useRef<ViewInstance>(null);
   const shot = useRef<ViewInstance>(null);
   const stage = useRef<SkylineHandle>(null);
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<string | null>(null);
 
-  if (!account.token || (log.status !== 'loading' && log.sessions.length === 0 && (log.error || !promise))) {
+  if (!account.token || (log.status !== 'loading' && log.sessions.length === 0)) {
     return (
       <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
         <ScreenOptions options={{ title: '' }} />
@@ -94,7 +94,7 @@ export default function MedalsScreen() {
   }
 
   const earned = all.filter((each) => each.earned).length;
-  const status = medal.kind === 'promise' ? `Promised ${dayOf(medal.earned!.at)}` : medal.earned ? `Earned ${dayOf(medal.earned.at)}` : `${(medal.step - medal.have).toLocaleString('en')} to go`;
+  const status = medal.earned ? `Earned ${dayOf(medal.earned.at)}` : `${(medal.step - medal.have).toLocaleString('en')} to go`;
   const pick = (next: Medal) => {
     haptic.select();
     setLine(null);
@@ -138,9 +138,9 @@ export default function MedalsScreen() {
         </View>
         {medal.earned && (
           <View style={styles.actions}>
-            {medal.earned.sessionId && <View style={styles.flex}>
-              <PrimaryButton label="Workout" icon="workout" tone="quiet" onPress={() => router.push({ pathname: '/feed/[id]', params: { id: medal.earned!.sessionId! } })} />
-            </View>}
+            <View style={styles.flex}>
+              <PrimaryButton label="Workout" icon="workout" tone="quiet" onPress={() => router.push({ pathname: '/feed/[id]', params: { id: medal.earned!.sessionId } })} />
+            </View>
             <View style={styles.flex}>
               <PrimaryButton label="Share" icon="share" tone="quiet" busy={busy} onPress={() => void share()} />
             </View>
@@ -154,31 +154,6 @@ export default function MedalsScreen() {
           )}
         </LiveLine>
       </View>
-
-      {promise && (
-        <View style={styles.card}>
-          <Txt variant="headline" accessibilityRole="header" level={2}>
-            Your promise
-          </Txt>
-          <Pressable
-            onPress={() => pick(promise)}
-            accessibilityRole="button"
-            aria-pressed={medal.id === promise.id}
-            accessibilityLabel={`${promise.name}, promised ${dayOf(promise.earned!.at)}`}
-            style={({ pressed }) => [styles.promise, pressed && { opacity: 0.7 }]}
-          >
-            <View style={[styles.slot, medal.id === promise.id && styles.slotOn]}>
-              <MedalFlat medal={promise} size={60} />
-            </View>
-            <View style={styles.flex}>
-              <Txt variant="body">{promise.name}</Txt>
-              <Txt variant="footnote" color={color.labelSecondary}>
-                {`Since ${dayOf(promise.earned!.at)}`}
-              </Txt>
-            </View>
-          </Pressable>
-        </View>
-      )}
 
       {shelves.map((shelf) => (
         <View key={shelf.kind} style={styles.card}>
@@ -235,7 +210,6 @@ const styles = themed(() =>
     shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginHorizontal: -space[1] },
     slot: { padding: 5, borderRadius: 40 },
     slotOn: { backgroundColor: color.brandTint },
-    promise: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginHorizontal: -space[1] },
     note: { flexDirection: 'row', gap: space[2], paddingHorizontal: space[2] },
   }),
 );

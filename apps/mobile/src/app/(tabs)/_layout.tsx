@@ -37,6 +37,8 @@ import { Glass, HAS_LIQUID_GLASS, useGlassLevel } from '@/components/Glass';
 import { PIcon, type PhosphorName } from '@/components/PIcon';
 import { Redrawn, useThemeVersion } from '@/components/Redrawn';
 import { glassMark, installLiquidGlass, sizeRefraction } from '@/components/liquidGlass';
+import { ACCOUNT_OPTIONAL } from '@/lib/accountRule';
+import { looksLikeFirstVisit } from '@/lib/firstVisit';
 import { HeldWhileAway, useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { TabBarInset, tabBarBottom } from '@/lib/layout';
@@ -109,6 +111,12 @@ function useScreensFetchedAhead() {
   }, []);
 }
 
+/** The browser's own storage, or null where it's refused and a stand-in holds things for this page only (lib/storageGuard.web.ts). */
+const keptStorage = () => (typeof Storage !== 'undefined' && typeof localStorage !== 'undefined' && localStorage instanceof Storage ? localStorage : null);
+
+/** The website, open to anyone. */
+const GREETS = Platform.OS === 'web' && ACCOUNT_OPTIONAL;
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   // Whether the tabs are what's showing, not under a page opened over them (Appearance over Profile): a tab out of
@@ -119,14 +127,26 @@ export default function TabsLayout() {
   useThemeVersion();
   // The first time GymGO opens, it asks which country is yours: Free covers it.
   // Only once you're on a tab: a gym opened from a link shows first.
-  const { prefsReady, prefs } = useApp();
+  // On the website, a first visit without an account gets the short welcome instead, which asks it too
+  // (lib/firstVisit.ts): the tabs stay covered until then, so Home doesn't show for a moment first.
+  const { prefsReady, prefs, account } = useApp();
   const asked = useRef(false);
+  const [greeting, setGreeting] = useState(() => GREETS && looksLikeFirstVisit(keptStorage()));
   useFocusEffect(
     useCallback(() => {
-      if (!prefsReady || prefs.country || prefs.demo || asked.current) return;
+      if (!prefsReady) return;
+      if (greeting && !asked.current && !account.token && !prefs.country) {
+        asked.current = true;
+        router.push({ pathname: '/welcome', params: { visit: '1' } });
+        // Uncovered under the welcome, once it's over them.
+        setTimeout(() => setGreeting(false), 600);
+        return;
+      }
+      setGreeting(false);
+      if (prefs.country || prefs.demo || asked.current) return;
       asked.current = true;
       router.push({ pathname: '/country', params: { first: '1' } });
-    }, [prefsReady, prefs.country, prefs.demo]),
+    }, [prefsReady, prefs.country, prefs.demo, greeting, account.token]),
   );
   // Like iOS 26, the bar floats just above the home indicator; on Android,
   // clear of the navigation bar.
@@ -180,6 +200,7 @@ export default function TabsLayout() {
         {mode === 'drawer' && !keyboardUp && !menuOpen && <MenuButton bottom={bottom} onPress={() => setMenuOpen(true)} />}
         {mode === 'drawer' && menuOpen && <SidebarDrawer onClose={() => setMenuOpen(false)} />}
       </Tabs>
+      {greeting && <View style={styles.greeting} />}
     </TabBarInset.Provider>
   );
 }
@@ -372,6 +393,8 @@ const round = (size: number) => Math.min(size / 2, radius.pill);
 
 const styles = themed(() => StyleSheet.create({
   root: { flex: 1 },
+  // The welcome's own dark (app/welcome.tsx).
+  greeting: { ...StyleSheet.absoluteFill, zIndex: 100, backgroundColor: '#08080D' },
   slot: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 },
   hidden: { display: 'none' },
   dock: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },

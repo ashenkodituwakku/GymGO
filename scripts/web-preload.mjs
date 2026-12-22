@@ -35,10 +35,12 @@ export function preload(dist) {
     const text = readFileSync(join(dir, name), 'utf8').slice(0, 4000);
     for (const [part, sign] of Object.entries(PARTS)) if (sign.test(text)) gyms[part] = base + name;
   }
+  // The short welcome, which a first visit opens on (apps/mobile/src/lib/firstVisit.ts), and its 3D.
+  const greeting = files.filter((name) => /^(welcome|view)-[0-9a-f]{32}\.js$/.test(name)).map((name) => base + name);
   if (first.length === 0 || Object.keys(gyms).length !== 3) throw new Error(`web-preload: found ${first.length} first parts and gyms for ${Object.keys(gyms).join(', ') || 'nowhere'}`);
   const links = first.map((name) => `<link rel="preload" as="script" href="${base}${name}" data-gg-preload />`).join('\n    ');
   // The gyms for the country you chose (the US until you have, as the app opens), as builtInGyms.ts sorts them.
-  const which = `<script data-gg-preload>try{var g=${JSON.stringify(gyms)},c=(JSON.parse(localStorage.getItem('gymgo.prefs.v1')||'{}')||{}).country||'US',l=document.createElement('link');l.rel='preload';l.as='script';l.href=g[c]||(/^(AT|CH|DE|DK|ES|FR|GB|IE|IT|NL|PT|SE)$/.test(c)?g.EU:'');if(l.getAttribute('href'))document.head.appendChild(l)}catch(e){}</script>`;
+  const which = `<script data-gg-preload>try{var g=${JSON.stringify(gyms)},k=localStorage.getItem('gymgo.prefs.v1'),c=(JSON.parse(k||'{}')||{}).country||'US',w=[g[c]||(/^(AT|CH|DE|DK|ES|FR|GB|IE|IT|NL|PT|SE)$/.test(c)?g.EU:'')].concat(k||localStorage.getItem('gymgo.visited.v1')?[]:${JSON.stringify(greeting)});w.forEach(function(h){if(!h)return;var l=document.createElement('link');l.rel='preload';l.as='script';l.href=h;document.head.appendChild(l)})}catch(e){}</script>`;
   writeFileSync(page, html.replace('</head>', `  ${links}\n    ${which}\n  </head>`));
   return first.length + 1;
 }

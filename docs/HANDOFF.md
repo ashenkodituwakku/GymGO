@@ -118,7 +118,18 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
-- **The new welcome** (22 Dec, Update 351). components/tour/ is gone (the
+- **The welcome as a story** (22 Dec, Update 352). The owner doesn't want
+  badges or coins in the onboarding. app/welcome.tsx shows
+  components/WelcomeStory.tsx (a scroller with nothing in it but length; the
+  words and one canvas follow it), then WelcomeSetup.tsx (the questions) and
+  WelcomePro.tsx (Pro, on the same dark). Where each chapter's thing is, by
+  how far you've scrolled, is lib/solid/story.ts `poseOf`; StoryStage.web.tsx
+  draws it, StoryFlat.tsx where there's no WebGL. The solid logo is
+  lib/solid/mark.ts; `Look.studio` in view.ts sweeps light over it. `Guard`
+  in welcome.tsx keeps the finger that held the button from pressing what
+  comes up under it. On the website a first visit is lib/firstVisit.ts and
+  `/welcome?visit=1`, sent from app/(tabs)/_layout.tsx. lib/promise.ts is gone.
+- **The new welcome** (22 Dec, Update 351; its coin and promise went in 352). components/tour/ is gone (the
   scroll tour; older notes about it are history). app/welcome.tsx is the
   dark page and its burst; components/WelcomeSetup.tsx the steps, `hello`
   to `pro`; components/solid/SetupStage.web.tsx the one canvas, whose scene

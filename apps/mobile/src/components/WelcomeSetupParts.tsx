@@ -101,27 +101,6 @@ export function KitChip({ label, on, onPress }: { label: string; on: boolean; on
   );
 }
 
-/** Moves of the kind a focus works, going through reps one after another while the workout is built. */
-const BUILDING_FIGURES: Record<Focus, string[]> = {
-  full: ['goblet-squat', 'push-up', 'db-row'],
-  upper: ['push-up', 'db-row', 'db-curl'],
-  lower: ['goblet-squat', 'glute-bridge', 'wall-sit'],
-  core: ['dead-bug', 'bicycle-crunch', 'plank'],
-};
-
-export function BuildingFigures({ focus }: { focus: Focus | null }) {
-  const calm = useCalm();
-  return (
-    <View style={styles.building} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {BUILDING_FIGURES[focus ?? 'full'].map((id, index) => (
-        <Animated.View key={id} entering={FadeInDown.delay(index * 160).duration(360).reduceMotion(ReduceMotion.System)}>
-          <ExerciseTile exerciseId={id} size={68} moving={!calm} reps={6} delay={index * 450} />
-        </Animated.View>
-      ))}
-    </View>
-  );
-}
-
 /** The first workout: its name, how big and how long, GymPal's note, and each exercise, coming in one after another. */
 export function FirstWorkoutCard({ plan }: { plan: FirstWorkoutPlan }) {
   const minutes = useMemo(
@@ -169,40 +148,6 @@ export function FirstWorkoutCard({ plan }: { plan: FirstWorkoutPlan }) {
           Swap, add or remove exercises as you go.
         </Txt>
       </View>
-    </View>
-  );
-}
-
-/** What Pro adds, as the Pro screen says it (@gymgo/domain PRO_FEATURES), one row each. */
-const PRO_ROWS: Array<{ icon: IconName; text: string }> = [
-  { icon: 'globe', text: 'Gyms in every country' },
-  { icon: 'saved', text: 'No limit on saved gyms' },
-  { icon: 'chart', text: 'A chart for every exercise' },
-];
-
-/** Pro's crown, springing in. */
-export function ProCrown() {
-  return (
-    <Animated.View entering={FadeInDown.springify().damping(14).reduceMotion(ReduceMotion.System)} style={styles.crown} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Icon name="crown" size={34} color={color.onBrand} />
-    </Animated.View>
-  );
-}
-
-/** What Pro adds, row by row. */
-export function ProRows() {
-  return (
-    <View style={styles.proRows}>
-      {PRO_ROWS.map((row, index) => (
-        <Animated.View key={row.text} entering={FadeInDown.delay(240 + index * 110).duration(320).reduceMotion(ReduceMotion.System)} style={styles.proRow}>
-          <View style={styles.proIcon}>
-            <Icon name={row.icon} size={17} color={color.brand} />
-          </View>
-          <Txt variant="body" style={[styles.flex, face('semibold')]}>
-            {row.text}
-          </Txt>
-        </Animated.View>
-      ))}
     </View>
   );
 }

@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 352 · The welcome as a story you scroll, on gymgo.site too
+
+*22 Dec 2026 · `HASH`*
+
+You asked for the welcome on the site, then for something you scroll that shows what GymGO does, no badges in it, a sleeker and more premium look, and a better paywall at the end.
+
+1. **A story, played by scrolling.** GymGO's logo is a solid piece of polished metal on near-black. Scroll and you fly through the opening in the G to the world, with a beacon on every city that has gyms built in; then plates slide onto a bar; then a year of training rises as a city (an example, and it says so); then the logo again, to hold and begin. Scroll back and it plays backwards. **Skip** is always there.
+2. **No badges.** The coin and the promise medal are gone, from Your medals as well.
+3. **Cleaner questions.** A plain page with one soft light, flat cards with a thin edge, and a tick only on what you pick. They ask the same things as before.
+4. **A new Pro page.** Pro's own logo in violet metal, Free and Pro side by side, and for a free trial the two dates that matter: today, nothing to pay; and the day the monthly price starts, with the price. Both dates and the way to cancel are always in view above and below the button, and **Not now** is as easy to reach.
+5. **On gymgo.site.** Someone's first visit gets the story, their country, then a choice: **Find a gym** or **Build a workout** (five quick questions, no account). It shows once. A link to a gym still opens that gym, and a browser that blocks storage goes straight in.
+
+Fixed on the way: letting go of **Hold to begin** on a phone pressed Continue on the page that had come up under your finger, so the first question was skipped.
+
+- Checked:
+  - app tests (new: the story's order and its flight, the solid logo, a first visit), typecheck and lint;
+  - the story, the questions and the Pro page in a browser at 390 light and dark, 320, 1280, without WebGL and with Reduce Motion; by finger, mouse wheel and keyboard; no accessibility faults; nothing drawn while a chapter is still;
+  - each way through a first visit on the limited site, and the visit after it;
+  - the Android and iOS bundles built.
+- The Pro page was checked with a made-up answer from the billing server, as sales are off on the test server.
+- Not checked: on a phone, or Safari on an iPhone.
+
 ## Update 351 · A new welcome: one coin that becomes everything
 
 *22 Dec 2026 · `cb88eb1`*

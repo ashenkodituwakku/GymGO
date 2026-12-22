@@ -62,6 +62,8 @@ export interface Look {
   key: number;
   /** Extra light all round for metal to catch: for something that is nearly all metal, and faces you. */
   shine?: number;
+  /** How near the studio's lights are, 0 being far off: near, they sweep across a flat face as it turns. */
+  studio?: number;
   /** Which way the main light is, when it isn't over your left shoulder (the sun, on the globe). */
   towards?: Vec3;
 }
@@ -97,7 +99,7 @@ float lightAt(vec4 at, float slope) {
 const SHAPE_FS = `#version 300 es
 precision highp float;
 in vec3 vPlace, vFacing, vPaint; in vec4 vLit; in float vMetal;
-uniform vec3 eye, sun, sky, bounce; uniform float key, shine;
+uniform vec3 eye, sun, sky, bounce; uniform float key, shine, near;
 out vec4 result;
 ${SHADE}
 float studio(vec3 r) {
@@ -115,7 +117,10 @@ void main() {
   vec3 h = normalize(sun + v);
   float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
   matte += (pow(max(dot(n, h), 0.0), 48.0) * 0.22 * shade + edge * 0.1) * sky;
-  vec3 shiny = vPaint * studio(reflect(-v, n)) * mix(0.72, 1.0, shade) + pow(max(dot(n, h), 0.0), 140.0) * 0.9 * shade;
+  vec3 r = normalize(reflect(-v, n) + vPlace * near);
+  float panel = dot(r, normalize(vec3(0.72, 0.5, 0.0)));
+  float sweep = near > 0.0 ? smoothstep(-0.12, 0.02, panel) * (1.0 - smoothstep(0.16, 0.34, panel)) * 0.62 + smoothstep(0.42, 0.46, panel) * (1.0 - smoothstep(0.5, 0.56, panel)) * 0.3 : 0.0;
+  vec3 shiny = vPaint * (studio(r) + sweep) * mix(0.72, 1.0, shade) + pow(max(dot(n, h), 0.0), 140.0) * 0.9 * shade;
   vec3 light = mix(matte, shiny, min(vMetal, 1.0));
   // Lit from within: a city on the globe, day or night.
   if (vMetal > 1.5) light = vPaint * (0.92 + 0.08 * max(dot(n, v), 0.0));
@@ -202,6 +207,8 @@ export class SolidView {
   rise = 1;
   /** A tap: the line into the scene under it, and where on the canvas. */
   onTap: ((from: Vec3, direction: Vec3, at: { x: number; y: number }) => void) | null = null;
+  /** Where what it looks at sits in the picture: across and up from its middle, as shares of half its width and height. */
+  shift: readonly [number, number] = [0, 0];
   /** After each picture drawn: for what's laid over it (a day's label following its tower). */
   onDrawn: (() => void) | null = null;
 
@@ -383,9 +390,14 @@ export class SolidView {
   }
 
   /** Stand here at once: for something moving it frame by frame. `by` turns it on from where it is. */
-  pose({ by = 0, near }: { by?: number; near?: number }): void {
+  pose({ by = 0, near, yaw, pitch, target }: { by?: number; near?: number; yaw?: number; pitch?: number; target?: Vec3 }): void {
     this.wanted = null;
-    this.yaw += by;
+    this.yaw = (yaw ?? this.yaw) + by;
+    this.pitch = pitch ?? this.pitch;
+    if (target) {
+      this.target = target;
+      this.sent = { ...this.sent, target };
+    }
     if (near !== undefined) {
       this.near = near;
       this.sent = { target: this.sent.target, near };
@@ -507,7 +519,12 @@ export class SolidView {
     if (this.fitted.aspect !== aspect) this.fitted = { aspect, distance: distanceFor(camera.fit, camera.target, camera.yaw, camera.pitch, camera.fov, aspect) };
     const distance = this.fitted.distance * this.near;
     const eye = orbit(this.target, distance, this.yaw, this.pitch);
-    return { eye, aspect, seen: multiply(perspective(camera.fov, aspect, distance * 0.08, distance * 6), lookAt(eye, this.target)) };
+    const seen = multiply(perspective(camera.fov, aspect, distance * 0.08, Math.max(distance, this.fitted.distance) * 6), lookAt(eye, this.target));
+    for (let col = 0; col < 4; col += 1) {
+      seen[col * 4] = seen[col * 4]! + this.shift[0] * seen[col * 4 + 3]!;
+      seen[col * 4 + 1] = seen[col * 4 + 1]! + this.shift[1] * seen[col * 4 + 3]!;
+    }
+    return { eye, aspect, seen };
   }
 
   private at(of: WebGLProgram, name: string): WebGLUniformLocation | null {
@@ -574,6 +591,7 @@ export class SolidView {
     gl.uniform3f(this.at(this.shape, 'bounce'), ...(look.bounce as [number, number, number]));
     gl.uniform1f(this.at(this.shape, 'key'), look.key);
     gl.uniform1f(this.at(this.shape, 'shine'), look.shine ?? 0);
+    gl.uniform1f(this.at(this.shape, 'near'), look.studio ?? 0);
     gl.uniform1f(this.at(this.shape, 'soft'), 0.0028);
     gl.uniform1i(this.at(this.shape, 'shadows'), 0);
     this.shapes(this.shape);

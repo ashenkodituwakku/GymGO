@@ -38,8 +38,7 @@ export const CUT = { front: { up: 0.27, size: 0.72 }, back: { up: 0.12, size: 1.
 /** How deep: most of the way to the middle. */
 const FLOOR = 0.008;
 
-/** `bare`: the logo large on both faces, with no room kept for a number (the coin the welcome opens on). */
-export function medalMesh(colour: { metal: string; light: string; enamel?: readonly [string, string] }, earned = true, bare = false): Float32Array {
+export function medalMesh(colour: { metal: string; light: string; enamel?: readonly [string, string] }, earned = true): Float32Array {
   const mesh = new MeshBuilder();
   const paint = linear(colour.metal);
   // A blank is hardly polished at all.
@@ -56,7 +55,7 @@ export function medalMesh(colour: { metal: string; light: string; enamel?: reado
       const length = Math.hypot(1, u * 0.42, v * 0.42);
       return [side / length, (v * 0.42) / length, (-side * u * 0.42) / length];
     };
-    const { up, size } = CUT[side > 0 && !bare ? 'front' : 'back'];
+    const { up, size } = CUT[side > 0 ? 'front' : 'back'];
     const cut = LOGO_OUTLINE.map(([x, y]): Point => [x * size, y * size + up]);
     const rim = Array.from({ length: 96 }, (_, k): Point => [0.74 * Math.cos((k / 96) * Math.PI * 2), 0.74 * Math.sin((k / 96) * Math.PI * 2)]);
     for (const [u, v] of flat(rim, cut)) mesh.corner(at(u, v, FACE), domed(u, v), paint, metal, 0);

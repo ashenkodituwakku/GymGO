@@ -1,8 +1,8 @@
 /**
  * What the welcome's stage shows (components/solid/SetupStage.web.tsx), one
- * thing becoming the next as you answer: GymGO's coin, the globe turned to
- * your country, a bar or dumbbells, your week as towers, and the coin again
- * with your promise struck into it.
+ * thing becoming the next as you answer: the globe turned to your country, a
+ * bar or dumbbells, your week as towers, and GymGO's mark turning while your
+ * workout is built.
  *
  * No React Native here, so it is unit-tested in Node.
  */
@@ -11,14 +11,15 @@ import type { LatLng } from '@gymgo/domain';
 import type { Goal } from '../workout';
 import type { Level } from '../firstWorkout';
 import type { WeightUnit } from '../training';
-import { GLOW, onGlobe } from './globe';
+import { onGlobe } from './globe';
 import { block, linear, MeshBuilder, turn, type TurnStep } from './mesh';
 import type { Vec3 } from './matrix';
-import { orbit, rayBox } from './matrix';
+import { rayBox } from './matrix';
 
 export type SetupScene =
-  /** `struck`: a promise, "3 DAYS A WEEK", in gold; a blank until then. Null is the coin it opens on. */
-  | { kind: 'coin'; promise: { days: number; struck: boolean; on: string } | null }
+  | { kind: 'mark' }
+  /** Pro's own mark, on its dark page. */
+  | { kind: 'pro' }
   | { kind: 'globe'; country: string | null }
   | { kind: 'kit'; dumbbells: boolean }
   | { kind: 'bar'; plates: number[]; reps: Reps | null }
@@ -128,21 +129,4 @@ export function middleOf(places: readonly LatLng[], capital: LatLng | null): Lat
   const sum = places.map((place) => onGlobe(place)).reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]] as const, [0, 0, 0] as Vec3);
   const length = Math.hypot(...sum) || 1;
   return { lat: (Math.asin(sum[1] / length) * 180) / Math.PI, lng: (Math.atan2(sum[0], sum[2]) * 180) / Math.PI };
-}
-
-/** A ring of sparks flying off as the coin is struck: `t` from 0 to 1. */
-export function sparksMesh(t: number, hex: string): Float32Array {
-  const mesh = new MeshBuilder();
-  const colour = linear(hex);
-  const size = 0.03 * (1 - t);
-  for (let k = 0; k < 28 && size > 0.001; k += 1) {
-    const angle = k * 2.39996;
-    const speed = 0.55 + ((k * 7) % 10) / 14;
-    const way = orbit([0, 0, 0], 1, angle, 0.5 * Math.sin(k * 1.7));
-    const out = 0.95 + (1 - (1 - t) ** 3) * speed;
-    const middle: Vec3 = [((k % 5) - 2) * 0.05, way[1] * out + way[0] * 0.4 * out - t * t * 0.35, way[2] * out];
-    const tip = (axis: number, sign: number): Vec3 => [0, 1, 2].map((i) => middle[i]! + (i === axis ? sign * size : 0)) as unknown as Vec3;
-    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) for (const point of [tip(0, x), tip(1, y), tip(2, z)]) mesh.corner(point, [x * 0.577, y * 0.577, z * 0.577], colour, GLOW, 0);
-  }
-  return mesh.build();
 }

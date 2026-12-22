@@ -1,10 +1,8 @@
 /**
- * The welcome, once, straight after making an account (app/welcome.tsx). One
- * thing in the middle of the page (components/solid/SetupStage.tsx, 3D in a
- * browser) that each answer changes, with its buttons under it:
+ * The welcome's questions, after its story (app/welcome.tsx). One thing in
+ * the middle of the page (components/solid/SetupStage.tsx, 3D in a browser)
+ * that each answer changes, with its buttons under it:
  *
- *   0. Hello: GymGO's coin on a dark page. Hold the button and it spins up;
- *      the page bursts open and the coin becomes the globe.
  *   1. Where do you train? The globe turns to the country you pick
  *      (chooseCountry), a beacon on each city with gyms built in.
  *   2. Gym or home? A bar, or dumbbells and a mat; at home, the kit you have.
@@ -18,21 +16,21 @@
  *   7. Find gyms near you? Asks the phone (or browser) for your location
  *      now, while it's clear why, beside a radar that finds pins once it's
  *      on. Only while location is on in Settings.
- *   8. The promise: the week you picked, held into a medal with today's date
- *      on its back (lib/promise.ts keeps it, for Your medals). Only when you
- *      picked one.
  *
  * Each question is skippable. Then your first workout is built
  * (lib/firstWorkout.ts): by GymPal, once for each account, when it's on (the
  * server's POST /api/gympal/starter), else by GymGO's own builder, and the
  * screen says which. Start it now, or later from Home. Last, for a free
  * account where Pro is on sale here, Pro: its free trial when the account has
- * one (the server decides), and Not now.
+ * one (the server decides), and Not now (components/WelcomePro.tsx).
+ *
+ * `visiting` (the website, without an account): the country, then a choice of
+ * the gyms or a workout; the questions that build it come only if that's the
+ * one picked, and no Pro.
  *
  * Skipping a question leaves it as it was: the country is asked for again
  * on Home, as before; the workout is built as if for a gym, for the whole
- * body, to build muscle. With Reduce Motion nothing moves, and a hold is a
- * tap. Nothing drawn here stands in for a real gym.
+ * body, to build muscle. With Reduce Motion nothing moves. Nothing drawn here stands in for a real gym.
  */
 
 import { proPrice, formatPlanPrice, type BillingCurrency } from '@gymgo/domain';
@@ -59,16 +57,16 @@ import { ExerciseTile } from './ExerciseGlyph';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 import { MuscleFigures } from './MuscleFigures';
-import { BuildingFigures, FirstWorkoutCard, KitChip, LevelBars, Pill, ProCrown, ProRows } from './WelcomeSetupParts';
+import { FirstWorkoutCard, KitChip, LevelBars, Pill } from './WelcomeSetupParts';
 import { DrawnCheck, burst, shimmer } from './craft';
-import { HoldButton } from './HoldButton';
-import { SetupStage, type StageHandle } from './solid/SetupStage';
+import { SetupStage } from './solid/SetupStage';
+import { ProActions, WelcomePro } from './WelcomePro';
 import { ARRIVE_CURVE, Pressable, useCalm } from './motion';
 import { PrimaryButton, Txt, useSaidWhenStill } from './ui';
 import { startSession } from '@/lib/activeSession';
 import { api, apiBase } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
-import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, deviceCountry, searchCountries, type Country } from '@/lib/country';
+import { COUNTRIES, FOCUS_COUNTRY, builtInCountries, countryByCode, countryInSentence, deviceCountry, searchCountries, type Country } from '@/lib/country';
 import {
   FOCUS_MUSCLES,
   FOCUS_NAME,
@@ -87,10 +85,7 @@ import {
   type SetupAnswers,
 } from '@/lib/firstWorkout';
 import { firstWorkoutStore } from '@/lib/firstWorkoutStore';
-import { fullDay } from '@/lib/calendar';
 import { haptic } from '@/lib/haptics';
-import { promiseStore } from '@/lib/promise';
-import { playSound } from '@/lib/sounds';
 import { GOAL_REPS, LEVEL_PLATES, type SetupScene } from '@/lib/solid/setup';
 import { LIMITED } from '@/lib/limited';
 import { CAN_BUY_HERE } from '@/lib/purchase';
@@ -100,7 +95,7 @@ import { auroraInk } from '@/components/Aurora';
 import { daysLine, spreadDays } from '@/lib/onboarding';
 import { GOALS, KIT_LABEL, type Goal } from '@/lib/workout';
 
-type Step = 'hello' | 'country' | 'place' | 'goal' | 'level' | 'week' | 'focus' | 'location' | 'promise' | 'build' | 'workout' | 'pro';
+type Step = 'country' | 'first' | 'place' | 'goal' | 'level' | 'week' | 'focus' | 'location' | 'build' | 'workout' | 'pro';
 /** The questions, which the bars at the top count. */
 const ASKS: readonly Step[] = ['country', 'place', 'goal', 'level', 'week', 'focus', 'location'];
 
@@ -139,9 +134,9 @@ const BUILD_AT_LEAST = 1700;
 const WAIT_BEFORE_SKIP = 8000;
 
 /** Where the tour goes once it's done: a workout started, Pro's screen, or wherever you were going. */
-export type SetupEnd = '/train' | '/pro' | null;
+export type SetupEnd = '/train' | '/pro' | '/explore' | null;
 
-export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => void; /** Hello's done: the dark page opens. */ onBegin: () => void }) {
+export function WelcomeSetup({ visiting = false, onDone, onDark }: { visiting?: boolean; onDone: (to: SetupEnd) => void; /** Whether this step stands on the story's dark. */ onDark: (dark: boolean) => void }) {
   const { prefs, chooseCountry, setPref, locate, billing, account } = useApp();
   const { width, height } = useWindowDimensions();
   const calm = useCalm();
@@ -166,14 +161,12 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
   const [where, setWhere] = useState<'idle' | 'asking' | 'on' | 'denied' | 'unavailable'>('idle');
   // What was answered (not skipped), for the summary at the end.
   const [answered, setAnswered] = useState<Partial<Record<Step, boolean>>>({});
-  const promising = answered.week === true;
+  // A visitor's choice of what comes first: the questions are only for a workout.
+  const [building, setBuilding] = useState(false);
   const steps = useMemo<Step[]>(
-    () => ['hello', 'country', 'place', 'goal', 'level', 'week', 'focus', ...(withLocation ? (['location'] as const) : []), ...(promising ? (['promise'] as const) : []), 'build', 'workout', ...(offerPro ? (['pro'] as const) : [])],
-    [withLocation, promising, offerPro],
+    () => visiting && !building ? ['country', 'first'] : ['country', ...(visiting ? (['first'] as const) : []), 'place', 'goal', 'level', 'week', 'focus', ...(withLocation && !visiting ? (['location'] as const) : []), 'build', 'workout', ...(offerPro ? (['pro'] as const) : [])],
+    [withLocation, offerPro, visiting, building],
   );
-  const [promised, setPromised] = useState(false);
-  const [today] = useState(() => new Date());
-  const stage = useRef<StageHandle>(null);
   const step = steps[Math.min(at, steps.length - 1)]!;
   const asks = steps.filter((each) => ASKS.includes(each));
   const questions = asks.length;
@@ -220,18 +213,6 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
     if (step === 'week' && days) setPref('weeklyGoal', days);
     setAnswered((current) => ({ ...current, [step]: true }));
     go(1);
-  };
-  const begin = () => {
-    playSound('record');
-    onBegin();
-    setForward(true);
-    setAt(1);
-  };
-  const promise = () => {
-    if (!days) return;
-    playSound('record');
-    setPromised(true);
-    promiseStore.set({ days, at: today.toISOString(), accountId: account.account?.id ?? null });
   };
   const askWhere = async () => {
     setWhere('asking');
@@ -356,16 +337,18 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
 
   // What's in the middle of the page: this answer so far. The body and the radar draw their own.
   const scene = useMemo<SetupScene>(() => {
-    if (step === 'hello') return { kind: 'coin', promise: null };
-    if (step === 'country') return { kind: 'globe', country };
+    if (step === 'country' || step === 'first') return { kind: 'globe', country };
     if (step === 'place') return place === 'home' ? { kind: 'kit', dumbbells: kit.includes('dumbbells') || kit.length === 0 } : { kind: 'bar', plates: GOAL_REPS.muscle.plates[unit], reps: null };
     if (step === 'goal') return goal ? { kind: 'bar', plates: GOAL_REPS[goal].plates[unit], reps: GOAL_REPS[goal] } : { kind: 'bar', plates: LEVEL_PLATES.some[unit], reps: null };
     if (step === 'level') return { kind: 'bar', plates: level ? LEVEL_PLATES[level][unit] : [], reps: null };
     if (step === 'week' || step === 'focus' || step === 'location') return { kind: 'week', days: picked, minutes };
-    return { kind: 'coin', promise: { days: days ?? 0, struck: promised, on: fullDay(today).toUpperCase() } };
-  }, [step, country, place, kit, goal, level, unit, picked, minutes, days, promised, today]);
-  const staged = step === 'hello' || (asking && step !== 'focus' && step !== 'location') || step === 'promise' || (step === 'build' && promised);
-  const stageHeight = Math.round(step === 'hello' ? Math.min(height * 0.46, 420) : step === 'promise' ? Math.min(height * 0.42, 380) : Math.max(150, Math.min(height * 0.3, 280)));
+    return { kind: step === 'pro' ? 'pro' : 'mark' };
+  }, [step, country, place, kit, goal, level, unit, picked, minutes]);
+  const dark = step === 'pro';
+  // Pro's page has the most to say: no picture where there isn't the room for all of it.
+  const staged = step === 'first' || (asking && step !== 'focus' && step !== 'location') || step === 'build' || (dark && height >= 650);
+  const stageHeight = Math.round(dark ? Math.min(height - (billing.trial ? 548 : 470), height * 0.32, 300) : Math.max(150, Math.min(height * 0.31, 300)));
+  useEffect(() => onDark(dark), [dark, onDark]);
 
   const enter = (forward ? FadeInRight : FadeInLeft).duration(320).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
@@ -393,8 +376,8 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.head, step === 'hello' && styles.gone]} aria-hidden={step === 'hello'}>
-        {question > 0 || step === 'promise' ? (
+      <View style={[styles.head, dark && styles.unstaged]} aria-hidden={dark}>
+        {question > 0 || step === 'first' ? (
           <Pressable onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel="Back to the last question" hitSlop={10} style={styles.headButton}>
             <Icon name="chevronBack" size={18} color={color.brand} />
           </Pressable>
@@ -403,7 +386,7 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
         )}
         {/* How far through the questions: a bar each, filled up to this one. */}
         <View
-          style={styles.progress}
+          style={[styles.progress, visiting && !building && styles.gone]}
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel="Questions"
@@ -429,25 +412,14 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
       </View>
 
       <View style={[styles.stage, !staged && styles.unstaged]}>
-        <SetupStage ref={stage} scene={scene} height={stageHeight} unit={unit} onDay={(day) => setPicked((current) => current.map((value, at) => (at === day ? !value : value)))} />
+        <SetupStage scene={scene} height={stageHeight} unit={unit} onDay={(day) => setPicked((current) => current.map((value, at) => (at === day ? !value : value)))} />
       </View>
 
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, staged && styles.bodyStaged]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        // The workout has nothing in it to press: in a browser, the keyboard scrolls the list itself.
-        {...(Platform.OS === 'web' && step === 'workout' ? ({ tabIndex: 0, role: 'region', 'aria-label': 'Your first workout' } as object) : null)}
+        // The workout and Pro have nothing in them to press: in a browser, the keyboard scrolls the list itself.
+        {...(Platform.OS === 'web' && (step === 'workout' || step === 'pro') ? ({ tabIndex: 0, role: 'region', 'aria-label': step === 'pro' ? 'GymGO Pro' : 'Your first workout' } as object) : null)}
       >
         <Animated.View key={step} entering={enter} style={styles.step} {...({ dataSet: { setupStep: '' } } as object)}>
-          {step === 'hello' && (
-            <View style={styles.heading}>
-              <Txt variant="largeTitle" color="#FFFFFF" accessibilityRole="header" level={2} style={[styles.center, styles.hello]}>
-                Welcome to GymGO
-              </Txt>
-              <Txt variant="title2" color="rgba(255, 255, 255, 0.82)" style={[styles.center, face('medium')]}>
-                Find a gym. Train. Collect it.
-              </Txt>
-            </View>
-          )}
-
           {step === 'country' && (
             <>
               <Heading title="Where do you train?" line={LIMITED ? 'GymGO opens here.' : billing.isPro ? 'Pro covers every country. GymGO opens here.' : 'Free covers one country. Change it any time in Profile.'} />
@@ -477,6 +449,29 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
                   </Txt>
                 )}
               </View>
+            </>
+          )}
+
+          {step === 'first' && (
+            <>
+              <Heading title="What’s first?" line="Both are a tap away later." />
+              <Way
+                icon="map"
+                title="Find a gym"
+                line={prefs.country ? `Gyms in ${countryInSentence(prefs.country)}, on the map` : 'Gyms on the map'}
+                onPress={() => onDone('/explore')}
+              />
+              <Way
+                icon="workout"
+                title="Build a workout"
+                line="Five quick questions, then it’s yours"
+                onPress={() => {
+                  setBuilding(true);
+                  setForward(true);
+                  // The questions join after this one.
+                  setAt(at + 1);
+                }}
+              />
             </>
           )}
 
@@ -635,19 +630,8 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
             </>
           )}
 
-          {step === 'promise' && (
-            <View aria-live="polite">
-              {promised ? (
-                <Heading large title="It’s a promise" line="Your first medal, with today’s date on its back. It’s in Your medals." />
-              ) : (
-                <Heading large title="Make it a promise" line={`${days} ${days === 1 ? 'day' : 'days'} a week. Hold to strike it into your first medal.`} />
-              )}
-            </View>
-          )}
-
           {step === 'build' && (
             <>
-              {!promised && <BuildingFigures focus={answers.focus} />}
               <View style={styles.heading}>
                 <Txt variant="largeTitle" accessibilityRole="header" level={2} style={styles.center} {...shimmer(!calm)}>
                   Building your workout
@@ -675,39 +659,12 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
               </>
             ))}
 
-          {step === 'pro' && (
-            <>
-              <ProCrown />
-              <Heading
-                large
-                title={trial ? `Try Pro free for ${trial.days} days` : 'Get more with GymGO Pro'}
-                line={
-                  monthly
-                    ? `${trial ? 'Then ' : ''}${formatPlanPrice(monthly.amountMinor, currency)} a month. Cancel anytime.`
-                    : trial
-                      ? `Free for ${trial.days} days, then monthly. Cancel anytime.`
-                      : 'Monthly or yearly. Cancel anytime.'
-                }
-              />
-              <ProRows />
-            </>
-          )}
+          {step === 'pro' && <WelcomePro price={monthly ? formatPlanPrice(monthly.amountMinor, currency) : null} trialDays={trial?.days ?? null} />}
         </Animated.View>
       </ScrollView>
 
       <View style={styles.actions}>
-        {step === 'hello' ? (
-          <HoldButton key="hello" night label="Hold to begin" onProgress={(share) => stage.current?.charge(share)} onDone={begin} />
-        ) : step === 'promise' ? (
-          promised ? (
-            <PrimaryButton label="Continue" onPress={() => go(1)} />
-          ) : (
-            <>
-              <HoldButton key="promise" label="Hold to promise" icon="trophy" onDone={promise} />
-              <PrimaryButton label="Not now" tone="quiet" onPress={() => go(1)} />
-            </>
-          )
-        ) : step === 'location' ? (
+        {step === 'first' ? null : step === 'location' ? (
           where === 'on' ? null : (
             <>
               <PrimaryButton label={where === 'asking' ? 'Asking…' : 'Use my location'} icon="locate" busy={where === 'asking'} onPress={() => void askWhere()} />
@@ -727,10 +684,7 @@ export function WelcomeSetup({ onDone, onBegin }: { onDone: (to: SetupEnd) => vo
             <PrimaryButton label={steps.includes('pro') ? 'Continue' : 'Get started'} icon={steps.includes('pro') ? undefined : 'check'} onPress={() => choose(null)} />
           )
         ) : step === 'pro' ? (
-          <>
-            <PrimaryButton label={trial ? 'Try Pro free' : 'See Pro'} icon="crown" onPress={() => finish(choice, true)} />
-            <PrimaryButton label="Not now" tone="quiet" onPress={() => finish(choice, false)} />
-          </>
+          <ProActions price={monthly ? formatPlanPrice(monthly.amountMinor, currency) : null} trialDays={trial?.days ?? null} onTry={() => finish(choice, true)} onSkip={() => finish(choice, false)} />
         ) : (
           <PrimaryButton
             label="Continue"
@@ -925,6 +879,32 @@ function Choice({ selected, onPress, label, note, lead, big = false }: { selecte
   );
 }
 
+/** One of two ways on, pressed to go there: a big row with an arrow. */
+function Way({ icon, title, line, onPress }: { icon: IconName; title: string; line: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${line}`}
+      style={({ pressed }) => [styles.choice, styles.way, pressed && { opacity: 0.85 }]}
+    >
+      <View style={[styles.iconTile, styles.iconTileOn]}>
+        <Icon name={icon} size={26} color={color.onBrand} />
+      </View>
+      <View style={styles.flex}>
+        <Txt variant="headline">{title}</Txt>
+        <Txt variant="footnote" color={auroraInk()}>
+          {line}
+        </Txt>
+      </View>
+      <Icon name="chevron" size={14} color={color.labelTertiary} />
+    </Pressable>
+  );
+}
+
 function Note({ tone, text }: { tone: 'good' | 'maybe'; text: string }) {
   return (
     <View style={[styles.note, { backgroundColor: tone === 'good' ? color.goodTint : color.maybeTint }]} accessibilityLiveRegion="polite">
@@ -955,7 +935,7 @@ const styles = themed(() =>
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], height: 48, width: '100%', maxWidth: 640, alignSelf: 'center' },
     headButton: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     progress: { flex: 1, flexDirection: 'row', gap: 6 },
-    progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.fill, overflow: 'hidden' },
+    progressBar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: color.fill, overflow: 'hidden' },
     progressFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: color.brand, transformOrigin: 'left' },
     body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[6], paddingVertical: space[6] },
     bodyStaged: { justifyContent: 'flex-start', paddingTop: space[2], paddingBottom: space[3] },
@@ -970,16 +950,16 @@ const styles = themed(() =>
       minHeight: 52,
       paddingHorizontal: space[4],
       paddingVertical: space[2],
-      borderRadius: radius.lg,
+      borderRadius: 18,
       borderCurve: 'continuous',
-      backgroundColor: color.plate,
+      backgroundColor: color.card,
       borderWidth: 1.5,
-      borderColor: 'transparent',
-      ...dropShadow(0.06, 10, 3, 2),
+      borderColor: color.separator,
     },
+    way: { minHeight: 84 },
     choiceBig: { minHeight: 68 },
-    choiceOn: { borderColor: color.brand, backgroundColor: color.brandWash },
-    radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.separator, alignItems: 'center', justifyContent: 'center' },
+    choiceOn: { borderColor: color.brand },
+    radio: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     radioOn: { backgroundColor: color.brand, borderColor: color.brand },
 
     search: { flexDirection: 'row', alignItems: 'center', gap: space[2], height: 46, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: color.fill },
@@ -988,10 +968,9 @@ const styles = themed(() =>
     stage: { width: '100%', maxWidth: 640, alignSelf: 'center' },
     // Kept, out of sight: one canvas for the whole of it.
     unstaged: { display: 'none' },
-    hello: { fontSize: 44, lineHeight: 48 },
     minutesHead: { marginTop: space[2] },
     weekPick: { flexDirection: 'row', justifyContent: 'center', gap: space[2] },
-    dayPick: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.plate, borderWidth: 1.5, borderColor: color.separator, ...dropShadow(0.05, 6, 2, 1) },
+    dayPick: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.card, borderWidth: 1.5, borderColor: color.separator },
     dayPickOn: { backgroundColor: color.brandFill, borderColor: color.brandFill },
     radar: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
     radarDisc: { position: 'absolute', backgroundColor: color.brandWash },
@@ -1010,7 +989,7 @@ const styles = themed(() =>
     kitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
     figures: { alignSelf: 'center' },
-    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.plate, ...dropShadow(0.06, 8, 2, 2) },
+    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.card, borderWidth: 1, borderColor: color.separator },
     actions: { gap: space[2], paddingHorizontal: space[4], paddingTop: space[2], width: '100%', maxWidth: 480, alignSelf: 'center' },
   }),
 );

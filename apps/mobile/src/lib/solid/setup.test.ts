@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GOALS } from '../workout';
-import { readPromise } from '../promise';
-import { promiseMedal } from '../medals';
 import { angleBetween } from './globe';
 import { normalise, orbit, sub } from './matrix';
 import { STRIDE } from './mesh';
-import { dayX, dumbbellMesh, GOAL_REPS, LEVEL_PLATES, matMesh, middleOf, repAt, sparksMesh, towerFor, weekDayAt, weekMesh } from './setup';
+import { dayX, dumbbellMesh, GOAL_REPS, LEVEL_PLATES, matMesh, middleOf, repAt, towerFor, weekDayAt, weekMesh } from './setup';
 
 describe('the welcome’s stage', () => {
   it('does a goal’s reps at its weight: fewer and heavier for strength, more and lighter for endurance', () => {
@@ -42,12 +40,11 @@ describe('the welcome’s stage', () => {
 
   it('is whole triangles, whatever is on it', () => {
     const colours = { ground: '#ffffff', tile: '#eeeeee', low: '#aaaaff', high: '#4444cc' };
-    for (const mesh of [dumbbellMesh(), matMesh(), weekMesh([1, 0, 2, 0, 0, 0, 0], colours), sparksMesh(0.3, '#ffcc00')]) {
+    for (const mesh of [dumbbellMesh(), matMesh(), weekMesh([1, 0, 2, 0, 0, 0, 0], colours)]) {
       expect(mesh.length).toBeGreaterThan(0);
       expect(mesh.length % (STRIDE * 3)).toBe(0);
       expect(mesh.every(Number.isFinite)).toBe(true);
     }
-    expect(sparksMesh(1, '#ffcc00')).toHaveLength(0);
   });
 
   it('faces the middle of a country, across the date line too', () => {
@@ -55,18 +52,5 @@ describe('the welcome’s stage', () => {
     expect(angleBetween(middle, { lat: 0, lng: 180 })).toBeLessThan(0.001);
     expect(middleOf([], { lat: 1, lng: 2 })).toEqual({ lat: 1, lng: 2 });
     expect(middleOf([], null)).toBeNull();
-  });
-});
-
-describe('the promise', () => {
-  it('reads back what was kept, and nothing that isn’t one', () => {
-    const kept = { days: 3, at: '2026-12-22T09:00:00.000Z', accountId: 'a' };
-    expect(readPromise(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
-    for (const bad of [null, 'x', {}, { ...kept, days: 0 }, { ...kept, days: 2.5 }, { ...kept, at: 'soon' }]) expect(readPromise(bad)).toBeNull();
-  });
-
-  it('is a medal of its own, earned by no workout', () => {
-    expect(promiseMedal({ days: 1, at: '2026-12-22T09:00:00.000Z' })).toMatchObject({ name: '1 day a week', word: 'DAY A WEEK', earned: { sessionId: null } });
-    expect(promiseMedal({ days: 4, at: '2026-12-22T09:00:00.000Z' }).name).toBe('4 days a week');
   });
 });

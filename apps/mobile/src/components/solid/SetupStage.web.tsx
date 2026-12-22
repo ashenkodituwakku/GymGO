@@ -1,16 +1,16 @@
 /**
- * The welcome's stage in 3D (web): one canvas for the whole of it. GymGO's
- * coin spins away and comes back as the globe, the globe as a bar, the bar
- * as your week in towers, and that as a coin to strike your promise into.
- * Within each, an answer moves it: the globe turns to your country, plates
- * slide on, the bar does your goal's reps, towers rise.
+ * The welcome's stage in 3D (web): one canvas for the whole of it. The globe
+ * spins away and comes back as a bar, the bar as your week in towers, and
+ * that as GymGO's mark while your workout is built. Within each, an answer
+ * moves it: the globe turns to your country, plates slide on, the bar does
+ * your goal's reps, towers rise.
  *
- * It draws only while something moves, except the coin it opens on, which
- * turns slowly until you begin. With Reduce Motion each is there, finished.
+ * It draws only while something moves, the turning mark included. With Reduce
+ * Motion each is there, finished.
  * A browser that can't do it gets the flat ones (SetupFlat).
  */
 
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useCalm } from '@/components/motion';
 import { useThemeVersion } from '@/components/Redrawn';
@@ -20,13 +20,14 @@ import { activeCities } from '@/lib/places';
 import { barCorners, barMesh, LARGEST, loadPlates, plateMesh } from '@/lib/solid/barbell';
 import { citiesMesh, earthMesh, sunAt } from '@/lib/solid/globe';
 import type { Vec3 } from '@/lib/solid/matrix';
-import { BLANK, FACE, medalCorners, medalMesh, METAL_COLOURS } from '@/lib/solid/medal';
-import { dayX, dumbbellMesh, matMesh, repAt, sparksMesh, towerFor, weekDayAt, weekMesh, type SetupScene } from '@/lib/solid/setup';
+import { markCorners, markMesh } from '@/lib/solid/mark';
+import { dayX, dumbbellMesh, matMesh, repAt, towerFor, weekDayAt, weekMesh, type SetupScene } from '@/lib/solid/setup';
 import { skylineColours } from '@/lib/solid/skylineColours';
 import { color, currentTheme, face } from '@/lib/theme';
 import { facing, globeColours } from './globeLook';
 import type { StageProps } from './SetupStage';
 import { SetupFlat } from './SetupFlat';
+import { MARK, MARK_PRO } from './storyLook';
 import type { Camera, Look, Part, Sign, SolidView } from './view';
 
 const RAD = Math.PI / 180;
@@ -43,7 +44,7 @@ const OFF_BAR = 1.5;
 const corners = (x: number, y: readonly [number, number], z: number): Vec3[] => [-x, x].flatMap((a) => y.flatMap((b) => [-z, z].map((c): Vec3 => [a, b, c])));
 
 function setting(scene: SetupScene): { camera: Camera; scene: { middle: Vec3; reach: number; ground: number } } {
-  if (scene.kind === 'coin') return { camera: { target: [0, -0.04, 0], fit: medalCorners(), yaw: Math.PI / 2 - 0.42, pitch: 0.13, fov: 0.5, pitchMin: -0.5, pitchMax: 0.7 }, scene: { middle: [0, 0, 0], reach: 1.9, ground: -1.1 } };
+  if (scene.kind === 'mark' || scene.kind === 'pro') return { camera: { target: [0, 0, 0], fit: markCorners().map(([x, y, z]): Vec3 => [x * 1.12, y * 1.12, z]), yaw: -0.4, pitch: 0.14, fov: 0.5, pitchMin: -0.8, pitchMax: 0.9 }, scene: { middle: [0, 0, 0], reach: 0.9, ground: -0.56 } };
   if (scene.kind === 'globe') {
     const over = facing(scene.country);
     return { camera: { target: [0, 0, 0], fit: [...corners(1.1, [0, 0], 0), [0, 1.1, 0], [0, -1.1, 0], [0, 0, 1.1], [0, 0, -1.1]], yaw: over.lng * RAD, pitch: over.lat * RAD * 0.72, fov: 0.45, pitchMin: -1.25, pitchMax: 1.25 }, scene: { middle: [0, 0, 0], reach: 1.6, ground: -9 } };
@@ -54,10 +55,10 @@ function setting(scene: SetupScene): { camera: Camera; scene: { middle: Vec3; re
 }
 
 function lookFor(kind: SetupScene['kind']): Look {
-  const dark = currentTheme().scheme === 'dark';
+  const dark = kind === 'pro' || currentTheme().scheme === 'dark';
   if (kind === 'globe') return { sky: dark ? [0.17, 0.18, 0.26] : [0.42, 0.43, 0.5], bounce: dark ? [0.13, 0.13, 0.2] : [0.38, 0.38, 0.46], key: dark ? 1.1 : 0.72, shadow: 0, towards: sunAt(new Date()).towards };
   const base: Look = dark ? { sky: [0.5, 0.53, 0.6], bounce: [0.22, 0.22, 0.25], shadow: 0.5, key: 0.85 } : { sky: [0.66, 0.68, 0.72], bounce: [0.42, 0.41, 0.42], shadow: kind === 'week' ? 0.2 : 0.26, key: kind === 'week' ? 0.66 : 0.85 };
-  return kind === 'coin' ? { ...base, shine: 0.46 } : base;
+  return kind === 'mark' || kind === 'pro' ? { ...base, shadow: kind === 'pro' ? 0 : base.shadow, shine: dark ? 0.16 : 0.3, studio: 1.5 } : base;
 }
 
 interface OnBar {
@@ -69,29 +70,16 @@ interface OnBar {
   wait: number;
 }
 
-export function SetupStage({ scene, height, unit, onDay, ref }: StageProps) {
+export function SetupStage({ scene, height, unit, onDay }: StageProps) {
   const theme = useThemeVersion();
   const calm = useCalm();
   const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
   const [rep, setRep] = useState<{ now: number; of: number } | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const flash = useRef<HTMLDivElement | null>(null);
   const view = useRef<SolidView | null>(null);
   const latest = useRef({ scene, unit, onDay, calm });
   latest.current = { scene, unit, onDay, calm };
   const run = useRef<() => void>(() => undefined);
-  const charge = useRef(0);
-  useImperativeHandle(
-    ref,
-    () => ({
-      charge: (share) => {
-        charge.current = share;
-        run.current();
-      },
-    }),
-    [],
-  );
-
   useEffect(() => {
     let gone = false;
     import('./view').then(
@@ -125,17 +113,12 @@ export function SetupStage({ scene, height, unit, onDay, ref }: StageProps) {
           let said = 0;
           let heights = [0, 0, 0, 0, 0, 0, 0];
           let week: Float32Array | null = null;
-          let strike = -1;
-          let struck = false;
           let signsFor = '';
 
           const parts = (): Part[] => {
             const zero: Vec3 = [0, 0, 0];
-            if (shown.kind === 'coin') {
-              const gold = shown.promise ? struck : true;
-              const mesh = kept(`coin:${shown.promise ? (gold ? 'gold' : 'blank') : 'silver'}`, () => (shown.kind === 'coin' && shown.promise ? medalMesh(gold ? METAL_COLOURS.gold : BLANK, gold) : medalMesh(METAL_COLOURS.silver, true, true)));
-              return [{ key: 'coin', mesh, offset: zero }, ...(strike > 0.1 && strike < 1.2 ? [{ key: 'sparks', mesh: sparksMesh((strike - 0.1) / 1.1, '#FFC94A'), offset: zero }] : [])];
-            }
+            if (shown.kind === 'mark') return [{ key: 'mark', mesh: kept('mark', () => markMesh(MARK)), offset: zero }];
+            if (shown.kind === 'pro') return [{ key: 'pro', mesh: kept('pro', () => markMesh(MARK_PRO)), offset: zero }];
             if (shown.kind === 'globe') {
               const { country } = shown;
               const colours = globeColours();
@@ -164,22 +147,9 @@ export function SetupStage({ scene, height, unit, onDay, ref }: StageProps) {
           };
 
           const signs = () => {
-            const key = shown.kind === 'coin' ? `coin${shown.promise?.days}${struck}` : shown.kind;
-            if (key === signsFor) return;
-            signsFor = key;
+            if (shown.kind === signsFor) return;
+            signsFor = shown.kind;
             const list: Sign[] = [];
-            if (shown.kind === 'coin') {
-              const tone = shown.promise ? (struck ? METAL_COLOURS.gold : BLANK) : METAL_COLOURS.silver;
-              const word = (text: string, up: number, tall: number, side: 1 | -1) =>
-                ([[tone.light, -0.008], [tone.deep, 0]] as const).forEach(([colour, drop]) =>
-                  list.push({ text, middle: [side * (FACE + 0.003), up + drop, 0], across: (wide) => [0, 0, -side * Math.min(tall * wide, 0.64)], up: (wide) => [0, Math.min(tall, 0.64 / wide), 0], colour, weight: 800 }),
-                );
-              if (shown.promise) {
-                word(String(shown.promise.days), -0.255, 0.22, 1);
-                word(shown.promise.days === 1 ? 'DAY A WEEK' : 'DAYS A WEEK', -0.53, 0.075, 1);
-                word(shown.promise.on, -0.51, 0.085, -1);
-              } else for (const side of [1, -1] as const) word('GYMGO', -0.52, 0.09, side);
-            }
             if (shown.kind === 'week') ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((letter, day) => list.push({ text: letter, middle: [dayX(day), 0.215, 0.62], across: (wide) => [0.13 * wide, 0, 0], up: [0, 0, -0.13], colour: color.labelSecondary, weight: 700 }));
             made.setSigns(list);
           };
@@ -190,8 +160,6 @@ export function SetupStage({ scene, height, unit, onDay, ref }: StageProps) {
             const place = setting(next);
             made.setScene(place.camera, place.scene);
             made.setLook(lookFor(next.kind));
-            strike = -1;
-            struck = next.kind === 'coin' && next.promise?.struck === true;
             plates = [];
             heights = [0, 0, 0, 0, 0, 0, 0];
             week = null;
@@ -213,27 +181,10 @@ export function SetupStage({ scene, height, unit, onDay, ref }: StageProps) {
               made.face(over.lng * RAD, over.lat * RAD * 0.72);
             }
             if (want.kind === 'kit') shown = want;
-            if (want.kind === 'coin' && shown.kind === 'coin') {
+            if (want.kind === 'mark') {
               shown = want;
-              if (want.promise?.struck && !struck && strike < 0) strike = 0;
-              if (strike >= 0) {
-                strike = instantly ? 9 : strike + seconds;
-                // In, the blow, and back out with a turn.
-                const near = strike < 0.1 ? 1 - strike * 2.2 : 1 - 0.22 * Math.exp(-(strike - 0.1) * 7) * Math.cos((strike - 0.1) * 16);
-                if (strike >= 0.1 && !struck) {
-                  struck = true;
-                  if (!instantly) flash.current?.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
-                }
-                const turn = (at: number) => (at <= 0.1 ? 0 : 1 - Math.exp(-(at - 0.1) * 2.6));
-                if (!instantly) made.pose({ by: (turn(strike) - turn(strike - seconds)) * Math.PI * 2, near });
-                if (strike < 2.4) more = true;
-                else strike = 9;
-              } else if (!want.promise && !instantly) {
-                // Turning slowly, and faster the longer it's held.
-                const held = charge.current;
-                made.pose({ by: seconds * (0.55 + held * held * 26), near: 1 - held * 0.16 + (held > 0.05 ? Math.sin(performance.now() / 14) * held * 0.012 : 0) });
-                more = true;
-              }
+              if (!instantly) made.pose({ by: seconds * 1.5 });
+              more = !instantly;
             }
             if (want.kind === 'bar') {
               shown = want;
@@ -374,7 +325,6 @@ export function SetupStage({ scene, height, unit, onDay, ref }: StageProps) {
   return (
     <View style={[styles.stage, { height }]} aria-hidden>
       <canvas ref={canvas} style={{ display: 'block', width: '100%', height: '100%', cursor: 'grab' }} />
-      <div ref={flash} style={{ position: 'absolute', inset: 0, opacity: 0, pointerEvents: 'none', background: 'radial-gradient(circle closest-side, #fff 10%, rgba(255,240,200,.7) 45%, transparent 100%)' }} />
       {rep && scene.kind === 'bar' && (
         <View style={styles.rep} pointerEvents="none">
           <Txt variant="title" color={color.label} style={[face('bold'), { fontVariant: ['tabular-nums'] }]}>

@@ -9,6 +9,7 @@
 import { useRouter } from 'expo-router';
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Halves, useWideContent } from '@/components/Columns';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
 import { Pressable, Pressy } from '@/components/motion';
@@ -30,6 +31,7 @@ import { SearchField } from '@/components/SearchField';
 
 export default function ExercisesScreen() {
   useGlassRedraw();
+  const wide = useWideContent();
   usePageTitle('Exercises');
   const router = useRouter();
   const { account, billing, openPro } = useApp();
@@ -83,7 +85,7 @@ export default function ExercisesScreen() {
   const makeOwn = () => (billing.isPro ? router.push('/exercise-edit') : openPro('exercises'));
 
   return (
-    <PageScroll style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <PageScroll style={styles.page} contentContainerStyle={[styles.content, wide]} keyboardShouldPersistTaps="handled">
       <ScreenOptions options={{ title: 'Exercises' }} />
       <SearchField value={query} onChange={setQuery} placeholder="Search by name or muscle" accessibilityLabel="Search exercises by name or muscle" cancel />
 
@@ -231,9 +233,7 @@ const ExerciseGroups = memo(function ExerciseGroups({
     }
     return first;
   }, [groups, allRows]);
-  return (
-    <>
-      {shown.map((group) => (
+  const section = (group: (typeof shown)[number]) => (
         <View key={group.muscle} style={styles.section}>
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
             {`${groupLabel(group.muscle).toUpperCase()} · ${(groups.find((full) => full.muscle === group.muscle) ?? group).exercises.length}`}
@@ -271,9 +271,13 @@ const ExerciseGroups = memo(function ExerciseGroups({
             })}
           </View>
         </View>
-      ))}
-    </>
   );
+  // Two columns, each about as long, read down one and then the other.
+  const all = groups.reduce((sum, group) => sum + group.exercises.length + 1, 0);
+  let before = 0;
+  const half = groups.findIndex((group) => (before += group.exercises.length + 1) >= all / 2) + 1;
+  if (groups.length < 2) return <>{shown.map(section)}</>;
+  return <Halves gap={space[3]} first={shown.slice(0, half).map(section)} second={shown.slice(half).map(section)} />;
 });
 
 const styles = themed(() =>

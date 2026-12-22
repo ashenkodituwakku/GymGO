@@ -10,6 +10,7 @@ import { useProgramme } from '@/lib/programmeStore';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Pairs, useWideContent } from '@/components/Columns';
 import { Pressable } from '@/components/motion';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -33,6 +34,7 @@ import { exerciseName } from '@/lib/workout';
 
 export default function TemplatesScreen() {
   useGlassRedraw();
+  const wide = useWideContent();
   usePageTitle('Templates');
   const router = useRouter();
   const { account, prefs, billing, openPro } = useApp();
@@ -71,7 +73,7 @@ export default function TemplatesScreen() {
   };
 
   return (
-    <PageScroll style={styles.page} contentContainerStyle={styles.content}>
+    <PageScroll style={styles.page} contentContainerStyle={[styles.content, wide]}>
       <ScreenOptions options={{ title: 'Templates' }} />
       <Txt variant="subhead" color={color.labelSecondary}>
         Popular training plans, ready to start. Each one rotates through its days.
@@ -103,6 +105,7 @@ export default function TemplatesScreen() {
       <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
         {mine.length > 0 ? `YOUR SPLITS · ${mine.length}` : 'YOUR SPLITS'}
       </Txt>
+      <Pairs gap={space[3]}>
       {mine.map((template) => (
         <TemplateCard
           key={template.id}
@@ -114,6 +117,7 @@ export default function TemplatesScreen() {
           onChange={() => (billing.isPro ? router.push({ pathname: '/split-edit', params: { id: template.id.slice('own-'.length) } }) : openPro('splits'))}
         />
       ))}
+      </Pairs>
       <Pressable
         onPress={() => (billing.isPro ? router.push('/split-edit') : openPro('splits'))}
         accessibilityRole="button"
@@ -163,6 +167,7 @@ export default function TemplatesScreen() {
           None of these. Try another level or kit, or make your own split above.
         </Txt>
       )}
+      <Pairs gap={space[3]}>
       {shown.map((template) => (
         <TemplateCard
           key={template.id}
@@ -177,6 +182,7 @@ export default function TemplatesScreen() {
           onOpen={(id) => router.push({ pathname: '/workouts/[id]', params: { id } })}
         />
       ))}
+      </Pairs>
       <AskGymPal
         title="Not sure which? Ask GymPal"
         detail="Which suits you, and how to start"

@@ -537,7 +537,7 @@ const styles = themed(() =>
     // Profile's row measures (components/ios.tsx), so the two lists match.
     line: { flexDirection: 'row', alignItems: 'center', gap: ROW.gap, minHeight: ROW.minHeight, paddingHorizontal: ROW.paddingHorizontal, paddingVertical: ROW.paddingVertical },
     rule: { position: 'absolute', top: 0, right: 0, left: ROW_RULE_INSET, height: StyleSheet.hairlineWidth, backgroundColor: color.separator },
-    value: { maxWidth: '55%' },
+    value: { maxWidth: '68%' },
     form: { gap: space[2], paddingHorizontal: space[4], paddingBottom: space[4] },
     input: {
       height: 46,

@@ -9,6 +9,23 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 354 · Wide pages for the rest of training
+
+*22 Dec 2026 · `HASH`*
+
+You asked for more work on the look. On a computer, the training pages were still one narrow column, so they use the window now too. Phones are as they were.
+
+1. **Progress:** your weeks, records and history on the left; your body, recovery map and milestones beside them.
+2. **Exercises:** two columns, each read top to bottom.
+3. **Templates and the calendar:** cards two to a row, so two months show at once.
+4. **Your medals:** the medal you're looking at stays put while you scroll the shelves beside it.
+5. **Monthly report and Training programme:** records beside the muscles; your choices beside the plan they make.
+
+Fixed: rows you scroll sideways faded their first chip on a computer even with nothing to its left, and their last one at the far end. They fade only where there's more now. On a phone, your email isn't cut short on Account.
+
+- Checked: app tests, typecheck and lint; each page at 1280 and 1366, light or dark, with no accessibility faults and nothing past the edge; the same pages at a phone's size; the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone. In Firefox a row fades at its far end only.
+
 ## Update 353 · The logo done right in 3D, a real layout for computers, faster pages
 
 *22 Dec 2026 · `5b367ec`, `bc05d72`*

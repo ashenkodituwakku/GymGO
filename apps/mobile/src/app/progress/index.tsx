@@ -9,6 +9,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { Columns, useTwoColumns, useWideContent } from '@/components/Columns';
 import { GLIDE, Pressable } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -79,6 +80,8 @@ const startTime = (iso: string) => {
 
 export default function ProgressScreen() {
   useGlassRedraw();
+  const twoColumns = useTwoColumns();
+  const wide = useWideContent();
   usePageTitle('Progress');
   const { account, prefs, setPref, billing, openPro } = useApp();
   // Kept while the server is away too: loading then fails and says so,
@@ -178,9 +181,9 @@ export default function ProgressScreen() {
     );
   }
 
-  return (
-    <PageScroll style={styles.page} contentContainerStyle={styles.content}>
-      <ScreenOptions options={{ title: 'Progress' }} />
+  // The page's parts: in one column, in this order; on a computer's wide window, your training on the left and your body beside it.
+  const weeksPart = (
+    <>
       <Animated.View style={styles.stats}>
         <Stat value={known ? streak.weeks : null} one="week in a row" many="weeks in a row" />
         <View style={styles.statDivider} />
@@ -243,7 +246,10 @@ export default function ProgressScreen() {
           )}
         </>
       )}
-
+    </>
+  );
+  const bodyPart = (
+    <>
       {known && (
         <>
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
@@ -279,7 +285,10 @@ export default function ProgressScreen() {
           <MuscleBalanceCard sessions={log.sessions} isPro={billing.isPro} onPro={() => openPro('balance')} />
         </Animated.View>
       )}
-
+    </>
+  );
+  const recordsPart = (
+    <>
       {log.sessions.length > 0 && (
         <Pressable
           onPress={() => router.push('/calendar')}
@@ -439,7 +448,10 @@ export default function ProgressScreen() {
           </Animated.View>
         </>
       )}
-
+    </>
+  );
+  const milestonesPart = (
+    <>
       {known && log.sessions.length > 0 && (
         <>
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
@@ -478,7 +490,10 @@ export default function ProgressScreen() {
           )}
         </>
       )}
-
+    </>
+  );
+  const historyPart = (
+    <>
       {log.sessions.length > 0 && (
         <>
           <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
@@ -547,6 +562,10 @@ export default function ProgressScreen() {
           onPress={() => setShownDays((shown) => shown + HISTORY_DAYS)}
         />
       )}
+    </>
+  );
+  const toolsPart = (
+    <>
       {/* Tools, as rows to open (Profile lists them the same way), not a stack of buttons. */}
       <Group
         footer={
@@ -564,6 +583,17 @@ export default function ProgressScreen() {
         {/* From another workout app's export, or GymGO's own (app/import.tsx). */}
         {account.token && <Row icon="refresh" tile={TILE.indigo} title="Import workouts" subtitle="From another app’s CSV file" onPress={() => router.push('/import')} />}
       </Group>
+    </>
+  );
+
+  return (
+    <PageScroll style={styles.page} contentContainerStyle={[styles.content, wide]}>
+      <ScreenOptions options={{ title: 'Progress' }} />
+      {twoColumns ? (
+        <Columns even gap={space[3]} main={<>{weeksPart}{recordsPart}{historyPart}</>} beside={<>{bodyPart}{milestonesPart}{toolsPart}</>} />
+      ) : (
+        <>{weeksPart}{bodyPart}{recordsPart}{milestonesPart}{historyPart}{toolsPart}</>
+      )}
     </PageScroll>
   );
 }

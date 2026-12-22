@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Wide training pages** (22 Dec, Update 354). components/Columns.tsx:
+  `Halves` (two halves of a page; `stay` holds the first still), `Pairs`
+  (cards two to a row, read across) and `useWideContent` (last in a page's
+  content style). Progress keeps its phone order by naming its parts.
+  edgeFade.web.ts follows the scroll in CSS (`animation-timeline`).
 - **The logo in 3D, wide layouts, the log's copy** (22 Dec, Update 353).
   lib/solid/mark.ts builds the logo from arcs and lines; its satin and the
   ribbon's folds are in view.ts's shader (`RIBBON`, `Look.fold`), its colours

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 357 · Every exercise in 3D
 
-*22 Dec 2026 · `HASH`*
+*22 Dec 2026 · `935f80b`*
 
 You asked for features that weren't possible before. This one is a 3D athlete that does all 99 of GymGO's exercises, on each exercise's page.
 

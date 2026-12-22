@@ -24,3 +24,7 @@ if find "$DIST/assets" -path '*/node_modules/*' -o -path '*/.*' | grep -q .; the
   echo "Some files are still under a folder the hosts leave out." >&2
   exit 1
 fi
+
+# The first screen's parts, fetched together rather than one after another (web-preload.mjs). Only a head start:
+# a site without it works the same, so a build isn't stopped for it.
+node "$(dirname "$0")/web-preload.mjs" "$DIST" || echo "Published without the first screen's preloads" >&2

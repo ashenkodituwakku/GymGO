@@ -118,6 +118,16 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Medals, and gyms by region** (22 Dec, Update 349). lib/medals.ts works
+  medals out from the log (steps are insights.ts's ladders); lib/solid/medal.ts
+  is the shape. The owner wants the logo cut into them: its outline is
+  lib/solid/logoOutline.ts, traced by apps/mobile/scripts/logo-outline.mjs
+  (run after brand-mark.mjs if the logo changes). The built-in gyms are
+  lib/builtInGyms.ts, fetched by region with `import()`: never import
+  `@gymgo/au-data`, `usa-data` or `eu-data` whole in the app, only `/places`
+  (or `/gyms` inside that file), or they go back in the first load.
+  scripts/web-preload.mjs writes the first screen's preloads into a web
+  export; its country list follows eu-data's cities.
 - **3D** (22 Dec, Update 348). components/solid/view.ts is a small WebGL 2
   view (lit shapes, a shadow map, painted words); shapes and layouts are
   pure and tested in lib/solid (mesh, barbell, skyline). It draws only when

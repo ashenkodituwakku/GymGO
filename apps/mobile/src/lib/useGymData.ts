@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoundingBox, GymRecord, RatingSummary } from '@gymgo/domain';
 import { withoutKnown, withoutTwins } from '@gymgo/osm';
 import { ApiError, api, apiBase } from './api';
+import { LIMITED } from './limited';
 import { needsSignIn } from './apiErrors';
 import type { PackIndex } from './countryPack';
-import { BUNDLED_GYMS } from './query';
+import { allBuiltInHere, builtInGyms, fetchBuiltIn, type Region } from './builtInGyms';
 
 /** The most gyms one area answer from the kept pack holds, nearest the middle first. */
 const PACK_ANSWER = 400;
@@ -38,7 +39,9 @@ function isRecord(value: unknown): value is GymRecord {
  * `signedIn` is true for a guest too and doesn't change when they sign in).
  */
 export function useGymData(signedIn: boolean, who: string | null = null) {
-  const [base, setBase] = useState<GymRecord[]>(BUNDLED_GYMS);
+  const [base, setBase] = useState<GymRecord[]>(builtInGyms);
+  /** `base` is the server's answer, not the gyms built in. */
+  const answered = useRef(false);
   /** Gyms found by "Search this area", or fetched one by one (a saved gym outside the bundled cities). */
   const [found, setFound] = useState<GymRecord[]>([]);
   /** Gyms the server says it doesn't have (taken off the map since they were saved, say). */
@@ -149,9 +152,17 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
       .catch(() => undefined);
   }, []);
 
+  /** Bring in the gyms built in for these parts of the world, or all of them, unless the server's have come. */
+  const fetchGyms = useCallback(async (regions?: readonly Region[]) => {
+    if (answered.current) return;
+    const gyms = await fetchBuiltIn(regions);
+    if (!answered.current) setBase(gyms);
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       const data = await api.gyms();
+      answered.current = true;
       setBase(data.gyms);
       setStatus('live');
       refreshCovers();
@@ -159,8 +170,11 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
       refreshRatings();
     } catch (error) {
       setStatus(needsSignIn(error) ? 'guest' : 'offline');
+      // The gyms built in are all there is, then: the rest of the world's too. (The limited version, which has no
+      // server to ask, takes them once the app is up: app-state.tsx.)
+      if (!LIMITED) void fetchGyms();
     }
-  }, [refreshCovers, refreshMemberPrices, refreshRatings]);
+  }, [refreshCovers, refreshMemberPrices, refreshRatings, fetchGyms]);
 
   useEffect(() => {
     // Again on each new sign-in: another account may be on this device now.
@@ -213,8 +227,15 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
   latest.current = records;
   /** Fetch any of these gyms that aren't loaded; resolves once they've arrived (or couldn't). */
   const ensureGyms = useCallback(
-    (ids: string[]): Promise<void> => {
-      const loaded = new Set(latest.current.map((record) => record.location.id));
+    async (ids: string[]): Promise<void> => {
+      let loaded = new Set(latest.current.map((record) => record.location.id));
+      // One of the gyms built in for another part of the world, perhaps, not fetched yet.
+      if (!answered.current && !allBuiltInHere() && ids.some((id) => !loaded.has(id))) {
+        await fetchGyms();
+        loaded = new Set([...latest.current, ...builtInGyms()].map((record) => record.location.id));
+        // Nor could it be (offline): not known to be gone.
+        if (!allBuiltInHere() && apiBase() === null) return;
+      }
       // Kept on this device: no need to ask.
       const kept = ids.filter((id) => !loaded.has(id)).map((id) => pack.current?.byId(id) ?? null).filter((gym): gym is GymRecord => gym !== null);
       if (kept.length) {
@@ -227,7 +248,7 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
       if (missing.length && apiBase() === null) {
         for (const id of missing) requested.current.add(id);
         setGone((current) => (missing.every((id) => current.has(id)) ? current : new Set([...current, ...missing])));
-        return Promise.resolve();
+        return;
       }
       for (const id of missing) requested.current.add(id);
       const fetchOne = (id: string) =>
@@ -240,15 +261,15 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
             else if (error.status === 404) setGone((current) => new Set(current).add(id));
             return null;
           });
-      return Promise.all(missing.map(fetchOne)).then((gyms) => addFound(gyms.filter((gym): gym is GymRecord => gym !== null)));
+      addFound((await Promise.all(missing.map(fetchOne))).filter((gym): gym is GymRecord => gym !== null));
     },
-    [addFound],
+    [addFound, fetchGyms],
   );
 
   // One object while nothing in it changes, so what's built on it (the app's
   // shared state, callbacks that use it) doesn't change on every render.
   return useMemo(
-    () => ({ records, listed, gone, status, covers, memberPrices, memberPricesRead, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym }),
-    [records, listed, gone, status, covers, memberPrices, memberPricesRead, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, setPack, packNamed, packGym],
+    () => ({ records, listed, gone, status, covers, memberPrices, memberPricesRead, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, fetchGyms, setPack, packNamed, packGym }),
+    [records, listed, gone, status, covers, memberPrices, memberPricesRead, ratings, ratingsRead, refresh, refreshCovers, refreshMemberPrices, refreshRatings, searchArea, ensureGyms, fetchGyms, setPack, packNamed, packGym],
   );
 }

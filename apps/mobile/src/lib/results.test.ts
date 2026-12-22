@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { resultFor, resultsById } from './results';
-import { BUNDLED_GYMS, boxAround, initialFilters, runSearch } from './query';
+import { boxAround, initialFilters, runSearch } from './query';
+import { fetchBuiltIn } from './builtInGyms';
+
+/** Every gym built in, all parts of the world. */
+const BUNDLED_GYMS = await fetchBuiltIn();
 
 const morning = new Date('2026-09-24T21:00:00Z');
 const filters = { ...initialFilters(morning), visitMinuteOfDay: 18 * 60, visitDate: '2026-09-25', budgetMinor: 2500 };

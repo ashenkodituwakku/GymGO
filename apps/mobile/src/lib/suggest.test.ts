@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PackTown } from './countryPack';
-import { BUNDLED_GYMS } from './query';
 import { MATCH, foldNamesAhead, foldedCount, matchScore, suggest, suggestionForEnter, title, type Suggestion } from './suggest';
+import { fetchBuiltIn } from './builtInGyms';
+
+/** Every gym built in, all parts of the world. */
+const BUNDLED_GYMS = await fetchBuiltIn();
 
 const real = BUNDLED_GYMS.filter((record) => !record.location.isDemoData);
 const SYDNEY = { lat: -33.8818, lng: 151.2067 };

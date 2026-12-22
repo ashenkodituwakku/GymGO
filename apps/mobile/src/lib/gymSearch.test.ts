@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { enterOpensGym, placeForEnter, suggestGyms } from './gymSearch';
-import { BUNDLED_GYMS } from './query';
+import { fetchBuiltIn } from './builtInGyms';
+
+/** Every gym built in, all parts of the world. */
+const BUNDLED_GYMS = await fetchBuiltIn();
 
 const real = BUNDLED_GYMS.filter((record) => !record.location.isDemoData);
 const MELBOURNE = { lat: -37.8142, lng: 144.9632 };

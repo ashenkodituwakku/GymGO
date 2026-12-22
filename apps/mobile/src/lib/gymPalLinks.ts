@@ -16,6 +16,7 @@ export interface ScreenLink {
 const SCREENS: Array<{ names: string[]; label: string; href: string }> = [
   { names: ['progress'], label: 'Progress', href: '/progress' },
   { names: ['calendar'], label: 'Calendar', href: '/calendar' },
+  { names: ['your medals', 'medals'], label: 'Your medals', href: '/medals' },
   { names: ['your skyline', 'skyline'], label: 'Your skyline', href: '/skyline' },
   { names: ['templates'], label: 'Templates', href: '/templates' },
   { names: ['training programme', 'programme'], label: 'Training programme', href: '/programme' },

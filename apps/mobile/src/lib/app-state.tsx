@@ -27,6 +27,7 @@ import { YOUR_LOCATION, atPlace, defaultVisit, initialFilters, moveTo, reachFor,
 import { useAccount } from './useAccount';
 import { ScreenShownContext, type ScreenShown } from './screenShown';
 import { useBilling } from './useBilling';
+import { regionOf } from './builtInGyms';
 import { useGymData } from './useGymData';
 import { useCountryPack } from './useCountryPack';
 import { useCollectionSync } from './useCollection';
@@ -235,6 +236,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [prefsReady, setPrefsReady] = useState(false);
   // Arcade with Pro, Marimba without: a lapsed Pro hears Marimba again, the pick kept for when it's back.
   useEffect(() => setSoundPack(soundPackFor(prefs.soundPack, billing.isPro)), [prefs.soundPack, billing.isPro]);
+  // The rest of the world's once the app is up: for a search, a trip or a saved gym there. With the full version the
+  // server's come instead, or all of these do if it's away (useGymData).
+  const { fetchGyms } = data;
+  useEffect(() => {
+    if (!prefsReady || !LIMITED) return;
+    const timer = setTimeout(() => void fetchGyms(), 2500);
+    return () => clearTimeout(timer);
+  }, [prefsReady, fetchGyms]);
+  // Country chosen (the welcome, Profile): its gyms at once.
+  useEffect(() => {
+    const region = prefs.country ? regionOf(prefs.country) : null;
+    if (prefsReady && region) void fetchGyms([region]);
+  }, [prefsReady, prefs.country, fetchGyms]);
   // Place search reads the mode, and distances your country's units, so
   // both must match before anything renders.
   setDemoMode(prefs.demo);
@@ -257,7 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCompare((current) => (current.length ? current : stored));
       compareLoaded.current = true;
     });
-    void loadJson<Partial<Prefs> & { verity?: boolean }>(PREFS_KEY, {}).then((value) => {
+    void loadJson<Partial<Prefs> & { verity?: boolean }>(PREFS_KEY, {}).then(async (value) => {
       const country = typeof value.country === 'string' && /^[A-Z]{2}$/.test(value.country) ? value.country : null;
       const goal = typeof value.weeklyGoal === 'number' && Number.isInteger(value.weeklyGoal) && value.weeklyGoal >= 1 && value.weeklyGoal <= 7 ? value.weeklyGoal : null;
       const trainingGoal = GOALS.some((item) => item.id === value.goal) ? (value.goal as Goal) : null;
@@ -269,6 +283,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const bar = { ...(kgBar !== null ? { kg: kgBar } : {}), ...(lbBar !== null ? { lb: lbBar } : {}) };
       // The limited website shows real gyms only, whatever was kept (lib/limited.ts).
       const next = { haptics: value.haptics !== false, sounds: value.sounds !== false, location: value.location !== false, gymPal: (value.gymPal ?? value.verity) !== false, demo: !LIMITED && value.demo === true, country, weeklyGoal: goal, goal: trainingGoal, plates, bar, timers: cleanTimers(value.timers), celebration: cleanCelebration(value.celebration), soundPack: cleanSoundPack(value.soundPack), rpe: value.rpe === true, sameWorkoutPrevious: value.sameWorkoutPrevious !== false, restDefault: cleanRestDefault(value.restDefault), autoRest: value.autoRest !== false, keepAwake: value.keepAwake !== false, countIn: value.countIn !== false, scrollNext: value.scrollNext !== false, distance: value.distance === 'km' || value.distance === 'mi' ? value.distance : null, weight: value.weight === 'kg' || value.weight === 'lb' ? value.weight : null, length: value.length === 'cm' || value.length === 'in' ? value.length : null, weekStart: cleanWeekStart(value.weekStart), warmUps: value.warmUps === 'quick' || value.warmUps === 'standard' || value.warmUps === 'thorough' ? value.warmUps : null, mainExercises: cleanPins(value.mainExercises) };
+      // The gyms built in for your part of the world, before any list is drawn (a slow connection isn't waited for
+      // for ever), so none says there are no gyms near you and then finds some.
+      const region = next.demo ? null : regionOf(country ?? FOCUS_COUNTRY);
+      if (region) await Promise.race([data.fetchGyms([region]), new Promise((late) => setTimeout(late, 6000))]);
       setHapticsEnabled(next.haptics);
       setSoundsEnabled(next.sounds);
       setLocationAllowed(next.location);

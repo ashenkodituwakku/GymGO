@@ -47,6 +47,7 @@ import { compareWithLast, signed, type Compared } from '@/lib/compare';
 import { previousSet } from '@/lib/previous';
 import { RECORD_WORD, bestRecord, recordLine } from '@/lib/records';
 import { upNextLine } from '@/lib/restNext';
+import { NewMedals } from '@/components/NewMedals';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
 import { templateDayName, upNext, workoutTitle } from '@/lib/templates';
 import { RecordCard } from '@/components/Celebrate';
@@ -2195,6 +2196,7 @@ function Summary({
         </View>
       )}
       {weekNow && <WeekLine week={weekNow} />}
+      <NewMedals session={session} token={account.token} />
       {best && (
         <View style={styles.recordCard}>
           <RecordCard

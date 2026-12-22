@@ -3,7 +3,8 @@ import { iso1A2Code } from '@rapideditor/country-coder';
 import { isChainEvidence } from '@gymgo/osm';
 import { describe, expect, it } from 'vitest';
 import { US_CITIES, US_GYMS, US_PLACES, usCity } from './index';
-import { GYM_ROWS, PLACE_ROWS } from './data';
+import { GYM_ROWS } from './data';
+import { PLACE_ROWS } from './placeData';
 
 const allFacts = (record: GymRecord) => [
   record.location.provenance,

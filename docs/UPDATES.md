@@ -9,6 +9,25 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 349 · Medals in 3D with GymGO's logo cut into them, and a quicker first load
+
+*22 Dec 2026 · the commit "3D medals with the logo cut in; built-in gyms by part of the world"*
+
+You asked for more design, performance and 3D, and for a cut of the logo in the badges to make the brand a statement.
+
+1. **Your medals** (new, free). Every milestone is now a medal: bronze for the first of each kind, then silver, gold, platinum, rose and midnight. The one you pick stands in 3D, spins in, and turns as you drag or tap it; its back has the day you earned it, and the workout that did it is a tap away. Ones still ahead are grey blanks whose rim fills as you near them. Share one as a picture. From Progress's milestones (which now show each kind's best medal), Profile's search and GymPal.
+2. **GymGO's logo, cut into the metal.** The G whose bar becomes an arrow is cut deep into both faces of every medal, traced from the logo itself, with GymGO's blue to violet as enamel in the cut (white on the midnight one). It's on the small flat medals too.
+3. **New medal, on the finish screen.** A workout that earns medals shows them when you finish it.
+4. **A quicker first load.** The gyms built in for Australia, the US and Europe came to everyone, before anything showed: most of a megabyte of code. Now yours come first and the others once the app is up, or at once for a saved gym there. The app's main file is 2.9 MB from 3.8 MB, and what the first screen needs is fetched together instead of one part after another. On a slow phone and connection a return visit is up in about 6.0 s from 6.6 s.
+
+Medals are worked out from your log each time, so nothing new is kept, and a workout you delete takes its medal with it.
+
+- Checked:
+  - app 948 and server 469 tests (new: which workout earns each medal, the logo's whole area cut out, the built-in gyms by region and in the same order as before), the data packages' own, typecheck and lint;
+  - in a browser at 390 light and dark, and at 320 without WebGL: the medals, sharing, and finishing a workout that earned two; the limited site opened from the US, the UK, Australia and Japan; no accessibility faults on the medals, Progress, Home or Saved;
+  - the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone. The speed was measured on a slowed-down computer, not a real phone.
+
 ## Update 348 · 3D: the loaded bar, your training year as a city, and the map
 
 *22 Dec 2026 · `099911e`*

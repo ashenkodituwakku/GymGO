@@ -27,20 +27,8 @@ import {
   type SortKey,
   type Tri,
 } from '@gymgo/domain';
-import { DEMO_GYMS } from '@gymgo/demo-data';
-import { MELBOURNE_GYMS } from '@gymgo/melbourne-data';
-import { AU_GYMS } from '@gymgo/au-data';
-import { US_GYMS } from '@gymgo/usa-data';
-import { EU_GYMS } from '@gymgo/eu-data';
-import { WORLD_GYMS } from '@gymgo/world-data';
+import { builtInGyms } from './builtInGyms';
 import { CITIES, DEFAULT_PLACE, localBudget, type AppPlace, type WorldCity } from './places';
-
-/**
- * The records bundled into the app: real Melbourne first, then the other
- * Australian and the US cities (map-only), then the Sydney demo. Used until the server answers, or when it
- * can't be reached.
- */
-export const BUNDLED_GYMS: GymRecord[] = [...MELBOURNE_GYMS, ...AU_GYMS, ...US_GYMS, ...EU_GYMS, ...WORLD_GYMS, ...DEMO_GYMS];
 
 export interface Filters {
   centre: LatLng;
@@ -374,7 +362,7 @@ export function runSearch(
   asOf: Date = new Date(),
 ): SearchOutcome {
   return search({
-    records: data.records ?? BUNDLED_GYMS,
+    records: data.records ?? builtInGyms(),
     reviewsByGymId: data.reviews ?? {},
     ratingsByGymId: data.ratings,
     query: toQuery(filters),

@@ -2,7 +2,10 @@ import type { GymLocation } from '@gymgo/domain';
 import { describe, expect, it } from 'vitest';
 import { BRAND_LOGOS as LOGOS } from './brandLogos';
 import { matchLogo } from './logoMatch';
-import { BUNDLED_GYMS } from './query';
+import { fetchBuiltIn } from './builtInGyms';
+
+/** Every gym built in, all parts of the world. */
+const BUNDLED_GYMS = await fetchBuiltIn();
 
 const real = BUNDLED_GYMS.filter((record) => !record.location.isDemoData).map((record) => record.location);
 const named = (name: string, extra: Partial<GymLocation> = {}): GymLocation => ({ ...real[0]!, brand: null, externalRefs: {}, name, ...extra });

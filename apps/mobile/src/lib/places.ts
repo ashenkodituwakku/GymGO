@@ -18,9 +18,9 @@
 import { currencyScale, haversineKm, priceLabel, reportCurrency, type LatLng } from '@gymgo/domain';
 import { PILOT_CENTRE, PILOT_PLACES, PILOT_TIMEZONE } from '@gymgo/demo-data';
 import { MELBOURNE, MELBOURNE_CENTRE, MELBOURNE_PLACES } from '@gymgo/melbourne-data';
-import { AU_CITIES, AU_PLACES, type AuCityId } from '@gymgo/au-data';
-import { US_CITIES, US_PLACES, type UsCityId } from '@gymgo/usa-data';
-import { EU_CITIES, EU_PLACES, type EuCityId } from '@gymgo/eu-data';
+import { AU_CITIES, AU_PLACES, type AuCityId } from '@gymgo/au-data/places';
+import { US_CITIES, US_PLACES, type UsCityId } from '@gymgo/usa-data/places';
+import { EU_CITIES, EU_PLACES, type EuCityId } from '@gymgo/eu-data/places';
 import { WORLD_CITIES_BUILT, WORLD_PLACES, type WorldCityId } from '@gymgo/world-data';
 import { WORLD_CITY_ROWS } from './worldCities';
 import { LIMITED } from './limited';

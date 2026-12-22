@@ -902,6 +902,10 @@ workouts go to your log.
   for (kept on the device); Progress shows this week against it, the last
   12 weeks a square a day, and a dot under each week you met it. Home shows
   the week in one line once you've logged a workout.
+- **Your medals.** Each milestone below is a medal, bronze to midnight, with
+  GymGO's logo cut into it: in a browser a 3D one that spins, the day you
+  earned it on its back. Ones ahead fill as you near them, a workout that
+  earns some shows them as you finish it, and any can be shared as a picture.
 - **Milestones.** Workouts logged, your longest run of weeks in a row,
   records broken and sets logged, each with the steps you've passed and
   how far to the next. All counted from your own log.

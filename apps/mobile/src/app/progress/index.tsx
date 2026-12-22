@@ -446,7 +446,7 @@ export default function ProgressScreen() {
             MILESTONES
           </Txt>
           <Animated.View>
-            <MilestonesCard sessions={log.sessions} />
+            <MilestonesCard sessions={log.sessions} onOpen={(medal) => router.push({ pathname: '/medals', params: { m: medal } })} />
           </Animated.View>
           <SkylineCard sessions={log.sessions} />
           {/* Your lifetime in numbers: a page of its own with Pro, an offer without. */}

@@ -31,10 +31,12 @@ import { TAP } from '@/lib/pointer';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
+import { MedalFlat } from './solid/MedalFlat';
 import { SmallFigures } from './MuscleFigures';
 import { MuscleRadar } from './MuscleRadar';
 import { Segmented, Txt } from './ui';
 import { mix } from '@/lib/looks';
+import { medalShelves } from '@/lib/medals';
 import type { Muscle } from '@/lib/workout';
 import { formatDate } from '@/lib/dates';
 import { firstWeekday, weekdayInitials } from '@/lib/weekStart';
@@ -317,23 +319,31 @@ function Stepper({ icon, label, disabled, onPress }: { icon: IconName; label: st
 const LADDER_ICON: Record<MilestoneKind, IconName> = { workouts: 'workout', streak: 'flame', records: 'trophy', sets: 'check' };
 
 /** Your milestones: for each, the steps you've passed and how far to the next. */
-export function MilestonesCard({ sessions }: { sessions: TrainingSession[] }) {
+export function MilestonesCard({ sessions, onOpen }: { sessions: TrainingSession[]; /** Your medals, at this one. */ onOpen: (medal: string) => void }) {
   const ladders = useMemo(() => milestones(sessions), [sessions]);
+  const medals = useMemo(() => medalShelves(sessions), [sessions]);
   return (
     <View style={styles.group}>
       {ladders.map((ladder, index) => {
         const below = [...ladder.steps].reverse().find((step) => ladder.have >= step) ?? 0;
         const share = ladder.next === null ? 1 : Math.max(0, Math.min(1, (ladder.have - below) / (ladder.next - below)));
+        const shelf = medals.find((each) => each.kind === ladder.kind)!.medals;
+        // The rarest earned, or the first ahead.
+        const top = shelf.filter((medal) => medal.earned).at(-1);
         return (
-          <View
+          <Pressable
             key={ladder.kind}
-            style={[styles.ladder, index > 0 && styles.rowLine]}
-            accessible
-            accessibilityLabel={`${ladder.title}: ${ladder.label}. ${ladder.next === null ? 'Every milestone reached.' : `Next milestone at ${ladder.next.toLocaleString('en')}.`}`}
+            onPress={() => {
+              haptic.select();
+              onOpen((top ?? shelf[0]!).id);
+            }}
+            style={({ pressed }) => [styles.ladder, index > 0 && styles.rowLine, pressed && { backgroundColor: color.pressed }]}
+            accessibilityRole="link"
+            accessibilityLabel={`${ladder.title}: ${ladder.label}. ${ladder.next === null ? 'Every milestone reached.' : `Next milestone at ${ladder.next.toLocaleString('en')}.`} See your medals`}
           >
-            {/* In the accent once a milestone is reached, grey before. */}
+            {/* Its medal once a milestone is reached, a grey icon before. */}
             <View style={styles.ladderIcon}>
-              <Icon name={LADDER_ICON[ladder.kind]} size={20} color={ladder.reached.length > 0 ? color.brand : color.labelTertiary} />
+              {top ? <MedalFlat medal={top} size={40} /> : <Icon name={LADDER_ICON[ladder.kind]} size={20} color={color.labelTertiary} />}
             </View>
             <View style={styles.flex}>
               <View style={styles.ladderHead}>
@@ -363,7 +373,7 @@ export function MilestonesCard({ sessions }: { sessions: TrainingSession[] }) {
                 })}
               </View>
             </View>
-          </View>
+          </Pressable>
         );
       })}
     </View>
@@ -562,7 +572,7 @@ const styles = themed(() =>
     group: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', ...shadow.plate },
     rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
     ladder: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
-    ladderIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+    ladderIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
     ladderHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[2] },
     track: { height: 6, borderRadius: 3, backgroundColor: color.fill, overflow: 'hidden', marginTop: space[1] },
     fill: { height: '100%', borderRadius: 3, backgroundColor: color.brand },

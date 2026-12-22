@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { badges, checkIn, cityFor, collect, collectionShareText, collectionStats, flag, nextToCollect, NEXT_WITHIN_KM, tierFor, type Collection } from './collection';
-import { BUNDLED_GYMS } from './query';
 import { cardFor, rarityRank, type Rarity } from './rarity';
+import { fetchBuiltIn } from './builtInGyms';
+
+/** Every gym built in, all parts of the world. */
+const BUNDLED_GYMS = await fetchBuiltIn();
 
 // Doherty's Gym, Flinders Street, Melbourne.
 const GYM = { lat: -37.81907, lng: 144.95865 };

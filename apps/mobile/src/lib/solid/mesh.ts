@@ -132,3 +132,48 @@ export function block(mesh: MeshBuilder, { x, z, width, depth, bottom, top, colo
   }
   mesh.quad(at(-1, 1, top, cut), at(1, 1, top, cut), at(1, -1, top, cut), at(-1, -1, top, cut), [0, 1, 0], topColour, metal, rise);
 }
+
+export type Point = readonly [number, number];
+
+const twice = (a: Point, b: Point, c: Point) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
+/**
+ * A flat shape as triangles, three points at a time: `outline` anticlockwise,
+ * with an anticlockwise `hole` left out of it when given. Its corners are
+ * snipped off one by one (a hole is first joined to the outline by a slit),
+ * which is slow for thousands of points and instant for a logo's hundred.
+ */
+export function flat(outline: readonly Point[], hole?: readonly Point[]): Point[] {
+  let ring = [...outline];
+  if (hole?.length) {
+    // From the hole's rightmost point to the outline's nearest beyond it: nothing of the hole is that way.
+    const from = hole.reduce((best, point, at) => (point[0] > hole[best]![0] ? at : best), 0);
+    const [hx, hy] = hole[from]!;
+    let to = -1;
+    ring.forEach(([x, y], at) => {
+      if (x > hx && (to < 0 || Math.hypot(x - hx, y - hy) < Math.hypot(ring[to]![0] - hx, ring[to]![1] - hy))) to = at;
+    });
+    const round = Array.from({ length: hole.length + 1 }, (_, k) => hole[(from - k + hole.length * 2) % hole.length]!);
+    ring = [...ring.slice(0, to + 1), ...round, ...ring.slice(to)];
+  }
+  const out: Point[] = [];
+  let misses = 0;
+  let at = 0;
+  while (ring.length > 3 && misses <= ring.length) {
+    const n = ring.length;
+    const [a, b, c] = [ring[(at + n - 1) % n]!, ring[at % n]!, ring[(at + 1) % n]!];
+    const inside = (p: Point) => p !== a && p !== b && p !== c && twice(a, b, p) >= 0 && twice(b, c, p) >= 0 && twice(c, a, p) >= 0 && !(p[0] === a[0] && p[1] === a[1]) && !(p[0] === b[0] && p[1] === b[1]) && !(p[0] === c[0] && p[1] === c[1]);
+    if (twice(a, b, c) > 0 && !ring.some(inside)) {
+      out.push(a, b, c);
+      ring.splice(at % n, 1);
+      misses = 0;
+      // On past the next corner, so the triangles don't all fan from one point.
+      at = (at + 1) % ring.length;
+    } else {
+      at = (at + 1) % n;
+      misses += 1;
+    }
+  }
+  if (ring.length === 3) out.push(...ring);
+  return out;
+}

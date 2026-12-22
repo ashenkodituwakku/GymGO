@@ -41,9 +41,9 @@ export interface Part {
 export interface Sign {
   text: string;
   middle: Vec3;
-  /** Half the words' width and height, as directions. */
+  /** Half the words' width and height, as directions; `width` is how many times as wide as tall they are. */
   across: (width: number) => Vec3;
-  up: Vec3;
+  up: Vec3 | ((width: number) => Vec3);
   colour: string;
   weight?: number;
   /** Middle as given, or starting there. */
@@ -60,6 +60,8 @@ export interface Look {
   shadow: number;
   /** How bright the main light is. */
   key: number;
+  /** Extra light all round for metal to catch: for something that is nearly all metal, and faces you. */
+  shine?: number;
 }
 
 const LIGHT: Vec3 = [0.42, 0.78, 0.46];
@@ -93,11 +95,11 @@ float lightAt(vec4 at, float slope) {
 const SHAPE_FS = `#version 300 es
 precision highp float;
 in vec3 vPlace, vFacing, vPaint; in vec4 vLit; in float vMetal;
-uniform vec3 eye, sun, sky, bounce; uniform float key;
+uniform vec3 eye, sun, sky, bounce; uniform float key, shine;
 out vec4 result;
 ${SHADE}
 float studio(vec3 r) {
-  float base = mix(0.16, 0.78, smoothstep(-0.35, 0.85, r.y));
+  float base = mix(0.16, 0.78, smoothstep(-0.35, 0.85, r.y)) + shine * (0.65 + 0.35 * r.y);
   float box = smoothstep(0.62, 0.9, dot(r, normalize(vec3(0.35, 0.75, 0.55))));
   float strip = smoothstep(0.86, 0.97, dot(r, normalize(vec3(-0.75, 0.35, 0.45))));
   return base + box * 0.85 + strip * 0.5;
@@ -312,8 +314,9 @@ export class SolidView {
       const u = widths[row]! / paint.canvas.width;
       const [v0, v1] = [row / signs.length, (row + 1) / signs.length];
       const across = sign.across(widths[row]! / LINE);
+      const up = typeof sign.up === 'function' ? sign.up(widths[row]! / LINE) : sign.up;
       const middle = sign.align === 'start' ? ([0, 1, 2].map((k) => sign.middle[k]! + across[k]!) as unknown as Vec3) : sign.middle;
-      const corner = (a: number, b: number) => [0, 1, 2].map((k) => middle[k]! + across[k]! * a + sign.up[k]! * b);
+      const corner = (a: number, b: number) => [0, 1, 2].map((k) => middle[k]! + across[k]! * a + up[k]! * b);
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) data.push(...corner(a, b), a > 0 ? u : 0, b > 0 ? v0 : v1);
     });
     const texture = gl.createTexture()!;
@@ -358,6 +361,15 @@ export class SolidView {
       this.yaw = yaw;
       this.pitch = pitch;
     } else this.wanted = { yaw, pitch };
+    this.draw();
+  }
+
+  /** Once round and back to how it stood, quick then settling (nothing with Reduce Motion). */
+  spinRound(): void {
+    const { yaw, pitch } = this.camera;
+    // From wherever it's been turned to, on round to the next time it faces this way.
+    const turns = Math.ceil((this.yaw - yaw) / (Math.PI * 2) + 0.35);
+    if (!this.calm()) this.wanted = { yaw: yaw + turns * Math.PI * 2, pitch };
     this.draw();
   }
 
@@ -521,6 +533,7 @@ export class SolidView {
     gl.uniform3f(this.at(this.shape, 'sky'), ...(look.sky as [number, number, number]));
     gl.uniform3f(this.at(this.shape, 'bounce'), ...(look.bounce as [number, number, number]));
     gl.uniform1f(this.at(this.shape, 'key'), look.key);
+    gl.uniform1f(this.at(this.shape, 'shine'), look.shine ?? 0);
     gl.uniform1f(this.at(this.shape, 'soft'), 0.0028);
     gl.uniform1i(this.at(this.shape, 'shadows'), 0);
     this.shapes(this.shape);

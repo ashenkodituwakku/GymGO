@@ -4,7 +4,11 @@ import { haversineKm } from '@gymgo/domain';
 import { CITIES, CITY_LIST, DEFAULT_PLACE, WORLD_CITIES, activeCities, localBudget, cityAt, cityNear, distanceLabel, geocodePlace, homePlace, moneyLabel, nearestCity, placeContext, radiusChoices, setDemoMode, setReaderCountry, suggestPlaces, suggestWorldCities, tracksPrices, whereaboutsAt, worldCitiesIn, worldCityNamed } from './places';
 import { COUNTRIES } from './countries';
 import { COUNTRY_CURRENCY } from '@gymgo/domain';
-import { BUNDLED_GYMS, atPlace, atWorldCity, initialFilters, moveTo, runSearch } from './query';
+import { atPlace, atWorldCity, initialFilters, moveTo, runSearch } from './query';
+import { fetchBuiltIn } from './builtInGyms';
+
+/** Every gym built in, all parts of the world. */
+const BUNDLED_GYMS = await fetchBuiltIn();
 
 describe('places', () => {
   it('opens on Melbourne, where the real gyms are', () => {

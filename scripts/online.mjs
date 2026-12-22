@@ -39,6 +39,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { preload } from './web-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const mobileDir = join(root, 'apps', 'mobile');
@@ -118,6 +119,12 @@ if (built && !args.has('--rebuild')) {
   const build = spawnSync(process.execPath, [expoCli, 'export', '--platform', 'web', '--output-dir', 'dist-online', '--clear'], { cwd: mobileDir, stdio: 'inherit', env });
   if (build.status !== 0 || !existsSync(join(webDir, 'index.html'))) stop('Building the web app failed.', 'Scroll up for the error, then try: gymgo -Repair, and then -Online again.');
   mkdirSync(webDir, { recursive: true });
+  // The first screen's parts fetched together (web-preload.mjs): a head start only, so the app goes online without it.
+  try {
+    preload(webDir);
+  } catch (error) {
+    console.warn(String(error));
+  }
   writeFileSync(stampFile, fingerprint);
   done('Web app built');
 }

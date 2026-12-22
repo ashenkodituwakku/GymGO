@@ -22,6 +22,7 @@ on:
       - pnpm-lock.yaml
       - scripts/pages-build.sh
       - scripts/web-assets.sh
+      - scripts/web-preload.mjs
       - .github/workflows/pages.yml
   workflow_dispatch:
 

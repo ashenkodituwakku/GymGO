@@ -15,6 +15,7 @@ import { TabBarInset, useBottomClearance, useOverhang } from '@/lib/layout';
 import { useActiveSessionName } from '@/lib/activeSession';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
+import { rises } from './finish';
 import { GLASS_FADE, Glass, useGlassLevel } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { usePageGroundDrawn } from './pageGround';
@@ -217,6 +218,7 @@ function TabScreenInner({
       )}
       <Animated.ScrollView
         ref={scroller}
+        {...rises()}
         // In a browser, what the keyboard moves to is scrolled clear of the frosted bar above and the tab bar below
         // (it came to rest under the tab bar, hidden: Home's Map link, at a phone's width), and of an overlay over the
         // bottom too (Customise Home's editing bar: a widget took focus behind it).
@@ -518,9 +520,8 @@ export function SearchButton({ placeholder, onPress }: { placeholder: string; on
       accessibilityLabel={placeholder || 'Search'}
       style={({ pressed }) => [styles.search, pressed && { opacity: 0.75 }]}
     >
-      {/* On the grey fill, so the grey made for it. */}
-      <Icon name="search" size={17} color={color.labelSecondaryOnFill} />
-      <Txt variant="body" color={color.labelSecondaryOnFill} style={styles.flex}>
+      <Icon name="search" size={17} color={color.brand} />
+      <Txt variant="body" color={color.labelSecondary} style={styles.flex}>
         {placeholder}
       </Txt>
     </Pressable>
@@ -600,11 +601,11 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
-    height: 44,
-    paddingHorizontal: space[3],
+    height: 48,
+    paddingHorizontal: space[4],
     borderRadius: radius.pill,
-    backgroundColor: color.fill,
-    // Glass's edge in a glass look.
-    ...shadow.rim,
+    // A card's own face: clean on the page, rather than a grey trough.
+    backgroundColor: color.plate,
+    ...shadow.plate,
   },
 }));

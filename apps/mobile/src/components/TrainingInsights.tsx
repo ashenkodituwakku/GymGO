@@ -29,6 +29,7 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, setCount, streakOf, type TrainingSession } from '@/lib/training';
 import { TAP } from '@/lib/pointer';
 import { ExerciseTile } from './ExerciseGlyph';
+import { wave } from './finish';
 import { Icon, type IconName } from './Icon';
 import { ProOffer } from './ProOffer';
 import { MedalFlat } from './solid/MedalFlat';
@@ -125,7 +126,7 @@ export function WeekCard({
         </Pressable>
       )}
 
-      <View {...rovingDays()} style={styles.calendar}>
+      <View {...wave(rovingDays())} style={styles.calendar}>
         <View style={styles.rowLabels}>
           {rowLabels().map((label, index) => (
             <View key={index} style={styles.rowLabel}>

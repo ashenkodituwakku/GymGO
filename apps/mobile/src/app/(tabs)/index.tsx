@@ -24,6 +24,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Flag } from '@/components/Flag';
 import { AdSlot } from '@/components/AdSlot';
 import { BrandFill } from '@/components/BrandFill';
+import { CardLight } from '@/components/CardLight';
 import { Avatar } from '@/components/Avatar';
 import { SearchButton, SectionHeader, TabScreen } from '@/components/ios';
 import { useHoverShine } from '@/components/hoverShine';
@@ -269,6 +270,7 @@ export default function Home() {
                   style={roomy ? styles.workout : styles.workoutWide}
                 >
                   <BrandFill round={radius.xl} />
+                  <CardLight round={radius.xl} />
                   {!roomy ? (
                     <>
                       <View style={styles.workoutIcon}>

@@ -9,7 +9,7 @@ import { AccessibilityInfo, ActivityIndicator, Platform, type StyleProp, StyleSh
 import type { ResultTier } from '@gymgo/domain';
 import { monogram } from '@/lib/monogram';
 import { haptic } from '@/lib/haptics';
-import { color, currentTheme, dropShadow, face, HIT, radius, shadow, space, themed, type, webFocusRing, solidSurfaces } from '@/lib/theme';
+import { accentShadow, color, currentTheme, dropShadow, face, HIT, radius, shadow, space, themed, type, webFocusRing, solidSurfaces } from '@/lib/theme';
 import { BrandFill } from './BrandFill';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
@@ -904,7 +904,7 @@ export function PrimaryButton({
   focusRef?: Ref<ViewInstance>;
 }) {
   // A quiet button is tinted with the accent (as an iPhone's secondary buttons are), not a flat grey.
-  const fill = tone === 'brand' ? color.brandFill : tone === 'danger' ? color.dangerTint : color.brandTint;
+  const fill = tone === 'brand' ? color.brandFill : tone === 'danger' ? color.dangerTint : color.brandWash;
   const ink = tone === 'brand' ? color.onBrand : tone === 'danger' ? color.dangerInk : color.brandOnTint;
   // In a browser, a button pressed from the keyboard that turns busy (Send, Save) lets focus go to the
   // page while it can't be pressed. If it's still here when the work is done (it failed, say, or was
@@ -941,7 +941,7 @@ export function PrimaryButton({
       accessibilityRole="button"
       aria-disabled={disabled || busy}
       aria-busy={busy}
-      style={({ pressed }) => [styles.primary, tone !== 'brand' && styles.secondary, { backgroundColor: fill }, pressed && { opacity: 0.9 }, disabled && !busy && { opacity: 0.45 }]}
+      style={({ pressed }) => [styles.primary, tone !== 'brand' && styles.secondary, tone === 'quiet' && styles.quiet, { backgroundColor: fill }, tone === 'brand' && !disabled && accentShadow(), pressed && { opacity: 0.9 }, disabled && !busy && { opacity: 0.45 }]}
     >
       {tone === 'brand' && <BrandFill />}
       {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={tone === 'brand' ? 17 : 15} color={ink} /> : null}
@@ -1026,6 +1026,8 @@ const styles = themed(() => StyleSheet.create({
     overflow: 'hidden',
   },
   // Quiet and danger buttons: the height of a touch target, not of the main button.
+  // The faintest wash of the accent inside a fine line of it, rather than a slab.
+  quiet: { boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
   secondary: { minHeight: 44, paddingVertical: 9, borderRadius: radius.md, gap: 6 },
 
   // The look's own card edge (Soft's raised shadow, Comic's ink outline, Classic's bevel), as every card on the page has.

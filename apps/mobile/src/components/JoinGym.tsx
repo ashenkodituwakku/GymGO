@@ -273,7 +273,7 @@ const styles = themed(() =>
     banner: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.cardGlass, alignItems: 'center', ...(currentLook().solid ? shadow.card : null) },
     pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2], alignSelf: 'stretch' },
     // The name at the top of each tile and the price at its foot, so both line up along a row when one plan's name takes more lines.
-    pill: { minWidth: 92, flexGrow: 1, flexBasis: 92, maxWidth: 160, alignItems: 'center', justifyContent: 'space-between', gap: space[1], paddingVertical: space[2], paddingHorizontal: space[2], borderRadius: radius.md, backgroundColor: color.brandTint },
+    pill: { minWidth: 92, flexGrow: 1, flexBasis: 92, maxWidth: 160, alignItems: 'center', justifyContent: 'space-between', gap: space[1], paddingVertical: space[2], paddingHorizontal: space[2], borderRadius: radius.md, backgroundColor: color.brandWash, boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
     pillTop: { alignItems: 'center', gap: 1 },
     pillFoot: { alignItems: 'center', gap: 1 },
     note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], alignSelf: 'stretch', padding: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.maybeTint },

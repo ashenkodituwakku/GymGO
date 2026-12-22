@@ -2,8 +2,9 @@
  * The paint a special accent puts on filled buttons, selected chips and the
  * tab bar: Rainbow's gradient, or Camo's pattern. Laid behind a control's
  * content, clipped to its corners (the control needs `overflow: 'hidden'`,
- * or pass `round`). With an ordinary accent it draws nothing, and the
- * control's own brand colour shows.
+ * or pass `round`). With an ordinary accent the control's own brand colour
+ * shows, with a little depth over it: it deepens towards its foot, under a
+ * fine line of light along the top. (The solid looks keep it flat.)
  *
  * Both are decoration on controls, never a stand-in for a photo or a gym.
  */
@@ -11,7 +12,7 @@
 import { useId, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
-import { type AccentPaint, backgroundImage, currentLook, currentPaint, glassLevel, NO_TOUCH } from '@/lib/theme';
+import { type AccentPaint, backgroundImage, currentLook, currentPaint, glassLevel, NO_TOUCH, solidSurfaces } from '@/lib/theme';
 import { oklchStops } from '@/lib/looks';
 
 /** Woodland blobs on a 90-point tile that repeats without seams showing much. */
@@ -58,7 +59,7 @@ export function BrandFill({
   const glassy = given === undefined && currentLook().glassCards === true && glassLevel() > 0;
   const layer = [NO_TOUCH, StyleSheet.absoluteFill, { opacity }, round !== undefined && { borderRadius: round, overflow: 'hidden' as const }];
   const shine = glassy ? <Shine /> : null;
-  if (!paint) return shine ? <View style={layer}>{shine}</View> : null;
+  if (!paint) return shine ? <View style={layer}>{shine}</View> : given === undefined && !solidSurfaces() ? <View style={[layer, styles.depth, round !== undefined && { borderRadius: round }]} /> : null;
   if (paint.kind === 'gradient') {
     return (
       <View style={layer}>
@@ -118,6 +119,11 @@ function Shine() {
 }
 
 const styles = StyleSheet.create({
+  // Only ever darker, but for the line of light, so white words on it read as well as before.
+  depth: {
+    ...backgroundImage('linear-gradient(180deg, rgba(20, 0, 90, 0) 0%, rgba(20, 0, 90, 0.05) 50%, rgba(20, 0, 90, 0.2) 100%)'),
+    boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.24), inset 0px 0px 0px 1px rgba(255, 255, 255, 0.05)',
+  },
   shade: { backgroundColor: 'rgba(0, 0, 0, 0.2)' },
   rim: { boxShadow: 'inset 0px 1px 0.5px rgba(255, 255, 255, 0.6), inset 0px -1px 0.5px rgba(255, 255, 255, 0.18)' },
 });

@@ -105,6 +105,7 @@ import { EXERCISES, exerciseById, exerciseName, ownExercises, setMeasure } from 
 import { FOLD_SHIFT, useSidebarUnfolded } from './Sidebar';
 import { LIMITED } from '@/lib/limited';
 import { FIELD_FRAME, NO_TOUCH, color, face, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
+import { backInPlace, stepsAside } from './finish';
 import { Glass, useGlassLevel } from './Glass';
 import { FINE_POINTER } from '@/lib/pointer';
 import { BrandFill } from './BrandFill';
@@ -178,6 +179,7 @@ let nextId = 1;
 export function GymPal() {
   const pathname = usePathname();
   const router = useRouter();
+  useEffect(backInPlace, [pathname]);
   const insets = useSafeAreaInsets();
   // How and on which side it waits, and the layout (Appearance).
   const { gymPalSide: side, gymPalLauncher: button, nav, foldOnMap } = useThemeChoice();
@@ -582,6 +584,8 @@ function Launcher({ pill, bottom, side, edge, onPress }: { pill: boolean; bottom
   const glass = pill && !solidSurfaces();
   return (
     <Animated.View
+      // On a phone it steps aside while you scroll down, so it's never over what you're reading.
+      {...(pill ? null : stepsAside())}
       entering={POP_IN}
       style={[pill ? styles.pill : styles.launcher, pill && !(glass && Platform.OS === 'web') && styles.pillShadow, side === 'left' ? { bottom, left: edge } : { bottom, right: edge }]}
     >

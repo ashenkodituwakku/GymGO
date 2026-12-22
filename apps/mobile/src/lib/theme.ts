@@ -1021,8 +1021,8 @@ function standardShadows(scheme: Scheme, level: number = GLASS_DEFAULT): typeof 
   const rim = `inset 0px 1px 0px rgba(255, 255, 255, ${(at * 0.9).toFixed(3)}), inset 0px 0px 0px 1px rgba(255, 255, 255, ${(at * 0.45).toFixed(3)})`;
   return {
     float: STANDARD_SHADOW.float,
-    card: { boxShadow: `0px 1px 2px rgba(0, 0, 0, 0.04), 0px 3px 10px rgba(0, 0, 0, 0.045), ${rim}` },
-    plate: { boxShadow: `0px 1px 2px rgba(0, 0, 0, 0.03), 0px 6px 18px rgba(20, 20, 50, ${(0.045 + at * 0.03).toFixed(3)}), ${rim}` },
+    card: { boxShadow: `0px 1px 1px rgba(16, 16, 40, 0.03), 0px 2px 4px rgba(16, 16, 40, 0.03), 0px 8px 20px -8px rgba(16, 16, 50, 0.1), ${rim}` },
+    plate: { boxShadow: `0px 1px 1px rgba(16, 16, 40, 0.025), 0px 2px 5px rgba(16, 16, 40, 0.03), 0px 16px 32px -14px rgba(16, 16, 60, ${(0.11 + at * 0.05).toFixed(3)}), ${rim}` },
   };
 }
 
@@ -1083,6 +1083,15 @@ export function shadowUnder(style: ViewStyle): ViewStyle {
     .map((part) => part.trim())
     .filter((part) => part && !part.startsWith('inset'));
   return outer.length ? { boxShadow: outer.join(', ') } : {};
+}
+
+/**
+ * What a button filled with the accent casts, in a browser: a little of its own colour, close under it. None in a solid
+ * look, or in dark, where it would glow.
+ */
+export function accentShadow(): ViewStyle {
+  if (Platform.OS !== 'web' || solidSurfaces() || current.scheme === 'dark') return {};
+  return { boxShadow: `0px 1px 2px rgba(10, 0, 50, 0.12), 0px 10px 22px -10px ${alpha(color.brandFill, 0.6)}` };
 }
 
 /**

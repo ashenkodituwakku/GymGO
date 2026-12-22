@@ -67,7 +67,7 @@ export function startingY(memory: ScrollPlace | null): number {
 }
 
 /** How a screen comes in: a tab, or a page of the stack. */
-export type ScreenKind = 'tab' | 'page';
+export type ScreenKind = 'tab' | 'page' | 'sheet';
 
 /** What had focus as a screen was drawn again, by its role and name, to find what replaces it. A browser only. */
 type FocusMark = { role: string | null; label: string | null; placeholder: string | null; text: string };
@@ -139,22 +139,33 @@ export function Redrawn({ children, kind = 'page', focused, inView = true }: { c
  * points), over how long. Small distances: the screen glides into place, it
  * doesn't fly in.
  */
-type Motion = { opacity: number; y: number; duration: number };
+type Motion = { opacity: number; y: number; x?: number; scale?: number; duration: number };
 /**
  * A tab you switch to: the most frequent move in the app, so the least
  * motion, a quick fade and no lift (the more often something's done, the
  * less it should animate).
  */
-const TAB: Motion = { opacity: 0.4, y: 0, duration: 160 };
-/** A page opening, in a browser: under 300ms, as UI motion should be. */
-const PAGE: Motion = { opacity: 0, y: 10, duration: 280 };
-/** A page you come back to, in a browser: it waited out of sight a little dimmed. */
-const BACK: Motion = { opacity: 0.6, y: 0, duration: 200 };
+const TAB: Motion = { opacity: 0.2, y: 0, duration: 200 };
+/**
+ * A page opening, in a browser: from the side you're heading to, as a phone's
+ * does, gliding the last of the way in; and from the other side, the page you
+ * come back to, so which way you went can be felt. A wide window, where a
+ * page is a column in the middle, rises instead. Long and soft at the end:
+ * most of the way there in the first 150ms, so it never feels waited for.
+ */
+const PAGE: Motion = { opacity: 0, y: 0, x: 44, duration: 420 };
+const BACK: Motion = { opacity: 0.35, y: 0, x: -28, duration: 380 };
+const PAGE_WIDE: Motion = { opacity: 0, y: 16, duration: 380 };
+const BACK_WIDE: Motion = { opacity: 0.5, y: 0, scale: 0.992, duration: 300 };
+/** A sheet's page (Pro, Compare, a card): up from below, coming to its full size. */
+const SHEET: Motion = { opacity: 0, y: 56, scale: 0.975, duration: 440 };
+const phoneWide = () => typeof window !== 'undefined' && window.innerWidth < 600;
+const GLIDE_IN = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 function ScreenIn({ kind, focused, children }: { kind: ScreenKind; focused: boolean; children: ReactNode }) {
   if (Platform.OS === 'web') return <ScreenInBrowser kind={kind} focused={focused}>{children}</ScreenInBrowser>;
   // A phone's stack slides its pages in itself.
-  if (kind === 'page') return <>{children}</>;
+  if (kind !== 'tab') return <>{children}</>;
   return <TabIn focused={focused}>{children}</TabIn>;
 }
 
@@ -182,16 +193,17 @@ function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focuse
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || motionReducedHere()) return;
     arriving.current = element.animate(
       [
-        { opacity: motion.opacity, transform: `translateY(${motion.y}px)` },
-        { opacity: 1, transform: 'translateY(0)' },
+        { opacity: motion.opacity, transform: `translate(${motion.x ?? 0}px, ${motion.y}px) scale(${motion.scale ?? 1})` },
+        { opacity: 1, transform: 'translate(0, 0) scale(1)' },
       ],
-      { duration: motion.duration, easing: EASE_SCREEN_CSS },
+      { duration: motion.duration, easing: motion === TAB ? EASE_SCREEN_CSS : GLIDE_IN },
     );
   }, []);
 
   // Opening, and a tab switched to: before the first frame is painted, so it never flashes up first.
   useLayoutEffect(() => {
-    if (kind === 'page') play(PAGE);
+    if (kind === 'sheet') play(SHEET);
+    else if (kind === 'page') play(phoneWide() ? PAGE : PAGE_WIDE);
     else if (focused) play(TAB);
   }, [kind, focused, play]);
 
@@ -199,7 +211,7 @@ function ScreenInBrowser({ kind, focused, children }: { kind: ScreenKind; focuse
   // A tab switched to has just played its own arrival, which cleared the dimming.
   useFocusEffect(
     useCallback(() => {
-      if (dimmed.current) play(BACK);
+      if (dimmed.current) play(phoneWide() ? BACK : BACK_WIDE);
       // Left for a page over it, or another tab: it waits dimmed, out of sight, so it doesn't flash bright on the way back.
       return () => {
         const element = ref.current as unknown as HTMLElement | null;

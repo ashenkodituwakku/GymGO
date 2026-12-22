@@ -395,12 +395,12 @@ function ThemedStack() {
             // redraw their own screens (app/(tabs)/_layout.tsx), so the tab
             // you're on stays chosen.
             // Every page's content keeps clear of a docked sidebar (the tabs do it per tab).
-        screenLayout={({ route, children }) =>
+        screenLayout={({ route, options, children }) =>
           route.name === '(tabs)' ? (
             children
           ) : (
             <ClearOfSidebar>
-              <Redrawn>{children}</Redrawn>
+              <Redrawn kind={options.presentation === 'modal' ? 'sheet' : 'page'}>{children}</Redrawn>
             </ClearOfSidebar>
           )
         }
@@ -409,6 +409,8 @@ function ThemedStack() {
               headerTintColor: color.brand,
               headerTitleStyle: { ...face('semibold'), color: color.label },
               headerStyle: { backgroundColor: color.background },
+              // In a browser the page runs on under its bar, which has no ground of its own: PageScroll fades the page out beneath it.
+              ...(Platform.OS === 'web' ? { headerTransparent: true, headerShadowVisible: false, headerStyle: { backgroundColor: 'transparent' } } : null),
               contentStyle: { backgroundColor: color.groupedBackground },
               // A browser: a capsule naming the page behind (components/WebBack.tsx).
               ...(Platform.OS === 'web'
@@ -446,7 +448,7 @@ function ThemedStack() {
                   headerShown: true,
                   title: '',
                   // iOS: the header is frosted glass over the photo, as in Maps.
-                  headerTransparent: Platform.OS === 'ios',
+                  headerTransparent: Platform.OS !== 'android',
                   headerBlurEffect: dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight',
                   headerShadowVisible: false,
                 }}
@@ -502,7 +504,8 @@ function ThemedStack() {
               <Stack.Screen name="moderation" options={{ headerShown: true, title: 'Moderation' }} />
               <Stack.Screen name="progress/[exercise]" options={{ headerShown: true, title: '' }} />
               <Stack.Screen name="pro" options={{ ...MODAL, headerShown: true, title: 'GymGO Pro' }} />
-              <Stack.Screen name="country" options={{ ...MODAL, headerShown: true, title: '' }} />
+              {/* Its list isn't a PageScroll, so its bar keeps to its own row. */}
+              <Stack.Screen name="country" options={{ ...MODAL, headerShown: true, title: '', headerTransparent: false, headerStyle: { backgroundColor: color.groupedBackground } }} />
               <Stack.Screen name="appearance" options={{ headerShown: true, title: 'Appearance' }} />
               <Stack.Screen name="reminders" options={{ headerShown: true, title: 'Reminders' }} />
               <Stack.Screen name="workout-settings" options={{ headerShown: true, title: 'Workout settings' }} />

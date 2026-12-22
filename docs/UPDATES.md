@@ -9,9 +9,42 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 355 · The wide pages undone; a sleeker finish and better motion
+
+*22 Dec 2026 · `a07af27`, `HASH`*
+
+You said the widened pages looked bad and to put them back, then to work on the look and the animations so GymGO feels sleeker and more premium.
+
+**Put back.** Every page widened in Updates 353 and 354 is one column again: Home, Profile, a gym's page, Progress, Exercises, Templates, the calendar, medals, the monthly report and Training programme. The logo, the faster training pages and the smaller fixes from those updates stay.
+
+**The finish.**
+
+1. **No more white bar.** The bar at the top of every page was a solid slab with a line under it. The page now runs up behind it, and fades out softly beneath the title as you scroll.
+2. **Buttons with depth.** Filled buttons deepen towards the bottom under a fine line of light, with a little of their own colour beneath them. Quieter ones are a faint wash in a fine outline, in place of a flat purple slab.
+3. **Build a workout** on Home has a soft light drifting through it, which comes to rest.
+4. **Cards** sit on softer, deeper shadows, and Home's search is a clean white bar.
+
+**The motion.**
+
+1. **Pages glide.** On a phone a page comes in from the side you're heading to, and going back brings the last one in from the other. Pro, Compare and the like rise from below.
+2. **Cards come up as you scroll**, following your finger.
+3. **GymPal steps aside** while you scroll down a page, so it's no longer over what you're reading, and comes back when you scroll up.
+4. **Your weeks** on Progress fill in a column at a time.
+
+It's all in the browser version; the phone apps keep their own page slides, and get the buttons, quieter buttons and search. With Reduce Motion everything keeps still. The solid looks keep flat buttons, as before.
+
+- Checked:
+  - app tests, typecheck and lint;
+  - 20 screens on a phone's size in light or dark, a workout under way, and three on a computer; no accessibility faults on the 11 checked;
+  - scrolling on a phone slowed four times: the new motion adds about a fifth of a millisecond a frame;
+  - the limited site's first visit; the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone. An older iPhone or Firefox shows cards in place, without the rise.
+
 ## Update 354 · Wide pages for the rest of training
 
 *22 Dec 2026 · `44f0eab`*
+
+(You didn't like the wide pages: undone in Update 355.)
 
 You asked for more work on the look. On a computer, the training pages were still one narrow column, so they use the window now too. Phones are as they were.
 
@@ -39,7 +72,7 @@ You said the silver rotating logo looked off in places, and asked for the whole 
 3. **Hold to begin** draws you in through the G, and back out if you let go.
 4. The globe on a light page was grey at night; it's a clean blue. In the welcome it's always daytime where you train.
 
-**On a computer.** Home, Profile and a gym's page were one phone-width column with the sides empty. On a wide window they're two columns: on Home, gyms and your workout on the left with your week, the weather and cities beside them; on Profile, your training beside your settings; a gym's page shows whether you can go and what it costs beside its address, prices and hours, with far less scrolling. Your own order on Home is kept, and phones are as they were.
+**On a computer** (undone in Update 355)**.** Home, Profile and a gym's page were one phone-width column with the sides empty. On a wide window they're two columns: on Home, gyms and your workout on the left with your week, the weather and cities beside them; on Profile, your training beside your settings; a gym's page shows whether you can go and what it costs beside its address, prices and hours, with far less scrolling. Your own order on Home is kept, and phones are as they were.
 
 **Faster.**
 

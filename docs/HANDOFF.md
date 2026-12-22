@@ -118,17 +118,19 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
-- **Wide training pages** (22 Dec, Update 354). components/Columns.tsx:
-  `Halves` (two halves of a page; `stay` holds the first still), `Pairs`
-  (cards two to a row, read across) and `useWideContent` (last in a page's
-  content style). Progress keeps its phone order by naming its parts.
-  edgeFade.web.ts follows the scroll in CSS (`animation-timeline`).
+- **Finish and motion** (22 Dec, Update 355). The owner disliked two-column
+  pages on a computer ("hella ugly"): keep every page one column.
+  components/finish.web.ts is the browser's CSS motion: `rises` (cards, on
+  PageScroll and TabScreen), `wave`, `lit`, `stepsAside` (GymPal's button,
+  by `data-gg-away` on html). The web header is transparent (app/_layout.tsx)
+  and PageScroll makes room for it and fades the page out under it; a page
+  that isn't a PageScroll needs `headerTransparent: false`, as country has.
+  Page transitions are in Redrawn.tsx; BrandFill gives filled controls their
+  depth; theme.ts `accentShadow`. edgeFade.web.ts follows the scroll in CSS.
 - **The logo in 3D, wide layouts, the log's copy** (22 Dec, Update 353).
   lib/solid/mark.ts builds the logo from arcs and lines; its satin and the
   ribbon's folds are in view.ts's shader (`RIBBON`, `Look.fold`), its colours
-  in storyLook.ts. Never show it from behind (`MARK_TURN`). components/
-  Columns.tsx gives a wide window two columns (Home's `WIDE_WIDGETS`,
-  Profile, PlaceCard's `columns`). lib/trainingCopy.ts keeps the training log
+  in storyLook.ts. Never show it from behind (`MARK_TURN`). lib/trainingCopy.ts keeps the training log
   on the device for lib/useTraining.ts; lib/session.ts `storeToken(null)`
   deletes it. The Privacy Policy says so in two places (approved 22 Dec;
   LEGAL_UPDATED moved, LEGAL_VERSION not, so nobody agrees again).

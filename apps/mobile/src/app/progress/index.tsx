@@ -739,7 +739,7 @@ const styles = themed(() => StyleSheet.create({
   stats: { flexDirection: 'row', borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: space[3] },
   statDivider: { width: StyleSheet.hairlineWidth, marginVertical: space[3], backgroundColor: color.separator },
-  freeze: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.brandTint },
+  freeze: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.brandWash, boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
   problem: { gap: space[2] },
   section: { marginTop: space[3], marginLeft: space[4] },
   days: { gap: space[4] },

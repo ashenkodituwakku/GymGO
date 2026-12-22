@@ -26,14 +26,16 @@
  */
 
 import { forwardRef, useCallback, useContext, useRef, type ForwardedRef } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type ScrollViewInstance } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { ScrollMemory, startingY } from '@/components/Redrawn';
 import { useOverhang, useScreenBottom, type Measurable } from '@/lib/layout';
 import { GYMPAL_REACH } from '@/lib/gymPalSize';
 import { useThemeChoice } from '@/lib/themePrefs';
-import { ambientGlow, color } from '@/lib/theme';
+import { NO_TOUCH, ambientGlow, backgroundImage, color } from '@/lib/theme';
 import { useClearOfFloaters } from '@/lib/clearOfFloaters';
 import { useActiveSessionName } from '@/lib/activeSession';
+import { rises } from './finish';
 import { usePageGroundDrawn } from './pageGround';
 
 /** GymPal's button on a page, however tall it is (lib/gymPalSize.ts), and a little air over it. */
@@ -61,6 +63,13 @@ export const PageScroll = forwardRef(function PageScroll(
   const memory = useContext(ScrollMemory);
   const groundDrawn = usePageGroundDrawn();
   const node = useRef<ScrollViewInstance | null>(null);
+  // In a browser the page's bar lies over its top (app/_layout.tsx headerTransparent): room for it, and the page's own
+  // colour fading in under it once something scrolls there.
+  const shown = useContext(HeaderShownContext);
+  const barHeight = useContext(HeaderHeightContext) ?? 0;
+  const bar = Platform.OS === 'web' && shown ? barHeight : 0;
+  const veil = useRef<ViewInstance>(null);
+  const under = useRef(false);
   // Only the first time the content is laid out: back to where the page was before a redraw.
   const placed = useRef(false);
   const setRef = useCallback(
@@ -81,7 +90,8 @@ export const PageScroll = forwardRef(function PageScroll(
         keyboardShouldPersistTaps="handled"
         {...props}
         // The page's own style (its colour, its size) is on the view around it.
-        style={styles.inner}
+        style={[styles.inner, bar > 0 && ({ scrollPaddingTop: bar } as object)]}
+        {...rises()}
         ref={setRef}
         onLayout={(event: LayoutChangeEvent) => {
           measure();
@@ -89,7 +99,13 @@ export const PageScroll = forwardRef(function PageScroll(
         }}
         scrollEventThrottle={scrollEventThrottle ?? 32}
         onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
-          if (memory) memory.y = event.nativeEvent.contentOffset.y;
+          const { y } = event.nativeEvent.contentOffset;
+          if (memory) memory.y = y;
+          if (bar > 0 && y > 4 !== under.current) {
+            under.current = y > 4;
+            const element = veil.current as unknown as HTMLElement | null;
+            if (element?.style) element.style.opacity = under.current ? '1' : '0';
+          }
           onScroll?.(event);
         }}
         onContentSizeChange={(width: number, height: number) => {
@@ -101,13 +117,26 @@ export const PageScroll = forwardRef(function PageScroll(
           }
           onContentSizeChange?.(width, height);
         }}
-        contentContainerStyle={[contentContainerStyle, { paddingBottom: screenBottom + overhang + extraBottom }]}
+        contentContainerStyle={[contentContainerStyle, bar > 0 && { paddingTop: bar + topPadding(contentContainerStyle) }, { paddingBottom: screenBottom + overhang + extraBottom }]}
         // The scroll bar stops where the screen does, not below it.
         scrollIndicatorInsets={overhang > 0 ? { bottom: overhang } : undefined}
       />
+      {bar > 0 && <View ref={veil} aria-hidden style={[NO_TOUCH, styles.veil, { height: bar + VEIL_FADE }, veilFill(), VEIL_MOVES]} />}
     </View>
   );
 });
+
+/** How far under the bar the page takes to fade back in. */
+const VEIL_FADE = 18;
+const VEIL_MOVES = { opacity: 0, transitionProperty: 'opacity', transitionDuration: '220ms' } as object;
+const veilFill = () => backgroundImage(`linear-gradient(180deg, ${color.groupedBackground} 0%, ${color.groupedBackground} calc(100% - ${VEIL_FADE + 10}px), transparent 100%)`);
+
+/** The room a page leaves at its top. */
+function topPadding(style: ScrollViewProps['contentContainerStyle']): number {
+  const flat = StyleSheet.flatten(style);
+  const room = flat?.paddingTop ?? flat?.paddingVertical ?? flat?.padding ?? 0;
+  return typeof room === 'number' ? room : 0;
+}
 
 /** The page's style, without the plain ground colour, when the ground is drawn behind it already (a colour of its own stays). */
 function clearOfGround(style: ScrollViewProps['style']): ScrollViewProps['style'] {
@@ -117,5 +146,6 @@ function clearOfGround(style: ScrollViewProps['style']): ScrollViewProps['style'
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  veil: { position: 'absolute', top: 0, left: 0, right: 0 },
   inner: { flex: 1, backgroundColor: 'transparent' },
 });

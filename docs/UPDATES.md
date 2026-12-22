@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 353 · The logo done right in 3D, a real layout for computers, faster pages
 
-*22 Dec 2026 · `5b367ec`*
+*22 Dec 2026 · `5b367ec`, `bc05d72`*
 
 You said the silver rotating logo looked off in places, and asked for the whole look and speed of GymGO to be gone over.
 

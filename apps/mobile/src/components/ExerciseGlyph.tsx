@@ -31,7 +31,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { GLYPH_SIZE, exerciseFrames, exerciseMoves, exerciseTempo, type Pt, type Shape, type Tempo, type Tone } from '@/lib/exerciseGlyphs';
+import { GLYPH_SIZE, REP_TIMES, exerciseFrames, exerciseMoves, exerciseTempo, type Pt, type Shape, type Tone } from '@/lib/exerciseGlyphs';
 import { alpha } from '@/lib/looks';
 import { NO_TOUCH, color, currentTheme, radius } from '@/lib/theme';
 import { useGlassRedraw } from './Redrawn';
@@ -39,20 +39,6 @@ import { useGlassRedraw } from './Redrawn';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/**
- * Each tempo's rep, as [there, beat, back, beat] in milliseconds, frame 0
- * to the rep's other end and home. A lift: up in 0.8 s, a beat at the top,
- * down in 1.3 s, a breath. Lowering first: down slowly, a beat at the
- * bottom, up quicker. A run, a row or a twist goes there and back with no
- * stops; a ride turns one way, evenly, for good; a hold only breathes.
- */
-const TEMPO: Record<Tempo, readonly [number, number, number, number]> = {
-  lift: [820, 300, 1300, 520],
-  lower: [1300, 260, 820, 560],
-  cycle: [640, 0, 640, 0],
-  spin: [1250, 0, 0, 0],
-  hold: [1700, 0, 1700, 0],
-};
 /** A rep's pull: smooth to start, smooth to stop, and quickest through the middle. */
 const STRONG = Easing.bezier(0.42, 0, 0.3, 1);
 /** A run's or a breath's: as even as a swing. */
@@ -212,7 +198,7 @@ function Moving({ exerciseId, paint, delay, reps }: { exerciseId: string; paint:
   const progress = useSharedValue(0);
   const tempo = exerciseTempo(exerciseId);
   useEffect(() => {
-    const [there, top, back, rest] = TEMPO[tempo];
+    const [there, top, back, rest] = REP_TIMES[tempo];
     const easing = tempo === 'cycle' || tempo === 'hold' ? SWING : STRONG;
     // Each rep ends back at the first pose, so a set number of them rests there.
     const one =

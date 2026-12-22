@@ -1,0 +1,159 @@
+/**
+ * Draws GymGO's athlete (lib/solid/athlete.ts) in a 3D view: its skin carried
+ * by its bones on the graphics chip, in one soft studio light, with the
+ * muscles a move works glowing through it, brighter as they shorten.
+ *
+ * The bones come as dual quaternions rather than matrices: blended at a
+ * joint they turn without pinching it in, so a deep squat keeps its knees.
+ */
+
+import { BODY_STRIDE, BONES, HEM, LIT, type Body } from '@/lib/solid/athlete';
+import type { Mat4, Vec3 } from '@/lib/solid/matrix';
+import { SHADE, program, type Guest, type Look } from './view';
+
+const VS = `#version 300 es
+layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec2 over; layout(location=3) in vec3 bones; layout(location=4) in vec3 shares;
+uniform mat4 seen, lit; uniform vec4 turn[${BONES.length}], shift[${BONES.length}]; uniform float glow[${LIT.length + 1}];
+out vec3 vPlace, vFacing, vRest; out vec4 vLit; out float vGlow;
+void main() {
+  ivec3 b = ivec3(bones + 0.5);
+  vec4 q0 = turn[b.x], q1 = turn[b.y], q2 = turn[b.z];
+  float s1 = dot(q0, q1) < 0.0 ? -shares.y : shares.y, s2 = dot(q0, q2) < 0.0 ? -shares.z : shares.z;
+  vec4 r = q0 * shares.x + q1 * s1 + q2 * s2;
+  vec4 d = shift[b.x] * shares.x + shift[b.y] * s1 + shift[b.z] * s2;
+  float n = length(r); r /= n; d /= n;
+  vec3 p = place + 2.0 * cross(r.xyz, cross(r.xyz, place) + r.w * place);
+  p += 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
+  vPlace = p; vFacing = facing + 2.0 * cross(r.xyz, cross(r.xyz, facing) + r.w * facing);
+  vRest = place; vGlow = glow[int(over.x + 0.5)] * over.y;
+  vLit = lit * vec4(p, 1.0); gl_Position = seen * vec4(p, 1.0);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec3 vPlace, vFacing, vRest; in vec4 vLit; in float vGlow;
+uniform vec3 eye, sun, skin, cloth, shoe, sole, hot, rim; uniform float key;
+out vec4 result;
+${SHADE}
+void main() {
+  vec3 n = normalize(vFacing), v = normalize(eye - vPlace);
+  float lean = max(dot(n, v), 0.0);
+  // Its clothes are cut from the resting body, point by point, so their edges are clean however it bends.
+  float waist = ${HEM.waist.toFixed(4)} + vRest.z * 0.12, middle = step(abs(vRest.x), ${HEM.wide.toFixed(3)});
+  float px = max(fwidth(vRest.y), 0.0004);
+  float shorts = middle * smoothstep(-px, px, waist - vRest.y) * smoothstep(-px, px, vRest.y - ${HEM.leg.toFixed(4)});
+  float shoes = smoothstep(-px, px, ${HEM.shoe.toFixed(4)} + clamp(0.022 - vRest.z * 0.34, 0.0, 0.03) - vRest.y);
+  float soles = smoothstep(-px, px, ${HEM.sole.toFixed(4)} - vRest.y);
+  // A band at the waist, and a fine line round each leg.
+  float band = middle * (smoothstep(-px, px, waist - vRest.y) - smoothstep(-px, px, waist - 0.017 - vRest.y));
+  vec3 paint = mix(skin, cloth, shorts);
+  paint = mix(paint, cloth * 1.9 + 0.02, band);
+  paint = mix(paint, mix(shoe, sole, soles), shoes);
+  float slope = 1.0 - max(dot(n, sun), 0.0);
+  float shade = lightAt(vLit, slope);
+  // One big soft light, wrapped round it, a cool fill from the other side, and a little from the ground.
+  float wrap = clamp((dot(n, sun) + 0.35) / 1.35, 0.0, 1.0);
+  float lamp = wrap * wrap * mix(0.45, 1.0, shade);
+  float fill = clamp(dot(n, normalize(vec3(-0.7, 0.25, 0.4))) * 0.5 + 0.5, 0.0, 1.0);
+  vec3 light = paint * (0.2 + 0.86 * key * lamp + 0.24 * fill * vec3(0.86, 0.88, 1.12) + 0.1 * (0.5 - 0.5 * n.y));
+  vec3 h = normalize(sun + v);
+  light += (pow(max(dot(n, h), 0.0), 26.0) * 0.16 + pow(max(dot(n, h), 0.0), 90.0) * 0.14) * shade;
+  float edge = pow(1.0 - lean, 3.2);
+  light += edge * rim;
+  // A working muscle, lit from within: its colour takes the skin's place, brightest where it faces you.
+  vec3 burn = hot * (0.5 + 0.62 * lean) * (0.7 + 0.5 * lamp) + hot * edge * 0.6;
+  light = mix(light, burn, clamp(vGlow, 0.0, 1.0));
+  light = light / (1.0 + max(light - 0.82, 0.0) * 0.7);
+  result = vec4(pow(clamp(light, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+}`;
+
+const DEPTH = `#version 300 es
+precision mediump float; out vec4 result; void main() { result = vec4(1.0); }`;
+
+export interface AthletePaint {
+  skin: Vec3;
+  cloth: Vec3;
+  shoe: Vec3;
+  sole: Vec3;
+  /** A working muscle. */
+  hot: Vec3;
+  /** Light catching its outline. */
+  rim: Vec3;
+}
+
+export class AthleteView implements Guest {
+  private body: WebGLProgram;
+  private dark: WebGLProgram;
+  private array: WebGLVertexArrayObject;
+  private count: number;
+  private where = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
+  /** Each bone's turn and shift (a dual quaternion), 4 numbers each. */
+  turn: Float32Array<ArrayBuffer> = new Float32Array(BONES.length * 4);
+  shift: Float32Array<ArrayBuffer> = new Float32Array(BONES.length * 4);
+  /** How brightly each muscle glows, 0 to 1; the first is none of them. */
+  glow = new Float32Array(LIT.length + 1);
+
+  constructor(
+    private gl: WebGL2RenderingContext,
+    skin: Body,
+    public paint: AthletePaint,
+  ) {
+    this.body = program(gl, VS, FS);
+    this.dark = program(gl, VS, DEPTH);
+    this.array = gl.createVertexArray()!;
+    gl.bindVertexArray(this.array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, skin.points, gl.STATIC_DRAW);
+    [3, 3, 2, 3, 3].reduce((from, size, at) => {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, BODY_STRIDE * 4, from * 4);
+      return from + size;
+    }, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, skin.index, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    this.count = skin.index.length;
+    for (let bone = 0; bone < BONES.length; bone += 1) this.turn[bone * 4 + 3] = 1;
+  }
+
+  private at(of: WebGLProgram, name: string): WebGLUniformLocation | null {
+    let names = this.where.get(of);
+    if (!names) this.where.set(of, (names = new Map()));
+    if (!names.has(name)) names.set(name, this.gl.getUniformLocation(of, name));
+    return names.get(name)!;
+  }
+
+  private pose(of: WebGLProgram, seen: Mat4, lit: Mat4): void {
+    const { gl } = this;
+    gl.useProgram(of);
+    gl.uniformMatrix4fv(this.at(of, 'seen'), false, seen);
+    gl.uniformMatrix4fv(this.at(of, 'lit'), false, lit);
+    gl.uniform4fv(this.at(of, 'turn'), this.turn);
+    gl.uniform4fv(this.at(of, 'shift'), this.shift);
+    gl.uniform1fv(this.at(of, 'glow'), this.glow);
+  }
+
+  private skin(): void {
+    const { gl } = this;
+    gl.bindVertexArray(this.array);
+    gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0);
+  }
+
+  shadow(lit: Mat4): void {
+    this.pose(this.dark, lit, lit);
+    this.skin();
+  }
+
+  draw({ seen, lit, eye, sun, look }: { seen: Mat4; lit: Mat4; eye: Vec3; sun: Vec3; look: Look }): void {
+    const { gl, body, paint } = this;
+    this.pose(body, seen, lit);
+    const three = (name: string, value: Vec3) => gl.uniform3f(this.at(body, name), value[0], value[1], value[2]);
+    three('eye', eye);
+    three('sun', sun);
+    for (const name of ['skin', 'cloth', 'shoe', 'sole', 'hot', 'rim'] as const) three(name, paint[name]);
+    gl.uniform1f(this.at(body, 'key'), look.key);
+    gl.uniform1f(this.at(body, 'soft'), 0.0026);
+    gl.uniform1i(this.at(body, 'shadows'), 0);
+    this.skin();
+  }
+}

@@ -35,6 +35,8 @@ export interface Part {
   offset: Vec3;
   /** 1 when left out. */
   size?: number;
+  /** Turned, moved and stretched by this first. */
+  own?: Mat4;
 }
 
 /** Words painted flat on something: their middle, and the two directions they run in. */
@@ -68,24 +70,26 @@ export interface Look {
   fold?: Vec3;
   /** Which way the main light is, when it isn't over your left shoulder (the sun, on the globe). */
   towards?: Vec3;
+  /** Or a light that comes round with you as you turn it: how far to your right it stands, in radians. */
+  beside?: number;
 }
 
 const LIGHT: Vec3 = [0.42, 0.78, 0.46];
 
 const SHAPE_VS = `#version 300 es
 layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec3 paint; layout(location=3) in vec2 more;
-uniform mat4 seen, lit; uniform vec3 offset; uniform float rise, size;
+uniform mat4 seen, lit, own; uniform vec3 offset; uniform float rise, size;
 out vec3 vPlace, vFacing, vPaint; out vec4 vLit; out float vMetal; out vec2 vOwn;
 void main() {
   float t = clamp(rise * 1.7 - more.y, 0.0, 0.7) / 0.7;
   float grown = more.y > 0.0 ? 1.0 - pow(1.0 - t, 3.0) : 1.0;
-  vec3 p = vec3(place.x, place.y * grown, place.z) * size + offset;
-  vOwn = place.xy; vPlace = p; vFacing = facing; vPaint = paint; vMetal = more.x;
+  vec3 p = (own * vec4(vec3(place.x, place.y * grown, place.z) * size, 1.0)).xyz + offset;
+  vOwn = place.xy; vPlace = p; vFacing = mat3(own) * facing; vPaint = paint; vMetal = more.x;
   vLit = lit * vec4(p, 1.0);
   gl_Position = seen * vec4(p, 1.0);
 }`;
 
-const SHADE = `
+export const SHADE = `
 uniform highp sampler2DShadow shadows; uniform float soft;
 float lightAt(vec4 at, float slope) {
   vec3 s = at.xyz / at.w * 0.5 + 0.5;
@@ -167,7 +171,7 @@ void main() { vUv = uv; vec4 p = seen * vec4(place * size + offset, 1.0); p.z -=
 const SIGN_FS = `#version 300 es
 precision mediump float; in vec2 vUv; uniform sampler2D words; out vec4 result; void main() { result = texture(words, vUv); }`;
 
-function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
+export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
   const made = gl.createProgram()!;
   for (const [kind, source] of [
     [gl.VERTEX_SHADER, vertex],
@@ -186,6 +190,13 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): 
   return made;
 }
 
+/** Something drawn with a shader of its own (athleteView.ts): once for the light, once for the picture. Shadows are texture 0. */
+export interface Guest {
+  shadow(lit: Mat4): void;
+  draw(from: { seen: Mat4; lit: Mat4; eye: Vec3; sun: Vec3; look: Look }): void;
+}
+
+const AS_IT_IS = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const SHADOW_SIZE = 1536;
 
 interface Kept {
@@ -228,6 +239,12 @@ export class SolidView {
   onTap: ((from: Vec3, direction: Vec3, at: { x: number; y: number }) => void) | null = null;
   /** Where what it looks at sits in the picture: across and up from its middle, as shares of half its width and height. */
   shift: readonly [number, number] = [0, 0];
+  /** Something with a shader of its own, drawn in the scene and its shadows (athleteView.ts). */
+  guest: Guest | null = null;
+  /** The canvas's own context, for a guest. */
+  context(): WebGL2RenderingContext {
+    return this.gl;
+  }
   /** After each picture drawn: for what's laid over it (a day's label following its tower). */
   onDrawn: (() => void) | null = null;
 
@@ -561,6 +578,7 @@ export class SolidView {
       if (!kept) continue;
       gl.uniform3f(this.at(of, 'offset'), ...(part.offset as [number, number, number]));
       gl.uniform1f(this.at(of, 'size'), part.size ?? 1);
+      gl.uniformMatrix4fv(this.at(of, 'own'), false, part.own ?? AS_IT_IS);
       gl.bindVertexArray(kept.array);
       gl.drawArrays(gl.TRIANGLES, 0, kept.corners);
     }
@@ -577,7 +595,7 @@ export class SolidView {
       canvas.height = h;
     }
     const { eye, seen } = this.matrix();
-    const towards = look.towards ?? LIGHT;
+    const towards: Vec3 = look.beside !== undefined ? [Math.sin(this.yaw + look.beside), 1.1, Math.cos(this.yaw + look.beside)] : (look.towards ?? LIGHT);
     const length = Math.hypot(...towards);
     const sunAt = scene.middle.map((value, k) => value + (towards[k]! / length) * scene.reach * 2) as unknown as Vec3;
     const lit = multiply(orthographic(scene.reach, scene.reach * 0.4, scene.reach * 4), lookAt(sunAt, scene.middle));
@@ -593,6 +611,7 @@ export class SolidView {
     gl.uniformMatrix4fv(this.at(this.depth, 'seen'), false, lit);
     gl.uniformMatrix4fv(this.at(this.depth, 'lit'), false, lit);
     this.shapes(this.depth);
+    this.guest?.shadow(lit);
 
     // Then the scene.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -615,6 +634,7 @@ export class SolidView {
     gl.uniform1f(this.at(this.shape, 'soft'), 0.0028);
     gl.uniform1i(this.at(this.shape, 'shadows'), 0);
     this.shapes(this.shape);
+    this.guest?.draw({ seen, lit, eye, sun: [towards[0] / length, towards[1] / length, towards[2] / length], look });
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

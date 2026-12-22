@@ -277,8 +277,12 @@ function torsoShape(j: Joints): Shape {
   };
 }
 
+/** The joints of the figure last drawn, for the solid athlete (lib/solid/moves.ts). */
+let drawn: Joints | null = null;
+
 /** The figure: far leg and arm (fainter, side on), torso, near leg and arm, head. */
 function figure(j: Joints): Shape[] {
+  drawn = j;
   const far: Tone = j.front ? 'ink' : 'far';
   const shapes: Shape[] = [];
   if (j.knee2 && j.foot2 && j.toe2 && j.heel2) shapes.push(...legShapes(j.hipL, j.knee2, j.foot2, j.heel2, j.toe2, far));
@@ -421,7 +425,8 @@ function squat(kind: 'back' | 'front' | 'smith' | 'body' | 'goblet' | 'hack' | '
     shapes.push({ k: 'box', c: [seat[0] - 1, seat[1] + 6.2], w: 11, h: 9, r: 1.2, a: 0, tone: 'frame' });
   }
   if (kind === 'hack') {
-    const base = at(j.hip, trunk - 90, 3.2);
+    // Its pad, behind the back.
+    const base = at(j.hip, trunk + 90, 3.2);
     shapes.push({ k: 'line', pts: [at(base, trunk, -3), at(base, trunk, 15)], w: 3, tone: 'frame' });
     shapes.push({ k: 'line', pts: [[6, 44], at(base, trunk, -3)], w: 1.6, tone: 'frame' });
   }
@@ -940,7 +945,7 @@ const DRAW: Record<string, Draw> = {
     const hipL: Pt = [hip[0] - 2.4, hip[1]];
     const footR: Pt = [35, 42.6];
     const footL: Pt = [13, 42.6];
-    const j = pose({ hip, torso: 180, front: true, arm: [4, 0], arm2: [-4, 0], leg: reachFor(hipR, footR, BODY.thigh, BODY.shin, -1), leg2: reachFor(hipL, footL, BODY.thigh, BODY.shin, 1) });
+    const j = pose({ hip, torso: 180, front: true, arm: [4, 0], arm2: [-4, 0], leg: reachFor(hipR, footR, BODY.thigh, BODY.shin, 1), leg2: reachFor(hipL, footL, BODY.thigh, BODY.shin, -1) });
     return [...figure(j), ...barbell([24, j.hand[1] + 0.8], 17), floor(4, 44)];
   },
   'box-squat': () => squat('box'),
@@ -1171,6 +1176,21 @@ export function exerciseTempo(given: string): Tempo {
   return LOWER_FIRST.includes(exerciseId) ? 'lower' : 'lift';
 }
 
+/**
+ * Each tempo's rep, as [there, beat, back, beat] in milliseconds, frame 0
+ * to the rep's other end and home. A lift: up in 0.8 s, a beat at the top,
+ * down in 1.3 s, a breath. Lowering first: down slowly, a beat at the
+ * bottom, up quicker. A run, a row or a twist goes there and back with no
+ * stops; a ride turns one way, evenly, for good; a hold only breathes.
+ */
+export const REP_TIMES: Record<Tempo, readonly [number, number, number, number]> = {
+  lift: [820, 300, 1300, 520],
+  lower: [1300, 260, 820, 560],
+  cycle: [640, 0, 640, 0],
+  spin: [1250, 0, 0, 0],
+  hold: [1700, 0, 1700, 0],
+};
+
 const cache = new Map<string, Shape[][]>();
 /** Whether each exercise's icon moves, worked out once with its frames. */
 const moves = new Map<string, boolean>();
@@ -1191,6 +1211,8 @@ const drawingFor = (given: string): Draw | undefined => {
  * none keeps the plain dumbbell.
  */
 const ALIAS = new Map<string, string>();
+/** The exercise whose drawing this one uses: itself, or the one of GymGO's it borrows. */
+export const drawnAs = (exerciseId: string): string => ALIAS.get(exerciseId) ?? exerciseId;
 export function setGlyphAliases(aliases: ReadonlyMap<string, string>): void {
   // What was drawn for an id whose drawing changes is drawn afresh.
   for (const id of new Set([...ALIAS.keys(), ...aliases.keys()])) {
@@ -1225,6 +1247,25 @@ export function exerciseFrames(exerciseId: string): Shape[][] {
   const first = JSON.stringify(fitted[0]);
   moves.set(exerciseId, fitted.some((frame) => JSON.stringify(frame) !== first));
   return fitted;
+}
+
+/**
+ * A rep as the figure's joints and everything drawn, `t` of the way from its
+ * still drawing to its other end, on the drawing's own points (the floor at
+ * 44) rather than fitted to the icon: what the solid athlete is posed from
+ * (lib/solid/moves.ts). Null for one GymGO doesn't draw.
+ */
+export function exerciseRep(exerciseId: string, t: number): { joints: Joints; shapes: Shape[] } | null {
+  const draw = drawingFor(exerciseId);
+  if (!draw) return null;
+  drawn = null;
+  phase = t;
+  try {
+    const shapes = draw();
+    return drawn ? { joints: drawn, shapes } : null;
+  } finally {
+    phase = 0;
+  }
 }
 
 /** The icon for an exercise, still, fitted to the 48-point square. */

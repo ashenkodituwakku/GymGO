@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 357 · Every exercise in 3D
+
+*22 Dec 2026 · `HASH`*
+
+You asked for features that weren't possible before. This one is a 3D athlete that does all 99 of GymGO's exercises, on each exercise's page.
+
+1. **It does the exercise.** Squats, presses, rows, pull-ups, the leg press, the rower and the rest, with the bar, bench, cable or machine each one needs. Feet stay planted and both hands stay on the bar.
+2. **The working muscles light up.** The main ones glow, the helpers glow faintly, and both are brightest as they pull and fainter as the weight goes back down.
+3. **Turn it, slow it, stop it.** Drag to look from any side. Turn shows the other side, Slow plays it at about a third of the speed, and there's a pause. A pull-up opens from behind, since that's where the muscles are.
+4. **Made from scratch.** The athlete is sculpted by GymGO's own code from the shapes of the muscles. It's nobody in particular and has no face. There's no downloaded model or library, and the app opens as quickly as before: its parts load only on these pages.
+5. **Two drawings put right.** The flat hack squat had its pad in front of the body, and the sumo deadlift had the knees pointing in.
+
+It plays eight reps, then rests, and stops while it's off screen. With Reduce Motion it stands still until you press play. A browser without 3D gets the drawing, larger, and the phone apps keep the drawing they had.
+
+- Checked:
+  - all 99 exercises by eye at two or more points in the rep, and by a test: limbs keep their length, nothing goes through the floor, no kit blinks in or out;
+  - 1,084 app tests, typecheck and lint;
+  - light and dark, phone and computer, the buttons and arrow keys, Reduce Motion, no 3D at all, and no drawing at rest;
+  - under a millisecond of work a frame; no accessibility faults on two of the pages;
+  - Plates, the medals and the city, which share the drawing code; the Android and iOS bundles built.
+- Not checked: on a real phone. No trainer has looked over the movements.
+
 ## Update 356 · Pages that slide like an app's
 
 *22 Dec 2026 · `259a5b1`*

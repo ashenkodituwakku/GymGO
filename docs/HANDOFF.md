@@ -118,6 +118,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Every exercise in 3D** (22 Dec, Update 357). On `/progress/<id>` in a
+  browser. lib/solid/athlete.ts sculpts the body (run
+  scripts/athlete-body.mts after changing it; a test says when);
+  athleteFile.ts packs it into athleteBody.ts. skeleton.ts poses it.
+  moves.ts stands each flat drawing (lib/exerciseGlyphs.ts) up in the round:
+  `WAYS` holds what a drawing can't say (grip, stance, what's held), so a new
+  exercise needs a drawing and usually a line there. kit.ts makes the kit,
+  components/solid/athleteStage.ts puts it together. The phone apps have no
+  WebGL and keep ExerciseTile.
 - **Page slides in a phone's browser** (22 Dec, Update 356).
   components/stackSlide.web.ts: `slideOver` (a page opening, called by
   Redrawn.tsx) and `slideAway` (WebBack, and the gym page's shrink button).

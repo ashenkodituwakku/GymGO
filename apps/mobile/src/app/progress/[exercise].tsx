@@ -52,6 +52,8 @@ import { KIT_LABEL, addsWeight, exerciseName, muscleLabel, exerciseById, isAssis
 import { METRES_PER_MILE, cardioDistanceLabel, distanceUnit, followsUnit } from '@/lib/distanceUnit';
 import { usePageTitle } from '@/lib/pageTitle';
 import { MuscleFigures } from '@/components/MuscleFigures';
+import { Athlete3D, STANDS } from '@/components/solid/Athlete3D';
+import { hasExerciseGlyph } from '@/lib/exerciseGlyphs';
 import { InMyWorkouts } from '@/components/InMyWorkouts';
 import { PageScroll } from '@/components/PageScroll';
 import { ProOffer } from '@/components/ProOffer';
@@ -83,6 +85,10 @@ export default function ExerciseProgressScreen() {
   const router = useRouter();
   const unit = unitFor(prefs.country);
   const exercise = exerciseById(exerciseId) ?? null;
+  const solid = STANDS && exercise !== null && hasExerciseGlyph(exercise.id);
+  const kind = exercise?.cardio ? 'Conditioning' : exercise?.compound ? 'Compound' : 'Isolation';
+  // Beside the athlete's buttons on a phone there's room for a word.
+  const how = exercise?.own ? 'Your own exercise' : solid && window.width < 700 ? kind : `How to do it · ${kind}`;
   // An id GymGO doesn't list (a mistyped link, or an exercise since renamed): its words, readably.
   const title = exerciseName(exerciseId);
   usePageTitle(title);
@@ -186,12 +192,16 @@ export default function ExerciseProgressScreen() {
         <>
           {/* How to do it: the move going through its rep, and its cue. */}
           <View style={styles.card}>
-            <Txt variant="label" color={color.labelSecondary}>
-              {exercise.own ? 'Your own exercise' : `How to do it · ${exercise.cardio ? 'Conditioning' : exercise.compound ? 'Compound' : 'Isolation'}`}
-            </Txt>
+            {!solid && (
+              <Txt variant="label" color={color.labelSecondary}>
+                {how}
+              </Txt>
+            )}
+            {/* In a browser, GymGO's athlete does it in 3D, over the words (components/solid/Athlete3D); the phone apps have the drawing beside them. */}
+            {solid && <Athlete3D exerciseId={exercise.id} name={exercise.name} primary={exercise.primary} secondary={exercise.secondary} height={window.width < 700 ? 330 : 400} label={how} />}
             <View style={styles.how}>
               {/* A few reps, then still: on a loop it drew the picture again every frame while the page was open. */}
-              <ExerciseTile exerciseId={exercise.id} size={96} moving reps={6} />
+              {!solid && <ExerciseTile exerciseId={exercise.id} size={96} moving reps={6} />}
               <Txt variant="headline" style={styles.flex}>
                 {exercise.cue || (exercise.own ? 'Say how to do it when you change it.' : '')}
               </Txt>

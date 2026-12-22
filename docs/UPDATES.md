@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 352 · The welcome as a story you scroll, on gymgo.site too
 
-*22 Dec 2026 · `HASH`*
+*22 Dec 2026 · `b1bbbe3`*
 
 You asked for the welcome on the site, then for something you scroll that shows what GymGO does, no badges in it, a sleeker and more premium look, and a better paywall at the end.
 

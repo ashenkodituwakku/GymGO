@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 350 · Around the world: a 3D globe of every city with gyms
 
-*22 Dec 2026 · the commit "Around the world: a 3D globe of every city GymGO has gyms in"*
+*22 Dec 2026 · `3dd4b03`*
 
 A globe you can turn, with a beacon on each of the 63 cities GymGO has gyms built in for, taller where there are more. It works on gymgo.site too.
 

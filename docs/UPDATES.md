@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 349 · Medals in 3D with GymGO's logo cut into them, and a quicker first load
 
-*22 Dec 2026 · the commit "3D medals with the logo cut in; built-in gyms by part of the world"*
+*22 Dec 2026 · `2893c7e`*
 
 You asked for more design, performance and 3D, and for a cut of the logo in the badges to make the brand a statement.
 

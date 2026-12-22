@@ -9,7 +9,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
-import { Halves, useWideContent } from '@/components/Columns';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
@@ -39,7 +38,6 @@ const dayOf = (iso: string) => {
 
 export default function MedalsScreen() {
   useGlassRedraw();
-  const wide = useWideContent();
   usePageTitle('Your medals');
   const router = useRouter();
   const { m } = useLocalSearchParams<{ m?: string }>();
@@ -115,7 +113,7 @@ export default function MedalsScreen() {
   };
 
   return (
-    <PageScroll style={styles.page} contentContainerStyle={[styles.content, wide]}>
+    <PageScroll style={styles.page} contentContainerStyle={styles.content}>
       <ScreenOptions options={{ title: '' }} />
       <View ref={scroll}>
         <Txt variant="largeTitle" accessibilityRole="header" level={1}>
@@ -126,10 +124,6 @@ export default function MedalsScreen() {
         </Txt>
       </View>
 
-      <Halves
-        stay
-        gap={space[4]}
-        first={<>
       <View style={styles.card}>
         <View ref={shot} collapsable={false} style={styles.shot}>
           <Medal3D ref={stage} medal={medal} height={248} back={medal.earned ? dayOf(medal.earned.at).toUpperCase() : `${Math.floor((medal.have / medal.step) * 100)}% THERE`} />
@@ -160,8 +154,7 @@ export default function MedalsScreen() {
           )}
         </LiveLine>
       </View>
-        </>}
-        second={<>
+
       {shelves.map((shelf) => (
         <View key={shelf.kind} style={styles.card}>
           <View style={styles.head}>
@@ -191,8 +184,6 @@ export default function MedalsScreen() {
           </View>
         </View>
       ))}
-        </>}
-      />
       <View style={styles.note}>
         <Icon name="info" size={14} color={color.labelSecondary} />
         <Txt variant="footnote" color={color.labelSecondary} style={styles.flex}>

@@ -58,8 +58,6 @@ export function TabScreen(props: {
   reveal?: boolean;
   /** Room between the page's blocks, when they're groups of their own (Home). */
   gap?: number;
-  /** How wide the page's column goes, when not PAGE_COLUMN (two columns side by side, components/Columns.tsx). */
-  maxWidth?: number;
   overlay?: ReactNode;
   /** Room under the page for the overlay (Home's editing bar). */
   bottomExtra?: number;
@@ -104,7 +102,6 @@ function TabScreenInner({
   glow = false,
   reveal: revealAsked = false,
   gap,
-  maxWidth,
   overlay,
   bottomExtra = 0,
   scrollEnabled = true,
@@ -116,7 +113,6 @@ function TabScreenInner({
   glow?: boolean;
   reveal?: boolean;
   gap?: number;
-  maxWidth?: number;
   overlay?: ReactNode;
   bottomExtra?: number;
   scrollEnabled?: boolean;
@@ -239,7 +235,7 @@ function TabScreenInner({
         // The page scrolls under the floating tab bar, so it makes its own room
         // for it rather than letting iOS guess at insets.
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[styles.content, gap !== undefined && { gap }, maxWidth !== undefined && { maxWidth }, { paddingTop: top, paddingBottom: bottom + space[8] + bottomExtra + barRoom }]}
+        contentContainerStyle={[styles.content, gap !== undefined && { gap }, { paddingTop: top, paddingBottom: bottom + space[8] + bottomExtra + barRoom }]}
         // The scroll bar stops above the tab bar too (the clearance already counts the home indicator).
         scrollIndicatorInsets={{ bottom }}
         automaticallyAdjustsScrollIndicatorInsets={false}

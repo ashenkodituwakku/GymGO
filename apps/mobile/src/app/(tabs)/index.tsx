@@ -17,7 +17,6 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { GymCard } from '@/components/GymCard';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { Columns, TWO_COLUMNS_WIDE, useTwoColumns } from '@/components/Columns';
 import { GymCardsSkeleton } from '@/components/Skeleton';
 import { Pressable, Pressy } from '@/components/motion';
 import { ExerciseGlyph } from '@/components/ExerciseGlyph';
@@ -75,9 +74,6 @@ function greeting(minute: number): string {
 const CITIES_SHOWN = 12;
 
 
-/** The widgets that want the room: rows of gyms, and your workout. The rest (cities and suburbs among them) sit beside them on a wide window. */
-const WIDE_WIDGETS: ReadonlySet<HomeWidgetId> = new Set<HomeWidgetId>(['shortcuts', 'workout', 'nearby', 'saved', 'recent']);
-
 export default function Home() {
   useGlassRedraw();
   usePageTitle(null);
@@ -126,7 +122,6 @@ export default function Home() {
   // The narrowest phones (an iPhone SE's 320 points) stack the finders' icons over their words.
   const { width } = useWindowDimensions();
   const narrow = width < 360;
-  const twoColumns = useTwoColumns();
   // A phone (or a phone-width window): Home with more room, as a phone wants it. Wider, Home as it was.
   const roomy = width < 600;
 
@@ -715,32 +710,23 @@ export default function Home() {
   };
 
   // This week and the collection side by side when they're next to each other and both have something; otherwise one each.
-  const blocksOf = (ids: readonly HomeWidgetId[]): ReactNode[] => {
-    const blocks: ReactNode[] = [];
-    for (let at = 0; at < ids.length; at += 1) {
-      const id = ids[at]!;
-      const next = ids[at + 1];
-      if (showWeek && collected && ((id === 'week' && next === 'collection') || (id === 'collection' && next === 'week'))) {
-        blocks.push(
-          <View key="week-collection" style={styles.finders}>
-            <WeekStrip tile sessions={log.sessions} goal={prefs.weeklyGoal} freezes={billing.isPro} onPress={() => router.push('/progress')} />
-            <CollectionStrip tile onPress={() => router.push('/collection')} />
-          </View>,
-        );
-        at += 1;
-        continue;
-      }
-      const view = widget(id);
-      if (view) blocks.push(<Fragment key={id}>{view}</Fragment>);
+  const blocks: ReactNode[] = [];
+  for (let at = 0; at < order.length; at += 1) {
+    const id = order[at]!;
+    const next = order[at + 1];
+    if (showWeek && collected && ((id === 'week' && next === 'collection') || (id === 'collection' && next === 'week'))) {
+      blocks.push(
+        <View key="week-collection" style={styles.finders}>
+          <WeekStrip tile sessions={log.sessions} goal={prefs.weeklyGoal} freezes={billing.isPro} onPress={() => router.push('/progress')} />
+          <CollectionStrip tile onPress={() => router.push('/collection')} />
+        </View>,
+      );
+      at += 1;
+      continue;
     }
-    return blocks;
-  };
-  // On a computer's wide window, two columns: gyms and a workout on the left, the rest beside them; each
-  // in your order. One column while you edit, as the order is one list, and when either would be empty.
-  const mainOnes = order.filter((id) => WIDE_WIDGETS.has(id));
-  const small = order.filter((id) => !WIDE_WIDGETS.has(id));
-  const beside = twoColumns && !editing && mainOnes.length > 0 ? blocksOf(small) : [];
-  const columns = beside.length > 0;
+    const view = widget(id);
+    if (view) blocks.push(<Fragment key={id}>{view}</Fragment>);
+  }
 
   /** Whether a widget has anything to show now: one that doesn't still has a place while editing, to move or take off. */
   const hasContent = (id: HomeWidgetId): boolean => {
@@ -766,7 +752,6 @@ export default function Home() {
       glow
       reveal
       gap={space[6]}
-      maxWidth={columns ? TWO_COLUMNS_WIDE : undefined}
       // Editing: + and Done over the top, and the page held still under a widget being dragged.
       overlay={editing ? <EditBar onAdd={() => setGallery(true)} onDone={() => setEditing(false)} /> : null}
       // Room under the last widget for the editing bar, so it never sits over one.
@@ -818,10 +803,8 @@ export default function Home() {
           onDragging={setDragging}
         />
         </View>
-      ) : columns ? (
-        <Columns gap={space[6]} main={blocksOf(mainOnes)} beside={beside} />
       ) : (
-        blocksOf(order)
+        blocks
       )}
 
       {/* At the foot, once you've scrolled down: change what Home shows. (Editing, the bar has Done.) */}

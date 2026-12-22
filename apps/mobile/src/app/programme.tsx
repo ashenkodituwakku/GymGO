@@ -13,7 +13,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { Halves, useWideContent } from '@/components/Columns';
 import { AskGymPal } from '@/components/AskGymPal';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -56,7 +55,6 @@ import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 export default function ProgrammeScreen() {
   useGlassRedraw();
-  const wide = useWideContent();
   usePageTitle('Training programme');
   const programme = useProgramme();
   // Starting a programme, or going back to pick another, puts a different page here: show it from its top,
@@ -70,7 +68,7 @@ export default function ProgrammeScreen() {
     page.current?.scrollTo({ y: 0, animated: false });
   }, [running]);
   return (
-    <PageScroll ref={page} style={styles.page} contentContainerStyle={[styles.content, wide]}>
+    <PageScroll ref={page} style={styles.page} contentContainerStyle={styles.content}>
       <ScreenOptions options={{ title: 'Programme' }} />
       {programme ? <Running programme={programme} /> : <Chooser />}
       <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
@@ -104,9 +102,6 @@ function Chooser() {
           Choose a goal and how often you can train. GymGO plans your weeks and adds an easier week every fourth week.
         </Txt>
       </View>
-      <Halves
-        gap={space[3]}
-        first={
       <Card style={styles.card}>
         <Txt variant="headline">Goal</Txt>
         <View style={styles.goals} accessibilityRole="radiogroup">
@@ -147,8 +142,6 @@ function Chooser() {
         <Txt variant="headline">How long</Txt>
         <Segmented options={PROGRAMME_WEEKS.map((value) => ({ value, label: `${value} weeks` }))} value={weeks} onChange={(value: ProgrammeWeeks) => setWeeks(value)} />
       </Card>
-        }
-        second={<>
       <Card style={styles.card}>
         <Txt variant="headline">{`${plan.length} days, taking turns`}</Txt>
         <View style={styles.chips}>
@@ -178,8 +171,6 @@ function Chooser() {
           haptic.success();
           setProgramme({ goal, days, weeks, startedOn: dayKey(new Date()), swaps: {} });
         }}
-      />
-        </>}
       />
     </>
   );
@@ -228,9 +219,6 @@ function Running({ programme }: { programme: Programme }) {
 
   return (
     <>
-      <Halves
-        gap={space[3]}
-        first={
       <Card style={styles.card}>
         <View style={styles.head}>
           <View style={styles.flex}>
@@ -276,8 +264,7 @@ function Running({ programme }: { programme: Programme }) {
           </Txt>
         )}
       </Card>
-        }
-        second={<>
+
       {progress.finished ? (
         <PrimaryButton label="Pick another programme" icon="refresh" onPress={() => setProgramme(null)} />
       ) : (
@@ -328,8 +315,6 @@ function Running({ programme }: { programme: Programme }) {
           )}
         </Card>
       )}
-        </>}
-      />
 
       {!LIMITED && (
         <AskGymPal

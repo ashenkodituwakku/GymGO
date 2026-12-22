@@ -11,7 +11,6 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
-import { Pairs, useWideContent } from '@/components/Columns';
 import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
@@ -43,7 +42,6 @@ const arrive = (index: number) => FadeInDown.duration(420).delay(Math.min(index,
 
 export default function CalendarScreen() {
   useGlassRedraw();
-  const wide = useWideContent();
   usePageTitle('Calendar');
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -105,26 +103,24 @@ export default function CalendarScreen() {
   const unknown = none && !!log.error;
 
   return (
-    <PageScroll style={styles.page} contentContainerStyle={[styles.content, wide]}>
+    <PageScroll style={styles.page} contentContainerStyle={styles.content}>
       <ScreenOptions options={{ title: '' }} />
       <Txt variant="largeTitle" accessibilityRole="header" level={1}>
         Calendar
       </Txt>
 
       {!none && (
-        <View style={wide ? styles.pickWide : undefined}>
-          <Segmented
-            options={[
-              { value: 'month', label: 'Month' },
-              { value: 'year', label: 'Year' },
-            ]}
-            value={view}
-            onChange={(next: 'month' | 'year') => {
-              haptic.select();
-              setView(next);
-            }}
-          />
-        </View>
+        <Segmented
+          options={[
+            { value: 'month', label: 'Month' },
+            { value: 'year', label: 'Year' },
+          ]}
+          value={view}
+          onChange={(next: 'month' | 'year') => {
+            haptic.select();
+            setView(next);
+          }}
+        />
       )}
 
       {!none && view === 'month' && (
@@ -237,7 +233,6 @@ export default function CalendarScreen() {
         </View>
       )}
 
-      <Pairs gap={space[4]}>
       {(none || view === 'month') && months.map((month, index) => {
         const open = picked && month.weeks.some((week) => week.some((day) => day.inMonth && day.key === picked.key)) ? picked : null;
         // When the log couldn't load, an empty month isn't "No workouts": nothing is said about it.
@@ -297,7 +292,6 @@ export default function CalendarScreen() {
           </Animated.View>
         );
       })}
-      </Pairs>
 
       {more && view === 'month' && (
         <View style={styles.button}>
@@ -470,8 +464,6 @@ const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
     logLink: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
-    // A choice of two, not stretched across a computer's window.
-    pickWide: { width: 320 },
     content: { padding: space[4], gap: space[4], width: '100%', maxWidth: 560, alignSelf: 'center' },
     centred: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
     center: { textAlign: 'center' },

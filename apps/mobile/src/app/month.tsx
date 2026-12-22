@@ -10,7 +10,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { monthLabel } from '@gymgo/domain';
-import { Halves, useWideContent } from '@/components/Columns';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon } from '@/components/Icon';
@@ -40,7 +39,6 @@ const dayOf = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' 
 
 export default function MonthScreen() {
   useGlassRedraw();
-  const wide = useWideContent();
   usePageTitle('Monthly report');
   const router = useRouter();
   const window = useWindowDimensions();
@@ -144,7 +142,7 @@ export default function MonthScreen() {
   };
 
   return (
-    <PageScroll style={styles.page} contentContainerStyle={[styles.content, wide]}>
+    <PageScroll style={styles.page} contentContainerStyle={styles.content}>
       <ScreenOptions options={{ title: '' }} />
       <View style={styles.headRow}>
         <Pressable
@@ -210,9 +208,6 @@ export default function MonthScreen() {
           </Txt>
         )}
 
-        <Halves
-          gap={space[3]}
-          first={<>
         {report.records.length > 0 && (
           <>
             <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
@@ -262,8 +257,6 @@ export default function MonthScreen() {
           </>
         )}
 
-          </>}
-          second={<>
         {report.muscles.length > 0 && (
           <>
             <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
@@ -323,8 +316,6 @@ export default function MonthScreen() {
             </View>
           </>
         )}
-          </>}
-        />
       </Animated.View>
 
       <PrimaryButton

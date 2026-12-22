@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 354 · Wide pages for the rest of training
 
-*22 Dec 2026 · `HASH`*
+*22 Dec 2026 · `44f0eab`*
 
 You asked for more work on the look. On a computer, the training pages were still one narrow column, so they use the window now too. Phones are as they were.
 

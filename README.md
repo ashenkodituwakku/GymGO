@@ -286,7 +286,10 @@ your accent glows behind them.
   barbell is loaded plate by plate, Home's door swings open). A big card
   moves only its arrow, and Reduce motion keeps them all still.
 - **Explore**: the map with the results sheet, filters, and sorting (best
-  match, closest, cheapest, top rated). "Best match" means: gyms that meet
+  match, closest, cheapest, top rated). **3D** on the map leans it over with
+  buildings standing at the heights OpenStreetMap has for them, and **2D**
+  puts it back (in a browser and on Android; an iPhone app shows Apple's own
+  map, flat). "Best match" means: gyms that meet
   everything you asked first, then, among the rest, the ones with the fewest
   things you'd need to call about, then the nearest. GymGO never reads the
   map for gyms by itself, however you move around: gyms from OpenStreetMap
@@ -604,7 +607,13 @@ twelve small months, with its workouts, days and weeks trained, stepping
 back to your first year, and **2026 in review** (or whichever year): the
 year's totals, a bar for each month, your best month, longest run of weeks,
 favourite gym, most-trained muscle, top exercises and biggest workout, with
-Share your year (totals only). A workout counts on the day it started. **Edit workout** can move a workout to another day and start time
+Share your year (totals only). **Your skyline** (from there, Progress and
+Year) is the same year as a city: each month a block laid out as its
+calendar, each day you trained a tower as tall as the weight lifted, the
+sets or the time (your pick), with a gold roof on a day you broke a record.
+In a browser it's 3D: drag it round, tap a tower or step from day to day to
+see what you did, and share it as a picture. The phone apps draw it from
+one corner. A workout counts on the day it started. **Edit workout** can move a workout to another day and start time
 (picked on a small calendar, typed as 6:30 pm or 18:30, never in the
 future), so one logged late goes on the day it was; the summary after you
 finish links to it. **Log a past workout** is for one you did without
@@ -800,7 +809,10 @@ workouts go to your log.
 - **Plates.** On barbell exercises, **Plates** shows what to load on each
   side of the bar for the weight you typed (45, 35, 25, 10, 5 and 2.5 lb
   plates, or 25 down to 1.25 kg), and says if standard plates can't make it
-  exactly. Also in Progress → Plate calculator. Its **Bar** is 20, 15 or
+  exactly. In a browser the loaded bar is in 3D, plates in each weight's
+  colour with its number on: drag it round, and only the plates that change
+  slide on and off (the phone apps, and a browser without WebGL, draw it
+  flat). Also in Progress → Plate calculator. Its **Bar** is 20, 15 or
   10 kg (45, 35 or 25 lb) or **Other**, typed (up to 50 kg or 110 lb), kept
   for next time and used for a barbell's warm-ups and the strength page.
 - **Records.** A set that beats your best turns gold as you tick it, with a

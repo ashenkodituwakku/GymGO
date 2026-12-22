@@ -22,6 +22,7 @@ import { alpha, mix } from '@/lib/looks';
 import { DROP_BOX, DROP_DRAWN, DROP_GLYPH_BOX, DROP_HEAD, DROP_HIGHLIGHT, DROP_OUTLINE, DROP_PATH } from '@/lib/pinShape';
 import type { GymMapHandle, GymMapProps } from './map-types';
 import { clusterLabel, mapItems, sameSpot, type MapItem } from '@/lib/cluster';
+import { BUILDINGS_LAYER, BUILDINGS_LIGHT, TILT, boxAround, buildingsLayer, wordsAfterShapes } from '@/lib/mapTilt';
 import { currentTheme, themed } from '@/lib/theme';
 import { motionReducedHere } from '@/lib/themePrefs';
 
@@ -251,8 +252,39 @@ function placeCredit(instance: maplibregl.Map, at: { bottom: number; left: numbe
   }
 }
 
+/** The buildings, on while the map leans (or on its way there) and gone when it's flat. Under the style's own words, so street names stay readable. */
+function standUp(instance: maplibregl.Map, styleUrl: string, on: boolean) {
+  // A style still loading gets them when it has (style.load).
+  if (!instance.style?._loaded) return;
+  const there = instance.getLayer(BUILDINGS_LAYER) !== undefined;
+  if (on === there) return;
+  if (!on) {
+    instance.removeLayer(BUILDINGS_LAYER);
+    if (instance.getLayer('building-3d')) instance.setLayoutProperty('building-3d', 'visibility', 'visible');
+    return;
+  }
+  if (!instance.getSource('openmaptiles')) return;
+  // Standard has some of its own: one set at a time.
+  if (instance.getLayer('building-3d')) instance.setLayoutProperty('building-3d', 'visibility', 'none');
+  instance.setLight(BUILDINGS_LIGHT as unknown as maplibregl.LightSpecification);
+  const words = wordsAfterShapes(instance.getStyle().layers);
+  instance.addLayer(buildingsLayer(styleUrl) as unknown as maplibregl.LayerSpecification, words);
+}
+
+/** Turned and leant by hand only in 3D: a flat map stays north up, with nothing needed to put it back. */
+function turnable(instance: maplibregl.Map, on: boolean) {
+  for (const way of [instance.dragRotate, instance.touchPitch]) way[on ? 'enable' : 'disable']();
+  if (on) {
+    instance.touchZoomRotate.enableRotation();
+    instance.keyboard.enableRotation();
+  } else {
+    instance.touchZoomRotate.disableRotation();
+    instance.keyboard.disableRotation();
+  }
+}
+
 export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
-  { pins, selectedId, initialCentre, bottomInset, creditInset, topInset, leftInset = 0, userLocation = null, onSelect, onMapPress, onRegionChange, mapStyle = 'standard' },
+  { pins, selectedId, initialCentre, bottomInset, creditInset, topInset, leftInset = 0, userLocation = null, onSelect, onMapPress, onRegionChange, mapStyle = 'standard', tilted = false },
   ref,
 ) {
   // The style to draw (Appearance → Map), light or dark: a new choice is loaded into the map in place.
@@ -286,11 +318,16 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   const [unsupported, setUnsupported] = useState(false);
   const retry = useRef<() => void>(() => {});
 
+  // Leaning over (lib/mapTilt.ts), and the lean it's on its way to: a move that starts meanwhile takes it along,
+  // rather than leave the map half way over.
+  const leaning = useRef(tilted);
+  const lean = useRef<{ pitch: number; bearing: number } | null>(null);
+
   useImperativeHandle(ref, () => ({
     flyTo(centre, span = 0.03) {
       const zoom = Math.log2(360 / span) - 0.6;
       const target = { center: [centre.lng, centre.lat] as [number, number], zoom };
-      map.current?.flyTo({ ...target, duration: 450 });
+      map.current?.flyTo({ ...target, ...lean.current, duration: 450 });
       flight.current = target;
     },
     fitTo(points) {
@@ -298,7 +335,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       if (!map.current || !first) return;
       const bounds = new maplibregl.LngLatBounds([first.lng, first.lat], [first.lng, first.lat]);
       for (const point of points) bounds.extend([point.lng, point.lat]);
-      map.current.fitBounds(bounds, { padding: 60, duration: 500, maxZoom: 15 });
+      map.current.fitBounds(bounds, { padding: 60, duration: 500, maxZoom: 15, bearing: map.current.getBearing(), ...lean.current });
     },
   }));
 
@@ -323,6 +360,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
       setUnsupported(true);
       return;
     }
+    turnable(instance, leaning.current);
     // The tile licence requires the credit to stay visible, so it sits just
     // above the sheet's edge (see the padding effect), where Apple Maps puts
     // its own "Legal" link.
@@ -361,6 +399,8 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     let warned = false;
     instance.on('style.load', () => {
       styled = true;
+      // A new style brings its own layers: the buildings go on again.
+      standUp(instance, shownStyle.current, leaning.current);
     });
     instance.on('data', (event: { dataType?: string; tile?: unknown }) => {
       if (event.dataType === 'source' && event.tile) {
@@ -385,6 +425,12 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     };
     // The area on screen, clear of the panels and sheet, whenever the map comes to rest.
     const noteView = () => {
+      if (instance.getPitch() > 1) {
+        // To the horizon would be half the city: what's near, and a good way ahead.
+        const canvas = instance.getCanvas();
+        setView({ zoom: instance.getZoom() + 1, box: boxAround(instance.getCenter(), instance.getZoom() + 1, canvas.clientWidth * 1.6, canvas.clientHeight * 2) });
+        return;
+      }
       const bounds = instance.getBounds();
       // MapLibre's tiles are 512 pixels, so its zoom numbers are one less than Apple's.
       setView({ zoom: instance.getZoom() + 1, box: { north: bounds.getNorth(), south: bounds.getSouth(), west: bounds.getWest(), east: bounds.getEast() } });
@@ -408,8 +454,13 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     instance.on('moveend', () => {
       noteView();
       flight.current = null;
+      lean.current = null;
       const { top = 0, bottom = 0, left = 0, right = 0 } = instance.getPadding();
       const canvas = instance.getCanvas();
+      if (instance.getPitch() > 1) {
+        handlers.current.onRegionChange?.(boxAround(instance.getCenter(), instance.getZoom() + 1, canvas.clientWidth - left - right, Math.max(1, canvas.clientHeight - top - bottom)));
+        return;
+      }
       const nw = instance.unproject([left, top]);
       const se = instance.unproject([canvas.clientWidth - right, Math.max(top + 1, canvas.clientHeight - bottom)]);
       handlers.current.onRegionChange?.({ north: nw.lat, south: se.lat, west: nw.lng, east: se.lng });
@@ -433,6 +484,25 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     instance.setStyle(styleUrl, { diff: false });
   }, [styleUrl]);
 
+  // Leaning over, or flat again: where you were, with the zoom put back if you hadn't changed it since.
+  const before = useRef<number | null>(null);
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || leaning.current === tilted) return;
+    leaning.current = tilted;
+    turnable(instance, tilted);
+    const target = flight.current;
+    const zoom = target?.zoom ?? instance.getZoom();
+    const back = before.current !== null && Math.abs(zoom - TILT.zoom) < 0.05 ? before.current : zoom;
+    before.current = tilted && zoom < TILT.zoom ? zoom : null;
+    lean.current = tilted ? { pitch: TILT.pitch, bearing: TILT.bearing } : { pitch: 0, bearing: 0 };
+    const move = { ...target, ...lean.current, zoom: tilted ? Math.max(zoom, TILT.zoom) : back };
+    if (tilted) standUp(instance, shownStyle.current, true);
+    else instance.once('moveend', () => standUp(instance, shownStyle.current, leaning.current));
+    if (calm()) instance.jumpTo(move);
+    else instance.easeTo({ ...move, duration: 900 });
+  }, [tilted]);
+
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
@@ -443,9 +513,9 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
     const target = flight.current;
     if (!padded.current) instance.setPadding(padding);
     else if (target && instance.isMoving()) {
-      instance.flyTo({ ...target, padding, duration: 450 });
+      instance.flyTo({ ...target, ...lean.current, padding, duration: 450 });
       flight.current = target;
-    } else instance.easeTo({ padding, duration: 300 });
+    } else instance.easeTo({ padding, ...lean.current, duration: lean.current ? 600 : 300 });
     padded.current = true;
     creditAt.current = { bottom: Math.max(bottomInset, creditInset ?? 0), left: leftInset };
     placeCredit(instance, creditAt.current);
@@ -495,7 +565,7 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
           if (sameSpot(points)) return handlers.current.onSelect(ids[0]!);
           const bounds = new maplibregl.LngLatBounds([points[0]!.lng, points[0]!.lat], [points[0]!.lng, points[0]!.lat]);
           for (const point of points) bounds.extend([point.lng, point.lat]);
-          instance.fitBounds(bounds, { padding: 80, duration: 450, maxZoom: 16 });
+          instance.fitBounds(bounds, { padding: 80, duration: 450, maxZoom: 16, bearing: instance.getBearing(), ...lean.current });
         });
       }
       const marker = new maplibregl.Marker({ element, anchor: item.kind === 'pin' && item.selected ? 'bottom' : 'center' }).setLngLat(position).addTo(instance);

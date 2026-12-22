@@ -19,6 +19,7 @@ import { ARRIVE_CURVE, Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
+import { SkylineCard } from '@/components/solid/SkylineCard';
 import { ListSkeleton } from '@/components/Skeleton';
 import { LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { contrastFill } from '@/lib/contrastFill';
@@ -174,6 +175,10 @@ export default function YearReviewScreen() {
             );
           })}
         </View>
+      </Animated.View>
+
+      <Animated.View entering={arrive(3)}>
+        <SkylineCard sessions={log.sessions} year={year} />
       </Animated.View>
 
       {highlights.length > 0 && (

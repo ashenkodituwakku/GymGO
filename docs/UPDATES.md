@@ -9,6 +9,26 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 348 · 3D: the loaded bar, your training year as a city, and the map
+
+*22 Dec 2026 · the commit "3D barbell, training skyline and 3D map; hiding GymPal's button no longer crashes"*
+
+You asked for better design and performance, and new features including 3D. Everything here is drawn from your own numbers or OpenStreetMap's, with nothing made up.
+
+1. **Plates in 3D.** The loaded bar on Plates is a real bar's shape you can turn (drag it, or use the arrow keys): plates in each weight's colour and size, with their number painted on, and both ends loaded. Change the weight and only the plates that changed slide on or off.
+2. **Your skyline** (new, free). A training year as a city: each month a block laid out as its calendar, each day you trained a tower as tall as the weight lifted, the sets or the time, and a gold roof on a day you broke a record. Drag it round; tap a tower, or step from day to day, and it flies there with that day's figure over it and the workout to open below. Share it as a picture. From Progress, the calendar's Year, the year in review, Profile's search and GymPal.
+3. **A 3D map.** A 3D button under Explore's map controls leans the map over with buildings at their real heights, in every map style, light and dark. Tap 2D to go back to where you were. A flat map now always stays north up.
+4. **Appearance opens about twice as fast** on a slow phone: 690–840 ms from 1,340–1,920 ms, with the processor slowed 4×. The sections below the first arrive a frame later.
+5. **Found in the check: a crash.** Choosing Hidden for GymPal's button in Appearance broke the page (since the workout bar came in). Fixed, with a test that looks for the same slip anywhere in the app.
+
+How it stays light: the drawing code is GymGO's own (no 3D library), and arrives only when Plates or the skyline opens. Nothing is drawn while nothing moves (0 draws a second at rest). With Reduce Motion things appear in place, and a browser that can't do 3D gets the flat drawings. The phone apps show the skyline from one corner and the flat bar, as real 3D there needs another native module; an iPhone app's map stays flat (it's Apple's own), while Android's gets the 3D button.
+
+- Checked:
+  - app tests (new: the 3D maths and shapes, the bar, the skyline, the leaning map, the hook scan), typecheck and lint;
+  - in a browser: Plates, the skyline and the map at 390 light and dark and at 1280; Plates and the skyline at 320 too, with and without WebGL; picking, stepping, the measures and sharing; Android's map page leaning and going flat; no accessibility faults on those screens, Progress or the year in review;
+  - the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone.
+
 ## Update 347 · A workout on a 320-point phone, and the summary's confetti
 
 *21 Dec 2026 · the commit "Fit weighted holds and carries at 320 points; confetti no longer widens the page"*

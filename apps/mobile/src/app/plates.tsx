@@ -9,7 +9,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { usePopDigits } from '@/components/craft';
-import { BarDiagram, plateColour } from '@/components/BarDiagram';
+import { BarDiagram } from '@/components/BarDiagram';
+import { Barbell3D } from '@/components/solid/Barbell3D';
+import { plateColour } from '@/lib/plateShapes';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Input, Segmented, Txt, LiveLine } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
@@ -160,7 +162,7 @@ export default function PlatesScreen() {
           <Txt variant="label" color={color.labelSecondary}>
             Each side
           </Txt>
-          <BarDiagram plates={load.perSide} unit={unit} />
+          <Barbell3D plates={load.perSide} unit={unit} />
           {load.perSide.length === 0 ? (
             <Txt variant="title2">Just the bar</Txt>
           ) : (

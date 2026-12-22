@@ -33,12 +33,12 @@ import { color, currentTheme, themed } from '@/lib/theme';
 export type { GymMapHandle, MapPin } from './map-types';
 
 /** What the page is told that it keeps, the latest of each, so a fresh page can be told again. */
-type Kept = 'padding' | 'user' | 'items';
+type Kept = 'padding' | 'user' | 'items' | 'tilt';
 /** Padding first: a move waiting for the page is aimed with it. */
-const KEPT_ORDER: Kept[] = ['padding', 'user', 'items'];
+const KEPT_ORDER: Kept[] = ['padding', 'user', 'items', 'tilt'];
 
 export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
-  { pins, selectedId, initialCentre, bottomInset, creditInset, topInset, userLocation = null, onSelect, onMapPress, onRegionChange, mapStyle = 'standard' },
+  { pins, selectedId, initialCentre, bottomInset, creditInset, topInset, userLocation = null, onSelect, onMapPress, onRegionChange, mapStyle = 'standard', tilted = false },
   ref,
 ) {
   // `WebView<object>`: react-native-webview 14 defaults its props parameter to
@@ -132,6 +132,14 @@ export const GymMap = forwardRef<GymMapHandle, GymMapProps>(function GymMap(
   useEffect(() => {
     keep('padding', `gymgo.setPadding(${Math.round(topInset)},${Math.round(bottomInset)},${Math.round(Math.max(bottomInset, creditInset ?? 0))})`);
   }, [topInset, bottomInset, creditInset, keep]);
+
+  // Flat is how a page starts, so it's told only once you've leant it.
+  const leant = useRef(false);
+  useEffect(() => {
+    if (!tilted && !leant.current) return;
+    leant.current = true;
+    keep('tilt', `gymgo.setTilt(${tilted})`);
+  }, [tilted, keep]);
 
   const warned = useRef(false);
   const onMessage = useCallback((event: WebViewMessageEvent) => {

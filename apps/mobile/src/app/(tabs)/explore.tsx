@@ -163,6 +163,8 @@ function MapScreen() {
   const clearance = useBottomClearance();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
+  // The map leaning over, with its buildings up (lib/mapTilt.ts).
+  const [tilted, setTilted] = useState(false);
   const wide = Platform.OS === 'web' && width >= WIDE;
   // How far the docked sidebar (Appearance → Layout → Sidebar) reaches over the map's left edge: here, folded to its capsule.
   const start = useSidebarInset();
@@ -1091,6 +1093,8 @@ function MapScreen() {
             onPress: () => map.current?.fitTo(pins.map((pin) => pin.position)),
           },
           { icon: 'locate', accessibilityLabel: locating ? 'Finding you' : 'Show gyms near me', onPress: () => void locate(), busy: locating },
+          // An iPhone's is Apple's own map, kept flat (GymMap.tsx).
+          ...(Platform.OS === 'ios' ? [] : [{ text: tilted ? '2D' : '3D', pressed: tilted, accessibilityLabel: '3D map, with buildings', onPress: () => setTilted((on) => !on) }]),
         ]}
       />
       {/* The weather where you're searching, under the buttons. Not on the limited version: it comes through GymGO's
@@ -1137,6 +1141,7 @@ function MapScreen() {
         userLocation={here?.position ?? null}
         onSelect={openGym}
         onRegionChange={onRegionChange}
+        tilted={tilted}
         mapStyle={mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown)}
         onMapPress={() => {
           if (panel === 'place') closePlace();
@@ -1236,6 +1241,7 @@ function MapScreen() {
               userLocation={here?.position ?? null}
               onSelect={openGym}
               onRegionChange={onRegionChange}
+              tilted={tilted}
               mapStyle={mapStyleFor(themeChoice.mapStyle, billing.isPro || !billing.planKnown)}
               onMapPress={() => {
                 Keyboard.dismiss();

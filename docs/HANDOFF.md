@@ -118,6 +118,18 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **3D** (22 Dec, Update 348). components/solid/view.ts is a small WebGL 2
+  view (lit shapes, a shadow map, painted words); shapes and layouts are
+  pure and tested in lib/solid (mesh, barbell, skyline). It draws only when
+  something changes: call `draw()`, `animate()` or `goTo()`, never a loop of
+  your own. `.web.tsx` files hold the 3D and the plain `.tsx` the flat
+  drawing, which a browser without WebGL also gets. Import view.ts with
+  `import()`, so it stays out of the first load. The map's 3D is
+  lib/mapTilt.ts, used by GymMap.web.tsx and mapPage.ts (kept in step by
+  hand, as Android's page is a string); while the map leans, take areas from
+  `boxAround`, not the map's corners. iPhone's Apple map stays flat until it
+  can be checked on a phone. New screens need `.expo/types` made again
+  (`npx expo start` does it) before typecheck knows their route.
 - **An admin sees every account** (17 Dec, Update 334). Moderation's
   Accounts tab (AccountList in AccountContent.tsx) for admins, from GET
   /api/admin/accounts (accountsOverview in apps/server/src/accounts.ts,

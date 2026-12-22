@@ -17,6 +17,7 @@ import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { PrimaryButton, Segmented, Txt, LiveLine } from '@/components/ui';
 import { Group, Row, RowChevron, TILE } from '@/components/ios';
+import { SkylineCard } from '@/components/solid/SkylineCard';
 import { ListSkeleton } from '@/components/Skeleton';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { matchesWorkout, recordsByWorkout, totalsLine, totalsOf, weekRecap } from '@/lib/insights';
@@ -447,6 +448,7 @@ export default function ProgressScreen() {
           <Animated.View>
             <MilestonesCard sessions={log.sessions} />
           </Animated.View>
+          <SkylineCard sessions={log.sessions} />
           {/* Your lifetime in numbers: a page of its own with Pro, an offer without. */}
           {billing.isPro ? (
             <Pressable

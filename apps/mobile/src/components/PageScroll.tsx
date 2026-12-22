@@ -53,7 +53,9 @@ export const PageScroll = forwardRef(function PageScroll(
   // GymPal's button (the tab on the edge, or the corner one) sits over a page's bottom corner:
   // the last row scrolls clear of it rather than ending under it.
   // So does the workout bar while a workout's going (components/WorkoutBar.tsx), in the same row.
-  const palButton = useThemeChoice().gymPalLauncher !== 'hidden' || useActiveSessionName() !== null;
+  // Both asked each time: with the second left out while the first was true, hiding GymPal's button crashed the page.
+  const working = useActiveSessionName() !== null;
+  const palButton = useThemeChoice().gymPalLauncher !== 'hidden' || working;
   const screenBottom = useScreenBottom(palButton ? Math.max(gap, PAL_ROOM) : gap);
   const { measureRef, onLayout: measure, overhang } = useOverhang();
   const memory = useContext(ScrollMemory);

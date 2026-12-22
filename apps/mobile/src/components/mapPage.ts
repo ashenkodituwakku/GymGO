@@ -11,6 +11,7 @@
  */
 
 import type { LatLng } from '@gymgo/domain';
+import { BUILDINGS_LIGHT, TILT, buildingsLayer } from '../lib/mapTilt';
 import { DROP_BOX, DROP_DRAWN, DROP_GLYPH_BOX, DROP_HEAD, DROP_HIGHLIGHT, DROP_OUTLINE, DROP_PATH } from '../lib/pinShape';
 
 export const MAPLIBRE_VERSION = '5.24.0';
@@ -50,12 +51,16 @@ export function mapPageHtml(options: {
   /** The style to load (Appearance → Map, lib/mapStyles.ts), in place of the standard light or dark one. */
   style?: string;
 }): string {
+  const style = options.style ?? (options.dark ? DARK_STYLE_URL : STYLE_URL);
   const cdn = `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE_VERSION}/dist`;
   const config = JSON.stringify({
     centre: options.centre,
     zoom: options.zoom ?? OPENING_ZOOM,
     colours: options.colours,
-    style: options.style ?? (options.dark ? DARK_STYLE_URL : STYLE_URL),
+    style,
+    tilt: TILT,
+    buildings: buildingsLayer(style),
+    light: BUILDINGS_LIGHT,
   });
   return `<!doctype html>
 <html>
@@ -125,12 +130,42 @@ export function mapPageHtml(options: {
     pitchWithRotate: false
   });
   map.touchZoomRotate.disableRotation();
+  map.touchPitch.disable();
+  // Leaning over (lib/mapTilt.ts), and the lean it's on its way to: a move that starts meanwhile takes it along.
+  var leaning = false, lean = null, before = null;
+  function withLean(move) {
+    if (lean) { move.pitch = lean.pitch; move.bearing = lean.bearing; }
+    return move;
+  }
+  // The buildings, on while the map leans and gone when it's flat; under the style's own words.
+  function standUp(on) {
+    if (!map.style || !map.style._loaded) return;
+    var id = CONFIG.buildings.id, there = !!map.getLayer(id);
+    if (on === there) return;
+    if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', on ? 'none' : 'visible');
+    if (!on) return map.removeLayer(id);
+    if (!map.getSource('openmaptiles')) return;
+    map.setLight(CONFIG.light);
+    // Over the last of the shapes (wordsAfterShapes, lib/mapTilt.ts).
+    var layers = map.getStyle().layers, at = layers.length;
+    while (at > 0 && layers[at - 1].type === 'symbol') at -= 1;
+    map.addLayer(CONFIG.buildings, layers[at] && layers[at].id);
+  }
+  // The area a flat view this size would show round its middle: a leaning map's own corners are half the city away.
+  function boxAround(width, height) {
+    var c = map.getCenter(), world = 512 * Math.pow(2, map.getZoom());
+    var sin = Math.sin(c.lat * Math.PI / 180), y = 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI);
+    var lat = function (at) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * at))) * 180 / Math.PI; };
+    var across = width / 2 / world * 360;
+    return { north: lat(y - height / 2 / world), south: lat(y + height / 2 / world), west: c.lng - across, east: c.lng + across };
+  }
   // The tile licence requires this credit to stay visible.
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
   map.on('click', function () { post({ type: 'mapPress' }); });
   // The area on screen, clear of the sheet, whenever the map comes to rest.
   map.on('moveend', function () {
     flight = null;
+    lean = null;
     var pad = map.getPadding();
     var canvas = map.getCanvas();
     var w = canvas.clientWidth, h = canvas.clientHeight;
@@ -138,10 +173,16 @@ export function mapPageHtml(options: {
     var se = map.unproject([w - (pad.right || 0), Math.max((pad.top || 0) + 1, h - (pad.bottom || 0))]);
     var all = map.getBounds();
     var centre = map.getCenter();
+    var box = { north: nw.lat, south: se.lat, west: nw.lng, east: se.lng };
+    var view = { north: all.getNorth(), south: all.getSouth(), west: all.getWest(), east: all.getEast() };
+    if (map.getPitch() > 1) {
+      box = boxAround(w - (pad.left || 0) - (pad.right || 0), Math.max(1, h - (pad.top || 0) - (pad.bottom || 0)));
+      view = boxAround(w * 1.6, h * 2);
+    }
     post({
       type: 'moved',
-      box: { north: nw.lat, south: se.lat, west: nw.lng, east: se.lng },
-      view: { north: all.getNorth(), south: all.getSouth(), west: all.getWest(), east: all.getEast() },
+      box: box,
+      view: view,
       // MapLibre's tiles are 512 pixels, so its zoom numbers are one less than Apple's.
       zoom: map.getZoom() + 1,
       centre: { lat: centre.lat, lng: centre.lng }
@@ -152,7 +193,7 @@ export function mapPageHtml(options: {
   // map (as in the browser's, GymMap.web.tsx); the first tile to arrive says
   // it's showing, once.
   var styled = false, tileLoaded = false, tileErrors = 0;
-  map.on('style.load', function () { styled = true; });
+  map.on('style.load', function () { styled = true; standUp(leaning); });
   map.on('data', function (event) {
     if (!tileLoaded && event.dataType === 'source' && event.tile) {
       tileLoaded = true;
@@ -291,7 +332,7 @@ export function mapPageHtml(options: {
             if (sameSpot(item.points)) return post({ type: 'select', id: item.ids[0] });
             var bounds = new maplibregl.LngLatBounds([item.points[0].lng, item.points[0].lat], [item.points[0].lng, item.points[0].lat]);
             item.points.forEach(function (p) { bounds.extend([p.lng, p.lat]); });
-            map.fitBounds(bounds, { padding: 80, duration: 450, maxZoom: 16 });
+            map.fitBounds(bounds, withLean({ padding: 80, duration: 450, maxZoom: 16, bearing: map.getBearing() }));
           });
         }
         var marker = new maplibregl.Marker({ element: element, anchor: isPin && item.selected ? 'bottom' : 'center' })
@@ -305,13 +346,13 @@ export function mapPageHtml(options: {
     },
     flyTo: function (lat, lng, zoom) {
       flight = { center: [lng, lat], zoom: zoom };
-      map.flyTo({ center: flight.center, zoom: zoom, duration: 450 });
+      map.flyTo(withLean({ center: flight.center, zoom: zoom, duration: 450 }));
     },
     fitTo: function (points) {
       if (!points.length) return;
       var bounds = new maplibregl.LngLatBounds([points[0].lng, points[0].lat], [points[0].lng, points[0].lat]);
       points.forEach(function (point) { bounds.extend([point.lng, point.lat]); });
-      map.fitBounds(bounds, { padding: 60, duration: 500, maxZoom: 15 });
+      map.fitBounds(bounds, withLean({ padding: 60, duration: 500, maxZoom: 15, bearing: map.getBearing() }));
     },
     setUser: function (lat, lng) {
       if (userMarker) userMarker.remove();
@@ -324,15 +365,32 @@ export function mapPageHtml(options: {
       halo.appendChild(dot);
       userMarker = new maplibregl.Marker({ element: halo, anchor: 'center' }).setLngLat([lng, lat]).addTo(map);
     },
+    // Leaning over with buildings up, or flat again with the zoom put back if you hadn't changed it since.
+    setTilt: function (on) {
+      if (on === leaning) return;
+      leaning = on;
+      map.touchPitch[on ? 'enable' : 'disable']();
+      map.touchZoomRotate[on ? 'enableRotation' : 'disableRotation']();
+      var target = flight, zoom = target ? target.zoom : map.getZoom();
+      var back = before !== null && Math.abs(zoom - CONFIG.tilt.zoom) < 0.05 ? before : zoom;
+      before = on && zoom < CONFIG.tilt.zoom ? zoom : null;
+      lean = on ? { pitch: CONFIG.tilt.pitch, bearing: CONFIG.tilt.bearing } : { pitch: 0, bearing: 0 };
+      var move = withLean({ zoom: on ? Math.max(zoom, CONFIG.tilt.zoom) : back, duration: 900 });
+      if (target) move.center = target.center;
+      if (on) standUp(true);
+      else map.once('moveend', function () { standUp(leaning); });
+      if (calm()) map.jumpTo(move);
+      else map.easeTo(move);
+    },
     setPadding: function (top, bottom, credit) {
       // Eased with the sheet; mid-flight, the flight is re-aimed instead of stopped.
       var padding = { top: top, bottom: bottom, left: 0, right: 0 };
       var target = flight;
       if (!padded) map.setPadding(padding);
       else if (target && map.isMoving()) {
-        map.flyTo({ center: target.center, zoom: target.zoom, padding: padding, duration: 450 });
+        map.flyTo(withLean({ center: target.center, zoom: target.zoom, padding: padding, duration: 450 }));
         flight = target;
-      } else map.easeTo({ padding: padding, duration: 300 });
+      } else map.easeTo(withLean({ padding: padding, duration: lean ? 600 : 300 }));
       padded = true;
       var corner = document.querySelector('.maplibregl-ctrl-bottom-left');
       if (corner) corner.style.bottom = ((credit || bottom) + 6) + 'px';

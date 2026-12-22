@@ -12,7 +12,7 @@
  * Reduce motion, which keeps GymGO still without changing the phone.
  */
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import type { Measurable } from '@/lib/layout';
@@ -253,6 +253,15 @@ export default function AppearanceScreen() {
   };
   const stillMotion = useReducedMotion();
   const section = typeof params.section === 'string' ? params.section : null;
+  // The page past its first sections (Mode and dark), a frame after them: their previews are most of what it
+  // draws, and opening it took 1.2 to 1.8 s with the CPU slowed four times (0.7 to 0.9 s without them). Opened at a
+  // section (Profile's search), all at once, so the jump finds it.
+  const [rest, setRest] = useState(() => section !== null && section !== 'mode');
+  useEffect(() => {
+    if (rest) return;
+    const frame = requestAnimationFrame(() => startTransition(() => setRest(true)));
+    return () => cancelAnimationFrame(frame);
+  }, [rest]);
   useEffect(() => {
     if (!section || section === 'mode') return;
     const timer = setTimeout(() => {
@@ -347,548 +356,28 @@ export default function AppearanceScreen() {
           {lookInUse === FREE_LOOK ? 'How GymGO looks whenever it’s dark.' : `${LOOKS[lookInUse].name} draws dark its own way. Dim is for the Standard look.`}
         </Txt>
 
-        {/* How you get around: the floating tab bar or a sidebar menu, automatic until chosen (lib/navLayout.ts). */}
-        <View ref={headRef('layout')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Layout
-          </Txt>
-        </View>
-        <View style={styles.modes} accessibilityRole="radiogroup">
-          {LAYOUTS.map((item) => {
-            const on = layout === item.id;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => pickLayout(item.id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${item.label}: ${item.blurb}`}
-                style={styles.darkStyle}
-              >
-                <View style={[styles.preview, styles.previewWide, on && styles.previewOn]}>
-                  <LayoutPreview layout={item.id} tone={scheme === 'dark' ? darkTone : 'light'} />
-                </View>
-                <View style={styles.darkText}>
-                  <SteadyTxt on={on} variant="subhead">
-                    {item.label}
-                  </SteadyTxt>
-                  <Txt variant="caption" color={color.labelSecondary} style={styles.centred}>
-                    {item.blurb}
-                  </Txt>
-                </View>
-                <Icon name={on ? 'done' : 'todo'} size={22} color={on ? color.brand : color.labelTertiary} />
-              </Pressable>
-            );
-          })}
-        </View>
-        {layout === 'sidebar' && (
-          <Animated.View entering={FADE_IN} style={[styles.glassCard, styles.layoutOptions]}>
-            <View style={styles.toggleRow}>
-              <View style={styles.flex}>
-                <Txt variant="body">Fold away on the map</Txt>
-                <Txt variant="footnote" color={color.labelSecondary}>
-                  A small capsule on Explore. Its arrow opens the sidebar
-                </Txt>
-              </View>
-              <Toggle
-                value={choice.foldOnMap}
-                onValueChange={(foldOnMap) => {
-                  haptic.select();
-                  setThemeChoice({ foldOnMap });
-                }}
-                accessibilityLabel="Fold the sidebar away on the map"
-              />
-            </View>
-          </Animated.View>
-        )}
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {choice.nav === 'auto'
-            ? 'Automatic: the sidebar on a computer, the tab bar on a phone. Choose one to use it everywhere.'
-            : layout === 'sidebar'
-              ? `A menu down the left with the tabs and your training. On a wide screen it stays open beside the page${choice.foldOnMap ? ' and folds away on the map' : ', including the map'}. On a phone, tap Menu at the bottom to open it.`
-              : 'The four tabs float at the bottom of the screen.'}
-        </Txt>
-        {choice.nav !== 'auto' && (
-          <Pressable
-            onPress={() => {
-              haptic.select();
-              setThemeChoice({ nav: 'auto' });
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Use the automatic layout: the sidebar on a computer, the tab bar on a phone"
-            hitSlop={8}
-            style={styles.autoLayout}
-          >
-            <Txt variant="footnote" color={color.brand} style={face('semibold')}>
-              Use automatic
-            </Txt>
-          </Pressable>
-        )}
-
-        <View ref={headRef('text')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Text
-          </Txt>
-        </View>
-        <View style={styles.glassCard}>
-          <View style={styles.textSample} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
-            <Txt variant="headline">Doherty’s Gym</Txt>
-            <Txt variant="subhead" color={color.labelSecondary}>
-              {`Visitors welcome until ${timeLabel(21 * 60)} · Casual visit A$20`}
-            </Txt>
-          </View>
-          {/* Each size as "Aa" at that size, so the steps show at a glance. */}
-          <View style={styles.sizes} accessibilityRole="radiogroup">
-            {TEXT_SIZES.map((size) => {
-              const on = choice.textSize === size.id;
-              return (
-                <Pressable
-                  key={size.id}
-                  onPress={() => {
-                    if (on) return;
-                    haptic.select();
-                    setThemeChoice({ textSize: size.id as TextSize });
-                  }}
-                  accessibilityRole="radio"
-                  aria-checked={on}
-                  accessibilityLabel={`${size.label} text, ${Math.round(size.scale * 100)}%`}
-                  style={({ pressed }) => [styles.sizeTile, pressed && { opacity: 0.75 }]}
-                >
-                  <View style={[styles.sizeFace, on && styles.sampleOn]}>
-                    <Txt style={[face('semibold'), { fontSize: Math.round(22 * size.scale), lineHeight: Math.round(28 * size.scale) }]} color={on ? color.brandOnTint : color.label} maxFontSizeMultiplier={1}>
-                      Aa
-                    </Txt>
-                  </View>
-                  <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                    {size.label}
-                  </SteadyTxt>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View style={styles.toggleRow}>
-            <View style={styles.flex}>
-              <Txt variant="body">Bold text</Txt>
-              <Txt variant="footnote" color={color.labelSecondary}>
-                Every word a step heavier
-              </Txt>
-            </View>
-            <Toggle
-              value={choice.bold}
-              onValueChange={(bold) => {
-                haptic.select();
-                setThemeChoice({ bold });
-              }}
-              accessibilityLabel="Bold text"
-            />
-          </View>
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          Adds to your phone’s text size setting. Free for everyone.
-        </Txt>
-
-        <View ref={headRef('motion')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Motion
-          </Txt>
-        </View>
-        <View style={styles.glassCard}>
-          <View style={styles.toggleRow}>
-            <View style={styles.flex}>
-              <Txt variant="body">Reduce motion</Txt>
-              <Txt variant="footnote" color={color.labelSecondary}>
-                Things appear in place instead of sliding, gliding and popping
-              </Txt>
-            </View>
-            <Toggle
-              value={choice.reduceMotion || phoneCalm}
-              disabled={phoneCalm}
-              onValueChange={(reduceMotion) => {
-                haptic.select();
-                setThemeChoice({ reduceMotion });
-              }}
-              accessibilityLabel="Reduce motion"
-            />
-          </View>
-          <View style={styles.toggleRule} />
-          <View style={styles.toggleRow}>
-            <View style={styles.flex}>
-              <Txt variant="body">Move widgets with buttons</Txt>
-              <Txt variant="footnote" color={color.labelSecondary}>
-                Show up and down buttons on widgets when customising Home, instead of dragging
-              </Txt>
-            </View>
-            <Toggle
-              value={choice.moveButtons}
-              onValueChange={(moveButtons) => {
-                haptic.select();
-                setThemeChoice({ moveButtons });
-              }}
-              accessibilityLabel="Move widgets with buttons"
-            />
-          </View>
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {phoneCalm
-            ? 'Reduce Motion is on in your phone’s settings.'
-            : 'Reduces motion in GymGO only, including celebrations.'}
-        </Txt>
-
-        <View ref={headRef('look')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Look
-          </Txt>
-          {/* Standard and Minimal are everyone's; each Pro look carries its own crown. */}
-        </View>
-        <View style={styles.looks} accessibilityRole="radiogroup" onLayout={(event) => setLooksWide(event.nativeEvent.layout.width >= LOOKS_FIVE_ACROSS)}>
-          {LOOK_IDS.map((id) => {
-            const on = lookInUse === id;
-            const locked = !isFreeLook(id) && !billing.isPro;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => pickLook(id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${LOOKS[id].name}: ${LOOKS[id].blurb}${locked ? '. Part of GymGO Pro' : ''}`}
-                style={({ pressed }) => [styles.lookTile, looksWide && styles.lookTileFive, pressed && { opacity: 0.75 }]}
-              >
-                <LookPreview look={id} accent={accentInUse} dark={choice.dark} on={on} />
-                <View style={styles.lookName}>
-                  {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
-                  <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                    {LOOKS[id].name}
-                  </SteadyTxt>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {LOOKS[lookInUse].blurb}.{LOOKS[lookInUse].scheme === 'dark' ? ` ${LOOKS[lookInUse].name} is always dark, whatever the mode above.` : ''} Evidence colours keep their meaning in every look.
-        </Txt>
-
-        <View ref={headRef('corners')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Corners
-          </Txt>
-          {!billing.isPro && (
-            <View style={styles.proTag}>
-              <Icon name="crown" size={11} color={color.brandOnTint} />
-              <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                PRO
-              </Txt>
-            </View>
-          )}
-        </View>
-        <View style={styles.modes} accessibilityRole="radiogroup">
-          {CORNER_STYLES.map((style) => {
-            const on = cornersInUse === style.id;
-            const locked = style.id !== 'standard' && !billing.isPro;
-            const corner = cornersFor(LOOKS[lookInUse].radius, style.id).lg;
-            return (
-              <Pressable
-                key={style.id}
-                onPress={() => pickCorners(style.id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${style.label}: ${style.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
-                style={styles.darkStyle}
-              >
-                <View style={[styles.cornerPreview, { borderRadius: corner }, on && styles.cornerOn]}>
-                  <View style={[styles.cornerButton, { borderRadius: Math.min(corner, 14) }]} />
-                </View>
-                <View style={styles.lookName}>
-                  {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
-                  <SteadyTxt on={on} variant="subhead">
-                    {style.label}
-                  </SteadyTxt>
-                </View>
-                <Icon name={on ? 'done' : 'todo'} size={22} color={on ? color.brand : color.labelTertiary} />
-              </Pressable>
-            );
-          })}
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {squareLook
-            ? `${LOOKS[lookInUse].name} is square by design, so its corners stay square.`
-            : `${CORNER_STYLES.find((style) => style.id === cornersInUse)!.blurb}, on cards, buttons and sheets. Round buttons and pills stay round.`}
-        </Txt>
-
-        <View ref={headRef('glass')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Liquid Glass
-          </Txt>
-        </View>
-        <GlassChooser committed={choice.glass} solidLook={solidLook} lookName={LOOKS[lookInUse].name} />
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {solidLook
-            ? `${LOOKS[lookInUse].name} doesn’t use glass effects. Choose Standard, Frost or Liquid to use Liquid Glass.`
-            : solidIsAsked()
-              ? `Your device is set to reduce transparency, increase contrast or use a high-contrast theme, so GymGO is solid for now. Your choice here comes back when that setting is off.`
-              : `How glassy GymGO is: the controls, sheets and bars over the map, and the cards on every page, with ${LOOKS[lookInUse].backdrop ? 'the page’s colours showing' : 'your accent glowing'} through from behind. 0% makes it all solid; 100% is the clearest that keeps text readable.`}
-        </Txt>
-
-        <View ref={headRef('accent')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Accent
-          </Txt>
-          {!billing.isPro && (
-            <View style={styles.proTag}>
-              <Icon name="crown" size={11} color={color.brandOnTint} />
-              <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                PRO
-              </Txt>
-            </View>
-          )}
-        </View>
-        {/* A grid of swatches, round the colour wheel. */}
-        <View style={styles.grid} accessibilityRole="radiogroup">
-          {ACCENT_IDS.map((id) => {
-            const accent = ACCENTS[id];
-            // The accent in use: a Pro accent kept from before shows as Indigo without Pro.
-            const on = (billing.isPro || choice.accent === FREE_ACCENT ? choice.accent : FREE_ACCENT) === id;
-            const locked = id !== FREE_ACCENT && !billing.isPro;
-            const scheme = color.label === '#FFFFFF' ? 'dark' : 'light';
-            return (
-              <Pressable
-                key={id}
-                onPress={() => pickAccent(id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${accent.name}${locked ? ', part of GymGO Pro' : ''}`}
-                style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
-              >
-                <View style={[styles.ring, on && { borderColor: accent[scheme].brand }]}>
-                  <View style={[styles.swatch, { backgroundColor: accent[scheme].brandFill }]}>
-                    {ACCENT_PAINTS[id] && <BrandFill paint={ACCENT_PAINTS[id]} />}
-                    {on ? (
-                      <Animated.View entering={FADE_IN}>
-                        <DrawnCheck size={18} color={color.onBrand} />
-                      </Animated.View>
-                    ) : locked ? (
-                      <Icon name="crown" size={14} color={color.onBrandSoft} />
-                    ) : null}
-                  </View>
-                </View>
-                <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                  {accent.name}
-                </SteadyTxt>
-              </Pressable>
-            );
-          })}
-          <CustomTile committed={choice.customHue} on={accentInUse === 'custom'} locked={!billing.isPro} onPress={() => pickAccent('custom')} />
-        </View>
-        {accentInUse === 'custom' && <HueChooser committed={choice.customHue} />}
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {billing.isPro
-            ? 'The accent colour is used for buttons, links and selections. Status colours (green, orange and grey) stay the same.'
-            : 'Indigo is free. Other accents and styles come with GymGO Pro. Dark mode is free.'}
-        </Txt>
-
-        <View ref={headRef('map')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Map
-          </Txt>
-          {!billing.isPro && (
-            <View style={styles.proTag}>
-              <Icon name="crown" size={11} color={color.brandOnTint} />
-              <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                PRO
-              </Txt>
-            </View>
-          )}
-        </View>
-        <View style={styles.celebrations} accessibilityRole="radiogroup">
-          {MAP_STYLES.map((item) => {
-            const on = mapStyleInUse === item.id;
-            const locked = item.id !== FREE_MAP_STYLE && !billing.isPro;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => pickMapStyle(item.id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${item.name}: ${item.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
-                style={({ pressed }) => [styles.celebration, pressed && { opacity: 0.75 }]}
-              >
-                <View style={[styles.mapFrame, on && styles.mapFrameOn]}>
-                  <MiniMap palette={item.preview} />
-                </View>
-                <View style={styles.lookName}>
-                  {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
-                  <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                    {item.name}
-                  </SteadyTxt>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {mapNote(mapStyleInUse, scheme, billing.isPro)}
-        </Txt>
-
-        <View ref={headRef('celebrations')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Celebrations
-          </Txt>
-          {!billing.isPro && (
-            <View style={styles.proTag}>
-              <Icon name="crown" size={11} color={color.brandOnTint} />
-              <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                PRO
-              </Txt>
-            </View>
-          )}
-        </View>
-        <View style={styles.celebrations} accessibilityRole="radiogroup">
-          {CELEBRATIONS.map((item) => {
-            const on = celebrationInUse === item.id;
-            const locked = item.id !== FREE_CELEBRATION && !billing.isPro;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => pickCelebration(item.id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${item.name}: ${item.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
-                style={({ pressed }) => [styles.celebration, pressed && { opacity: 0.75 }]}
-              >
-                <View style={[styles.sampleTile, on && styles.sampleOn]}>
-                  <Icon name={item.icon} size={26} color={on ? color.brand : color.labelSecondary} weight="regular" />
-                </View>
-                <View style={styles.lookName}>
-                  {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
-                  <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                    {item.name}
-                  </SteadyTxt>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.playRow}>
-          <PrimaryButton label="Play it" icon="play" tone="quiet" onPress={() => setPlaying((count) => count + 1)} />
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {`${CELEBRATIONS.find((item) => item.id === celebrationInUse)!.blurb}. Plays on the workout summary when you set a record or meet your weekly goal${billing.isPro ? '' : '. Fireworks, stars and emoji come with GymGO Pro'}. Off when Reduce Motion is on.`}
-        </Txt>
-
-        <View ref={headRef('sounds')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Sounds
-          </Txt>
-          {!billing.isPro && (
-            <View style={styles.proTag}>
-              <Icon name="crown" size={11} color={color.brandOnTint} />
-              <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
-                PRO
-              </Txt>
-            </View>
-          )}
-        </View>
-        <View style={styles.celebrations} accessibilityRole="radiogroup">
-          {SOUND_PACKS.map((item) => {
-            const on = packInUse === item.id;
-            const locked = item.id !== FREE_SOUND_PACK && !billing.isPro;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => pickSoundPack(item.id)}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${item.name}: ${item.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
-                style={({ pressed }) => [styles.soundPack, pressed && { opacity: 0.75 }]}
-              >
-                <View style={[styles.sampleTile, on && styles.sampleOn]}>
-                  <Icon name={item.icon} size={26} color={on ? color.brand : color.labelSecondary} weight="regular" />
-                </View>
-                <View style={styles.lookName}>
-                  {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
-                  <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                    {item.name}
-                  </SteadyTxt>
-                </View>
-                <Txt variant="caption" color={color.labelSecondary} style={styles.centred}>
-                  {item.blurb}
-                </Txt>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {prefs.sounds
-            ? `${TAP} one to hear a new record in it. It voices check-ins, records, sets and the timers; the cards keep their own sounds${billing.isPro ? '' : '. Arcade comes with GymGO Pro'}.`
-            : 'Sounds are off. Turn them on in Profile → Settings.'}
-        </Txt>
-
-        <View ref={headRef('clock')} style={styles.accentHead}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-            Clock
-          </Txt>
-        </View>
-        <View style={styles.modes} accessibilityRole="radiogroup">
-          {CLOCKS.map((clock) => {
-            const on = (choice.clock24 ? '24' : '12') === clock.id;
-            return (
-              <Pressable
-                key={clock.id}
-                onPress={() => {
-                  if (on) return;
-                  haptic.select();
-                  setThemeChoice({ clock24: clock.id === '24' });
-                }}
-                accessibilityRole="radio"
-                aria-checked={on}
-                accessibilityLabel={`${clock.label}: ${clock.time.replace('\u00a0', ' ')}`}
-                style={({ pressed }) => [styles.darkStyle, pressed && { opacity: 0.75 }]}
-              >
-                <View style={[styles.clockFace, on && styles.sampleOn]}>
-                  <Txt variant="title2" color={on ? color.brandOnTint : color.label} style={face('bold')}>
-                    {clock.time}
-                  </Txt>
-                  <Txt variant="caption" color={on ? color.labelSecondaryOnTint : color.labelSecondary}>
-                    {clock.later}
-                  </Txt>
-                </View>
-                <SteadyTxt on={on} variant="subhead">
-                  {clock.label}
-                </SteadyTxt>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-          {`Times read like ${timeLabel(19 * 60)}, for opening hours, visit times and reminders.`}
-        </Txt>
-
-        {prefs.gymPal && (
+        {rest && (
           <>
-            <View ref={headRef('gympal')} style={styles.accentHead}>
+            {/* How you get around: the floating tab bar or a sidebar menu, automatic until chosen (lib/navLayout.ts). */}
+            <View ref={headRef('layout')} style={styles.accentHead}>
               <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
-                GymPal’s button
+                Layout
               </Txt>
             </View>
-            {/* How he waits: each drawn on the side you've chosen. */}
             <View style={styles.modes} accessibilityRole="radiogroup">
-              {GYMPAL_BUTTONS.map((item) => {
-                const on = choice.gymPalLauncher === item.id;
+              {LAYOUTS.map((item) => {
+                const on = layout === item.id;
                 return (
                   <Pressable
                     key={item.id}
-                    onPress={() => {
-                      if (on) return;
-                      haptic.select();
-                      setThemeChoice({ gymPalLauncher: item.id });
-                    }}
+                    onPress={() => pickLayout(item.id)}
                     accessibilityRole="radio"
                     aria-checked={on}
                     accessibilityLabel={`${item.label}: ${item.blurb}`}
                     style={styles.darkStyle}
                   >
                     <View style={[styles.preview, styles.previewWide, on && styles.previewOn]}>
-                      <GymPalPreview button={item.id} side={choice.gymPalSide} tone={scheme === 'dark' ? darkTone : 'light'} />
+                      <LayoutPreview layout={item.id} tone={scheme === 'dark' ? darkTone : 'light'} />
                     </View>
                     <View style={styles.darkText}>
                       <SteadyTxt on={on} variant="subhead">
@@ -903,30 +392,183 @@ export default function AppearanceScreen() {
                 );
               })}
             </View>
-            {/* Which side: each drawn with the way he waits. */}
-            <View style={[styles.modes, styles.sideRow]} accessibilityRole="radiogroup">
-              {GYMPAL_SIDES.map((item) => {
-                const on = choice.gymPalSide === item.id;
+            {layout === 'sidebar' && (
+              <Animated.View entering={FADE_IN} style={[styles.glassCard, styles.layoutOptions]}>
+                <View style={styles.toggleRow}>
+                  <View style={styles.flex}>
+                    <Txt variant="body">Fold away on the map</Txt>
+                    <Txt variant="footnote" color={color.labelSecondary}>
+                      A small capsule on Explore. Its arrow opens the sidebar
+                    </Txt>
+                  </View>
+                  <Toggle
+                    value={choice.foldOnMap}
+                    onValueChange={(foldOnMap) => {
+                      haptic.select();
+                      setThemeChoice({ foldOnMap });
+                    }}
+                    accessibilityLabel="Fold the sidebar away on the map"
+                  />
+                </View>
+              </Animated.View>
+            )}
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {choice.nav === 'auto'
+                ? 'Automatic: the sidebar on a computer, the tab bar on a phone. Choose one to use it everywhere.'
+                : layout === 'sidebar'
+                  ? `A menu down the left with the tabs and your training. On a wide screen it stays open beside the page${choice.foldOnMap ? ' and folds away on the map' : ', including the map'}. On a phone, tap Menu at the bottom to open it.`
+                  : 'The four tabs float at the bottom of the screen.'}
+            </Txt>
+            {choice.nav !== 'auto' && (
+              <Pressable
+                onPress={() => {
+                  haptic.select();
+                  setThemeChoice({ nav: 'auto' });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Use the automatic layout: the sidebar on a computer, the tab bar on a phone"
+                hitSlop={8}
+                style={styles.autoLayout}
+              >
+                <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+                  Use automatic
+                </Txt>
+              </Pressable>
+            )}
+
+            <View ref={headRef('text')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Text
+              </Txt>
+            </View>
+            <View style={styles.glassCard}>
+              <View style={styles.textSample} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+                <Txt variant="headline">Doherty’s Gym</Txt>
+                <Txt variant="subhead" color={color.labelSecondary}>
+                  {`Visitors welcome until ${timeLabel(21 * 60)} · Casual visit A$20`}
+                </Txt>
+              </View>
+              {/* Each size as "Aa" at that size, so the steps show at a glance. */}
+              <View style={styles.sizes} accessibilityRole="radiogroup">
+                {TEXT_SIZES.map((size) => {
+                  const on = choice.textSize === size.id;
+                  return (
+                    <Pressable
+                      key={size.id}
+                      onPress={() => {
+                        if (on) return;
+                        haptic.select();
+                        setThemeChoice({ textSize: size.id as TextSize });
+                      }}
+                      accessibilityRole="radio"
+                      aria-checked={on}
+                      accessibilityLabel={`${size.label} text, ${Math.round(size.scale * 100)}%`}
+                      style={({ pressed }) => [styles.sizeTile, pressed && { opacity: 0.75 }]}
+                    >
+                      <View style={[styles.sizeFace, on && styles.sampleOn]}>
+                        <Txt style={[face('semibold'), { fontSize: Math.round(22 * size.scale), lineHeight: Math.round(28 * size.scale) }]} color={on ? color.brandOnTint : color.label} maxFontSizeMultiplier={1}>
+                          Aa
+                        </Txt>
+                      </View>
+                      <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                        {size.label}
+                      </SteadyTxt>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.toggleRow}>
+                <View style={styles.flex}>
+                  <Txt variant="body">Bold text</Txt>
+                  <Txt variant="footnote" color={color.labelSecondary}>
+                    Every word a step heavier
+                  </Txt>
+                </View>
+                <Toggle
+                  value={choice.bold}
+                  onValueChange={(bold) => {
+                    haptic.select();
+                    setThemeChoice({ bold });
+                  }}
+                  accessibilityLabel="Bold text"
+                />
+              </View>
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              Adds to your phone’s text size setting. Free for everyone.
+            </Txt>
+
+            <View ref={headRef('motion')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Motion
+              </Txt>
+            </View>
+            <View style={styles.glassCard}>
+              <View style={styles.toggleRow}>
+                <View style={styles.flex}>
+                  <Txt variant="body">Reduce motion</Txt>
+                  <Txt variant="footnote" color={color.labelSecondary}>
+                    Things appear in place instead of sliding, gliding and popping
+                  </Txt>
+                </View>
+                <Toggle
+                  value={choice.reduceMotion || phoneCalm}
+                  disabled={phoneCalm}
+                  onValueChange={(reduceMotion) => {
+                    haptic.select();
+                    setThemeChoice({ reduceMotion });
+                  }}
+                  accessibilityLabel="Reduce motion"
+                />
+              </View>
+              <View style={styles.toggleRule} />
+              <View style={styles.toggleRow}>
+                <View style={styles.flex}>
+                  <Txt variant="body">Move widgets with buttons</Txt>
+                  <Txt variant="footnote" color={color.labelSecondary}>
+                    Show up and down buttons on widgets when customising Home, instead of dragging
+                  </Txt>
+                </View>
+                <Toggle
+                  value={choice.moveButtons}
+                  onValueChange={(moveButtons) => {
+                    haptic.select();
+                    setThemeChoice({ moveButtons });
+                  }}
+                  accessibilityLabel="Move widgets with buttons"
+                />
+              </View>
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {phoneCalm
+                ? 'Reduce Motion is on in your phone’s settings.'
+                : 'Reduces motion in GymGO only, including celebrations.'}
+            </Txt>
+
+            <View ref={headRef('look')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Look
+              </Txt>
+              {/* Standard and Minimal are everyone's; each Pro look carries its own crown. */}
+            </View>
+            <View style={styles.looks} accessibilityRole="radiogroup" onLayout={(event) => setLooksWide(event.nativeEvent.layout.width >= LOOKS_FIVE_ACROSS)}>
+              {LOOK_IDS.map((id) => {
+                const on = lookInUse === id;
+                const locked = !isFreeLook(id) && !billing.isPro;
                 return (
                   <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      if (on) return;
-                      haptic.select();
-                      setThemeChoice({ gymPalSide: item.id });
-                    }}
+                    key={id}
+                    onPress={() => pickLook(id)}
                     accessibilityRole="radio"
                     aria-checked={on}
-                    accessibilityLabel={`GymPal on the ${item.id} side`}
-                    style={styles.sideTile}
+                    accessibilityLabel={`${LOOKS[id].name}: ${LOOKS[id].blurb}${locked ? '. Part of GymGO Pro' : ''}`}
+                    style={({ pressed }) => [styles.lookTile, looksWide && styles.lookTileFive, pressed && { opacity: 0.75 }]}
                   >
-                    <View style={[styles.preview, styles.previewSide, on && styles.previewOn]}>
-                      <GymPalPreview button={choice.gymPalLauncher} side={item.id} tone={scheme === 'dark' ? darkTone : 'light'} />
-                    </View>
-                    <View style={styles.sideLabel}>
-                      <Icon name={on ? 'done' : 'todo'} size={20} color={on ? color.brand : color.labelTertiary} />
-                      <SteadyTxt on={on} variant="subhead">
-                        {item.label}
+                    <LookPreview look={id} accent={accentInUse} dark={choice.dark} on={on} />
+                    <View style={styles.lookName}>
+                      {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
+                      <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                        {LOOKS[id].name}
                       </SteadyTxt>
                     </View>
                   </Pressable>
@@ -934,8 +576,379 @@ export default function AppearanceScreen() {
               })}
             </View>
             <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-              {gymPalHow(choice.gymPalLauncher, choice.gymPalSide)}
+              {LOOKS[lookInUse].blurb}.{LOOKS[lookInUse].scheme === 'dark' ? ` ${LOOKS[lookInUse].name} is always dark, whatever the mode above.` : ''} Evidence colours keep their meaning in every look.
             </Txt>
+
+            <View ref={headRef('corners')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Corners
+              </Txt>
+              {!billing.isPro && (
+                <View style={styles.proTag}>
+                  <Icon name="crown" size={11} color={color.brandOnTint} />
+                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                    PRO
+                  </Txt>
+                </View>
+              )}
+            </View>
+            <View style={styles.modes} accessibilityRole="radiogroup">
+              {CORNER_STYLES.map((style) => {
+                const on = cornersInUse === style.id;
+                const locked = style.id !== 'standard' && !billing.isPro;
+                const corner = cornersFor(LOOKS[lookInUse].radius, style.id).lg;
+                return (
+                  <Pressable
+                    key={style.id}
+                    onPress={() => pickCorners(style.id)}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    accessibilityLabel={`${style.label}: ${style.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
+                    style={styles.darkStyle}
+                  >
+                    <View style={[styles.cornerPreview, { borderRadius: corner }, on && styles.cornerOn]}>
+                      <View style={[styles.cornerButton, { borderRadius: Math.min(corner, 14) }]} />
+                    </View>
+                    <View style={styles.lookName}>
+                      {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
+                      <SteadyTxt on={on} variant="subhead">
+                        {style.label}
+                      </SteadyTxt>
+                    </View>
+                    <Icon name={on ? 'done' : 'todo'} size={22} color={on ? color.brand : color.labelTertiary} />
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {squareLook
+                ? `${LOOKS[lookInUse].name} is square by design, so its corners stay square.`
+                : `${CORNER_STYLES.find((style) => style.id === cornersInUse)!.blurb}, on cards, buttons and sheets. Round buttons and pills stay round.`}
+            </Txt>
+
+            <View ref={headRef('glass')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Liquid Glass
+              </Txt>
+            </View>
+            <GlassChooser committed={choice.glass} solidLook={solidLook} lookName={LOOKS[lookInUse].name} />
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {solidLook
+                ? `${LOOKS[lookInUse].name} doesn’t use glass effects. Choose Standard, Frost or Liquid to use Liquid Glass.`
+                : solidIsAsked()
+                  ? `Your device is set to reduce transparency, increase contrast or use a high-contrast theme, so GymGO is solid for now. Your choice here comes back when that setting is off.`
+                  : `How glassy GymGO is: the controls, sheets and bars over the map, and the cards on every page, with ${LOOKS[lookInUse].backdrop ? 'the page’s colours showing' : 'your accent glowing'} through from behind. 0% makes it all solid; 100% is the clearest that keeps text readable.`}
+            </Txt>
+
+            <View ref={headRef('accent')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Accent
+              </Txt>
+              {!billing.isPro && (
+                <View style={styles.proTag}>
+                  <Icon name="crown" size={11} color={color.brandOnTint} />
+                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                    PRO
+                  </Txt>
+                </View>
+              )}
+            </View>
+            {/* A grid of swatches, round the colour wheel. */}
+            <View style={styles.grid} accessibilityRole="radiogroup">
+              {ACCENT_IDS.map((id) => {
+                const accent = ACCENTS[id];
+                // The accent in use: a Pro accent kept from before shows as Indigo without Pro.
+                const on = (billing.isPro || choice.accent === FREE_ACCENT ? choice.accent : FREE_ACCENT) === id;
+                const locked = id !== FREE_ACCENT && !billing.isPro;
+                const scheme = color.label === '#FFFFFF' ? 'dark' : 'light';
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => pickAccent(id)}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    accessibilityLabel={`${accent.name}${locked ? ', part of GymGO Pro' : ''}`}
+                    style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
+                  >
+                    <View style={[styles.ring, on && { borderColor: accent[scheme].brand }]}>
+                      <View style={[styles.swatch, { backgroundColor: accent[scheme].brandFill }]}>
+                        {ACCENT_PAINTS[id] && <BrandFill paint={ACCENT_PAINTS[id]} />}
+                        {on ? (
+                          <Animated.View entering={FADE_IN}>
+                            <DrawnCheck size={18} color={color.onBrand} />
+                          </Animated.View>
+                        ) : locked ? (
+                          <Icon name="crown" size={14} color={color.onBrandSoft} />
+                        ) : null}
+                      </View>
+                    </View>
+                    <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                      {accent.name}
+                    </SteadyTxt>
+                  </Pressable>
+                );
+              })}
+              <CustomTile committed={choice.customHue} on={accentInUse === 'custom'} locked={!billing.isPro} onPress={() => pickAccent('custom')} />
+            </View>
+            {accentInUse === 'custom' && <HueChooser committed={choice.customHue} />}
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {billing.isPro
+                ? 'The accent colour is used for buttons, links and selections. Status colours (green, orange and grey) stay the same.'
+                : 'Indigo is free. Other accents and styles come with GymGO Pro. Dark mode is free.'}
+            </Txt>
+
+            <View ref={headRef('map')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Map
+              </Txt>
+              {!billing.isPro && (
+                <View style={styles.proTag}>
+                  <Icon name="crown" size={11} color={color.brandOnTint} />
+                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                    PRO
+                  </Txt>
+                </View>
+              )}
+            </View>
+            <View style={styles.celebrations} accessibilityRole="radiogroup">
+              {MAP_STYLES.map((item) => {
+                const on = mapStyleInUse === item.id;
+                const locked = item.id !== FREE_MAP_STYLE && !billing.isPro;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => pickMapStyle(item.id)}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    accessibilityLabel={`${item.name}: ${item.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
+                    style={({ pressed }) => [styles.celebration, pressed && { opacity: 0.75 }]}
+                  >
+                    <View style={[styles.mapFrame, on && styles.mapFrameOn]}>
+                      <MiniMap palette={item.preview} />
+                    </View>
+                    <View style={styles.lookName}>
+                      {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
+                      <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                        {item.name}
+                      </SteadyTxt>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {mapNote(mapStyleInUse, scheme, billing.isPro)}
+            </Txt>
+
+            <View ref={headRef('celebrations')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Celebrations
+              </Txt>
+              {!billing.isPro && (
+                <View style={styles.proTag}>
+                  <Icon name="crown" size={11} color={color.brandOnTint} />
+                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                    PRO
+                  </Txt>
+                </View>
+              )}
+            </View>
+            <View style={styles.celebrations} accessibilityRole="radiogroup">
+              {CELEBRATIONS.map((item) => {
+                const on = celebrationInUse === item.id;
+                const locked = item.id !== FREE_CELEBRATION && !billing.isPro;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => pickCelebration(item.id)}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    accessibilityLabel={`${item.name}: ${item.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
+                    style={({ pressed }) => [styles.celebration, pressed && { opacity: 0.75 }]}
+                  >
+                    <View style={[styles.sampleTile, on && styles.sampleOn]}>
+                      <Icon name={item.icon} size={26} color={on ? color.brand : color.labelSecondary} weight="regular" />
+                    </View>
+                    <View style={styles.lookName}>
+                      {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
+                      <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                        {item.name}
+                      </SteadyTxt>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.playRow}>
+              <PrimaryButton label="Play it" icon="play" tone="quiet" onPress={() => setPlaying((count) => count + 1)} />
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {`${CELEBRATIONS.find((item) => item.id === celebrationInUse)!.blurb}. Plays on the workout summary when you set a record or meet your weekly goal${billing.isPro ? '' : '. Fireworks, stars and emoji come with GymGO Pro'}. Off when Reduce Motion is on.`}
+            </Txt>
+
+            <View ref={headRef('sounds')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Sounds
+              </Txt>
+              {!billing.isPro && (
+                <View style={styles.proTag}>
+                  <Icon name="crown" size={11} color={color.brandOnTint} />
+                  <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+                    PRO
+                  </Txt>
+                </View>
+              )}
+            </View>
+            <View style={styles.celebrations} accessibilityRole="radiogroup">
+              {SOUND_PACKS.map((item) => {
+                const on = packInUse === item.id;
+                const locked = item.id !== FREE_SOUND_PACK && !billing.isPro;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => pickSoundPack(item.id)}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    accessibilityLabel={`${item.name}: ${item.blurb}${locked ? '. Part of GymGO Pro' : ''}`}
+                    style={({ pressed }) => [styles.soundPack, pressed && { opacity: 0.75 }]}
+                  >
+                    <View style={[styles.sampleTile, on && styles.sampleOn]}>
+                      <Icon name={item.icon} size={26} color={on ? color.brand : color.labelSecondary} weight="regular" />
+                    </View>
+                    <View style={styles.lookName}>
+                      {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
+                      <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                        {item.name}
+                      </SteadyTxt>
+                    </View>
+                    <Txt variant="caption" color={color.labelSecondary} style={styles.centred}>
+                      {item.blurb}
+                    </Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {prefs.sounds
+                ? `${TAP} one to hear a new record in it. It voices check-ins, records, sets and the timers; the cards keep their own sounds${billing.isPro ? '' : '. Arcade comes with GymGO Pro'}.`
+                : 'Sounds are off. Turn them on in Profile → Settings.'}
+            </Txt>
+
+            <View ref={headRef('clock')} style={styles.accentHead}>
+              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                Clock
+              </Txt>
+            </View>
+            <View style={styles.modes} accessibilityRole="radiogroup">
+              {CLOCKS.map((clock) => {
+                const on = (choice.clock24 ? '24' : '12') === clock.id;
+                return (
+                  <Pressable
+                    key={clock.id}
+                    onPress={() => {
+                      if (on) return;
+                      haptic.select();
+                      setThemeChoice({ clock24: clock.id === '24' });
+                    }}
+                    accessibilityRole="radio"
+                    aria-checked={on}
+                    accessibilityLabel={`${clock.label}: ${clock.time.replace('\u00a0', ' ')}`}
+                    style={({ pressed }) => [styles.darkStyle, pressed && { opacity: 0.75 }]}
+                  >
+                    <View style={[styles.clockFace, on && styles.sampleOn]}>
+                      <Txt variant="title2" color={on ? color.brandOnTint : color.label} style={face('bold')}>
+                        {clock.time}
+                      </Txt>
+                      <Txt variant="caption" color={on ? color.labelSecondaryOnTint : color.labelSecondary}>
+                        {clock.later}
+                      </Txt>
+                    </View>
+                    <SteadyTxt on={on} variant="subhead">
+                      {clock.label}
+                    </SteadyTxt>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+              {`Times read like ${timeLabel(19 * 60)}, for opening hours, visit times and reminders.`}
+            </Txt>
+
+            {prefs.gymPal && (
+              <>
+                <View ref={headRef('gympal')} style={styles.accentHead}>
+                  <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                    GymPal’s button
+                  </Txt>
+                </View>
+                {/* How he waits: each drawn on the side you've chosen. */}
+                <View style={styles.modes} accessibilityRole="radiogroup">
+                  {GYMPAL_BUTTONS.map((item) => {
+                    const on = choice.gymPalLauncher === item.id;
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => {
+                          if (on) return;
+                          haptic.select();
+                          setThemeChoice({ gymPalLauncher: item.id });
+                        }}
+                        accessibilityRole="radio"
+                        aria-checked={on}
+                        accessibilityLabel={`${item.label}: ${item.blurb}`}
+                        style={styles.darkStyle}
+                      >
+                        <View style={[styles.preview, styles.previewWide, on && styles.previewOn]}>
+                          <GymPalPreview button={item.id} side={choice.gymPalSide} tone={scheme === 'dark' ? darkTone : 'light'} />
+                        </View>
+                        <View style={styles.darkText}>
+                          <SteadyTxt on={on} variant="subhead">
+                            {item.label}
+                          </SteadyTxt>
+                          <Txt variant="caption" color={color.labelSecondary} style={styles.centred}>
+                            {item.blurb}
+                          </Txt>
+                        </View>
+                        <Icon name={on ? 'done' : 'todo'} size={22} color={on ? color.brand : color.labelTertiary} />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {/* Which side: each drawn with the way he waits. */}
+                <View style={[styles.modes, styles.sideRow]} accessibilityRole="radiogroup">
+                  {GYMPAL_SIDES.map((item) => {
+                    const on = choice.gymPalSide === item.id;
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => {
+                          if (on) return;
+                          haptic.select();
+                          setThemeChoice({ gymPalSide: item.id });
+                        }}
+                        accessibilityRole="radio"
+                        aria-checked={on}
+                        accessibilityLabel={`GymPal on the ${item.id} side`}
+                        style={styles.sideTile}
+                      >
+                        <View style={[styles.preview, styles.previewSide, on && styles.previewOn]}>
+                          <GymPalPreview button={choice.gymPalLauncher} side={item.id} tone={scheme === 'dark' ? darkTone : 'light'} />
+                        </View>
+                        <View style={styles.sideLabel}>
+                          <Icon name={on ? 'done' : 'todo'} size={20} color={on ? color.brand : color.labelTertiary} />
+                          <SteadyTxt on={on} variant="subhead">
+                            {item.label}
+                          </SteadyTxt>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+                  {gymPalHow(choice.gymPalLauncher, choice.gymPalSide)}
+                </Txt>
+              </>
+            )}
           </>
         )}
       </PageScroll>

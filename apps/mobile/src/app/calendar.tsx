@@ -195,6 +195,26 @@ export default function CalendarScreen() {
               <Icon name="chevron" size={13} color={color.labelTertiary} />
             </Pressable>
           )}
+          {yearView.workouts > 0 && (
+            <Pressable
+              onPress={() => {
+                haptic.select();
+                router.push({ pathname: '/skyline', params: { year: String(shownYear) } });
+              }}
+              accessibilityRole="link"
+              accessibilityLabel={`Your ${shownYear} skyline: a tower for each day you trained`}
+              style={({ pressed }) => [styles.reviewRow, pressed && { opacity: 0.8 }]}
+            >
+              <Icon name="chart" size={18} color={color.brand} />
+              <View style={styles.flex}>
+                <Txt variant="headline">{`Your ${shownYear} skyline`}</Txt>
+                <Txt variant="footnote" color={color.labelSecondary}>
+                  A tower for each day you trained
+                </Txt>
+              </View>
+              <Icon name="chevron" size={13} color={color.labelTertiary} />
+            </Pressable>
+          )}
           <Animated.View key={shownYear} entering={forward === null ? undefined : FADE_IN} style={styles.yearGrid}>
             {yearView.months.map((month) => (
               <MiniMonth key={month.key} month={month} columns={width >= 640 ? 4 : width >= 340 ? 3 : 2} onOpen={() => router.push({ pathname: '/month', params: { m: month.key } })} />

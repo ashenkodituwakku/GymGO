@@ -36,6 +36,8 @@ export interface GymMapProps {
   onRegionChange?: (box: BoundingBox) => void;
   /** Appearance's map style (lib/mapStyles.ts), already allowed for your plan; Standard if not given. */
   mapStyle?: MapStyleId;
+  /** Leaning over with buildings standing up (lib/mapTilt.ts). In a browser and on Android; an iPhone's map stays flat. */
+  tilted?: boolean;
 }
 
 export interface GymMapHandle {

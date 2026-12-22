@@ -587,7 +587,11 @@ export function Segmented<T extends string | number>({
 }
 
 export interface CapsuleButton {
-  icon: IconName;
+  icon?: IconName;
+  /** Short words in place of an icon: "3D". */
+  text?: string;
+  /** On or off, for one that switches something. */
+  pressed?: boolean;
   accessibilityLabel: string;
   onPress: () => void;
   /** Working on it (finding you, say): a spinner, and presses wait. */
@@ -605,7 +609,7 @@ export function ControlCapsule({ buttons }: { buttons: CapsuleButton[] }) {
     <View style={solidSurfaces() ? styles.capsuleSolid : styles.capsuleShadow}>
       <Glass style={styles.capsule} interactive>
         {buttons.map((button, index) => (
-          <View key={button.icon}>
+          <View key={index}>
             {index > 0 && <View style={styles.capsuleDivider} />}
             <Pressy
               onPress={() => {
@@ -616,9 +620,18 @@ export function ControlCapsule({ buttons }: { buttons: CapsuleButton[] }) {
               accessibilityRole="button"
               accessibilityLabel={button.accessibilityLabel}
               aria-busy={button.busy === true}
+              aria-pressed={button.pressed}
               style={({ pressed }) => [styles.capsuleButton, pressed && styles.capsulePressed]}
             >
-              {button.busy ? <ActivityIndicator size="small" color={color.brand} /> : <Icon name={button.icon} size={18} color={color.brand} />}
+              {button.busy ? (
+                <ActivityIndicator size="small" color={color.brand} />
+              ) : button.icon ? (
+                <Icon name={button.icon} size={18} color={color.brand} />
+              ) : (
+                <Txt variant="subhead" color={color.brand} style={face('bold')}>
+                  {button.text}
+                </Txt>
+              )}
             </Pressy>
           </View>
         ))}

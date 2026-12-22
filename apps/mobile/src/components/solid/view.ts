@@ -368,6 +368,30 @@ export class SolidView {
     this.draw();
   }
 
+  /** Another scene in the same view: its camera and ground, stood where they say at once. */
+  setScene(camera: Camera, scene: { middle: Vec3; reach: number; ground: number }): void {
+    this.camera = camera;
+    this.scene = scene;
+    this.fitted.aspect = 0;
+    this.target = camera.target;
+    this.sent = { target: camera.target, near: this.near };
+    this.yaw = camera.yaw;
+    this.pitch = camera.pitch;
+    this.wanted = null;
+    this.spin = 0;
+    this.draw();
+  }
+
+  /** Stand here at once: for something moving it frame by frame. `by` turns it on from where it is. */
+  pose({ by = 0, near }: { by?: number; near?: number }): void {
+    this.wanted = null;
+    this.yaw += by;
+    if (near !== undefined) {
+      this.near = near;
+      this.sent = { target: this.sent.target, near };
+    }
+  }
+
   /** Turn to face this way by the shorter way round. */
   face(yaw: number, pitch: number): void {
     const round = Math.PI * 2;

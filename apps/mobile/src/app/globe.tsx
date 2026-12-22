@@ -18,19 +18,19 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw, useThemeVersion } from '@/components/Redrawn';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Globe3D, TURNS } from '@/components/solid/Globe3D';
+import { globeColours } from '@/components/solid/globeLook';
 import { LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { REGIONS } from '@/lib/cityRegions';
 import { timeLabel } from '@/lib/copy';
 import { countryName } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
-import { mix } from '@/lib/looks';
 import { usePageTitle } from '@/lib/pageTitle';
 import { activeCities, cityPlace, distanceLabel, type City } from '@/lib/places';
 import { TAP_LOWER } from '@/lib/pointer';
 import { atPlace, moveTo, nowIn } from '@/lib/query';
 import { gymsByCity, sunAt, sunHeight, type GlobeCity } from '@/lib/solid/globe';
-import { color, currentTheme, face, radius, shadow, space, themed } from '@/lib/theme';
+import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { useCollection } from '@/lib/useCollection';
 
 function useMinute(): number {
@@ -60,17 +60,7 @@ export default function GlobeScreen() {
   const cities = useMemo<GlobeCity[]>(() => built.map(({ id, name, centre }) => ({ id, name, centre, gyms: placed.counts.get(id) ?? 0, visited: visited.has(id) })), [built, placed, visited]);
   const [picked, setPicked] = useState<string | null>(null);
   const city = built.find((each) => each.id === picked) ?? null;
-  const colours = useMemo(() => {
-    const dark = currentTheme().scheme === 'dark';
-    return {
-      sea: dark ? mix('#14162B', color.brand, 0.1) : mix('#EEF1FC', color.brand, 0.1),
-      land: color.brand,
-      city: dark ? '#FFD66B' : '#FF8A3D',
-      visited: dark ? '#4ADE80' : '#1FA84F',
-      picked: '#FF4F6D',
-      halo: `${mix(color.brand, dark ? '#FFFFFF' : color.brand, dark ? 0.1 : 0)}${dark ? '55' : '2E'}`,
-    };
-  }, [theme]);
+  const colours = useMemo(globeColours, [theme]);
 
   const countries = new Set(built.map((each) => each.country)).size;
   const total = [...placed.counts.values()].reduce((sum, count) => sum + count, 0);

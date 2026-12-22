@@ -21,15 +21,15 @@ const WEEK = 7 * 24 * 60 * 60_000;
 export interface Medal {
   /** "workouts-100", as in a link to it. */
   id: string;
-  kind: MilestoneKind;
+  kind: MilestoneKind | 'promise';
   step: number;
   metal: Metal;
   /** "100 workouts". */
   name: string;
   /** What's struck on it under the number: "WORKOUTS". */
   word: string;
-  /** The workout that earned it, or null while it's still ahead. */
-  earned: { sessionId: string; at: string } | null;
+  /** The workout that earned it (none for a promise), or null while it's still ahead. */
+  earned: { sessionId: string | null; at: string } | null;
   /** How many so far, towards `step`. */
   have: number;
 }
@@ -85,6 +85,12 @@ export function medalShelves(sessions: TrainingSession[]): MedalShelf[] {
       };
     }),
   }));
+}
+
+/** The promise made in the welcome (lib/promise.ts), as the medal it was struck into. */
+export function promiseMedal({ days, at }: { days: number; at: string }): Medal {
+  const word = days === 1 ? 'day a week' : 'days a week';
+  return { id: 'promise', kind: 'promise', step: days, metal: 'gold', name: `${days} ${word}`, word: word.toUpperCase(), earned: { sessionId: null, at }, have: days };
 }
 
 /** The medals this workout earned, hardest first. */

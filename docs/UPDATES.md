@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 351 · A new welcome: one coin that becomes everything
+
+*22 Dec 2026 · the commit "A new welcome: hold a coin until it opens, then answer by moving things in 3D"*
+
+You asked for the onboarding to be more interactive and cooler, after a look at the best professional and artistic ones online.
+
+What the research said: let people do something real before asking for anything (Duolingo teaches a word before it asks for an email); one deliberate gesture commits better than a tap (Evolve's slide to pledge); show the plan being built from the answers; and every extra screen loses people. So the long page you scrolled through before the questions is gone, and the questions themselves are now the thing to play with.
+
+1. **Hold to begin.** GymGO's coin, the logo cut into it, turns on a dark page. Hold the button and it spins up faster and faster until light bursts out from it.
+2. **One thing, always changing.** The coin comes back as the globe, which turns to your country; the globe as a bar, or dumbbells and a mat; the bar does your goal's reps, 5 slow heavy ones or 16 quick light ones, then loads up for how long you've trained; then your week, each day a tower as tall as the minutes you pick. You can tap a day on the week itself.
+3. **One question fewer.** Days and minutes are one screen, "Your week".
+4. **Hold to promise.** Your week is struck into a gold medal with sparks, today's date on its back. It's your first medal, kept in Your medals under Your promise.
+5. **For everyone.** A key, a screen reader or a second short tap does what a hold does. Reduce Motion shows each thing finished. Every answer keeps its own buttons, so the 3D is never the only way. The phone apps, and a browser without WebGL, get each one drawn flat.
+
+Then your first workout and Pro's trial, as before. The dark theme's chosen days, minutes and kit were too pale for their white words; fixed.
+
+- Checked:
+  - app tests (new: the reps, the towers, the promise as it's kept and as a medal), typecheck and lint;
+  - the whole welcome in a browser at 390 light and dark, 320 without WebGL, 1280, and with Reduce Motion; by finger, by keyboard and by two short taps; no accessibility faults on any step; nothing drawn at rest;
+  - the Android and iOS bundles built.
+- Not checked: on a phone, or Safari on an iPhone.
+
 ## Update 350 · Around the world: a 3D globe of every city with gyms
 
 *22 Dec 2026 · `3dd4b03`*

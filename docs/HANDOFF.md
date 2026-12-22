@@ -118,6 +118,14 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **The new welcome** (22 Dec, Update 351). components/tour/ is gone (the
+  scroll tour; older notes about it are history). app/welcome.tsx is the
+  dark page and its burst; components/WelcomeSetup.tsx the steps, `hello`
+  to `pro`; components/solid/SetupStage.web.tsx the one canvas, whose scene
+  is worked out from the answers (`SetupScene`, lib/solid/setup.ts), with
+  SetupFlat.tsx where there's no WebGL. HoldButton.tsx takes a key, a screen
+  reader, Reduce Motion or a second short tap as a hold. The promise is
+  lib/promise.ts, on the device, shown by app/medals.tsx.
 - **The globe** (22 Dec, Update 350). app/globe.tsx, lib/solid/globe.ts;
   the land is lib/solid/globeLand.ts, written by
   apps/mobile/scripts/globe-land.mjs. In view.ts, a corner's `metal` of 2

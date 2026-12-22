@@ -84,6 +84,11 @@ export function shortDay(date: Date): string {
   return `${WEEKDAYS[date.getDay()]!.slice(0, 3)} ${date.getDate()} ${MONTHS[date.getMonth()]!.slice(0, 3)}`;
 }
 
+/** "14 Mar 2026". */
+export function fullDay(date: Date): string {
+  return `${date.getDate()} ${MONTHS[date.getMonth()]!.slice(0, 3)} ${date.getFullYear()}`;
+}
+
 /** One month as a grid, from your first day of the week (lib/weekStart.ts), with what you did on each day. */
 export function calendarMonth(year: number, month: number, byDay: ReadonlyMap<string, TrainingSession[]>, now: Date = new Date()): CalendarMonth {
   const first = new Date(year, month, 1);

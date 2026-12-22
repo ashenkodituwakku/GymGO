@@ -1,7 +1,7 @@
 /**
  * The pieces the welcome tour's later questions are drawn with
  * (components/WelcomeSetup.tsx): how long you've trained as bars that rise,
- * how long you have as a dial that fills, the kit you have at home to tick,
+ * the kit you have at home to tick,
  * the figures that move while your first workout is built, the workout
  * itself, and what Pro adds. Only what the words beside them say, drawn.
  */
@@ -50,44 +50,6 @@ const DIAL = 148;
 const DIAL_STROKE = 12;
 const DIAL_R = (DIAL - DIAL_STROKE) / 2;
 const DIAL_LENGTH = 2 * Math.PI * DIAL_R;
-
-/** How long you have: the minutes in the middle, their new digits rising, and a ring filling towards an hour and a half. */
-export function MinutesDial({ minutes, most = 90 }: { minutes: number | null; most?: number }) {
-  const calm = useCalm();
-  const share = minutes === null ? 0 : Math.min(1, minutes / most);
-  const fill = useSharedValue(share);
-  useEffect(() => {
-    fill.value = calm ? share : withSpring(share, { damping: 16, stiffness: 120 });
-  }, [share, calm, fill]);
-  const ring = useAnimatedProps(() => ({ strokeDashoffset: DIAL_LENGTH * (1 - fill.value) }));
-  const digits = usePopDigits(minutes === null ? '–' : String(minutes));
-  return (
-    <View style={styles.dial} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={DIAL} height={DIAL} style={styles.dialRing}>
-        <Circle cx={DIAL / 2} cy={DIAL / 2} r={DIAL_R} stroke={color.fill} strokeWidth={DIAL_STROKE} fill="none" />
-        <AnimatedCircle
-          cx={DIAL / 2}
-          cy={DIAL / 2}
-          r={DIAL_R}
-          stroke={color.brand}
-          strokeWidth={DIAL_STROKE}
-          strokeLinecap="round"
-          fill="none"
-          strokeDasharray={DIAL_LENGTH}
-          animatedProps={ring}
-        />
-      </Svg>
-      <View ref={digits}>
-        <Txt variant="largeTitle" style={styles.dialNumber}>
-          {minutes === null ? '–' : String(minutes)}
-        </Txt>
-      </View>
-      <Txt variant="subhead" color={auroraInk()} style={face('semibold')}>
-        min
-      </Txt>
-    </View>
-  );
-}
 
 /** One answer of a few in a row (the minutes): a pill, filled when it's the one. */
 export function Pill({ label, spoken, selected, onPress }: { label: string; spoken?: string; selected: boolean; onPress: () => void }) {
@@ -280,7 +242,7 @@ const styles = themed(() =>
       borderColor: color.separator,
       ...dropShadow(0.05, 6, 2, 1),
     },
-    pillOn: { backgroundColor: color.brand, borderColor: color.brand },
+    pillOn: { backgroundColor: color.brandFill, borderColor: color.brandFill },
     kit: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -292,7 +254,7 @@ const styles = themed(() =>
       borderWidth: 1.5,
       borderColor: color.separator,
     },
-    kitOn: { backgroundColor: color.brand, borderColor: color.brand },
+    kitOn: { backgroundColor: color.brandFill, borderColor: color.brandFill },
     building: { flexDirection: 'row', justifyContent: 'center', gap: space[3] },
     card: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.card, ...dropShadow(0.08, 16, 4, 3) },
     cardHead: { gap: 2, paddingBottom: space[1] },

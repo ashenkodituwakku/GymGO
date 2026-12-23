@@ -25,7 +25,6 @@ import {
   FREE_LOOK,
   GLASS_DEFAULT,
   LOOK_IDS,
-  LOOKS,
   TEXT_SIZES,
   applyTheme,
   applyTweaks,
@@ -145,10 +144,7 @@ export function parseChoice(raw: string | null | undefined): ThemeChoice {
 }
 
 /** Light or dark, from your choice and (for System) the phone's. */
-export function schemeFor(appearance: AppearanceChoice, system: string | null | undefined, look: LookId = FREE_LOOK): Scheme {
-  // A look that's only one way (Neon and Terminal are always dark).
-  const only = LOOKS[look].scheme;
-  if (only) return only;
+export function schemeFor(appearance: AppearanceChoice, system: string | null | undefined): Scheme {
   if (appearance === 'light' || appearance === 'dark') return appearance;
   return system === 'dark' ? 'dark' : 'light';
 }
@@ -208,7 +204,7 @@ if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
     loaded = true;
     applyChoiceTweaks(choice);
     // The page falls back to the standard face until the look's own arrives.
-    applyTheme(schemeFor(choice.appearance, systemScheme(), choice.look), choice.accent, choice.look, choice.glass, choice.dark);
+    applyTheme(schemeFor(choice.appearance, systemScheme()), choice.accent, choice.look, choice.glass, choice.dark);
     void loadLookFonts(choice.look);
   } catch {
     // Storage blocked: the defaults stand.
@@ -228,7 +224,7 @@ export async function loadThemeChoice(): Promise<ThemeChoice> {
   // While the splash screen is up: the look's faces first, so nothing draws in a face that isn't there.
   await loadLookFonts(choice.look);
   applyChoiceTweaks(choice);
-  applyTheme(schemeFor(choice.appearance, systemScheme(), choice.look), choice.accent, choice.look, choice.glass, choice.dark);
+  applyTheme(schemeFor(choice.appearance, systemScheme()), choice.accent, choice.look, choice.glass, choice.dark);
   for (const listener of listeners) listener();
   return choice;
 }

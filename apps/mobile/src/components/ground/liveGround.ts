@@ -14,7 +14,7 @@
  * checked against.
  */
 
-import { AURORA, hexToOklch, oklchToHex, RETRO } from '@/lib/looks';
+import { AURORA, hexToOklch, oklchToHex, RETRO, RETRO_HORIZON } from '@/lib/looks';
 import { skyAt, skyHour } from '@/lib/sky';
 
 type Scheme = 'light' | 'dark';
@@ -65,7 +65,7 @@ const FRAGMENT: Record<GroundKind, string> = {
     }
     gl_FragColor = vec4(grain(q, gl_FragCoord.xy), 1.0);
   }`,
-  // a, b, c: the night; d, e, f: green, teal, violet.
+  // a, b, c: the sky; d, e, f: green, teal, violet. k: the most of them mixed in, and how readily.
   aurora: `float curtain(vec2 uv, float n, float y, out float up) {
     float x = uv.x * 1.25 + n * 3.7;
     float fold = noise(vec2(x * 1.6 + t * 0.045, t * 0.05 + n)) * 0.9 + 0.35 * noise(vec2(x * 4.2 - t * 0.07, n * 9.0));
@@ -84,13 +84,13 @@ const FRAGMENT: Record<GroundKind, string> = {
     float one = curtain(uv, 0.0, 0.34, up); light += one * mix(d, e, smoothstep(0.05, 0.3, up)); sum += one;
     float two = curtain(uv, 1.0, 0.52, up) * 0.85; light += two * mix(e, f, smoothstep(0.03, 0.34, up)); sum += two;
     float three = curtain(uv, 2.0, 0.78, up) * 0.5; light += three * mix(d, f, smoothstep(0.02, 0.3, up)); sum += three;
-    // A mix towards the light, never past half of it.
-    q = sum > 0.0 ? mix(q, light / sum, min(0.5, sum * 0.9)) : q;
+    // A mix towards the light, never past the most of it the page's words allow.
+    q = sum > 0.0 ? mix(q, light / sum, min(k.x, sum * k.y)) : q;
     // And its glow on the air low down.
     q = mix(q, mix(d, e, uv.x), 0.05 * (1.0 - smoothstep(0.1, 0.9, uv.y)));
     gl_FragColor = vec4(grain(q, gl_FragCoord.xy * 1.7), 1.0);
   }`,
-  // a, b: the sky; c: the floor; d: the horizon's glow; e: the grid. k.x: where the horizon is.
+  // a, b: the sky; c: the floor; d: the horizon's glow; e: the grid; f: the line along the horizon. k: where it is, and whether it's night.
   retro: `void main() {
     vec2 uv = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size;
     float h = k.x; float wide = size.x / size.y;
@@ -109,10 +109,10 @@ const FRAGMENT: Record<GroundKind, string> = {
       q = mix(q, e, clamp(line, 0.0, 1.0) * 0.58 * fade);
     } else {
       vec2 cell = floor(gl_FragCoord.xy / 34.0); float seed = hash(cell);
-      if (seed > 0.8) { vec2 at = (cell + 0.2 + 0.6 * vec2(hash(cell + 3.1), hash(cell + 7.7))) * 34.0; float far = length(gl_FragCoord.xy - at);
+      if (seed > 0.8 && k.y > 0.5) { vec2 at = (cell + 0.2 + 0.6 * vec2(hash(cell + 3.1), hash(cell + 7.7))) * 34.0; float far = length(gl_FragCoord.xy - at);
         q = mix(q, vec3(1.0, 0.85, 1.0), exp(-far * far / 0.9) * 0.6 * (0.6 + 0.4 * sin(t * (0.6 + seed) + seed * 30.0)) * (1.0 - uv.y / h)); }
     }
-    q = mix(q, vec3(0.55, 0.84, 1.0) * 0.5 + d * 0.35, exp(-off * size.y * 0.55) * 0.42 * exp(-pow((uv.x - 0.5) * 2.1, 2.0)));
+    q = mix(q, k.y > 0.5 ? vec3(0.55, 0.84, 1.0) * 0.5 + d * 0.35 : f, exp(-off * size.y * 0.55) * 0.42 * exp(-pow((uv.x - 0.5) * 2.1, 2.0)));
     gl_FragColor = vec4(grain(q, gl_FragCoord.xy), 1.0);
   }`,
   // a, b, c: the page; d, e, f: the pools. k.x: how strong.
@@ -139,8 +139,14 @@ function coloursOf({ kind, scheme, brand }: GroundLook): Colours {
     const { stops, sun, stars } = skyAt(skyHour(), scheme);
     return { colours: [...stops.map(rgb), rgb(sun.tint), [scheme === 'light' ? 1 : 0, 0, 0], none], k: [sun.x, sun.y, sun.strength, stars] };
   }
-  if (kind === 'aurora') return { colours: [...AURORA.ground.map(rgb), rgb(AURORA.green), rgb(AURORA.teal), rgb(AURORA.violet)], k: [0, 0, 0, 0] };
-  if (kind === 'retro') return { colours: [...RETRO.ground.map(rgb), rgb(RETRO.glow), rgb(RETRO.line), none], k: [RETRO.horizon, 0, 0, 0] };
+  if (kind === 'aurora') {
+    const { ground, green, teal, violet, most } = AURORA[scheme];
+    return { colours: [...ground.map(rgb), rgb(green), rgb(teal), rgb(violet)], k: [most, scheme === 'light' ? 2 : 0.9, 0, 0] };
+  }
+  if (kind === 'retro') {
+    const { ground, glow, line, edge } = RETRO[scheme];
+    return { colours: [...ground.map(rgb), rgb(glow), rgb(line), rgb(edge)], k: [RETRO_HORIZON, scheme === 'light' ? 0 : 1, 0, 0] };
+  }
   // As liquidBackdrop makes them.
   const dark = scheme === 'dark';
   const [, chroma, hue] = hexToOklch(brand) ?? [0, 0, 265];

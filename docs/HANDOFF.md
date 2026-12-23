@@ -118,6 +118,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Every look in light and dark** (23 Dec, Update 363). `LookSpec.scheme` is
+  gone; Aurora, Onyx, Neon, Terminal and Retro have light surfaces, shadows
+  and pages (`AURORA`, `RETRO` by scheme in lib/looks.ts, read by
+  ground/liveGround.ts too).
 - **Gym pages reordered** (23 Dec, Update 362). PlaceCard.tsx: actions, the
   answer (with what to ask inside it), HoursToday.tsx (domain `hoursOn`),
   facts, Membership (JoinGym.tsx), then `Section`s of rows. Photos are read

@@ -12,9 +12,10 @@
  * Reduce motion, which keeps GymGO still without changing the phone.
  */
 
-import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { startTransition, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
 import type { Measurable } from '@/lib/layout';
 import { BrandFill } from '@/components/BrandFill';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -26,7 +27,7 @@ import { GYMPAL_KEYS, GymPalMark } from '@/components/GymPal';
 import { Icon } from '@/components/Icon';
 import { DrawnCheck } from '@/components/craft';
 import { PercentSlider } from '@/components/PercentSlider';
-import { PrimaryButton, SteadyTxt, Txt } from '@/components/ui';
+import { PrimaryButton, Segmented, SteadyTxt, Txt } from '@/components/ui';
 import { Toggle } from '@/components/Toggle';
 import { timeLabel } from '@/lib/copy';
 import { Celebration } from '@/components/Celebration';
@@ -259,6 +260,9 @@ export default function AppearanceScreen() {
     return keep;
   };
   const stillMotion = useReducedMotion();
+  // In a browser the page's bar lies over its top: a part jumped to comes to rest under it.
+  const barHeight = useContext(HeaderHeightContext) ?? 0;
+  const under = Platform.OS === 'web' ? barHeight : 0;
   const section = typeof params.section === 'string' ? params.section : null;
   // The page past its first sections (Mode and dark), a frame after them: their previews are most of what it
   // draws, and opening it took 1.2 to 1.8 s with the CPU slowed four times (0.7 to 0.9 s without them). Opened at a
@@ -276,7 +280,7 @@ export default function AppearanceScreen() {
       const view = scroller.current as unknown as Measurable | null;
       if (!head?.measureInWindow || !view?.measureInWindow) return;
       view.measureInWindow((_x, viewTop) =>
-        head.measureInWindow((_hx, headTop) => scroller.current?.scrollTo({ y: Math.max(0, scrolledY.current + headTop - viewTop - space[3]), animated: !stillMotion })),
+        head.measureInWindow((_hx, headTop) => scroller.current?.scrollTo({ y: Math.max(0, scrolledY.current + headTop - viewTop - under - space[3]), animated: !stillMotion })),
       );
     }, 300);
     return () => clearTimeout(timer);
@@ -558,6 +562,10 @@ export default function AppearanceScreen() {
               </Txt>
               {/* Standard and Minimal are everyone's; each Pro look carries its own crown. */}
             </View>
+            {/* The same choice as Mode, at hand here: every look comes in both, and the samples follow it. */}
+            <View style={styles.lookMode}>
+              <Segmented options={MODES.map((mode) => ({ value: mode.id, label: mode.label }))} value={choice.appearance} onChange={pickMode} />
+            </View>
             <View style={styles.looks} accessibilityRole="radiogroup" accessibilityLabel="Look" onLayout={(event) => setLooksWide(event.nativeEvent.layout.width >= LOOKS_FIVE_ACROSS)}>
               {LOOK_GROUPS.map((group, at) => (
                 <View key={group.name} style={[styles.lookGroup, at > 0 && styles.lookGroupNext]}>
@@ -592,7 +600,7 @@ export default function AppearanceScreen() {
               ))}
             </View>
             <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-              {LOOKS[lookInUse].blurb}.{LOOKS[lookInUse].scheme === 'dark' ? ` ${LOOKS[lookInUse].name} is always dark, whatever the mode above.` : ''} Green, orange and grey mean the same in every look.
+              {LOOKS[lookInUse].blurb}. Green, orange and grey mean the same in every look.
             </Txt>
 
             <View ref={headRef('corners')} style={styles.accentHead}>
@@ -1322,7 +1330,7 @@ const LOOKS_FIVE_ACROSS = 440;
 /** A tiny screen drawn in a look: its page, a card, a title in its type and a button. */
 function LookPreview({ look, accent, dark, on }: { look: LookId; accent: AccentId; dark: DarkStyle; on: boolean }) {
   const spec = LOOKS[look];
-  const scheme = spec.scheme ?? currentTheme().scheme;
+  const { scheme } = currentTheme();
   const palette = paletteFor(scheme, accent, look, undefined, dark);
   const shadows = spec.shadows?.(scheme, palette.brand);
   const corner = (value: number) => Math.min(value * 0.5, 12);
@@ -1442,6 +1450,7 @@ const styles = themed(() =>
     ring: { padding: 3, borderRadius: 30, borderWidth: 2, borderColor: 'transparent' },
     swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     looks: { paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
+    lookMode: { marginBottom: space[3] },
     lookGroup: { gap: space[1] },
     lookGroupNext: { marginTop: space[2], paddingTop: space[3], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
     lookGroupName: { marginLeft: space[2], ...face('medium') },

@@ -36,12 +36,6 @@ describe('your appearance', () => {
     expect(schemeFor('light', 'dark')).toBe('light');
     expect(schemeFor('dark', 'light')).toBe('dark');
   });
-
-  it('keeps Neon dark whatever the setting', () => {
-    expect(schemeFor('light', 'light', 'neon')).toBe('dark');
-    expect(schemeFor('system', 'light', 'neon')).toBe('dark');
-    expect(schemeFor('light', 'dark', 'classic')).toBe('light');
-  });
 });
 
 describe('your adjustments', () => {

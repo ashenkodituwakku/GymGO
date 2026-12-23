@@ -9,6 +9,30 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 363 · Every look in light and dark
+
+*23 Dec 2026 · `HASH`*
+
+You asked for a light and a dark version of every look. Fifteen of the twenty had both. These five were dark only, and now follow your mode too:
+
+- **Aurora**: pale green, blue and lilac lights on a morning sky.
+- **Onyx**: ivory with the same hairline of champagne gold.
+- **Neon**: white, with cards and buttons that glow in your accent.
+- **Terminal**: ink on printout paper.
+- **Retro**: a sherbet sky, pink and blue, over the same moving grid.
+
+**Automatic, Light and Dark** now sit at the top of the list of looks as well, and the samples change with them.
+
+If you use one of these five with your phone in light mode, it's light now. Choose Dark to have it as it was.
+
+Also fixed: opening Appearance at one of its sections hid the section's heading under the bar.
+
+- Checked:
+  - words on every look in both modes and with every accent, against the contrast rule; the two moving pictures measured against the same limits (all but the stars);
+  - the five by eye on Home and a gym's page; the picker in both modes, with no accessibility faults;
+  - 1,107 app and 469 server tests, typecheck and lint.
+- Not checked: on a real phone.
+
 ## Update 362 · Gym pages that answer first
 
 *23 Dec 2026 · `e3877c7`*

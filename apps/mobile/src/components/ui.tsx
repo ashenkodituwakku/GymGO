@@ -735,7 +735,7 @@ function ActionFace({ primary, wide, children }: { primary: boolean; wide: boole
       </Glass>
     );
   }
-  return <View style={[styles.action, wide && styles.actionWide, styles.actionPlate, primary && styles.actionPlatePrimary]}>{children}</View>;
+  return <View style={[styles.action, wide && styles.actionWide, primary ? styles.actionPlatePrimary : styles.actionPlate]}>{children}</View>;
 }
 
 /**

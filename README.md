@@ -397,7 +397,7 @@ your accent glows behind them.
     with a soft shadow below, rounder corners, set in Nunito.
   - **Paper**: cream pages (charcoal in dark), ink hairlines round cards,
     titles in a serif (Fraunces).
-  - **Terminal**: always dark, square, every word in JetBrains Mono, cards
+  - **Terminal**: square, every word in JetBrains Mono, cards
     outlined in your accent.
   - **Comic**: thick ink outlines with a hard offset shadow on a sunny page
     (night purple in dark), titles in Bangers.
@@ -408,7 +408,7 @@ your accent glows behind them.
     square corners.
   - **Material**: Android's way: Roboto, rounder corners, surfaces tinted
     by your accent, soft elevation.
-  - **Neon**: always dark, with cards, buttons and the tab bar edged in a
+  - **Neon**: on black or white, cards, buttons and the tab bar edged in a
     glow of your accent.
 
   Every look swaps glass for solid plates. Evidence colours (green, orange,

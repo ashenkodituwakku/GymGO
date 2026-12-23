@@ -290,7 +290,7 @@ function useWantedTheme(): { scheme: Scheme; accent: AccentId; look: LookId; gla
     if (!there) tryLook(null);
   }, [there]);
   const look = there && tried ? tried : kept;
-  return { scheme: schemeFor(choice.appearance, phone, look), accent, look, glass: choice.glass, dark: choice.dark };
+  return { scheme: schemeFor(choice.appearance, phone), accent, look, glass: choice.glass, dark: choice.dark };
 }
 
 /** Corners are Pro, like the looks: without it, the look's own, once the server has said so. */

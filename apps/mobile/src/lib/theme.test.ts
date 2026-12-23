@@ -28,8 +28,7 @@ describe('the colours', () => {
   it('keep text readable (WCAG AA) in every look, mode and accent', () => {
     const failures: string[] = [];
     for (const look of LOOK_IDS) {
-    // A look that's only one way (Neon) is only checked that way.
-    for (const scheme of LOOKS[look].scheme ? [LOOKS[look].scheme!] : (['light', 'dark'] as const)) {
+    for (const scheme of ['light', 'dark'] as const) {
       for (const accent of ACCENT_IDS) {
         for (const dark of darkStyles(look, scheme)) {
           applyTheme(scheme, accent, look, undefined, dark);
@@ -64,7 +63,7 @@ describe('the colours', () => {
   it('keep text readable on see-through cards, over the brightest of the glow', () => {
     const failures: string[] = [];
     for (const look of LOOK_IDS.filter((id) => !LOOKS[id].solid)) {
-      for (const scheme of LOOKS[look].scheme ? [LOOKS[look].scheme!] : (['light', 'dark'] as const)) {
+      for (const scheme of ['light', 'dark'] as const) {
         for (const accent of ACCENT_IDS) {
           for (const level of [25, GLASS_DEFAULT, 75, 100]) {
             for (const dark of darkStyles(look, scheme)) {
@@ -284,6 +283,15 @@ describe('looks with a page of their own', () => {
     }
     holdSkyAt(null);
     expect(failures).toEqual([]);
+  });
+
+  it('come in light and dark, every one: a pale page in light, a deep one in dark', () => {
+    for (const look of LOOK_IDS) {
+      const [light, dark] = [paletteFor('light', FREE_ACCENT, look), paletteFor('dark', FREE_ACCENT, look)];
+      expect(luminance(light.card), look).toBeGreaterThan(0.45);
+      expect(luminance(dark.card), look).toBeLessThan(0.12);
+      expect(luminance(light.label), look).toBeLessThan(luminance(dark.label));
+    }
   });
 
   it('are each in the picker once, and none is missing', () => {

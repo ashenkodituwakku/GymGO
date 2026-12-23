@@ -4,6 +4,7 @@
  *
  * A look sets the corners, the typefaces, what surfaces are made of (glass,
  * or solid plates), their shadows and the colours of the page and cards.
+ * Every look has a light and a dark version, and follows the mode you chose.
  * The accent stays yours, and so do the evidence colours: green, orange and
  * grey mean the same thing in every look. Whatever surfaces a look uses, the
  * text colours on them are nudged darker or lighter until they pass WCAG AA
@@ -27,23 +28,23 @@
  * - Classic: a nineties desktop: teal backdrop, grey bevelled plates.
  * - Material: rounded, tonal surfaces tinted by your accent, set in Roboto,
  *   the way an Android phone draws things.
- * - Neon: always dark, with cards that glow in your accent.
+ * - Neon: cards that glow in your accent, on black or white.
  * - Soft: cards pressed out of the page itself, lit from the top left, in a
  *   rounded face (Nunito).
  * - Paper: cream pages and ink hairlines, titles set in a serif (Fraunces).
- * - Terminal: always dark, square, every word in a monospaced face
+ * - Terminal: square, every word in a monospaced face
  *   (JetBrains Mono), cards outlined in your accent.
  * - Daylight (`sky`): the sky as it is by your clock, behind clear glass.
- * - Aurora: always dark, slow northern lights behind smoked glass.
+ * - Aurora: slow northern lights behind glass, by night or at first light.
  * - Titanium: brushed metal, plates with a machined edge and a satin face.
- * - Onyx: always dark, black lacquer edged in champagne gold, titles in a
+ * - Onyx: black lacquer (ivory in light) edged in champagne gold, titles in a
  *   Roman face (Marcellus).
  * - Blueprint: a sheet ruled in squares, double-drawn outlines, Space Grotesk.
  * - Clay: puffy cards in a pale cast of your accent, titles in Fredoka.
  * - Dots: black and white over a sheet of dots, titles and figures in a dot
  *   matrix (Doto).
- * - Retro: always dark, violet over a grid that runs to a hot horizon, edges
- *   lit pink and cyan, titles in Orbitron.
+ * - Retro: a sky over a grid that runs to the horizon, violet by night and
+ *   sherbet by day, edges lit pink and cyan, titles in Orbitron.
  * - Comic: thick ink outlines with a hard offset shadow on a sunny page,
  *   titles in a comic-book face (Bangers).
  *
@@ -131,8 +132,6 @@ export interface LookSpec {
   fonts: LookFonts | null;
   /** Buttons and segmented pickers as capsules: in the glass looks unless said otherwise. */
   capsules?: boolean;
-  /** A look that only makes sense one way (Neon is always dark). */
-  scheme?: Scheme;
   surfaces?: (scheme: Scheme, brand: string) => Surfaces;
   /**
    * Shadows for floating things and cards, and the edge a flat card on the
@@ -463,24 +462,43 @@ function skyBackdrop(scheme: Scheme): Backdrop {
   return pooledPage(stops, [{ at: `${Math.round(sun.x * 100)}% ${Math.round(sun.y * 100)}%`, tint: sun.tint, strength: sun.strength, reach: 62 }]);
 }
 
-/** Aurora's: green, teal and violet light over a night sky. Its live picture (LiveGround) never goes brighter than these. */
-export const AURORA = { ground: ['#04070F', '#060B16', '#070D18'] as [string, string, string], green: '#1FA37C', teal: '#1C7FA6', violet: '#5B3FB8' };
-const auroraBackdrop = (): Backdrop =>
-  pooledPage(AURORA.ground, [
-    { at: '20% 16%', tint: AURORA.green, strength: 0.5, reach: 46 },
-    { at: '74% 10%', tint: AURORA.teal, strength: 0.46, reach: 48 },
-    { at: '96% 44%', tint: AURORA.violet, strength: 0.4, reach: 46 },
+/**
+ * Aurora's: green, teal and violet light, over a night sky in dark and over
+ * a pale morning one in light. Its live picture (LiveGround) mixes no more
+ * of the light in than `most`, which the page's tones allow for.
+ */
+export const AURORA: Record<Scheme, { ground: [string, string, string]; green: string; teal: string; violet: string; most: number }> = {
+  dark: { ground: ['#04070F', '#060B16', '#070D18'], green: '#1FA37C', teal: '#1C7FA6', violet: '#5B3FB8', most: 0.5 },
+  light: { ground: ['#EAF4F6', '#F1F5FA', '#F6F4FB'], green: '#8FE0C2', teal: '#93D3EE', violet: '#C6B4F4', most: 0.8 },
+};
+function auroraBackdrop(scheme: Scheme): Backdrop {
+  const { ground, green, teal, violet, most } = AURORA[scheme];
+  const page = pooledPage(ground, [
+    { at: '20% 16%', tint: green, strength: most, reach: 46 },
+    { at: '74% 10%', tint: teal, strength: most * 0.92, reach: 48 },
+    { at: '96% 44%', tint: violet, strength: most * 0.8, reach: 46 },
   ]);
+  // Drifting, any of the three can be anywhere, at its strongest.
+  return { ...page, tones: [...page.tones, ...ground.flatMap((under) => [green, teal, violet].map((tint) => over(under, alpha(tint, most))))] };
+}
 
-/** Retro's: an eighties night, violet down to a hot horizon, and a grid running off to it. */
-export const RETRO = { ground: ['#0E0524', '#2A0B52', '#0B041E'] as [string, string, string], horizon: 0.58, glow: '#C2337F', line: '#7A2FA8' };
-function retroBackdrop(): Backdrop {
-  const [top, middle, floor] = RETRO.ground;
-  const at = RETRO.horizon * 100;
+/**
+ * Retro's: an eighties sky over a grid running off to the horizon, violet
+ * and hot pink by night, sherbet pink and blue by day. `edge` is the line
+ * of light along the horizon, where it's brightest (or, by day, deepest).
+ */
+export const RETRO_HORIZON = 0.58;
+export const RETRO: Record<Scheme, { ground: [string, string, string]; glow: string; line: string; edge: string }> = {
+  dark: { ground: ['#0E0524', '#2A0B52', '#0B041E'], glow: '#C2337F', line: '#7A2FA8', edge: '#7D4F8C' },
+  light: { ground: ['#CDEBFB', '#FFD9E6', '#FFF0F6'], glow: '#FFB48F', line: '#F48CC2', edge: '#FFC4B4' },
+};
+function retroBackdrop(scheme: Scheme): Backdrop {
+  const { ground, glow, line, edge } = RETRO[scheme];
+  const [top, middle, floor] = ground;
+  const at = RETRO_HORIZON * 100;
   return {
-    image: `radial-gradient(circle at 50% ${at}%, ${alpha(RETRO.glow, 0.5)} 0%, ${alpha(RETRO.glow, 0.2)} 20%, ${alpha(RETRO.glow, 0)} 46%), linear-gradient(180deg, ${top} 0%, ${middle} ${at - 0.2}%, ${floor} ${at + 0.2}%, ${floor} 100%)`,
-    // The last is the line of light along the horizon, where it's brightest.
-    tones: [top, middle, floor, over(middle, alpha(RETRO.glow, 0.5)), over(floor, alpha(RETRO.line, 0.6)), '#7D4F8C'],
+    image: `radial-gradient(circle at 50% ${at}%, ${alpha(glow, 0.5)} 0%, ${alpha(glow, 0.2)} 20%, ${alpha(glow, 0)} 46%), linear-gradient(180deg, ${top} 0%, ${middle} ${at - 0.2}%, ${floor} ${at + 0.2}%, ${floor} 100%)`,
+    tones: [top, middle, floor, over(middle, alpha(glow, 0.5)), over(floor, alpha(line, 0.6)), edge],
     edges: { top, bottom: floor },
   };
 }
@@ -502,8 +520,11 @@ function titaniumBackdrop(scheme: Scheme): Backdrop {
   };
 }
 
-/** Onyx's: near black, with one warm light high over it. */
-const onyxBackdrop = (): Backdrop => pooledPage(['#0D0B0D', '#0A090B', '#080709'], [{ at: '50% -8%', tint: '#8A6B3E', strength: 0.3, reach: 52 }]);
+/** Onyx's: near black, or ivory in light, with one warm light high over it. */
+const onyxBackdrop = (scheme: Scheme): Backdrop =>
+  scheme === 'dark'
+    ? pooledPage(['#0D0B0D', '#0A090B', '#080709'], [{ at: '50% -8%', tint: '#8A6B3E', strength: 0.3, reach: 52 }])
+    : pooledPage(['#F8F4EB', '#F4EFE4', '#EFE9DC'], [{ at: '50% -8%', tint: '#EBD6A8', strength: 0.6, reach: 52 }]);
 
 /** Blueprint's: a drawing sheet, ruled in fine squares with a heavier line every fifth. */
 function blueprintBackdrop(scheme: Scheme): Backdrop {
@@ -663,21 +684,30 @@ export const LOOKS: Record<LookId, LookSpec> = {
   },
   aurora: {
     name: 'Aurora',
-    blurb: 'Northern lights drifting behind smoked glass',
+    blurb: 'Northern lights drifting behind glass, at night or at first light',
     radius: { sm: 12, md: 18, lg: 24, xl: 30, sheet: 38, pill: 999 },
     solid: false,
     fonts: null,
-    scheme: 'dark',
     live: 'aurora',
-    surfaces: () => ({ groupedBackground: '#060B16', background: '#0A111E', card: '#141C2B', cardRaised: '#223046', cardGlass: 'rgba(20, 28, 43, 0.86)', separator: 'rgba(190, 230, 235, 0.14)', fill: 'rgba(190, 230, 235, 0.1)' }),
-    backdrop: () => auroraBackdrop(),
+    surfaces: (scheme) =>
+      scheme === 'dark'
+        ? { groupedBackground: '#060B16', background: '#0A111E', card: '#141C2B', cardRaised: '#223046', cardGlass: 'rgba(20, 28, 43, 0.86)', separator: 'rgba(190, 230, 235, 0.14)', fill: 'rgba(190, 230, 235, 0.1)' }
+        : { groupedBackground: '#F1F5FA', background: '#F8FAFD', card: '#FFFFFF', cardRaised: '#FFFFFF', cardGlass: 'rgba(255, 255, 255, 0.86)', separator: 'rgba(30, 70, 90, 0.14)', fill: 'rgba(40, 95, 115, 0.09)' },
+    backdrop: (scheme) => auroraBackdrop(scheme),
     plates: { light: { balanced: 0.62, clearest: 0.44 }, dark: { balanced: 0.6, clearest: 0.42 } },
-    wash: { light: { thin: '20, 28, 43', thick: '14, 21, 34', bar: '10, 17, 30' }, dark: { thin: '24, 34, 52', thick: '14, 21, 34', bar: '10, 17, 30' } },
-    shadows: () => ({
-      plate: { boxShadow: '0px 12px 30px rgba(0, 0, 0, 0.4), inset 0px 0px 0px 0.5px rgba(190, 240, 235, 0.14), inset 1px 1px 0.5px -0.5px rgba(200, 255, 240, 0.36), inset -1px -1px 0.5px -0.5px rgba(200, 190, 255, 0.24)' },
-      card: { boxShadow: 'inset 0px 0px 0px 0.5px rgba(190, 240, 235, 0.14), inset 1px 1px 0.5px -0.5px rgba(200, 255, 240, 0.26)' },
-      float: { boxShadow: '0px 12px 32px rgba(0, 0, 0, 0.55), inset 1px 1px 0.5px -0.5px rgba(200, 255, 240, 0.3)' },
-    }),
+    wash: { light: { thin: '255, 255, 255', thick: '247, 251, 253', bar: '247, 251, 253' }, dark: { thin: '24, 34, 52', thick: '14, 21, 34', bar: '10, 17, 30' } },
+    shadows: (scheme) =>
+      scheme === 'dark'
+        ? {
+            plate: { boxShadow: '0px 12px 30px rgba(0, 0, 0, 0.4), inset 0px 0px 0px 0.5px rgba(190, 240, 235, 0.14), inset 1px 1px 0.5px -0.5px rgba(200, 255, 240, 0.36), inset -1px -1px 0.5px -0.5px rgba(200, 190, 255, 0.24)' },
+            card: { boxShadow: 'inset 0px 0px 0px 0.5px rgba(190, 240, 235, 0.14), inset 1px 1px 0.5px -0.5px rgba(200, 255, 240, 0.26)' },
+            float: { boxShadow: '0px 12px 32px rgba(0, 0, 0, 0.55), inset 1px 1px 0.5px -0.5px rgba(200, 255, 240, 0.3)' },
+          }
+        : {
+            plate: { boxShadow: '0px 1px 2px rgba(20, 60, 80, 0.04), 0px 14px 34px -10px rgba(20, 70, 95, 0.18), inset 1px 1px 0.5px -0.5px #FFFFFF, inset -1px -1px 0.5px -0.5px rgba(255, 255, 255, 0.8), inset 0px 0px 20px rgba(255, 255, 255, 0.3)' },
+            card: { boxShadow: '0px 1px 2px rgba(20, 60, 80, 0.05), 0px 4px 12px rgba(20, 70, 95, 0.08), inset 1px 1px 0.5px -0.5px #FFFFFF' },
+            float: { boxShadow: '0px 12px 32px rgba(20, 70, 95, 0.2), inset 1px 1px 0.5px -0.5px #FFFFFF' },
+          },
   },
   titanium: {
     name: 'Titanium',
@@ -716,21 +746,34 @@ export const LOOKS: Record<LookId, LookSpec> = {
   },
   onyx: {
     name: 'Onyx',
-    blurb: 'Black lacquer with a hairline of champagne gold',
+    blurb: 'Black lacquer, or ivory in light, with a hairline of champagne gold',
     radius: { sm: 10, md: 14, lg: 20, xl: 26, sheet: 36, pill: 999 },
     solid: false,
     fonts: { display: 'Marcellus_400Regular', displayLeading: 1.2, displayScale: 1.04 },
-    scheme: 'dark',
-    surfaces: () => ({ groupedBackground: '#0A090B', background: '#121013', card: '#151316', cardRaised: '#262127', cardGlass: 'rgba(21, 19, 22, 0.9)', separator: 'rgba(226, 202, 158, 0.16)', fill: 'rgba(240, 226, 200, 0.08)' }),
-    backdrop: () => onyxBackdrop(),
+    surfaces: (scheme) =>
+      scheme === 'dark'
+        ? { groupedBackground: '#0A090B', background: '#121013', card: '#151316', cardRaised: '#262127', cardGlass: 'rgba(21, 19, 22, 0.9)', separator: 'rgba(226, 202, 158, 0.16)', fill: 'rgba(240, 226, 200, 0.08)' }
+        : { groupedBackground: '#F4EFE4', background: '#FBF8F1', card: '#FFFDF8', cardRaised: '#FFFFFF', cardGlass: 'rgba(255, 253, 248, 0.9)', separator: 'rgba(140, 104, 40, 0.2)', fill: 'rgba(120, 90, 36, 0.09)' },
+    backdrop: (scheme) => onyxBackdrop(scheme),
     plates: { light: { balanced: 0.86, clearest: 0.7 }, dark: { balanced: 0.86, clearest: 0.7 } },
-    wash: { light: { thin: '24, 21, 24', thick: '16, 14, 17', bar: '13, 11, 14' }, dark: { thin: '24, 21, 24', thick: '16, 14, 17', bar: '13, 11, 14' } },
-    face: () => ({ image: 'linear-gradient(165deg, rgba(255, 244, 222, 0.075) 0%, rgba(255, 244, 222, 0.012) 34%, rgba(255, 244, 222, 0) 35%, rgba(255, 244, 222, 0) 100%)', lift: 0.075 }),
-    shadows: () => ({
-      plate: { boxShadow: '0px 12px 30px rgba(0, 0, 0, 0.5), inset 0px 0px 0px 0.5px rgba(226, 202, 158, 0.42), inset 1px 1px 0.5px -0.5px rgba(255, 238, 206, 0.3)' },
-      card: { boxShadow: 'inset 0px 0px 0px 0.5px rgba(226, 202, 158, 0.32)' },
-      float: { boxShadow: '0px 14px 34px rgba(0, 0, 0, 0.7), inset 0px 0px 0px 0.5px rgba(226, 202, 158, 0.46)' },
-    }),
+    wash: { light: { thin: '255, 253, 248', thick: '252, 248, 240', bar: '252, 248, 240' }, dark: { thin: '24, 21, 24', thick: '16, 14, 17', bar: '13, 11, 14' } },
+    // The gloss of a lacquered lid: a soft-edged band of light across the top.
+    face: (scheme) =>
+      scheme === 'light'
+        ? { image: 'linear-gradient(165deg, #FFFFFF 0%, rgba(255, 255, 255, 0.35) 34%, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 100%)', lift: 0 }
+        : { image: 'linear-gradient(165deg, rgba(255, 244, 222, 0.075) 0%, rgba(255, 244, 222, 0.012) 34%, rgba(255, 244, 222, 0) 35%, rgba(255, 244, 222, 0) 100%)', lift: 0.075 },
+    shadows: (scheme) =>
+      scheme === 'dark'
+        ? {
+            plate: { boxShadow: '0px 12px 30px rgba(0, 0, 0, 0.5), inset 0px 0px 0px 0.5px rgba(226, 202, 158, 0.42), inset 1px 1px 0.5px -0.5px rgba(255, 238, 206, 0.3)' },
+            card: { boxShadow: 'inset 0px 0px 0px 0.5px rgba(226, 202, 158, 0.32)' },
+            float: { boxShadow: '0px 14px 34px rgba(0, 0, 0, 0.7), inset 0px 0px 0px 0.5px rgba(226, 202, 158, 0.46)' },
+          }
+        : {
+            plate: { boxShadow: '0px 1px 2px rgba(90, 66, 20, 0.05), 0px 14px 32px -12px rgba(90, 66, 20, 0.22), inset 0px 0px 0px 0.75px rgba(178, 138, 62, 0.6)' },
+            card: { boxShadow: '0px 1px 3px rgba(90, 66, 20, 0.06), inset 0px 0px 0px 0.75px rgba(178, 138, 62, 0.48)' },
+            float: { boxShadow: '0px 12px 32px rgba(90, 66, 20, 0.2), inset 0px 0px 0px 0.75px rgba(178, 138, 62, 0.66)' },
+          },
   },
   blueprint: {
     name: 'Blueprint',
@@ -793,23 +836,32 @@ export const LOOKS: Record<LookId, LookSpec> = {
   },
   retro: {
     name: 'Retro',
-    blurb: 'An eighties night drive, over a grid that runs to the horizon',
+    blurb: 'An eighties drive over a grid to the horizon, neon by night and sherbet by day',
     radius: { sm: 8, md: 12, lg: 16, xl: 20, sheet: 30, pill: 999 },
     solid: false,
     fonts: { display: 'Orbitron_800ExtraBold', displayScale: 0.8, displayLeading: 1.28 },
-    scheme: 'dark',
     live: 'retro',
-    surfaces: () => ({ groupedBackground: '#150734', background: '#1C0A40', card: '#210C48', cardRaised: '#3B1A70', cardGlass: 'rgba(33, 12, 72, 0.88)', separator: 'rgba(255, 130, 220, 0.24)', fill: 'rgba(255, 170, 235, 0.12)' }),
-    backdrop: () => retroBackdrop(),
+    surfaces: (scheme) =>
+      scheme === 'dark'
+        ? { groupedBackground: '#150734', background: '#1C0A40', card: '#210C48', cardRaised: '#3B1A70', cardGlass: 'rgba(33, 12, 72, 0.88)', separator: 'rgba(255, 130, 220, 0.24)', fill: 'rgba(255, 170, 235, 0.12)' }
+        : { groupedBackground: '#FFE9F1', background: '#FFF6FA', card: '#FFFFFF', cardRaised: '#FFFFFF', cardGlass: 'rgba(255, 255, 255, 0.88)', separator: 'rgba(200, 40, 130, 0.2)', fill: 'rgba(200, 40, 130, 0.08)' },
+    backdrop: (scheme) => retroBackdrop(scheme),
     plates: { light: { balanced: 0.8, clearest: 0.62 }, dark: { balanced: 0.8, clearest: 0.62 } },
-    wash: { light: { thin: '40, 16, 82', thick: '26, 9, 58', bar: '20, 7, 48' }, dark: { thin: '40, 16, 82', thick: '26, 9, 58', bar: '20, 7, 48' } },
+    wash: { light: { thin: '255, 255, 255', thick: '255, 248, 252', bar: '255, 248, 252' }, dark: { thin: '40, 16, 82', thick: '26, 9, 58', bar: '20, 7, 48' } },
     fillFace: () => backgroundOf('linear-gradient(100deg, rgba(255, 0, 140, 0.32) 0%, rgba(255, 0, 140, 0) 45%, rgba(0, 110, 200, 0.26) 100%)'),
     // Pink light from the left, cyan from the right, as from a pair of signs.
-    shadows: () => ({
-      plate: { boxShadow: '0px 10px 26px rgba(6, 0, 24, 0.5), inset 1.5px 1px 1px -0.5px rgba(255, 92, 205, 0.85), inset -1.5px -1px 1px -0.5px rgba(70, 214, 255, 0.75)' },
-      card: { boxShadow: 'inset 1.5px 1px 1px -0.5px rgba(255, 92, 205, 0.6), inset -1.5px -1px 1px -0.5px rgba(70, 214, 255, 0.5)' },
-      float: { boxShadow: '0px 12px 32px rgba(6, 0, 24, 0.65), inset 1.5px 1px 1px -0.5px rgba(255, 92, 205, 0.85), inset -1.5px -1px 1px -0.5px rgba(70, 214, 255, 0.75)' },
-    }),
+    shadows: (scheme) =>
+      scheme === 'dark'
+        ? {
+            plate: { boxShadow: '0px 10px 26px rgba(6, 0, 24, 0.5), inset 1.5px 1px 1px -0.5px rgba(255, 92, 205, 0.85), inset -1.5px -1px 1px -0.5px rgba(70, 214, 255, 0.75)' },
+            card: { boxShadow: 'inset 1.5px 1px 1px -0.5px rgba(255, 92, 205, 0.6), inset -1.5px -1px 1px -0.5px rgba(70, 214, 255, 0.5)' },
+            float: { boxShadow: '0px 12px 32px rgba(6, 0, 24, 0.65), inset 1.5px 1px 1px -0.5px rgba(255, 92, 205, 0.85), inset -1.5px -1px 1px -0.5px rgba(70, 214, 255, 0.75)' },
+          }
+        : {
+            plate: { boxShadow: '0px 14px 30px -10px rgba(190, 40, 120, 0.22), inset 1.5px 1px 1px -0.5px rgba(255, 60, 170, 0.75), inset -1.5px -1px 1px -0.5px rgba(0, 170, 225, 0.75)' },
+            card: { boxShadow: '0px 3px 10px rgba(190, 40, 120, 0.08), inset 1.5px 1px 1px -0.5px rgba(255, 60, 170, 0.55), inset -1.5px -1px 1px -0.5px rgba(0, 170, 225, 0.55)' },
+            float: { boxShadow: '0px 12px 32px rgba(190, 40, 120, 0.22), inset 1.5px 1px 1px -0.5px rgba(255, 60, 170, 0.75), inset -1.5px -1px 1px -0.5px rgba(0, 170, 225, 0.75)' },
+          },
   },
   pixel: {
     name: '8-bit',
@@ -880,21 +932,20 @@ export const LOOKS: Record<LookId, LookSpec> = {
   },
   neon: {
     name: 'Neon',
-    blurb: 'Night-black, with edges that glow in your accent',
+    blurb: 'Edges that glow in your accent, on night black or clean white',
     radius: { sm: 8, md: 12, lg: 16, xl: 20, sheet: 30, pill: 999 },
     solid: true,
     fonts: null,
-    scheme: 'dark',
-    surfaces: (_scheme, brand) => ({
-      groupedBackground: '#06050D',
-      background: '#0C0A18',
-      card: '#110E22',
-      cardRaised: '#1B1735',
-      cardGlass: '#110E22',
-      separator: alpha(brand, 0.3),
-      fill: 'rgba(255, 255, 255, 0.08)',
-    }),
-    shadows: (_scheme, brand) => ({
+    surfaces: (scheme, brand) =>
+      scheme === 'dark'
+        ? { groupedBackground: '#06050D', background: '#0C0A18', card: '#110E22', cardRaised: '#1B1735', cardGlass: '#110E22', separator: alpha(brand, 0.3), fill: 'rgba(255, 255, 255, 0.08)' }
+        : { groupedBackground: mix('#F7F7FC', brand, 0.025), background: '#FFFFFF', card: '#FFFFFF', cardRaised: '#FFFFFF', cardGlass: '#FFFFFF', separator: alpha(brand, 0.22), fill: alpha(brand, 0.075) },
+    // By day a tube's glow is wider and fainter round the same bright line.
+    shadows: (scheme, brand) => scheme === 'light' ? {
+      card: { boxShadow: `0px 0px 0px 1.5px ${alpha(brand, 0.6)}, 0px 0px 18px 0px ${alpha(brand, 0.26)}` },
+      float: { boxShadow: `0px 0px 0px 1.5px ${alpha(brand, 0.85)}, 0px 0px 28px 2px ${alpha(brand, 0.4)}` },
+      plate: { boxShadow: `0px 0px 0px 1.5px ${alpha(brand, 0.5)}, 0px 0px 16px 0px ${alpha(brand, 0.22)}` },
+    } : ({
       card: { boxShadow: `0px 0px 0px 1px ${alpha(brand, 0.45)}, 0px 0px 16px 0px ${alpha(brand, 0.35)}` },
       float: { boxShadow: `0px 0px 0px 1px ${alpha(brand, 0.8)}, 0px 0px 22px 2px ${alpha(brand, 0.55)}` },
       plate: { boxShadow: `0px 0px 0px 1px ${alpha(brand, 0.35)}, 0px 0px 12px 0px ${alpha(brand, 0.22)}` },
@@ -946,20 +997,14 @@ export const LOOKS: Record<LookId, LookSpec> = {
   },
   terminal: {
     name: 'Terminal',
-    blurb: 'Black, square and monospaced, outlined in your accent',
+    blurb: 'Square and monospaced, outlined in your accent, on black or on printout paper',
     radius: { sm: 2, md: 2, lg: 3, xl: 4, sheet: 6, pill: 4 },
     solid: true,
     fonts: { body: MONO },
-    scheme: 'dark',
-    surfaces: (_scheme, brand) => ({
-      groupedBackground: '#0A0C0D',
-      background: '#0F1214',
-      card: '#111517',
-      cardRaised: '#1A1F22',
-      cardGlass: '#111517',
-      separator: alpha(brand, 0.35),
-      fill: 'rgba(255, 255, 255, 0.07)',
-    }),
+    surfaces: (scheme, brand) =>
+      scheme === 'dark'
+        ? { groupedBackground: '#0A0C0D', background: '#0F1214', card: '#111517', cardRaised: '#1A1F22', cardGlass: '#111517', separator: alpha(brand, 0.35), fill: 'rgba(255, 255, 255, 0.07)' }
+        : { groupedBackground: '#ECEEE8', background: '#FAFBF7', card: '#FAFBF7', cardRaised: '#FFFFFF', cardGlass: '#FAFBF7', separator: alpha(brand, 0.35), fill: 'rgba(24, 34, 24, 0.07)' },
     shadows: (_scheme, brand) => ({
       card: { boxShadow: `0px 0px 0px 1px ${alpha(brand, 0.55)}` },
       plate: { boxShadow: `0px 0px 0px 1px ${alpha(brand, 0.4)}` },

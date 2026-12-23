@@ -37,6 +37,7 @@
     "@gymgo/osm": "workspace:*",
     "@gymgo/usa-data": "workspace:*",
     "@gymgo/world-data": "workspace:*",
+    "@mediapipe/tasks-vision": "0.10.35",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.0.22",
     "expo-apple-authentication": "~58.0.2",

@@ -118,6 +118,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Count my reps by camera** (23 Dec, Update 366; web only). app/rep-counter.tsx,
+  components/RepCamera.web.tsx (live view), repEyes.ts (camera and MediaPipe
+  pose, pinned at 0.10.35: 1.0+ reports use to Google), lib/repCounter.ts,
+  filmable.ts (what to watch per exercise), repSummary.ts, countedSet.ts.
+  metro.engine.js bundles the engine; assets/pose has the model. The server,
+  Netlify and Caddy now allow `camera=(self)`.
 - **Compare says what sets gyms apart** (23 Dec, Update 365). lib/compareGyms.ts
   `differences` writes the sentences (tested); in compare.tsx a cell made with
   `unknown()` doesn't count, and a row of only those moves to "Ask them both".

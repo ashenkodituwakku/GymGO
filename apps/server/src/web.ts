@@ -59,6 +59,9 @@ const TYPES: Record<string, string> = {
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
+  // The rep counter's engine and its model.
+  '.wasm': 'application/wasm',
+  '.task': 'application/octet-stream',
 };
 
 /** The file a path names inside `root`, if it's there; never one outside it. */
@@ -86,7 +89,7 @@ const HASHED = /^\/(_expo|assets)\//;
 // --- Compression ---------------------------------------------------------------
 
 /** What shrinks: text, and fonts that aren't packed already. Pictures, sound and WOFF fonts are. */
-const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.map', '.txt', '.xml', '.webmanifest', '.svg', '.ttf', '.otf']);
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.map', '.txt', '.xml', '.webmanifest', '.svg', '.ttf', '.otf', '.wasm', '.task']);
 /** Under this, the saving isn't worth the header. */
 const SMALLEST_WORTH_IT = 1024;
 
@@ -154,7 +157,8 @@ export function serveWeb(root: string, req: IncomingMessage, res: ServerResponse
   // Caddy's headers, not the API's: the app needs its scripts, styles and location.
   res.removeHeader('Content-Security-Policy');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
+  // The camera is for counting reps, by the app itself and nothing it embeds (mobile components/repEyes.ts).
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self), payment=()');
   if (https) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   const kind = extname(file).toLowerCase();
   res.setHeader('Content-Type', TYPES[kind] ?? 'application/octet-stream');

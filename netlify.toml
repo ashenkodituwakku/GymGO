@@ -55,8 +55,8 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
-    # The web app finds gyms near you, so location is allowed for this site and nothing it embeds.
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(self), payment=()"
+    # The web app finds gyms near you and counts reps by camera, so both are allowed for this site and nothing it embeds.
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(self), payment=()"
 
 # Scripts and pictures are named for what's in them, so they keep for a year.
 [[headers]]

@@ -118,6 +118,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'exercises', title: 'Exercises', where: PROFILE, words: ['library', 'how to', 'movements'], icon: 'book', tile: 'indigo', go: { route: '/exercises' } },
   { id: 'plates', title: 'Plate calculator', where: PROFILE, words: ['plates', 'bar', 'barbell', 'load', 'warm-up', 'your gym’s plates'], icon: 'plates', tile: 'teal', go: { route: '/plates' } },
   { id: 'strength', title: '1-rep max', where: PROFILE, words: ['one rep max', '1rm', 'percentages', 'strength'], icon: 'target', tile: 'blue', go: { route: '/strength' } },
+  { id: 'rep-counter', title: 'Count my reps', where: PROFILE, words: ['camera', 'rep counter', 'count', 'reps', 'tempo', 'video', 'form'], icon: 'eye', tile: 'indigo', go: { route: '/rep-counter' } },
   { id: 'timer', title: 'Interval timer', where: PROFILE, words: ['tabata', 'emom', 'hiit', 'intervals'], icon: 'timer', tile: 'red', go: { route: '/timer' } },
   { id: 'measurements', title: 'Body measurements', where: 'Profile › Progress', words: ['body weight', 'weigh-in', 'waist', 'body fat'], icon: 'body', tile: 'teal', go: { route: '/measurements' } },
   { id: 'log-past', title: 'Log a past workout', where: 'Profile › Progress', words: ['forgot to log', 'add a workout', 'missed', 'manual', 'yesterday', 'backdate'], icon: 'calendar', tile: 'green', go: { route: '/session-edit' }, needs: ['signedIn'] },

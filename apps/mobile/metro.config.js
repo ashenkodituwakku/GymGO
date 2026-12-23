@@ -18,6 +18,11 @@ const SERVER = { host: '127.0.0.1', port: Number(process.env.GYMGO_SERVER_PORT |
 
 const config = getDefaultConfig(__dirname);
 
+// The rep counter's engine and its model (components/repEyes.ts): files the web app fetches when it's asked to count.
+config.resolver.assetExts.push('wasm', 'task');
+// Two of its files need seeing to before they're bundled.
+config.transformer.babelTransformerPath = require.resolve('./metro.engine.js');
+
 /** Forwards one request to the GymGO server and streams its answer back. */
 function forward(req, res) {
   const headers = { ...req.headers };

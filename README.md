@@ -2273,6 +2273,34 @@ the only one allowed to publish. The two copies are the same: change one, change
 Looking places up by name uses Photon's public server; set
 `GYMGO_GEOCODER_URL` to use another Photon server.
 
+### Count my reps (the camera)
+
+Prop your phone up, press **Start the camera** and train in front of it:
+GymGO counts each rep aloud, times the lifting and the lowering, and
+finishes by itself a few seconds after you stop. In a workout, **Count** on
+an exercise does the same and writes the number into your next set. It's on
+an exercise's page and in Profile → Training too, in a browser with a camera
+(the phone apps would need a camera of their own).
+
+- **It all happens in the browser.** `src/components/repEyes.ts` runs Google's
+  MediaPipe Pose Landmarker (Apache 2.0) on the device. The pictures are
+  looked at and let go: nothing is recorded, saved or sent, and nothing is
+  asked of anyone but the site the app came from. The engine is pinned at
+  0.10.35, because from 1.0 it reports its use to Google
+  (`repEyes.test.ts` fails if that ever comes in). About 8 MB, fetched the
+  first time it's used.
+- **The counting is GymGO's own** (`src/lib/repCounter.ts`): the height or angle
+  that moves most in each exercise (`src/lib/filmable.ts`), there and back. It
+  waits until you're still, ignores fidgets and walking, and never counts a
+  joint it can only guess at.
+- **How well it does.** 42 exercises, each filmed from three sides with GymGO's
+  3D athlete doing five uneven reps: right in 122 of 126. Lifts with the body
+  lying down or hidden by plates are the hard ones. It also counted an
+  astronaut's deadlifts right in public NASA footage, with a trainer
+  standing behind him. Barbell rows, lunges, calf raises, shrugs and holds
+  aren't offered.
+- It counts and times. It can't judge form, and says so.
+
 ### Customise Home
 
 At the foot of Home, **Customise Home** puts Home into edit mode, as an

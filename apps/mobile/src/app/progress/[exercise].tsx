@@ -57,6 +57,8 @@ import { hasExerciseGlyph } from '@/lib/exerciseGlyphs';
 import { InMyWorkouts } from '@/components/InMyWorkouts';
 import { PageScroll } from '@/components/PageScroll';
 import { ProOffer } from '@/components/ProOffer';
+import { COUNTS_REPS } from '@/components/RepCamera';
+import { filmed } from '@/lib/filmable';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { formatDate } from '@/lib/dates';
 import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
@@ -206,6 +208,7 @@ export default function ExerciseProgressScreen() {
                 {exercise.cue || (exercise.own ? 'Say how to do it when you change it.' : '')}
               </Txt>
             </View>
+            {COUNTS_REPS && filmed(exercise.id) && <PrimaryButton label="Count my reps" icon="eye" tone="quiet" onPress={() => router.push({ pathname: '/rep-counter', params: { exercise: exercise.id } })} />}
           </View>
           <View style={[styles.card, styles.cardRow]}>
             <View style={styles.cardText}>

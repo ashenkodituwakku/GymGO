@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 366 · Your phone counts your reps
+
+*23 Dec 2026 · `HASH`*
+
+Prop your phone up, start the camera and train. GymGO watches your body move, counts every rep aloud and finishes the set by itself when you stop.
+
+1. **The count fills the screen**, big enough to read from where you're standing, with the lines of your body drawn over the picture as it sees them.
+2. **It goes into your workout.** Tap **Count** on an exercise while you train and the number lands in your next set. Add or take away a rep first if it's off.
+3. **Rep by rep afterwards**: how long each one took to lift and to lower, whether you slowed down, and which ones were short.
+4. **42 exercises**, from squats and deadlifts to curls, presses, rows, pull-ups and bench press. It's on each exercise's page and in Profile → Training.
+5. **Nobody else sees it.** Everything happens on your phone. The video is never saved or sent. The first time downloads about 8 MB.
+
+It waits until you're standing still, so walking up to the bar doesn't count. It never counts a joint it can't see. It can't judge your form, and says so.
+
+- Checked:
+  - every one of the 42 filmed from three sides, with GymGO's 3D athlete doing five uneven reps: right in 122 of 126. The four it missed were a deadlift, a hip thrust, an incline bench press and a push-up, each from one side;
+  - a real person: an astronaut's deadlifts in public NASA footage, counted right with a trainer standing behind him and his feet out of the picture;
+  - the whole way through in a browser: a workout, Count, a set, and the number in it; camera refused; phone and computer; light and dark; no accessibility faults; no request to anyone but GymGO;
+  - 1,123 app, 473 server and 273 shared tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone, with a real camera and voice. Try that first.
+- For browsers only for now. The phone apps would need a camera of their own.
+
 ## Update 365 · Compare that tells you the difference
 
 *23 Dec 2026 · `7e9aed5`*

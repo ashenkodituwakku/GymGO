@@ -8,7 +8,7 @@
 import { FOCUS_FROM_CODE, focusKeyWhenDrawn, focusNextWhenGone, useFocusOnArrival } from '@/lib/focusNext';
 import { programmeProgress, programmeTarget, programmeTitle } from '@/lib/programmes';
 import { useProgramme } from '@/lib/programmeStore';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { router as opens, useFocusEffect, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type ViewInstance } from 'react-native';
@@ -118,6 +118,8 @@ import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HowToTile } from '@/components/HowToTile';
+import { COUNTS_REPS } from '@/components/RepCamera';
+import { filmed } from '@/lib/filmable';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { shareLine, shareText } from '@/lib/actions';
 import { ordinal, weekAfter, workoutNumber, workoutShareText, type WeekAfter } from '@/lib/insights';
@@ -1383,6 +1385,24 @@ const ExerciseLog = memo(function ExerciseLog({
             Rest
           </Txt>
         </Pressable>
+        {COUNTS_REPS && filmed(item.exerciseId) && (
+          // The camera counts the next set and writes it in (app/rep-counter.tsx).
+          <Pressable
+            onPress={() => {
+              haptic.select();
+              opens.push({ pathname: '/rep-counter', params: { exercise: item.exerciseId } });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Count my reps of ${name} with the camera`}
+            hitSlop={8}
+            style={({ pressed }) => [styles.platesButton, pressed && { opacity: 0.6 }]}
+          >
+            <Icon name="eye" size={15} color={color.brandOnTint} />
+            <Txt variant="caption" color={color.brandOnTint} style={face('semibold')}>
+              Count
+            </Txt>
+          </Pressable>
+        )}
         {barbell && (
           <Pressable
             onPress={() => onPlates(item.sets.find((set) => set.weight.trim())?.weight ?? (weightGuess !== null ? String(weightGuess) : null))}

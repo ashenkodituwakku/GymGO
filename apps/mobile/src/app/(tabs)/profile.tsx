@@ -22,6 +22,7 @@ import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import { holdPendingSignIn } from '@/lib/ageGate';
 import { setAlwaysShowGoogle, useAlwaysShowGoogle } from '@/lib/googleConsent';
+import { COUNTS_REPS } from '@/components/RepCamera';
 import { useApp } from '@/lib/app-state';
 import { countryName } from '@/lib/country';
 import { useThemeChoice } from '@/lib/themePrefs';
@@ -415,6 +416,7 @@ const TrainingGroup = memo(function TrainingGroup({ meId, isPro }: { meId: strin
       <Row icon="book" tile={TILE.indigo} title="Exercises" subtitle="How to do each one, what it works and what it needs" onPress={() => router.push('/exercises')} />
       <Row icon="plates" tile={TILE.teal} title="Plate calculator" subtitle="What to put on each side of the bar" onPress={() => router.push('/plates')} />
       <Row icon="target" tile={TILE.blue} title="1-rep max" subtitle="From any set, and the weights to train at" onPress={() => router.push('/strength')} />
+      {COUNTS_REPS && <Row icon="eye" tile={TILE.indigo} title="Count my reps" subtitle="Your phone’s camera counts and times each one" onPress={() => router.push('/rep-counter')} />}
       <Row icon="timer" tile={TILE.red} title="Interval timer" subtitle="Tabata and EMOM, or your own with Pro" onPress={() => router.push('/timer')} />
     </Group>
   );
@@ -514,15 +516,15 @@ function AboutExplainer({ kind }: { kind: AboutKey }) {
     </Explainer>
   ) : kind === 'sources' ? (
     <Explainer>
-      Gym names, map positions and most opening hours: © OpenStreetMap contributors (ODbL), read on 24 September 2026,
-      or live when you search an area. Towns you type are found with Photon, from the same map; each country’s biggest
+      Gym names, map positions and most opening hours: © OpenStreetMap contributors (ODbL), read on 24 September 2026
+      and again since, or live when you search an area. Towns you type are found with Photon, from the same map; each country’s biggest
       cities come from GeoNames (CC BY 4.0). For Melbourne’s 23
       researched gyms, prices, hours and equipment come from each gym’s own website, read on 23 September 2026. Logos:
       Wikimedia Commons for ten chains, otherwise the icon on the gym’s own website. Maps: Apple Maps on iPhone,
       OpenFreeMap elsewhere. The Google page shows Google’s own map and Street View, straight from Google. Photos,
       reviews, what members paid and machine reports: GymGO members. Flags: Noto 3D by Google, under the SIL Open
       Font License 1.1. Weather: MET Norway’s forecast (CC BY 4.0), with its symbols, © 2015–2017 Yr, under the
-      MIT License.
+      MIT License. Counting reps by camera: MediaPipe by Google, under the Apache License 2.0, running on your device.
     </Explainer>
   ) : (
     <CopyrightExplainer onNotice={() => router.push({ pathname: '/report-bug', params: { topic: 'copyright', from: 'Profile' } })} />

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 361 · Eight new looks, and a sleeker GymGO
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `42b263f`*
 
 You asked for more ways for GymGO to look, some fun and some serious, and for the default to feel more like Apple's Liquid Glass.
 

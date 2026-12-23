@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 359 · Your muscles in 3D
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `8d787f1`*
 
 You asked for more that wasn't possible before. The 3D athlete is now a map of your own body, on a new **Muscle map** page.
 

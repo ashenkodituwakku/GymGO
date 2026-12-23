@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 366 · Your phone counts your reps
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `920face`*
 
 Prop your phone up, start the camera and train. GymGO watches your body move, counts every rep aloud and finishes the set by itself when you stop.
 

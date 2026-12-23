@@ -36,7 +36,7 @@ GymGO's own look; nothing of Hevy's is copied.
 - **Save to my workouts** (Pro), on a friend's workout (Update 255): the same
   exercises, sets and reps saved to My workouts, as Do this workout would
   start them (exercises they made themselves left out).
-- **Share as a picture**, on your own workout and when you finish one
+- **Share as a video or picture**, on your own workout and when you finish one
   (Update 255): a card with the name, day, gym, time, volume, sets, records
   and up to six exercises with their best set, to share or save. Never the
   notes.

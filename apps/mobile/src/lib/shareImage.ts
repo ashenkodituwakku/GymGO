@@ -22,7 +22,9 @@ import { color } from './theme';
 export type ImageShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed' | 'ready';
 
 /** "gymgo-carlton-fitness.png" */
-export function imageFileName(name: string): string {
+export const imageFileName = (name: string): string => shareFileName(name, 'png');
+
+export function shareFileName(name: string, kind: 'png' | 'mp4'): string {
   const slug = name
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
@@ -30,7 +32,7 @@ export function imageFileName(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
-  return `gymgo-${slug || 'card'}.png`;
+  return `gymgo-${slug || 'card'}.${kind}`;
 }
 
 /**
@@ -58,13 +60,12 @@ let ready: { fileName: string; file: File; at: number } | null = null;
 const READY_FOR_MS = 2 * 60_000;
 
 async function shareOnWeb(target: unknown, fileName: string, title: string): Promise<ImageShareOutcome> {
-  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { canShare?: (data: ShareData) => boolean }) : null;
-  const shares = (file: File) => Boolean(nav?.share && nav.canShare?.({ files: [file] }));
+  const shares = canShareFile;
   const kept = ready;
   ready = null;
   if (kept && kept.fileName === fileName && Date.now() - kept.at < READY_FOR_MS && shares(kept.file)) {
     try {
-      await nav!.share({ files: [kept.file], title });
+      await navigator.share({ files: [kept.file], title });
       return 'shared';
     } catch (error) {
       if ((error as { name?: string }).name === 'AbortError') return 'cancelled';
@@ -75,7 +76,7 @@ async function shareOnWeb(target: unknown, fileName: string, title: string): Pro
   const file = new File([blob], fileName, { type: 'image/png' });
   if (shares(file)) {
     try {
-      await nav!.share({ files: [file], title });
+      await navigator.share({ files: [file], title });
       return 'shared';
     } catch (error) {
       const name = (error as { name?: string }).name;
@@ -86,14 +87,36 @@ async function shareOnWeb(target: unknown, fileName: string, title: string): Pro
       }
     }
   }
+  saveFile(blob, fileName);
+  return 'downloaded';
+}
+
+/** In a browser: into the downloads. */
+export function saveFile(file: Blob, fileName: string): void {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
+  link.href = URL.createObjectURL(file);
   link.download = fileName;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-  return 'downloaded';
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+/** Whether this browser can hand a file like this one to other apps. */
+export function canShareFile(file: File): boolean {
+  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { canShare?: (data: ShareData) => boolean }) : null;
+  return Boolean(nav?.share && nav.canShare?.({ files: [file] }));
+}
+
+/** A file already made (a workout's video), to the share sheet. `ready`: the browser wants another tap first. */
+export async function shareFile(file: File, title: string): Promise<ImageShareOutcome> {
+  try {
+    await navigator.share({ files: [file], title });
+    return 'shared';
+  } catch (error) {
+    const name = (error as { name?: string }).name;
+    return name === 'AbortError' ? 'cancelled' : name === 'NotAllowedError' ? 'ready' : 'failed';
+  }
 }
 
 /** Capture the view and share it as a picture. */

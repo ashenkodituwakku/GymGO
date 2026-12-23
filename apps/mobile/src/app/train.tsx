@@ -41,6 +41,7 @@ import { CoachNote } from '@/components/CoachNote';
 import { ProBadge } from '@/components/ProBadge';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
+import { HELD, heldWorkout, holdWorkout } from '@/lib/heldWorkout';
 import { playSound, usePrimeOnFirstTap } from '@/lib/sounds';
 import { cancelRestAlert, scheduleRestAlert } from '@/lib/restAlert';
 import { compareWithLast, signed, type Compared } from '@/lib/compare';
@@ -686,6 +687,8 @@ export default function TrainScreen() {
       return;
     }
     if (!token) {
+      // Not kept, but its video can still be made (lib/heldWorkout.ts).
+      holdWorkout({ name: session.name, unit: session.unit, startedAt: session.startedAt, finishedAt: finishedAtFor(session.startedAt, session.lastActiveAt), workoutId: null, gymId: session.gymId, exercises });
       setProblem(LIMITED ? 'Keeping your workouts comes with the full version of GymGO. Discard this one when you’re done.' : 'Sign in (it’s free) to keep your workouts. This one stays on this device until you do.');
       return;
     }
@@ -924,6 +927,7 @@ export default function TrainScreen() {
               </Txt>
             )}
           </LiveLine>
+          {problem && !token && heldWorkout() && <PrimaryButton label={Platform.OS === 'web' ? 'Make a video of it' : 'Share it as a picture'} icon="share" tone="quiet" onPress={() => router.push({ pathname: '/share-workout', params: { id: HELD } })} />}
           {problem && !token && !LIMITED && <PrimaryButton label="Sign in" tone="quiet" onPress={() => router.push('/sign-in')} />}
           <PrimaryButton
             label={confirmDiscard ? `${AGAIN} to discard it` : 'Discard workout'}
@@ -2271,8 +2275,8 @@ function Summary({
         <View style={styles.savedCard}>
           {[
             ...(best ? [{ id: 'record', icon: 'share' as IconName, title: sharingCard ? 'Making the picture…' : 'Share your record', go: () => void shareCard(), busy: sharingCard }] : []),
-            // The workout as a picture, as a training app shares it (app/share-workout.tsx).
-            { id: 'picture', icon: 'photo' as IconName, title: 'Share as a picture', go: () => router.push({ pathname: '/share-workout', params: { id: session.id } }), busy: false },
+            // The workout as a video or picture, as a training app shares it (app/share-workout.tsx).
+            { id: 'picture', icon: 'photo' as IconName, title: 'Share as a video or picture', go: () => router.push({ pathname: '/share-workout', params: { id: session.id } }), busy: false },
             { id: 'workout', icon: 'share' as IconName, title: 'Share this workout', go: () => void share(), busy: false },
             // Not from My workouts: keep it there, to do again (Pro); once kept, into a folder.
             ...(!session.workoutId && account.token

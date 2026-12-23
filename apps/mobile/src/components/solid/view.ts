@@ -245,6 +245,8 @@ export class SolidView {
   context(): WebGL2RenderingContext {
     return this.gl;
   }
+  /** Not on a page but in a film (filmStage.ts): this many pixels, and drawn only when `now` asks. */
+  fixed: { w: number; h: number } | null = null;
   /** After each picture drawn: for what's laid over it (a day's label following its tower). */
   onDrawn: (() => void) | null = null;
 
@@ -486,6 +488,11 @@ export class SolidView {
     return { seen: this.matrix().seen, w: this.canvas.clientWidth, h: this.canvas.clientHeight };
   }
 
+  /** Draw it at once, as it stands, to be copied from its canvas straight after. */
+  now(): void {
+    this.render();
+  }
+
   /** The picture as it stands, for sharing: drawn and read in one go, as the browser clears it after. */
   picture(): string {
     this.render();
@@ -504,7 +511,7 @@ export class SolidView {
   // --- Drawing ------------------------------------------------------------------
 
   draw(): void {
-    if (this.busy) return;
+    if (this.busy || this.fixed) return;
     this.busy = true;
     this.frame = requestAnimationFrame((now) => {
       this.busy = false;
@@ -556,7 +563,7 @@ export class SolidView {
 
   private matrix(): { eye: Vec3; seen: Mat4; aspect: number } {
     const { camera, canvas } = this;
-    const aspect = Math.max(0.1, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+    const aspect = this.fixed ? this.fixed.w / this.fixed.h : Math.max(0.1, canvas.clientWidth / Math.max(1, canvas.clientHeight));
     if (this.fitted.aspect !== aspect) this.fitted = { aspect, distance: distanceFor(camera.fit, camera.target, camera.yaw, camera.pitch, camera.fov, aspect) };
     const distance = this.fitted.distance * this.near;
     const eye = orbit(this.target, distance, this.yaw, this.pitch);
@@ -593,7 +600,7 @@ export class SolidView {
     const { gl, canvas, scene, look } = this;
     if (gl.isContextLost()) return;
     const sharp = Math.min(2, window.devicePixelRatio || 1);
-    const [w, h] = [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)];
+    const [w, h] = this.fixed ? [this.fixed.w, this.fixed.h] : [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)];
     if (w < 1 || h < 1) return;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;

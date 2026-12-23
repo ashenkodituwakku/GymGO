@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Workout video** (23 Dec, Update 360). lib/film.ts (what's shown when),
+  components/solid/filmStage.ts (draws any moment, with a `SolidView` in its
+  `fixed` mode), filmFile.ts (WebCodecs), lib/mp4.ts (writes the file),
+  components/WorkoutFilm(.web).tsx on app/share-workout.tsx. A workout with
+  nowhere to be kept is held in memory (lib/heldWorkout.ts, id `here`).
 - **Muscle map** (23 Dec, Update 359). app/muscles.tsx; lib/muscleMap.ts
   (levels, 12 weekly frames, what trains a muscle); lib/solid/poses.ts (a
   pose and a view per muscle); components/solid/bodyStage.ts and

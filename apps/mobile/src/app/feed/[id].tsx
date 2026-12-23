@@ -368,7 +368,7 @@ export default function FeedWorkoutScreen() {
           {item.you && (
             <Group footer={item.hidden ? 'Only you can see this workout.' : 'While you share your workouts, your friends see this one, and its gym if you tagged one. Your notes stay private.'}>
               <Row icon="eyeOff" tile={TILE.indigo} title="Hide from friends" toggle={{ value: item.hidden === true, onChange: (on) => void hide(on) }} />
-              <Row icon="photo" tile={TILE.green} title="Share as a picture" subtitle="Its numbers and exercises, on one card" onPress={() => router.push({ pathname: '/share-workout', params: { id: item.id } })} />
+              <Row icon="photo" tile={TILE.green} title="Share as a video or picture" subtitle="Your exercises in 3D, or its numbers on one card" onPress={() => router.push({ pathname: '/share-workout', params: { id: item.id } })} />
               <Row icon="note" tile={TILE.orange} title="Change this workout" subtitle="Its name, sets or times" onPress={() => router.push({ pathname: '/session-edit', params: { id: item.id } })} />
             </Group>
           )}

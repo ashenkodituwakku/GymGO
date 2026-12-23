@@ -9,6 +9,28 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 360 · Your workout as a video
+
+*23 Dec 2026 · `HASH`*
+
+You picked a shareable workout video. Finish a workout, tap **Share as a video or picture**, and GymGO makes a short film of what you did.
+
+1. **The 3D athlete does your workout.** Each exercise in turn, with the muscles it works lit up and your sets and best set under it. A new record gets a gold label.
+2. **It opens on the workout's name** and ends with the athlete's arms up over your time, sets and total lifted. With more than six exercises, the ones with records stay in and the rest are counted at the end.
+3. **Made for stories.** It's upright, 1080 × 1920, about 8 to 20 seconds, and keeps clear of where Instagram and TikTok put their buttons. There's no sound, so you can add a song there.
+4. **It's made on your device.** The browser writes the MP4 itself and nothing is sent anywhere until you share it. You see it playing first, then **Make the video**, then share or save.
+5. **Your gym's name stays off** unless you switch it on.
+6. **Visitors to gymgo.site get it too.** Their workouts aren't kept, but **Finish workout** now offers **Make a video of it**.
+
+It works in browsers that can write video. Anywhere else, and in the phone apps for now, you get the picture as before.
+
+- Checked:
+  - a whole workout from Start to a saved MP4, looked at frame by frame, and the file read by a video tool;
+  - what's in the film and its timing, and the file's layout, with tests;
+  - light and dark, phone and computer, Reduce Motion (it waits for Play), a browser that can't write video; no accessibility faults;
+  - 1,100 app and 469 server tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: making or sharing it on a real iPhone or Android phone.
+
 ## Update 359 · Your muscles in 3D
 
 *23 Dec 2026 · `8d787f1`, `fc305e2`*

@@ -2267,7 +2267,8 @@ the copy that's live. To do it by hand:
 `pnpm --filter @gymgo/gym-updates refresh`.
 `.github/workflows/pages.yml` also runs on a timetable, Tuesdays and Fridays
 (16:23 UTC). GitHub follows only the copy on `main`, which holds that file and
-nothing else of the app, and still builds this branch: change one, change both.
+nothing else of the app: there, all it does is start the build on this branch,
+the only one allowed to publish. The two copies are the same: change one, change both.
 
 Looking places up by name uses Photon's public server; set
 `GYMGO_GEOCODER_URL` to use another Photon server.

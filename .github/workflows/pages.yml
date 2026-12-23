@@ -9,8 +9,9 @@
 # publishes what it finds as gym-updates.json. The timetable below does the
 # same twice a week with nobody pushing anything. GitHub only keeps to a
 # timetable written on the default branch, so main has a copy of this file and
-# nothing else of the app; a run from main still builds this branch. Change
-# one, change both.
+# nothing else of the app. Only this branch may publish the site (the
+# github-pages environment's rule), so a run on main does one thing: start
+# this workflow on this branch. Change one copy, change both.
 #
 # Free for a public repository. See README, "The website on GitHub Pages".
 #
@@ -44,11 +45,23 @@ permissions:
 
 # One publish at a time; a newer push waits rather than cutting one off halfway.
 concurrency:
-  group: pages
+  group: ${{ github.ref_name == 'main' && 'pages-timetable' || 'pages' }}
   cancel-in-progress: false
 
 jobs:
+  # On main only: start the real run, on the app's branch.
+  start:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref claude/friendly-johnson-9rzxrj
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   build:
+    if: github.ref_name != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -56,8 +69,6 @@ jobs:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.ref_name == 'main' && 'claude/friendly-johnson-9rzxrj' || github.ref }}
       # pnpm's version comes from package.json's packageManager.
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5

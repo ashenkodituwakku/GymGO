@@ -7,9 +7,10 @@
 # Before each build it reads some of the cities GymGO carries on OpenStreetMap
 # again, for gyms added, changed or gone since (packages/gym-updates), and
 # publishes what it finds as gym-updates.json. The timetable below does the
-# same twice a week with nobody pushing anything, but GitHub only keeps to a
-# timetable written on the default branch (main): until this file is there
-# too, it does nothing. From there it still builds this branch.
+# same twice a week with nobody pushing anything. GitHub only keeps to a
+# timetable written on the default branch, so main has a copy of this file and
+# nothing else of the app; a run from main still builds this branch. Change
+# one, change both.
 #
 # Free for a public repository. See README, "The website on GitHub Pages".
 #
@@ -56,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event_name == 'schedule' && 'claude/friendly-johnson-9rzxrj' || github.ref }}
+          ref: ${{ github.ref_name == 'main' && 'claude/friendly-johnson-9rzxrj' || github.ref }}
       # pnpm's version comes from package.json's packageManager.
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5

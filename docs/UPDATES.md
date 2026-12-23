@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 358 · 3D in your workouts, one paid plan, and Google's reviews on a gym's page
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `6bbed24`*
 
 You asked for three things: the 3D athlete in workouts, Pro wherever it said GymGO Max, and everything Google Maps or Apple Maps has on a gym, reviews included, without an API.
 

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 368 · The muscle man, remade, and in the phone app
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `cdf3552`*
 
 The 3D athlete is sculpted again from scratch, and the iPhone and Android apps now draw him too.
 

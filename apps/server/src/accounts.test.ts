@@ -45,11 +45,11 @@ describe('accountsOverview', () => {
   });
 
   it('gives each its plan and counts those paying', () => {
-    const overview = accountsOverview(db, new Date('2026-11-08T12:00:00.000Z'), (id) => (id === 'u2' ? 'pro' : id === 'u1' ? 'max' : 'free'));
+    const overview = accountsOverview(db, new Date('2026-11-08T12:00:00.000Z'), (id) => (id === 'u2' ? 'pro' : id === 'u1' ? 'pro' : 'free'));
     expect(overview.accounts.map((row) => [row.email, row.plan])).toEqual([
       ['blocked@example.com', 'free'],
       ['sam@example.com', 'pro'],
-      ['jo@example.com', 'max'],
+      ['jo@example.com', 'pro'],
     ]);
     expect(overview.paying).toBe(2);
   });

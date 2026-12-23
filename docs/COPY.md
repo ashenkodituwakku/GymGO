@@ -52,7 +52,7 @@ own text did too often:
 - **Facts.** Prices, limits, sources, dates and the owner's rules about
   venue facts stay exactly true: unknown isn't "no", a missing fee isn't $0,
   and every fact keeps its source and date. Rewording never makes a claim
-  the app can't back up (Max doesn't use smarter models, so the copy
+  the app can't back up (the old Max plan didn't use smarter models, so the copy
   doesn't say it does).
 - **The legal pages** (packages/domain/src/legal.ts): the wording is the
   owner's to approve, with a new legal version.

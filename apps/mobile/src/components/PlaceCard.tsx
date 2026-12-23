@@ -698,7 +698,7 @@ export function PlaceCard({
         <Fold
           icon="star"
           title="Reviews"
-          summary={result.rating.count ? `${ratingShort(result.rating.average)} from ${result.rating.count}` : LIMITED ? 'With the full version' : reviewsKnown ? 'None yet' : 'Unknown'}
+          summary={result.rating.count ? `${ratingShort(result.rating.average)} from ${result.rating.count}` : LIMITED ? 'On Google and Apple Maps' : reviewsKnown ? 'None yet' : 'Unknown'}
           spokenSummary={result.rating.count && result.rating.average !== null ? `${result.rating.average.toFixed(1)} out of 5, from ${result.rating.count} review${result.rating.count === 1 ? '' : 's'}` : undefined}
         >
           {reviews}

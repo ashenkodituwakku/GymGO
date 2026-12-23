@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app';
 import { openDb, type Db } from './db';
 import { DEFAULT_MODELS } from './gymPal';
-import { MAX_NOTE_CHARS, NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, withoutLength, workoutTask, type CatalogueEntry } from './gymPalMax';
+import { MAX_NOTE_CHARS, NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, withoutLength, workoutTask, type CatalogueEntry } from './gymPalPro';
 
 const CATALOGUE: CatalogueEntry[] = [
   { id: 'bench-press', name: 'Barbell bench press', measure: 'reps' },
@@ -144,7 +144,7 @@ describe('/api/gympal/workout and /api/gympal/note', () => {
   }
 
   let people = 0;
-  async function signUp(plan: 'free' | 'pro' | 'max') {
+  async function signUp(plan: 'free' | 'pro') {
     people += 1;
     const result = await call('POST', '/api/auth/signup', {
       body: { email: `max${people}@example.com`, password: 'correct horse', displayName: `Tester ${people}`, birthMonth: '1990-01', acceptTerms: true },
@@ -153,7 +153,7 @@ describe('/api/gympal/workout and /api/gympal/note', () => {
       db.prepare(
         `insert into subscriptions (stripe_subscription_id, user_id, status, interval, currency, amount_minor, price_lookup_key, current_period_end, cancel_at, cancel_at_period_end, updated_at)
          values (?, ?, 'active', 'month', 'aud', ?, ?, '2099-01-01T00:00:00Z', null, 0, '2026-10-01T00:00:00Z')`,
-      ).run(`sub_max_${people}`, result.body.account.id, plan === 'max' ? 999 : 399, plan === 'max' ? 'gymgo_max_month_aud' : 'gymgo_pro_month_aud');
+      ).run(`sub_max_${people}`, result.body.account.id, 399, 'gymgo_pro_month_aud');
     }
     return result.body.token as string;
   }
@@ -163,20 +163,18 @@ describe('/api/gympal/workout and /api/gympal/note', () => {
     { id: 'db-row', name: 'Dumbbell row', measure: 'reps' },
   ];
 
-  it('are for Max: Free and Pro are told so, and nothing is asked of the models', async () => {
-    for (const plan of ['free', 'pro'] as const) {
-      const token = await signUp(plan);
-      const built = await call('POST', '/api/gympal/workout', { token, body: { request: 'Push day', exercises } });
-      expect(built.status).toBe(403);
-      expect(built.body.code).toBe('max_required');
-      expect((await call('POST', '/api/gympal/note', { token, body: { sessionId: 'x' } })).body.code).toBe('max_required');
-    }
+  it('are for Pro: Free is told so, and nothing is asked of the models', async () => {
+    const token = await signUp('free');
+    const built = await call('POST', '/api/gympal/workout', { token, body: { request: 'Push day', exercises } });
+    expect(built.status).toBe(403);
+    expect(built.body.code).toBe('pro_required');
+    expect((await call('POST', '/api/gympal/note', { token, body: { sessionId: 'x' } })).body.code).toBe('pro_required');
     expect((await call('POST', '/api/gympal/workout', { body: { request: 'Push day', exercises } })).status).toBe(401);
     expect(asked).toHaveLength(0);
   });
 
   it('build a workout from the exercises the app offered, leaving out any it didn’t', async () => {
-    const token = await signUp('max');
+    const token = await signUp('pro');
     const built = await call('POST', '/api/gympal/workout', { token, body: { request: '40 minutes of pushing', exercises } });
     expect(built.status).toBe(200);
     expect(built.body.workout).toEqual({ name: 'Push', note: 'Heavy press first.', items: [{ exerciseId: 'bench-press', sets: 4, reps: '6–8', restSeconds: 120 }] });
@@ -189,7 +187,7 @@ describe('/api/gympal/workout and /api/gympal/note', () => {
   });
 
   it('write a coach’s note on your own workout, beside the ones before it, never its gym or note', async () => {
-    const token = await signUp('max');
+    const token = await signUp('pro');
     const log = async (name: string, weight: number, hoursAgo: number) => {
       const finished = new Date(Date.now() - hoursAgo * 3600_000);
       return call('POST', '/api/training', {
@@ -218,7 +216,7 @@ describe('/api/gympal/workout and /api/gympal/note', () => {
     expect(system).not.toContain('knee');
     expect(system).not.toContain('melbourne-secret-gym');
     // Someone else's workout, or none, isn't theirs to ask about.
-    const other = await signUp('max');
+    const other = await signUp('pro');
     expect((await call('POST', '/api/gympal/note', { token: other, body: { sessionId: id } })).status).toBe(404);
   });
 });

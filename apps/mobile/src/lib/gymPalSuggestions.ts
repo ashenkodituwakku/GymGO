@@ -27,7 +27,7 @@ const BY_SCREEN: Array<[RegExp, string[]]> = [
   [/^\/machines/, ['How does Find a machine work?', 'Where do the machine lists come from?']],
   [/^\/explore/, ['How do the filters work?', 'What does Search this area do?', 'Why do most gyms say Call first?']],
   [/^\/saved/, ['How do I compare gyms?', 'How many gyms can I save?']],
-  [/^\/pro/, ['What does GymGO Pro add?', 'Can I cancel Pro any time?', 'What does GymGO Max add?']],
+  [/^\/pro/, ['What does GymGO Pro add?', 'Can I cancel Pro any time?', 'What can GymPal do with Pro?']],
   [/^\/(profile|account|appearance|reminders|country)/, ['What does GymGO Pro add?', 'How do I download my data?', 'How do training reminders work?']],
 ];
 

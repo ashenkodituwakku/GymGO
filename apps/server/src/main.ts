@@ -235,8 +235,8 @@ server.listen(PORT, HOST, () => {
   // Which paid model, never the key.
   console.log(
     GYMPAL_PAID_API_KEY
-      ? `[server] GymPal, Pro and Max: ${GYMPAL_PAID_NAME ?? DEFAULT_PAID_NAME} (${GYMPAL_PAID_MODEL ?? DEFAULT_PAID_MODEL}), with workout building; it bills your account per question`
-      : `[server] GymPal, Pro and Max: ${freeLine ? 'the free models, without workout building' : 'off'} (no GYMPAL_PAID_API_KEY set; see README)`,
+      ? `[server] GymPal, Pro: ${GYMPAL_PAID_NAME ?? DEFAULT_PAID_NAME} (${GYMPAL_PAID_MODEL ?? DEFAULT_PAID_MODEL}), with workout building; it bills your account per question`
+      : `[server] GymPal, Pro: ${freeLine ? 'the free models, without workout building' : 'off'} (no GYMPAL_PAID_API_KEY set; see README)`,
   );
   if (LEFTOVER_GITHUB_MODELS_TOKEN) {
     console.log('[server] GymPal: GITHUB_MODELS_TOKEN does nothing. GitHub retired GitHub Models on 30 July 2026. Delete that line from apps/server/.env.local and revoke the token on github.com (Settings > Developer settings > Personal access tokens).');

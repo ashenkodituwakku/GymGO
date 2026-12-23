@@ -38,7 +38,7 @@ import { PlanNote } from '@/components/PlanNote';
 import { friendWorkoutPlan, muscleSplit } from '@/lib/feed';
 import { ApiError, api, apiBase, type SavedWorkout } from '@/lib/api';
 import { CoachNote } from '@/components/CoachNote';
-import { MaxBadge } from '@/components/MaxBadge';
+import { ProBadge } from '@/components/ProBadge';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { playSound, usePrimeOnFirstTap } from '@/lib/sounds';
@@ -116,6 +116,7 @@ import { addAsGroup, groupName, groupOf, leaveGroup, nextUp, restAfter, superset
 import { groupTag } from '@/components/GroupControls';
 import { SwapButton } from '@/components/ExerciseCard';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
+import { HowToTile } from '@/components/HowToTile';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { shareLine, shareText } from '@/lib/actions';
 import { ordinal, weekAfter, workoutNumber, workoutShareText, type WeekAfter } from '@/lib/insights';
@@ -348,8 +349,8 @@ function NoWorkout({ token }: { token: string | null }) {
             // In place of this page, as the builder is: starting it comes back here with the workout.
             { icon: 'plus' as IconName, title: 'Make your own', go: () => router.replace('/workout-edit') },
             { icon: 'list' as IconName, title: 'From a template', go: () => router.push('/templates') },
-            // GymGO Max: GymPal builds it from what you say (app/ai-workout.tsx). It needs the server.
-            ...(apiBase() !== null ? [{ icon: 'sparkle' as IconName, title: 'Build with GymPal', max: true, go: () => router.push('/ai-workout') }] : []),
+            // GymGO Pro: GymPal builds it from what you say (app/ai-workout.tsx). It needs the server.
+            ...(apiBase() !== null ? [{ icon: 'sparkle' as IconName, title: 'Build with GymPal', pro: true, go: () => router.push('/ai-workout') }] : []),
           ].map((row, index) => (
             <Pressable
               key={row.title}
@@ -358,12 +359,12 @@ function NoWorkout({ token }: { token: string | null }) {
               style={({ pressed }) => [styles.savedRow, index > 0 && styles.savedLine, pressed && { backgroundColor: color.fill }]}
             >
               <Icon name={row.icon} size={20} color={color.brand} />
-              <Txt variant="body" style={'max' in row ? undefined : styles.flex}>
+              <Txt variant="body" style={'pro' in row ? undefined : styles.flex}>
                 {row.title}
               </Txt>
-              {'max' in row && (
+              {'pro' in row && (
                 <View style={styles.flex}>
-                  <MaxBadge />
+                  <ProBadge />
                 </View>
               )}
               <Icon name="chevron" size={13} color={color.labelTertiary} />
@@ -786,7 +787,7 @@ export default function TrainScreen() {
               style={[styles.gymTag, !session.gymName && styles.gymTagEmpty]}
             >
               <Icon name="pin" size={14} color={session.gymName ? color.brand : color.labelSecondary} />
-              <Txt variant="footnote" color={session.gymName ? color.label : color.labelSecondary} numberOfLines={1} style={[styles.gymTagText, face('semibold')]}>
+              <Txt variant="footnote" color={color.label} numberOfLines={1} style={[styles.gymTagText, face('semibold')]}>
                 {session.gymName ?? 'Tag your gym'}
               </Txt>
               <Icon name="chevron" size={11} color={color.labelTertiary} />
@@ -795,7 +796,7 @@ export default function TrainScreen() {
             {restEndsAt === null && (
               <Pressy onPress={restNow} accessibilityRole="button" accessibilityLabel="Start a rest now" style={[styles.gymTag, styles.gymTagEmpty, styles.restNow]}>
                 <Icon name="timer" size={14} color={color.labelSecondary} />
-                <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')}>
+                <Txt variant="footnote" color={color.label} style={face('semibold')}>
                   Start rest
                 </Txt>
               </Pressy>
@@ -1312,31 +1313,28 @@ const ExerciseLog = memo(function ExerciseLog({
     tick(watch.at, clockLabel(seconds));
   };
 
+  // A finisher's plan is its cue ("6 × 250 m hard"), never "3 × see cue".
+  const planLine = (timed && item.planned <= 1) || item.reps === 'see cue' ? undefined : `${item.setReps?.length ? item.setReps.join(', ') : `${item.planned} × ${item.reps}`}${item.restSeconds ? ` · ${restLabel(item.restSeconds)} rest` : ''}`;
+
   return (
     <View style={styles.card}>
       {/* In a superset or circuit: a line down its edge, so the group reads as one at a glance. */}
       {group && <View style={styles.groupRail} aria-hidden />}
       {region}
       <View style={styles.cardHead}>
-        {/* Turns green once every set is ticked; a tap opens how to do it. */}
-        <Pressable
-          onPress={() => onHowTo(item.exerciseId)}
-          accessibilityRole="button"
-          accessibilityLabel={`How to do ${name}`}
-          hitSlop={4}
-          style={({ pressed }) => pressed && { opacity: 0.7 }}
-        >
-          {/* The exercise you're on goes through 3 reps as you reach it and after each set ticked, then holds still:
-              on a loop it drew its picture again every frame for the whole workout. */}
-          <ExerciseTile
-            key={current ? `on-${item.sets.filter((set) => set.done).length}` : 'off'}
-            exerciseId={item.exerciseId}
-            size={52}
-            done={item.sets.length > 0 && item.sets.every((set) => set.done)}
-            moving={current}
-            reps={CUE_REPS}
-          />
-        </Pressable>
+        {/* Turns green once every set is ticked; a tap shows how to do it, over the workout.
+            The exercise you're on goes through 3 reps as you reach it and after each set ticked, then holds still:
+            on a loop it drew its picture again every frame for the whole workout. */}
+        <HowToTile
+          exerciseId={item.exerciseId}
+          size={52}
+          on={current}
+          done={item.sets.length > 0 && item.sets.every((set) => set.done)}
+          reps={CUE_REPS}
+          again={current ? 1 + item.sets.filter((set) => set.done).length : 0}
+          plan={planLine}
+          onPage={() => onHowTo(item.exerciseId)}
+        />
         {/* How far it's got, its name and its plan; Swap, Rest and Plates sit in a row of their own under all this. */}
         <View style={styles.flex}>
           <Txt variant="label" color={color.brand} numberOfLines={1}>
@@ -1344,8 +1342,7 @@ const ExerciseLog = memo(function ExerciseLog({
           </Txt>
           <Txt variant="headline">{name}</Txt>
           <Txt variant="footnote" color={color.labelSecondary} style={styles.meta}>
-            {/* A finisher's plan is its cue ("6 × 250 m hard"), never "3 × see cue". */}
-            {(timed && item.planned <= 1) || item.reps === 'see cue' ? exercise?.cue ?? item.reps : `${item.setReps?.length ? item.setReps.join(', ') : `${item.planned} × ${item.reps}`}${item.restSeconds ? ` · ${restLabel(item.restSeconds)} rest` : ''}`}
+            {planLine ?? exercise?.cue ?? item.reps}
           </Txt>
         </View>
         {/* Its menu: reorder the list, make a superset, put another exercise in its place, or take it out. */}
@@ -2267,7 +2264,7 @@ function Summary({
       </View>
       {/* Photos from it, kept on this device (components/WorkoutPhotos.tsx). */}
       <WorkoutPhotos sessionId={session.id} name={session.name} />
-      {/* GymGO Max: GymPal's take on this workout, when asked (components/CoachNote.tsx). */}
+      {/* GymGO Pro: GymPal's take on this workout, when asked (components/CoachNote.tsx). */}
       <CoachNote sessionId={session.id} />
       <View style={styles.finish}>
         {/* The other things to do from here, as a list; Done is the one button. */}

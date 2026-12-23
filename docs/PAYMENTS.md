@@ -48,7 +48,7 @@ Claude: every step below is the owner's. Built on 22 November 2026
     the account already has, or none, and Stripe makes one from the
     wallet's name and email only if they pay. At most 60 an hour each.
 - **PayPal** comes with its own button, under Subscribe, once its keys are
-  set and its plans are made. It works for monthly and yearly Pro and Max,
+  set and its plans are made. It works for monthly and yearly Pro,
   in A$ and US$, and for the free trial. Gift codes and day passes are still
   paid through Stripe (card, Apple Pay, Google Pay).
 - **Whichever way someone pays, Pro is the same.** PayPal's subscriptions
@@ -202,54 +202,21 @@ else's loads). Claude hasn't changed them. What would change:
 Until then: leave `STRIPE_PUBLISHABLE_KEY` unset (no button, and nothing
 of Stripe's loads on GymGO's pages), or set a test key only, to try it.
 
-## GymGO Max (Update 264, 24 Nov 2026)
+## One plan: Pro (Update 358, 23 Dec 2026)
 
-The owner's tiers: **Free**, **Pro** (everything Pro had) and **Max**
-(Pro, plus AI features and badges), and no Duo or family plan.
+A dearer plan was sold beside Pro from Update 264. The owner asked for it to
+say Pro everywhere, so everything in it joined Pro and it isn't sold.
 
-- **Max's prices** (`MAX_PRICES`, packages/domain/src/plans.ts): A$9.99 a
-  month or A$79.99 a year; US$6.99 or US$54.99. Its own Stripe product,
-  "GymGO Max" (metadata `gymgo: max`), prices `gymgo_max_*`.
-- **What Max adds** (`MAX_FEATURES`, only what's built): **Build with
-  GymPal** (a workout from what you say, ready to start), a **coach's note**
-  after each workout, GymPal at 300 questions a day (Pro 100, Free 20) with
-  twice Pro's memory of a chat, and a Max badge by your name in the feed,
-  comments, friends and challenges (Updates 264 and 266).
-- **Switching.** A Pro subscriber switches to Max (or back, or monthly to
-  yearly) on Stripe's page for their subscription (Profile → Manage
-  subscription), which charges or credits the difference for the days left.
-  Checkout never makes a second subscription: it answers `switch_plan`.
-  PayPal subscriptions can't be switched in place, so the Pro page says to
-  cancel Pro at PayPal and choose Max once it ends.
-- **Duo is gone**: no price, no routes, nothing on the Pro page. Anyone who
-  had subscribed to Duo keeps Pro until they cancel; their partner's place
-  is gone. The setup script takes the Duo product off sale.
-- **GymPal's limit is per person, and OpenRouter's free models have their
-  own daily limit for the whole account** (50 a day, or 1,000 once $10 of
-  credit is bought there). A few busy Max subscribers could use that up.
-  Before selling Max widely, think about OpenRouter credit or a paid model
-  for Max.
-
-### What only the owner does
-
-1. **Run the Stripe setup again** (test mode first):
-   `npx pnpm@10 --filter @gymgo/server stripe:setup`. It makes the Max
-   product and prices, takes Duo off sale, and turns on switching between
-   Pro and Max on Stripe's subscription page (the "customer portal"
-   settings it made before are brought up to date).
-2. **PayPal** (only if you use it): `paypal:setup` again makes the Max plans.
-3. **The legal pages, before Max takes real payments.** The Terms and
-   Privacy Policy still describe Pro Duo and don't name Max
-   (`packages/domain/src/legal.ts`). Claude hasn't changed them: the wording
-   is yours to approve, with a new legal version so everyone agrees again.
-   What would change:
-   - Terms → Pro: "Pro Duo is the same subscription for two…" becomes:
-     "GymGO Max is everything in Pro, with more from GymPal and a Max badge
-     shown by your name to your friends, at its own price. You can switch
-     between Pro and Max on Stripe's page for your subscription; the
-     difference for the time left is charged or credited."
-   - Privacy → what we keep: drop "who’s on your Duo (or whose you’re on)";
-     add that friends can see whether you're on Max (the badge).
+- **Server:** `/api/billing/plans` lists Pro's prices only; a checkout asking
+  for the old plan gets `plan_not_sold`. `MAX_PRICES` and `isMaxLookupKey`
+  stay in packages/domain/src/plans.ts so a subscription from then still
+  counts as Pro, with its 300 GymPal questions a day.
+- **Costs:** Build with GymPal and coach notes use the paid AI service, and
+  every Pro account can now use them. Each counts as one of the 100 a day.
+- **If Stripe or PayPal was set up with the old plan:** run `stripe:setup`
+  again. It takes the old product off sale and drops it from Stripe's
+  subscription page. In PayPal, deactivate the old plans by hand; GymGO no
+  longer offers them.
 
 ## Refunds and disputes (Update 276, 24 Nov 2026)
 
@@ -261,7 +228,7 @@ dispute, the date evidence is due, with a link to the payment or dispute in
 Stripe's dashboard.
 
 **Nobody's access changes.** A refund doesn't cancel a subscription in
-Stripe, so someone refunded stays Pro or Max until you also cancel their
+Stripe, so someone refunded stays Pro until you also cancel their
 subscription in Stripe's dashboard (the server hears about that and ends
 it). A disputed payment doesn't end Pro either. Whether a refund or a lost
 dispute should end access, or void an unused gift code, is your decision;

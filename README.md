@@ -1476,8 +1476,7 @@ screen's edge as a small tab, or out of sight (a swipe in from the edge on a
 phone). The chat opens on "Hi! I'm GymPal your personal assistant, ask me
 anything!", what it can help with, and two or three questions that fit the
 screen. It answers questions about the app (where things are, what the
-labels mean, what Pro adds) and general training questions, and with Pro or
-Max it **builds you a workout** right in the chat.
+labels mean, what Pro adds) and general training questions, and with Pro it **builds you a workout** right in the chat.
 
 The chat (`apps/mobile/src/components/GymPal.tsx`) has the accent across
 its heading with GymPal's status ("Online · Pro"), GymPal's answers beside
@@ -1500,15 +1499,15 @@ each other to move the dumbbell: after changing the SVG, run
 **Who answers.** It depends on the person's plan
 (`apps/server/src/gymPal.ts`):
 
-- **Pro and Max: a paid AI service**, OpenAI's **GPT Luna** (`gpt-6-luna`)
+- **Pro: a paid AI service**, OpenAI's **GPT Luna** (`gpt-6-luna`)
   by default: fast, cheap, thinks before it answers, and can call tools.
-  Only it is given GymPal's actions, so only Pro and Max can have a workout
+  Only it is given GymPal's actions, so only Pro can have a workout
   built in the chat. It costs you per question: GPT-6 Luna was listed at
   about US$0.10 a million tokens in and $0.50 out (on Cloudflare's catalogue
   of OpenAI's models, 28 November 2026; check OpenAI's own pricing page),
   and GymPal's guide is about 6,000 tokens, so a question costs well under a
   cent and a built workout about two. If it can't answer, or has no key,
-  the free models answer Pro and Max instead, without the actions.
+  the free models answer Pro instead, without the actions.
 - **Free: OpenRouter's free models**, then Groq's free plan when OpenRouter
   is busy or not set. These cost nothing (below).
 
@@ -1556,7 +1555,7 @@ out of its rules:
   builder that trips the guard is dropped.
 
 **To switch it on**, set up the free services for Free accounts and the
-paid one for Pro and Max, in `apps/server/.env.local` (git-ignored, so it
+paid one for Pro, in `apps/server/.env.local` (git-ignored, so it
 never reaches GitHub; don't paste keys anywhere else, a chat included):
 
 1. **OpenRouter** (free, no card): make an account at **openrouter.ai**,
@@ -1582,7 +1581,7 @@ never reaches GitHub; don't paste keys anywhere else, a chat included):
    that's set up one short question and says which model answered, or why
    none did (never printing a key).
 5. Restart GymGO. The server's first lines say who answers Free and who
-   answers Pro and Max.
+   answers Pro.
 
 Until then, GymPal is there all the same, and answers every question with
 "Sorry, we're waiting for GymPal to be set up. Check back soon!", sending
@@ -1622,8 +1621,7 @@ first: a few dozen questions a day for each of its three models
 sent by default.
 
 **GymGO's own limits** for each person: 20 questions a day and 6 a minute
-on Free, 100 a day and 10 a minute with Pro, 300 a day and 15 a minute with
-Max (`GYMPAL_PLANS` in `apps/server/src/gymPal.ts`). A built workout counts
+on Free, 100 a day and 10 a minute with Pro (`GYMPAL_PLANS` in `apps/server/src/gymPal.ts`). A built workout counts
 as one question.
 
 **Switching it off.** Profile → Settings → **GymPal** takes it out of the
@@ -1648,14 +1646,13 @@ that lets GymPal see a summary the server makes of your latest 10 workouts
 (exercises, sets, reps, weights and how long ago; never their gyms or
 notes), so it can answer "What should I train today?" and "How is my
 training going?". On Free the switch, and the chat's "Building you a
-workout" line, show locked and open the Pro screen. **Max** adds 300
-questions a day, a longer memory still, **Build with GymPal** (its own
-screen) and coach's notes.
+workout" line, show locked and open the Pro screen. Pro also has
+**Build with GymPal** (its own screen) and coach's notes.
 
 **Your first workout.** Once for each account, as the welcome questions
 end, GymPal builds a first workout from the answers (`POST
 /api/gympal/starter`, apps/server/src/gymPalStarter.ts): on Free from the
-free models, on Pro and Max from the paid service when it's set up. The
+free models, on Pro from the paid service when it's set up. The
 request is written on the server from the answers' fixed choices (nothing
 typed goes to the model), and the workout is read back as Build with
 GymPal's is: only the exercises the app offered (those the person's kit
@@ -1667,9 +1664,9 @@ instead. The server keeps only when it was built (`users.starter_workout_at`);
 `GET /api/gympal` says whether it's still there (`starter`).
 
 **Privacy.** What someone types, and the chat so far, goes to the AI
-service (OpenAI for Pro and Max; OpenRouter or Groq for Free) and the
+service (OpenAI for Pro; OpenRouter or Groq for Free) and the
 model's provider to be answered; free models' providers may keep it and use
-it to improve their models. With Pro or Max the names of GymGO's exercises
+it to improve their models. With Pro the names of GymGO's exercises
 and the person's own go too, to build workouts from. For a new account's
 first workout, its answers to the welcome questions and the names of the
 exercises its kit allows go the same way. The note under the
@@ -2417,26 +2414,23 @@ saved list always opens, wherever the gym is.
 | Arcade sounds | Marimba and bells | The workout and check-in sounds as chip tunes, picked in Appearance (the cards keep theirs) |
 | GymPal, the AI assistant | 20 questions a day | 100 a day from a stronger paid model, longer chats and answers, workouts built in the chat, and (switched on in the chat) answers that know your training |
 
-Two plans, tax included: **Pro**, everything above, and **Max**, everything
-in Pro and more.
+One plan, tax included:
 
-| | Pro, Australia | Pro, United States | Max, Australia | Max, United States |
-|---|---|---|---|---|
-| Monthly | A$3.99 | US$2.99 | A$9.99 | US$6.99 |
-| Yearly | A$29.99 (save 37%) | US$19.99 (save 44%) | A$79.99 (save 33%) | US$54.99 (save 34%) |
+| | Australia | United States |
+|---|---|---|
+| Monthly | A$3.99 | US$2.99 |
+| Yearly | A$29.99 (save 37%) | US$19.99 (save 44%) |
 
-**GymGO Max** (Updates 264 and 266) adds **Build with GymPal** (say what you'd
-like, "45 minutes, dumbbells only", and GymPal builds the workout from GymGO's
-exercises, ready to start), a **coach's note** from GymPal after each workout,
-GymPal at 300 questions a day with twice Pro's memory of a chat, and a **Max
+Pro also has **Build with GymPal** (say what you'd like, "45 minutes,
+dumbbells only", and GymPal builds the workout from GymGO's exercises, ready
+to start), a **coach's note** from GymPal on a workout you log, and a **Pro
 badge** by your name where friends see it (the feed, comments, friends and
-challenges). A Pro subscriber switches to Max (or back) on Stripe's page
-for their subscription, Profile → Manage subscription, paying or being
-credited the difference for the days left; never a second subscription.
+challenges). Until Update 358 these were a second, dearer plan. It isn't
+sold any more; someone still paying for it counts as Pro and keeps its 300
+GymPal questions a day (`MAX_PRICES`, `GYMPAL_PLANS.max`).
 There's no Duo or family plan (the owner's call, 24 Nov 2026).
 
-The prices live in `packages/domain/src/plans.ts` (`PRO_PRICES`,
-`MAX_PRICES`); change them there and run the setup below again. Existing
+The prices live in `packages/domain/src/plans.ts` (`PRO_PRICES`); change them there and run the setup below again. Existing
 subscribers keep the price they signed up at.
 
 **Gift Pro** is a year of Pro paid once (A$29.99 or US$19.99, a year's
@@ -2453,7 +2447,7 @@ page to show at reception. **No gym has a pass**: there are no agreements
 yet, and GymGO never lists one a gym hasn't made.
 
 Gift prices live in `packages/domain/src/perks.ts`; the setup below
-creates them in Stripe beside Pro's and Max's. All of this is the owner's to decide,
+creates them in Stripe beside Pro's. All of this is the owner's to decide,
 and is tested only against a pretend Stripe here.
 
 People pay on **Stripe's own checkout page**, so GymGO never sees a card.

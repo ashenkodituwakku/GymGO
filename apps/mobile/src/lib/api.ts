@@ -145,8 +145,8 @@ export interface Person {
   id: string;
   displayName: string;
   avatarUrl: string | null;
-  /** On GymGO Max: a badge by their name (missing from older servers). */
-  max?: boolean;
+  /** On GymGO Pro: a badge by their name (missing from older servers). */
+  pro?: boolean;
 }
 
 export interface FriendSummary extends Person {
@@ -179,8 +179,8 @@ export interface FeedPerson {
   id: string;
   displayName: string;
   avatarUrl: string | null;
-  /** On GymGO Max: a badge by their name (missing from older servers). */
-  max?: boolean;
+  /** On GymGO Pro: a badge by their name (missing from older servers). */
+  pro?: boolean;
 }
 
 /** A workout in the friends' feed (server feed.ts). */
@@ -306,8 +306,8 @@ export interface AdminAccount {
   email: string;
   name: string;
   role: string;
-  /** Free, Pro (a subscription or a gift) or Max. */
-  plan: 'free' | 'pro' | 'max';
+  /** Free, or Pro (a subscription or a gift). */
+  plan: 'free' | 'pro';
   blocked: boolean;
   createdAt: string;
   lastSignInAt: string | null;
@@ -317,7 +317,7 @@ export interface AdminAccount {
 export interface AccountsOverview {
   accounts: AdminAccount[];
   total: number;
-  /** On Pro or Max. */
+  /** On Pro. */
   paying: number;
   newThisWeek: number;
   signedInThisWeek: number;
@@ -542,7 +542,7 @@ export interface BillingState {
   subscription: SubscriptionInfo | null;
   /** Payments are connected on the server. */
   available: boolean;
-  /** Your own subscription is Max (missing from older servers). */
+  /** Your own subscription is the dearer plan once sold, with its longer GymPal chats (missing from older servers). */
   max?: boolean;
   /** Pro through a gifted year. */
   grant?: { via: 'gift'; endsAt: string | null } | null;
@@ -581,7 +581,7 @@ export interface ChallengeView {
   month: string;
   targets: number[];
   mine: { target: number; days: number; finished: boolean } | null;
-  friends: Array<{ displayName: string; avatarUrl: string | null; max?: boolean; target: number; days: number; finished: boolean; you: boolean }>;
+  friends: Array<{ displayName: string; avatarUrl: string | null; pro?: boolean; target: number; days: number; finished: boolean; you: boolean }>;
   cards: Array<{ month: string; target: number; finishedAt: string }>;
 }
 
@@ -721,7 +721,6 @@ export const api = {
     request<{
       available: boolean;
       prices: ProPrice[];
-      max?: ProPrice[];
       gifts?: Array<{ currency: BillingCurrency; amountMinor: number }>;
       limits: Record<PlanId, PlanLimits>;
       /** The ways checkout will really take (missing from older servers). */
@@ -731,13 +730,13 @@ export const api = {
     }>('GET', '/api/billing/plans'),
   billing: (token: string) => request<BillingState>('GET', '/api/billing', { token }),
   syncBilling: (token: string) => request<BillingState>('POST', '/api/billing/sync', { token }),
-  checkout: (token: string, body: { interval: BillingInterval; currency: BillingCurrency; returnUrl: string; plan?: 'pro' | 'max'; trial?: boolean }) =>
+  checkout: (token: string, body: { interval: BillingInterval; currency: BillingCurrency; returnUrl: string; trial?: boolean }) =>
     request<{ url: string }>('POST', '/api/billing/checkout', { token, body }),
   /** The checkout behind Apple Pay's or Google Pay's own button on the Pro page: Stripe.js opens it with the client secret. */
-  walletCheckout: (token: string, body: { interval: BillingInterval; currency: BillingCurrency; returnUrl: string; plan?: 'pro' | 'max'; trial?: boolean }) =>
+  walletCheckout: (token: string, body: { interval: BillingInterval; currency: BillingCurrency; returnUrl: string; trial?: boolean }) =>
     request<{ clientSecret: string }>('POST', '/api/billing/wallet', { token, body }),
   /** PayPal's page to approve a Pro subscription paid with PayPal (GymGO's own PayPal account). */
-  paypalCheckout: (token: string, body: { interval: BillingInterval; currency: BillingCurrency; returnUrl: string; plan?: 'pro' | 'max'; trial?: boolean }) =>
+  paypalCheckout: (token: string, body: { interval: BillingInterval; currency: BillingCurrency; returnUrl: string; trial?: boolean }) =>
     request<{ url: string }>('POST', '/api/billing/paypal/checkout', { token, body }),
   giftCheckout: (token: string, body: { currency: BillingCurrency; returnUrl: string }) => request<{ url: string }>('POST', '/api/billing/gift', { token, body }),
   giftsBought: (token: string) => request<{ gifts: GiftBought[] }>('GET', '/api/billing/gifts', { token }),
@@ -889,7 +888,7 @@ export const api = {
   /**
    * Whether GymPal, the chat, can answer you on this server (it needs the
    * owner's keys), your plan's questions a day, the AI service your chats go
-   * to, and whether it can build workouts for you (Pro and Max, once the
+   * to, and whether it can build workouts for you (Pro, once the
    * owner has set up the paid service).
    */
   gymPal: () => request<{ on: boolean; pro?: boolean; perDay?: number; service?: string | null; actions?: boolean; starter?: boolean }>('GET', '/api/gympal'),
@@ -898,7 +897,7 @@ export const api = {
    * or 30 with Pro), with what the screen shows, and, for Pro with the switch
    * on, a summary of your own training log the server makes. Each answer
    * comes signed (`sig`), to be sent back with it; `refused` marks GymPal's
-   * fixed refusal, and `action` a workout it built (Pro and Max, from the
+   * fixed refusal, and `action` a workout it built (Pro, from the
    * `exercises` sent).
    */
   askGymPal: (
@@ -908,10 +907,10 @@ export const api = {
     request<{ reply: string; sig?: string; refused?: boolean; action?: GymPalAction }>('POST', '/api/gympal', {
       body: { messages, ...(extra.context ? { context: extra.context } : {}), ...(extra.useLog ? { useLog: true } : {}), ...(extra.exercises?.length ? { exercises: extra.exercises } : {}) },
     }),
-  /** GymGO Max: a workout GymPal builds from your request, from the exercises sent (the server keeps only those). */
+  /** GymGO Pro: a workout GymPal builds from your request, from the exercises sent (the server keeps only those). */
   gymPalWorkout: (body: { request: string; exercises: Array<{ id: string; name: string; measure: 'reps' | 'time' | 'distance' }>; useLog?: boolean }) =>
     request<{ workout: BuiltWorkout }>('POST', '/api/gympal/workout', { body }),
-  /** GymGO Max: GymPal's coach's note on a workout you logged, beside your recent ones. */
+  /** GymGO Pro: GymPal's coach's note on a workout you logged, beside your recent ones. */
   gymPalNote: (sessionId: string) => request<{ note: string }>('POST', '/api/gympal/note', { body: { sessionId } }),
   /**
    * GymPal's one free workout, once per account, from the welcome tour's answers (lib/firstWorkout.ts) and the
@@ -921,7 +920,7 @@ export const api = {
     request<{ workout: BuiltWorkout }>('POST', '/api/gympal/starter', { body, signal, timeoutMs: 45_000 }),
 };
 
-/** A workout GymPal built (GymGO Max). */
+/** A workout GymPal built (GymGO Pro). */
 export interface BuiltWorkout {
   name: string;
   note: string | null;

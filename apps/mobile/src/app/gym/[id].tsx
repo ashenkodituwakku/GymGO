@@ -34,7 +34,7 @@ import { CollectCard } from '@/components/CollectCard';
 import { MemberBusy } from '@/components/MemberBusy';
 import { DayPass } from '@/components/DayPass';
 import { GymOwner } from '@/components/GymOwner';
-import { ReviewsSection } from '@/components/ReviewsSection';
+import { Elsewhere, ReviewsSection } from '@/components/ReviewsSection';
 import { WorkoutFit } from '@/components/WorkoutFit';
 import { ClassTimetable } from '@/components/ClassTimetable';
 import { NoPhoto, PrimaryButton, Txt } from '@/components/ui';
@@ -219,7 +219,12 @@ export default function GymPage() {
                 onSignIn={() => router.push('/sign-in')}
               />
             )}
-            reviews={LIMITED ? <FullVersionNote what="Reviews" /> : <ReviewsSection gymId={location.id} record={result.record} account={who} inSheet={false} onSignIn={() => router.push('/sign-in')} />}
+            reviews={LIMITED ? (
+              <View style={styles.limitedReviews}>
+                <FullVersionNote what="GymGO’s own reviews" />
+                {!location.isDemoData && <Elsewhere record={result.record} live />}
+              </View>
+            ) : <ReviewsSection gymId={location.id} record={result.record} account={who} inSheet={false} onSignIn={() => router.push('/sign-in')} />}
             notes={LIMITED ? null : location.isDemoData ? null : <GymNotes gymId={location.id} isPro={isPro} inSheet={false} onPro={() => openPro('notes')} />}
             collect={location.isDemoData ? null : <CollectCard record={result.record} onOpenCollection={() => router.push('/collection')} />}
             dayPass={LIMITED ? null : location.isDemoData ? null : <DayPass gymId={location.id} timezone={location.timezone} account={who} onSignIn={() => router.push('/sign-in')} />}
@@ -421,6 +426,7 @@ const styles = themed(() => StyleSheet.create({
   title: { gap: 2, paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[3] },
   monogram: { width: 52, height: 52, borderRadius: radius.lg, borderCurve: 'continuous', marginBottom: space[2] },
   streetView: { gap: space[1] },
+  limitedReviews: { gap: space[2] },
   mapButton: { paddingHorizontal: space[4] },
   // The last icon's own padding (4) plus this puts its edge where the back arrow's is on the left.
   // Each button 44 points square (Apple's default target; hitSlop doesn't reach a browser), side by side, so the icons sit as far apart as before.

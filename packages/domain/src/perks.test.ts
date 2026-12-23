@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GIFT_PRICES, formatGiftCode, giftPeriod, makeGiftCode, normaliseGiftCode, passTotal } from './perks';
 import { MAX_PRICES, PRO_PRICES, isMaxLookupKey } from './plans';
 
-describe('gift Pro, Max and day passes', () => {
+describe('gift Pro, the plan once sold and day passes', () => {
   it('make gift codes that read back however they’re typed', () => {
     let n = 0;
     const code = makeGiftCode(() => (n++ * 0.071) % 1);
@@ -20,7 +20,7 @@ describe('gift Pro, Max and day passes', () => {
     expect(giftPeriod(now, '2026-01-01T00:00:00.000Z').startsAt).toBe(now.toISOString());
   });
 
-  it('keep Max and gift prices apart from Pro’s, a gift costing a year of Pro, Max dearer than Pro', () => {
+  it('keep the old plan’s and gift prices apart from Pro’s, a gift costing a year of Pro', () => {
     expect(isMaxLookupKey('gymgo_max_year_aud')).toBe(true);
     expect(isMaxLookupKey('gymgo_pro_year_aud')).toBe(false);
     for (const max of MAX_PRICES) expect(max.amountMinor).toBeGreaterThan(PRO_PRICES.find((price) => price.interval === max.interval && price.currency === max.currency)!.amountMinor);

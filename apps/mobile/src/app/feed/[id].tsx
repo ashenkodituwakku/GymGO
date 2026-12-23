@@ -38,7 +38,7 @@ import { RECORD_WORD, recordSet } from '@/lib/records';
 import { formatWeight, isDoneSet, isTimedSet, setLine, setTags, unitFor, type LoggedSet, type NewRecord, type WeightUnit } from '@/lib/training';
 import { addsWeight } from '@/lib/workout';
 import { color, face, radius, space, themed } from '@/lib/theme';
-import { MaxBadge } from '@/components/MaxBadge';
+import { ProBadge } from '@/components/ProBadge';
 import { MuscleBars } from '@/components/MuscleSplit';
 import { WorkoutPhotos } from '@/components/WorkoutPhotos';
 
@@ -391,7 +391,7 @@ export default function FeedWorkoutScreen() {
                     <Txt variant="footnote" style={[styles.commentName, face('semibold')]} numberOfLines={1}>
                       {comment.you ? 'You' : comment.person.displayName}
                     </Txt>
-                    {comment.person.max && <MaxBadge />}
+                    {comment.person.pro && <ProBadge />}
                     <Txt variant="footnote" color={color.labelSecondary}>
                       {feedWhen(comment.createdAt)}
                     </Txt>
@@ -538,7 +538,7 @@ const styles = themed(() =>
     setTag: { width: 24, textAlign: 'center' },
     comments: { gap: space[3], paddingTop: space[2] },
     comment: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
-    // Who, a Max badge when they're on Max, and when.
+    // Who, a Pro badge when they're on Pro, and when.
     commentHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     commentName: { flexShrink: 1 },
     commentActions: { flexDirection: 'row', gap: space[4], marginTop: 2 },

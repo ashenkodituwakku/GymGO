@@ -16,7 +16,7 @@
  * overlap, at a knee or a bench's corner, isn't darker.
  */
 
-import { memo, useEffect } from 'react';
+import { memo, useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -268,6 +268,8 @@ export const ExerciseTile = memo(function ExerciseTile({
   moving = false,
   delay = 0,
   reps,
+  solid,
+  drawn = true,
 }: {
   exerciseId: string;
   size?: number;
@@ -276,6 +278,9 @@ export const ExerciseTile = memo(function ExerciseTile({
   delay?: number;
   /** See ExerciseGlyph: a few reps, then still. */
   reps?: number;
+  /** The solid athlete, laid over the drawing, which goes (`drawn` false) once it's there (solid/AthleteTile). */
+  solid?: ReactNode;
+  drawn?: boolean;
 }) {
   useGlassRedraw();
   const hue = done ? color.good : color.brand;
@@ -289,7 +294,7 @@ export const ExerciseTile = memo(function ExerciseTile({
       importantForAccessibility="no-hide-descendants"
       aria-hidden
     >
-      <ExerciseGlyph
+      {drawn && <ExerciseGlyph
         exerciseId={exerciseId}
         size={size * 0.98}
         ink={color.label}
@@ -297,7 +302,8 @@ export const ExerciseTile = memo(function ExerciseTile({
         moving={moving && !done}
         delay={delay}
         reps={reps}
-      />
+      />}
+      {solid}
     </View>
   );
 });

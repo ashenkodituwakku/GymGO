@@ -1,6 +1,6 @@
 /**
  * GymPal's actions: what it can do for someone, not just say. Only the paid
- * AI service is given them (gymPal.ts), so only Pro and Max accounts have
+ * AI service is given them (gymPal.ts), so only Pro accounts have
  * them, and every one ends with the person deciding: the model proposes, the
  * server checks the proposal strictly, and the app shows it as a card the
  * person taps to save or start (components/GymPal.tsx). Nothing here writes
@@ -8,7 +8,7 @@
  *
  * - **create_workout**: "make me a 45-minute push day" becomes a GymGO
  *   workout. The model writes a short brief; the server builds the workout
- *   from the exercises the app offered (gymPalMax.ts, the same builder as
+ *   from the exercises the app offered (gymPalPro.ts, the same builder as
  *   Build with GymPal), keeping only exercises on that list and numbers in
  *   bounds.
  *
@@ -18,7 +18,7 @@
  */
 
 import { screen } from './gymPalGuard';
-import { MAX_REQUEST_CHARS } from './gymPalMax';
+import { MAX_REQUEST_CHARS } from './gymPalPro';
 
 /** A tool, as an OpenAI-style chat completions API takes it. */
 export interface ToolSpec {

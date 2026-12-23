@@ -20,7 +20,7 @@ import type { FeedItem } from '@/lib/api';
 import { bestSetLine, feedCardLabel, feedExerciseName, feedWhen, firstName, likedLine, recordsFor, timeLine, volumeLine } from '@/lib/feed';
 import { workingSets } from '@/lib/training';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
-import { MaxBadge } from './MaxBadge';
+import { ProBadge } from './ProBadge';
 
 /** Exercises on a card; the rest are a tap away. */
 const SHOWN = 3;
@@ -203,7 +203,7 @@ export function FeedByline({ item, gym = true }: { item: FeedItem; /** The gym a
           <Txt variant="subhead" numberOfLines={1} style={[styles.name, face('semibold')]}>
             {item.you ? 'You' : item.person.displayName}
           </Txt>
-          {item.person.max && <MaxBadge />}
+          {item.person.pro && <ProBadge />}
         </View>
         <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
           {feedWhen(item.finishedAt)}
@@ -249,7 +249,7 @@ const styles = themed(() =>
     body: { padding: space[4], paddingBottom: space[3], gap: space[3] },
     pressed: { backgroundColor: color.pressed },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-    // The name, then a Max badge when they're on Max; a long name shortens before the badge does.
+    // The name, then a Pro badge when they're on Pro; a long name shortens before the badge does.
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     name: { flexShrink: 1 },
     flex: { flex: 1, minWidth: 0 },

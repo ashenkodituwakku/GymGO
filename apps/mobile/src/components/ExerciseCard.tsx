@@ -7,6 +7,7 @@
 
 import type { GroupInfo } from '@/lib/supersets';
 import { GroupControls, groupTag } from './GroupControls';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from './Icon';
 import { Pressable } from './motion';
@@ -14,7 +15,7 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { KIT_LABEL, muscleLabel, type Exercise, type Kit } from '@/lib/workout';
 import { restLabel } from '@/lib/training';
 import { repsMeasure } from '@/lib/workoutStats';
-import { ExerciseTile } from './ExerciseGlyph';
+import { HowToTile } from './HowToTile';
 import { PIcon } from './PIcon';
 import { Txt } from './ui';
 
@@ -68,7 +69,7 @@ export function ExerciseCard({
         {/* A few reps as the plan opens, then still: a long plan's every icon
             looping on and on, off screen too, kept a phone busy for nothing.
             In a workout, the exercise you're on keeps moving (train.tsx). */}
-        <ExerciseTile exerciseId={exercise.id} size={58} moving delay={(index % 4) * 450} reps={PLAN_REPS} />
+        <HowToTile exerciseId={exercise.id} size={58} moving delay={(index % 4) * 450} reps={PLAN_REPS} onPage={() => router.push({ pathname: '/progress/[exercise]', params: { exercise: exercise.id } })} />
         <View style={styles.flex}>
           <Txt variant="label" color={color.brand} numberOfLines={1}>
             {`${group ? `${groupTag(group)} · ` : ''}${exercise.cardio ? 'Finisher' : muscles}`}

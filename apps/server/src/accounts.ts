@@ -34,13 +34,13 @@ export function listAccounts(db: Db, match?: string): AccountRow[] {
     .map((row) => ({ id: row.id, email: row.email, name: row.name, role: row.role, blocked: row.blocked === 1, createdAt: row.createdAt, lastSignInAt: row.lastSignInAt ?? null }));
 }
 
-export type AccountPlan = 'free' | 'pro' | 'max';
+export type AccountPlan = 'free' | 'pro';
 
 export interface AccountsOverview {
-  /** Each with its plan: Free, Pro (a subscription or a gift) or Max. */
+  /** Each with its plan: Free, or Pro (a subscription or a gift). */
   accounts: Array<AccountRow & { plan: AccountPlan }>;
   total: number;
-  /** On Pro or Max. */
+  /** On Pro. */
   paying: number;
   /** Made in the 7 days to `now`. */
   newThisWeek: number;

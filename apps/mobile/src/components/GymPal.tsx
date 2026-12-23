@@ -20,7 +20,7 @@
  * which the chat names under its heading ("About: this workout") until
  * Start over, another screen's, or its ✕.
  *
- * With GymGO Pro (and Max) the answers come from the paid AI service the
+ * With GymGO Pro the answers come from the paid AI service the
  * server names, it answers more questions a day and remembers more, the
  * chat has a switch to let it see your training log (a summary the server
  * makes of your latest sessions, never their gyms or notes), and GymPal can
@@ -198,7 +198,7 @@ export function GymPal() {
   const [state, setState] = useState<State>('unknown');
   // Where chats go, as the server says (an older server doesn't: OpenRouter, as it was then).
   const [service, setService] = useState('OpenRouter');
-  // Whether GymPal can build workouts for you here (Pro or Max, and the server's paid service set up).
+  // Whether GymPal can build workouts for you here (Pro, and the server's paid service set up).
   const [actions, setActions] = useState(false);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [useLog, setUseLog] = useState(false);
@@ -483,7 +483,7 @@ export function GymPal() {
           problem={problem}
           state={state}
           service={service}
-          plan={max ? 'Max' : pro ? 'Pro' : null}
+          plan={pro ? 'Pro' : null}
           actions={actions}
           topic={topic}
           kept={kept}
@@ -715,7 +715,7 @@ function EdgeStrip({ bottom, side, edge, onOpen }: { bottom: number; side: 'righ
   );
 }
 
-/** What GymPal helps with, under its greeting: the last only with Pro or Max (and the paid service set up). */
+/** What GymPal helps with, under its greeting: the last only with Pro (and the paid service set up). */
 const CAN_DO: Array<{ icon: IconName; text: string; paid?: boolean }> = [
   { icon: 'map', text: 'Finding gyms and getting around GymGO' },
   { icon: 'workout', text: 'Training questions, form and plans' },
@@ -761,8 +761,8 @@ function Chat({
   state: State;
   /** The AI service chats go to, as the server says. */
   service: string;
-  /** Your plan, for the heading: Pro, Max or none. */
-  plan: 'Pro' | 'Max' | null;
+  /** Your plan, for the heading: Pro or none. */
+  plan: 'Pro' | null;
   /** Whether GymPal can build workouts for you here. */
   actions: boolean;
   topic: Topic | null;

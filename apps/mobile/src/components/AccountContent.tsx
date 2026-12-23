@@ -353,7 +353,7 @@ export function AccountList({ token }: { token: string }) {
       {data && (
         <>
           <Txt variant="subhead" color={color.labelSecondary}>
-            {`${data.paying} on Pro or Max · last 7 days: ${data.newThisWeek} new, ${data.signedInThisWeek} signed in · ${data.staff} staff · ${data.blocked} blocked`}
+            {`${data.paying} on Pro · last 7 days: ${data.newThisWeek} new, ${data.signedInThisWeek} signed in · ${data.staff} staff · ${data.blocked} blocked`}
           </Txt>
           {data.total > 5 && <SearchField value={find} onChange={setFind} placeholder="Find a name or email" accessibilityLabel="Find an account by name or email" />}
           {matching.slice(0, ACCOUNTS_SHOWN).map((account) => (
@@ -367,7 +367,7 @@ export function AccountList({ token }: { token: string }) {
               <Txt variant="footnote" color={account.blocked ? color.dangerInk : color.labelSecondary}>
                 {[
                   ROLE_LABEL[account.role] ?? account.role,
-                  account.plan === 'max' ? 'Max' : account.plan === 'pro' ? 'Pro' : null,
+                  account.plan === 'pro' ? 'Pro' : null,
                   account.blocked ? 'Blocked' : null,
                   `Joined ${day(account.createdAt)}`,
                   account.lastSignInAt ? `last signed in ${day(account.lastSignInAt)}` : null,

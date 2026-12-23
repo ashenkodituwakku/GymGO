@@ -51,10 +51,10 @@ const listOf = (name: string, older: string) => (process.env[name] || process.en
 export const GYMPAL_GROQ_MODELS = listOf('GYMGO_GYMPAL_GROQ_MODELS', 'GYMGO_VERITY_GROQ_MODELS');
 /**
  * Optional. The owner's key for GymPal's paid AI service, which answers Pro
- * and Max accounts and is the only one given GymPal's actions (building a
+ * accounts and is the only one given GymPal's actions (building a
  * workout). Any service with an OpenAI-style chat completions API: OpenAI
  * itself by default. It holds a secret and costs money per question: keep
- * it in .env.local, never in git. Without it, Pro and Max are answered by
+ * it in .env.local, never in git. Without it, Pro are answered by
  * the free models, without the actions.
  */
 export const GYMPAL_PAID_API_KEY = (process.env.GYMPAL_PAID_API_KEY || process.env.VERITY_PAID_API_KEY)?.trim() || null;

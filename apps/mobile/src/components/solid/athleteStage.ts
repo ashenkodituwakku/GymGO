@@ -81,3 +81,5 @@ export function athleteStage(
     destroy: () => view.destroy(),
   };
 }
+
+export type AthleteStage = ReturnType<typeof athleteStage>;

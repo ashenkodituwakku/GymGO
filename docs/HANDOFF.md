@@ -118,6 +118,17 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **3D in workouts, one plan, Google's window** (23 Dec, Update 358).
+  - components/HowToTile.tsx is an exercise's tappable tile (train.tsx,
+    ExerciseCard): in a browser it opens HowToSheet, in the phone apps the
+    exercise's page. `on` makes it solid/AthleteTile (one canvas at a time;
+    `again` replays its reps).
+  - Max is folded into Pro. It isn't sold, but `isMaxLookupKey` still
+    recognises an old subscription, and `billing.isMax` only sets GymPal's
+    limits. Friends' views carry `pro` (was `max`) for ProBadge.
+  - ReviewsSection's `Elsewhere` with `live` shows Google's free embed
+    behind GoogleGate, on a gym's own page only, never over Explore's map.
+    Copying Google's or Apple's reviews or listings stays off the table.
 - **Every exercise in 3D** (22 Dec, Update 357). On `/progress/<id>` in a
   browser. lib/solid/athlete.ts sculpts the body (run
   scripts/athlete-body.mts after changing it; a test says when);

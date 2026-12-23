@@ -144,9 +144,9 @@ export const PRO_PRODUCT = {
 } as const;
 
 /**
- * GymGO Max: everything in Pro, with more from GymPal and a Max badge by
- * your name where friends see it. Its own subscription at its own price; a
- * Max subscriber is Pro as well, so every Pro feature is theirs.
+ * A dearer plan sold beside Pro until December 2026, when everything in it
+ * joined Pro. Nobody can buy it now; its prices are kept so a subscription
+ * from then still counts as Pro.
  */
 export const MAX_PRICES: ProPrice[] = [
   { lookupKey: 'gymgo_max_month_aud', interval: 'month', currency: 'aud', amountMinor: 999 },
@@ -155,21 +155,8 @@ export const MAX_PRICES: ProPrice[] = [
   { lookupKey: 'gymgo_max_year_usd', interval: 'year', currency: 'usd', amountMinor: 5499 },
 ];
 
-export const MAX_PRODUCT = {
-  name: 'GymGO Max',
-  description: 'Everything in GymGO Pro, plus Build with GymPal, coach notes and higher GymPal limits.',
-} as const;
-
-/** A price of Max's (not Pro's). */
+/** A price of that old plan (not Pro's). */
 export const isMaxLookupKey = (key: string | null | undefined): boolean => MAX_PRICES.some((price) => price.lookupKey === key);
-
-/** What Max adds over Pro, for the Pro screen: only what's built. */
-export const MAX_FEATURES: Array<{ title: string; pro: string; max: string }> = [
-  { title: 'AI workout builder', pro: 'Ask GymPal for one in the chat', max: 'In the chat, or on Build with GymPal with your training log' },
-  { title: 'AI coach notes', pro: 'Not included', max: 'Personal feedback after every workout' },
-  { title: 'Higher GymPal limits', pro: '100 messages a day', max: '300 messages a day and longer conversations' },
-  { title: 'Max badge', pro: 'Not included', max: 'Shown next to your name in the feed and comments' },
-]
 
 /** The headings the Pro screen groups what Pro adds under. */
 export const PRO_FEATURE_GROUPS = [
@@ -198,7 +185,10 @@ export const PRO_FEATURES: Array<{ title: string; free: string; pro: string; gro
   { title: 'Lifetime stats', free: 'Not included', pro: 'All-time totals, ready to share', group: 'training' },
   { title: 'Head to head', free: 'Friends’ workouts and comments', pro: 'Compare lifts with friends', group: 'training' },
   { title: 'GymPal', free: '20 messages a day', pro: '100 a day, a stronger AI model, workouts built in the chat and answers using your training history', group: 'training' },
+  { title: 'Build with GymPal', free: 'Not included', pro: 'Say what you want, get a workout', group: 'training' },
+  { title: 'AI coach notes', free: 'Not included', pro: 'Feedback on any workout you log', group: 'training' },
   { title: 'Themes', free: 'Indigo, light, dark and Dim', pro: '12 accents, 10 styles, map styles', group: 'yours' },
+  { title: 'Pro badge', free: 'Not included', pro: 'By your name where friends see it', group: 'yours' },
   { title: 'Profile ring', free: 'Profile picture', pro: 'Ring in your accent colour', group: 'yours' },
   { title: 'Celebrations', free: 'Confetti', pro: 'Fireworks, stars or emoji', group: 'yours' },
   { title: 'Sound packs', free: 'Marimba', pro: 'Marimba or Arcade chiptune', group: 'yours' },

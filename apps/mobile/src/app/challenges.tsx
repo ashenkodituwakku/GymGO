@@ -24,7 +24,7 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
-import { MAX_SPOKEN, MaxBadge } from '@/components/MaxBadge';
+import { PRO_SPOKEN, ProBadge } from '@/components/ProBadge';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { LIMITED } from '@/lib/limited';
 
@@ -152,13 +152,13 @@ export default function ChallengesScreen() {
         <Card style={styles.card}>
           <Txt variant="headline">With your friends</Txt>
           {view.friends.map((friend) => (
-            <View key={`${friend.displayName}-${friend.you}`} style={styles.friend} accessible accessibilityLabel={`${friend.you ? 'You' : friend.displayName}${friend.max && !friend.you ? MAX_SPOKEN : ''}: ${friend.days} of ${friend.target} days${friend.finished ? ', done' : ''}`}>
+            <View key={`${friend.displayName}-${friend.you}`} style={styles.friend} accessible accessibilityLabel={`${friend.you ? 'You' : friend.displayName}${friend.pro && !friend.you ? PRO_SPOKEN : ''}: ${friend.days} of ${friend.target} days${friend.finished ? ', done' : ''}`}>
               <View style={styles.friendHead}>
                 <View style={[styles.flex, styles.nameRow]}>
                   <Txt variant="subhead" numberOfLines={1} style={[styles.name, friend.you && face('semibold')]}>
                     {friend.you ? 'You' : friend.displayName}
                   </Txt>
-                  {friend.max && !friend.you && <MaxBadge />}
+                  {friend.pro && !friend.you && <ProBadge />}
                 </View>
                 <Txt variant="footnote" color={friend.finished ? color.goodInk : color.labelSecondary}>
                   {friend.finished ? `Done: ${friend.days} days` : `${friend.days} of ${friend.target}`}

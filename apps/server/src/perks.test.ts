@@ -151,25 +151,26 @@ describe('gift Pro', () => {
   });
 });
 
-describe('Max', () => {
-  it('is Pro with more: its own price, GymPal’s higher limit, a badge friends see, and no second subscription', async () => {
+describe('the dearer plan once sold beside Pro', () => {
+  it('isn’t sold, and one from then still counts as Pro, with its higher GymPal limit and the badge friends see', async () => {
     const payer = await person('Maxine');
     const friend = await person('Friend');
     expect((await call('POST', '/api/friends', { token: payer.token, body: { code: friend.code } })).status).toBe(200);
     expect((await call('POST', `/api/friends/${payer.id}/accept`, { token: friend.token })).status).toBe(200);
-    const badge = async () => ((await call('GET', '/api/friends', { token: friend.token })).body!.friends as Array<{ displayName: string; max: boolean }>).find((each) => each.displayName === 'Maxine')!.max;
+    const badge = async () => ((await call('GET', '/api/friends', { token: friend.token })).body!.friends as Array<{ displayName: string; pro: boolean }>).find((each) => each.displayName === 'Maxine')!.pro;
     expect(await badge()).toBe(false);
 
     const plans = await call('GET', '/api/billing/plans', { token: payer.token });
-    expect(plans.body!.max.map((price: { lookupKey: string }) => price.lookupKey)).toEqual(MAX_PRICES.map((price) => price.lookupKey));
-    expect(plans.body!.duo).toBeUndefined();
+    expect(plans.body!.prices.map((price: { lookupKey: string }) => price.lookupKey)).toEqual(PRO_PRICES.map((price) => price.lookupKey));
+    expect(plans.body!.max).toBeUndefined();
+    const asked = await call('POST', '/api/billing/checkout', { token: payer.token, body: { interval: 'year', currency: 'aud', plan: 'max', returnUrl: 'gymgo://pro' } });
+    expect(asked.status).toBe(400);
+    expect(asked.body!.code).toBe('plan_not_sold');
 
-    const checkout = await call('POST', '/api/billing/checkout', { token: payer.token, body: { interval: 'year', currency: 'aud', plan: 'max', returnUrl: 'gymgo://pro' } });
+    // Someone who bought it while it was sold.
+    const checkout = await call('POST', '/api/billing/checkout', { token: payer.token, body: { interval: 'year', currency: 'aud', returnUrl: 'gymgo://pro' } });
     expect(checkout.status).toBe(200);
-    expect(created.at(-1)).toMatchObject({ mode: 'subscription', line_items: [{ price: `price_${PRO_PRICES.length + 1}`, quantity: 1 }] });
-    // Stripe holds the subscription once paid.
     const sessionId = checkout.body!.url.split('/').pop()!;
-    const maxPrice = prices[PRO_PRICES.length + 1]!;
     const sub: StripeSubscription = {
       id: 'sub_max',
       status: 'active',
@@ -177,7 +178,7 @@ describe('Max', () => {
       cancel_at_period_end: false,
       cancel_at: null,
       metadata: {},
-      items: { data: [{ current_period_end: Math.floor(Date.parse('2027-10-01T00:00:00Z') / 1000), price: maxPrice }] },
+      items: { data: [{ current_period_end: Math.floor(Date.parse('2027-10-01T00:00:00Z') / 1000), price: prices[PRO_PRICES.length + 1]! }] },
     };
     subscriptions.set(sub.id, sub);
     sessions.set(sessionId, { ...sessions.get(sessionId)!, subscription: sub.id });
@@ -185,20 +186,15 @@ describe('Max', () => {
     expect((await call('GET', '/api/billing', { token: payer.token })).body).toMatchObject({ plan: 'pro', max: true, grant: null });
     expect((await call('GET', '/api/gympal', { token: payer.token })).body).toMatchObject({ pro: true, max: true, perDay: 300 });
     expect(await badge()).toBe(true);
-
-    // Max to Pro is a change on Stripe's page for the subscription, never a second subscription.
-    const second = await call('POST', '/api/billing/checkout', { token: payer.token, body: { interval: 'year', currency: 'aud', plan: 'pro', returnUrl: 'gymgo://pro' } });
-    expect(second.status).toBe(409);
-    expect(second.body!.code).toBe('switch_plan');
-    const again = await call('POST', '/api/billing/checkout', { token: payer.token, body: { interval: 'month', currency: 'aud', plan: 'max', returnUrl: 'gymgo://pro' } });
+    const again = await call('POST', '/api/billing/checkout', { token: payer.token, body: { interval: 'month', currency: 'aud', returnUrl: 'gymgo://pro' } });
     expect(again.body!.code).toBe('already_pro');
 
-    // Switched to Pro there (the webhook or a sync says so): Pro, without Max's extras or badge.
+    // Changed to Pro's own price: the same Pro and badge, Pro's usual limit.
     subscriptions.set(sub.id, { ...sub, items: { data: [{ ...sub.items.data[0]!, price: prices[1]! }] } });
     await call('POST', '/api/billing/sync', { token: payer.token });
     expect((await call('GET', '/api/billing', { token: payer.token })).body).toMatchObject({ plan: 'pro', max: false });
     expect((await call('GET', '/api/gympal', { token: payer.token })).body).toMatchObject({ max: false, perDay: 100 });
-    expect(await badge()).toBe(false);
+    expect(await badge()).toBe(true);
 
     // Duo is gone.
     expect((await call('GET', '/api/billing/duo', { token: payer.token })).status).toBe(404);

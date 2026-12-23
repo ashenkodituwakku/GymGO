@@ -27,7 +27,7 @@ export interface WalletButtonProps {
   /** Stripe's publishable key, from the server. */
   publishableKey: string;
   token: string;
-  choice: { interval: BillingInterval; currency: BillingCurrency; plan: 'pro' | 'max'; trial: boolean };
+  choice: { interval: BillingInterval; currency: BillingCurrency; trial: boolean };
   /** Another checkout is opening: the button can't be tapped meanwhile. */
   disabled?: boolean;
   /** Whether the button is showing, for the renewal terms that name it. */
@@ -48,7 +48,7 @@ export function WalletButton({ wallet, publishableKey, token, choice, disabled =
   // The latest callbacks, without making a new checkout when only they change.
   const said = useRef({ onShown, onProblem });
   said.current = { onShown, onProblem };
-  const { interval, currency, plan, trial } = choice;
+  const { interval, currency, trial } = choice;
 
   useEffect(() => {
     let gone = false;
@@ -62,7 +62,7 @@ export function WalletButton({ wallet, publishableKey, token, choice, disabled =
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const [stripe, clientSecret] = await Promise.all([stripeJs(publishableKey), walletCheckoutSecret(token, interval, currency, plan, trial)]);
+          const [stripe, clientSecret] = await Promise.all([stripeJs(publishableKey), walletCheckoutSecret(token, interval, currency, trial)]);
           const target = host.current as unknown as HTMLElement | null;
           if (gone || !target) return;
           const checkout = stripe.initCheckoutElementsSdk({
@@ -114,7 +114,7 @@ export function WalletButton({ wallet, publishableKey, token, choice, disabled =
       if (element?.destroy) element.destroy();
       else element?.unmount?.();
     };
-  }, [wallet, publishableKey, token, interval, currency, plan, trial, dark, cornerRadius]);
+  }, [wallet, publishableKey, token, interval, currency, trial, dark, cornerRadius]);
 
   return (
     <View

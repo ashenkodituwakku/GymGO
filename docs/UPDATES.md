@@ -9,6 +9,32 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 358 · 3D in your workouts, one paid plan, and Google's reviews on a gym's page
+
+*23 Dec 2026 · `HASH`*
+
+You asked for three things: the 3D athlete in workouts, Pro wherever it said GymGO Max, and everything Google Maps or Apple Maps has on a gym, reviews included, without an API.
+
+**The athlete in your workout.**
+
+1. **The exercise you're on does itself.** Its picture is larger and in 3D. It does three reps as you reach it and after each set you tick, then stands still.
+2. **Tap any exercise's picture** and it opens large over your workout, with your sets and rest, its cue and the muscles it works. You can turn it and slow it down. Before, this took you to another page. Done puts you back where you were.
+3. The same tap works on plans and saved workouts.
+
+**One paid plan: Pro.** GymGO Max was a second, dearer plan. Changing only the word would have promised Pro members things GymGO then refused, so everything in it is now part of Pro: Build with GymPal, AI coach notes and the badge by your name, which says PRO. Max isn't sold any more. Anyone still paying for it counts as Pro and keeps their 300 GymPal messages a day; Pro has 100.
+
+**Google's reviews, live.** On a gym's page, under Reviews, **Show reviews** opens Google's own listing window: the rating, how many reviews and the address, as they are now. Tap the count to read them on Google. It's free, needs no key, and works on gymgo.site as well as the full version. Apple has no such window, so that stays a link.
+
+GymGO still doesn't copy the reviews or other listing details into its own pages. They belong to the people who wrote them, both companies' terms forbid copying them out, and a copy is out of date the next day.
+
+- Checked:
+  - 1,084 app, 469 server and 215 shared tests, typecheck and lint;
+  - a workout under way in light and dark, on a phone and a computer, with Reduce Motion, ticking a whole exercise through to the next; nothing drawn at rest;
+  - Google's window on a real gym's page, light and dark; no accessibility faults there or on the new sheet;
+  - every page that said Max; the Android and iOS bundles built.
+- Not checked: on a real phone; Stripe or PayPal with real keys.
+- Yours: if you ran `stripe:setup` with Max on sale, run it again (docs/PAYMENTS.md). The Terms and Privacy Policy lost only the words "and Max" or "or Max".
+
 ## Update 357 · Every exercise in 3D
 
 *22 Dec 2026 · `935f80b`*

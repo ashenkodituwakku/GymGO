@@ -401,7 +401,7 @@ describe('the free trial', () => {
     expect(yearly.body.code).toBe('trial_monthly_only');
     const max = await call(withStripe.base, 'POST', '/api/billing/checkout', { token, body: { interval: 'month', currency: 'aud', returnUrl: 'gymgo://pro', plan: 'max', trial: true } });
     expect(max.status).toBe(400);
-    expect(max.body.code).toBe('trial_monthly_only');
+    expect(max.body.code).toBe('plan_not_sold');
   });
 
   it('isn’t offered after an account’s first 30 days, and checkout says so rather than charging at once', async () => {

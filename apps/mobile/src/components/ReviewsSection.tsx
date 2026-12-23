@@ -21,10 +21,12 @@ import { api, ApiError, OfflineError } from '@/lib/api';
 import { UNEXPECTED, needsSignIn } from '@/lib/apiErrors';
 import { FOCUS_FROM_CODE, useFocusOnArrival } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
-import { appleMapsSearchUrl, googleMapsSearchUrl } from '@/lib/present';
+import { appleMapsSearchUrl, googleMapsEmbedUrl, googleMapsSearchUrl } from '@/lib/present';
 import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { TAP } from '@/lib/pointer';
+import { GoogleEmbed } from './GoogleEmbed';
+import { GoogleGate } from './GoogleGate';
 import { Icon } from './Icon';
 import { PHOSPHOR } from './phosphor';
 import { PrimaryButton, TextField, Txt, LiveLine } from './ui';
@@ -99,7 +101,7 @@ export function ReviewsSection({
     refresh();
   }, [refresh]);
 
-  const elsewhere = record && !record.location.isDemoData ? <Elsewhere record={record} /> : null;
+  const elsewhere = record && !record.location.isDemoData ? <Elsewhere record={record} live={!inSheet} /> : null;
   // The reviews coming into focus where their skeleton stood.
   const arrived = useBlurIn(load.state !== 'loading');
 
@@ -489,14 +491,35 @@ function ReviewForm({ gymId, token, inSheet, onDone, onCancel }: { gymId: string
   );
 }
 
-/** The gym's listing on Google Maps and Apple Maps, where their own reviews are: opened there, not copied here. */
-function Elsewhere({ record }: { record: GymRecord }) {
+/**
+ * What people say on other maps. `live`, on a gym's own page: Google's free
+ * listing window, with its rating, number of reviews and address as they are
+ * today, once you ask for it (GoogleGate). It comes straight from Google and
+ * needs no key; GymGO reads, copies and keeps none of it. Not over Explore's
+ * map, where Google's content may not sit. Then links to the reviews
+ * themselves, on Google Maps and Apple Maps.
+ */
+export function Elsewhere({ record, live = false }: { record: GymRecord; live?: boolean }) {
   const open = (url: string) => {
     haptic.select();
     void Linking.openURL(url);
   };
   return (
     <View style={styles.elsewhere}>
+      {live && (
+        <GoogleGate what="Reviews" action="Show reviews">
+          <GoogleEmbed
+            url={googleMapsEmbedUrl(record)}
+            height={300}
+            what="Google’s listing"
+            caption={
+              <Txt variant="caption" color={color.labelSecondary} style={styles.liveNote}>
+                Google’s listing for this address, live. Check it’s the same gym, then tap the review count to read them.
+              </Txt>
+            }
+          />
+        </GoogleGate>
+      )}
       <Txt variant="footnote" color={color.labelSecondary} style={face('semibold')}>
         Reviews on other maps
       </Txt>
@@ -521,7 +544,7 @@ function Elsewhere({ record }: { record: GymRecord }) {
         ))}
       </View>
       <Txt variant="caption" color={color.labelSecondary}>
-        Opens their listing. GymGO doesn’t copy their reviews.
+        Opens their listing, with every review. GymGO doesn’t copy them.
       </Txt>
     </View>
   );
@@ -564,6 +587,7 @@ const styles = themed(() =>
     body: { height: 110, paddingTop: space[3], textAlignVertical: 'top' },
     buttons: { flexDirection: 'row', gap: space[2] },
     elsewhere: { gap: space[2], paddingTop: space[3], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
+    liveNote: { paddingTop: space[1] },
     links: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     link: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.brandTint },
     pressed: { opacity: 0.7 },

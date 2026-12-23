@@ -2,13 +2,13 @@
  * GymPal's one free workout (app.ts route POST /api/gympal/starter): built
  * once for each account, as the welcome tour's questions end (the app's
  * components/WelcomeSetup.tsx), from what they answered there. Free
- * accounts get it from the free models (gymPal.ts), Pro and Max from the
- * paid service when it's set up; building more with GymPal is GymGO Max's
- * (gymPalMax.ts).
+ * accounts get it from the free models (gymPal.ts), Pro from the
+ * paid service when it's set up; building more with GymPal is GymGO Pro's
+ * (gymPalPro.ts).
  *
  * Nothing typed by the person reaches the model: the request is written
  * here from the answers' fixed choices, and the workout is read back as the
- * Max builder's is (gymPalMax.ts readWorkout): only exercises the app
+ * Build with GymPal's is (gymPalPro.ts readWorkout): only exercises the app
  * offered, numbers within bounds.
  */
 

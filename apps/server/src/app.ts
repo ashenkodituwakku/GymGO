@@ -60,7 +60,7 @@
  *   GET    /api/gyms/:gymId/photo         the photo the gym's own website shares (JPEG/PNG/WebP), or 404
  *   GET    /api/gyms/:gymId/photo/:n      its website's photo n (0 is the one above; up to 3), or 404
  *   GET    /api/gyms/:gymId/site-photos   { count, from }: how many photos its own website gives, and the site
- *   GET    /api/billing/plans             GymGO Pro's and Max's prices, and whether they're on sale
+ *   GET    /api/billing/plans             GymGO Pro's prices, and whether it's on sale
  *   GET    /api/billing                   your plan (Free or Pro) and subscription
  *   POST   /api/billing/checkout          { interval, currency, returnUrl, plan?, trial? } -> { url } of Stripe Checkout
  *   POST   /api/billing/wallet            { interval, currency, returnUrl, plan?, trial? } -> { clientSecret } for Apple Pay's or Google Pay's button
@@ -141,11 +141,11 @@
  *   POST   /api/bug-reports               anyone: { description, topic?: 'bug' | 'copyright', replyTo?, context? } -> kept, and emailed to the team
  *   GET    /api/moderation/bug-reports    moderators: the latest bug reports, and whether each was emailed
  *   GET    /api/weather?south=&west=      { weather }: MET Norway's forecast for the middle of that block's own map square (weather.ts), the next 12 hours
- *   POST   /api/gympal/workout            Max: { request, exercises: [{ id, name, measure }], useLog? } -> { workout: { name, note, items } }, built by GymPal from those exercises only
- *   POST   /api/gympal/note               Max: { sessionId } -> { note }: GymPal's coach's note on a workout you logged, beside your recent ones
+ *   POST   /api/gympal/workout            Pro: { request, exercises: [{ id, name, measure }], useLog? } -> { workout: { name, note, items } }, built by GymPal from those exercises only
+ *   POST   /api/gympal/note               Pro: { sessionId } -> { note }: GymPal's coach's note on a workout you logged, beside your recent ones
  *   POST   /api/gympal/starter            signed in, once per account: { answers: { goal, level, place, kit, minutes, focus, days }, exercises } -> { workout }: GymPal's one free workout, from the welcome tour's answers (gymPalStarter.ts)
  *   GET    /api/gympal                    { on, pro, max, perDay, service, actions, starter }: whether GymPal, the chat, can answer you on this server, your plan's questions a day, the AI service your chats go to, whether it can build workouts for you, and whether it can still build your one free workout
- *   POST   /api/gympal                    { messages: [{ role, content, sig? }], context?, useLog?, exercises? } -> { reply, sig, refused?, action? }: Pro and Max from the paid service (with actions: a workout built from `exercises`), Free from the free models; behind the guard (gymPalGuard.ts)
+ *   POST   /api/gympal                    { messages: [{ role, content, sig? }], context?, useLog?, exercises? } -> { reply, sig, refused?, action? }: Pro from the paid service (with actions: a workout built from `exercises`), Free from the free models; behind the guard (gymPalGuard.ts)
  *   DELETE /api/moderation/member-reports/:kind/:gymId/:userId   moderators: remove one
  *
  * Every route that changes something re-checks permission here with the
@@ -246,7 +246,7 @@ import { GYMPAL_PLANS, GymPal, GymPalError, cleanChat, cleanContext, trainingSum
 import { REFUSAL, GymPalGuard, refusalFor, screen } from './gymPalGuard';
 import { GYMPAL_RULES } from './gymPalGuide';
 import { PAID_TOOLS, workoutBrief } from './gymPalTools';
-import { NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, workoutTask, type BuiltWorkout } from './gymPalMax';
+import { NOTE_TASK, cleanCatalogue, cleanNote, cleanRequest, readWorkout, workoutTask, type BuiltWorkout } from './gymPalPro';
 import { readStarterAnswers, starterRequest } from './gymPalStarter';
 import { Social, SocialError } from './social';
 import { OwnerError, Owners } from './owners';
@@ -322,7 +322,7 @@ export interface AppOptions {
     models?: string[];
     checkModels?: boolean;
     groq?: { key: string | null; models?: string[] };
-    /** The paid service for Pro and Max (GYMPAL_PAID_API_KEY and the rest). */
+    /** The paid service for Pro (GYMPAL_PAID_API_KEY and the rest). */
     paid?: { key: string | null; url?: string | null; model?: string | null; name?: string | null };
     /** Tests only: a fixed signing secret and marker for the guard. */
     guard?: { secret?: Buffer; canary?: string };
@@ -854,7 +854,7 @@ export function createApp(options: AppOptions) {
   // Signs GymPal's answers and checks questions and answers (gymPalGuard.ts): one secret per run of the server.
   const guard = new GymPalGuard({ ...options.gymPal?.guard, rules: GYMPAL_RULES });
   // GymPal: plenty for real questions, and few enough that one person can't use up the free models' day for
-  // everyone; more with Pro, most with Max (gymPal.ts, GYMPAL_PLANS).
+  // everyone; more with Pro (gymPal.ts, GYMPAL_PLANS).
   const gymPalLimiters = {
     free: { minute: new AttemptLimiter(GYMPAL_PLANS.free.perMinute, 60_000), day: new AttemptLimiter(GYMPAL_PLANS.free.perDay, 24 * 60 * 60_000) },
     pro: { minute: new AttemptLimiter(GYMPAL_PLANS.pro.perMinute, 60_000), day: new AttemptLimiter(GYMPAL_PLANS.pro.perDay, 24 * 60 * 60_000) },
@@ -957,6 +957,11 @@ export function createApp(options: AppOptions) {
     if (!/^[a-z0-9.\-]+(:\d{1,5})?$|^\[[0-9a-f:]+\](:\d{1,5})?$/i.test(host)) throw new HttpError(400, 'Unexpected Host header.');
     const prefix = req.headers['x-forwarded-prefix'];
     return `http://${host}${typeof prefix === 'string' && /^\/[A-Za-z0-9_-]{1,40}$/.test(prefix) ? prefix : ''}`;
+  }
+
+  /** A dearer plan was once sold beside Pro. An app from before then may still ask for it: told, never charged for something else. */
+  function onlyPro(plan: unknown): void {
+    if (plan === 'max') throw new HttpError(400, 'That plan isn’t sold any more. Reload GymGO and choose Pro.', 'plan_not_sold');
   }
 
   function returnUrlFrom(value: unknown): string {
@@ -1126,10 +1131,10 @@ export function createApp(options: AppOptions) {
     }
 
     if (method === 'GET' && path === '/api/billing/plans') {
-      const { available, prices, max, gifts } = await billing.prices();
+      const { available, prices, gifts } = await billing.prices();
       // The ways to pay checkout will really offer (card, Apple Pay, Google Pay, PayPal), from the payment settings.
       // And Apple Pay's and Google Pay's own buttons, when the publishable key is set.
-      return send(res, 200, { available, prices, max, gifts, limits: LIMITS, payWith: await billing.payWith(), wallets: await billing.wallets() });
+      return send(res, 200, { available, prices, gifts, limits: LIMITS, payWith: await billing.payWith(), wallets: await billing.wallets() });
     }
 
     // --- Pro with PayPal (paypal.ts) ----------------------------------------------------
@@ -1167,13 +1172,13 @@ export function createApp(options: AppOptions) {
       const currency = body.currency;
       if (interval !== 'month' && interval !== 'year') throw new HttpError(400, 'Choose monthly or yearly.');
       if (currency !== 'aud' && currency !== 'usd') throw new HttpError(400, 'Choose A$ or US$.');
-      const plan = body.plan === 'max' ? 'max' : 'pro';
+      onlyPro(body.plan);
       const returnUrl = returnUrlFrom(body.returnUrl);
       const back = `${publicBase(req)}/api/billing/paypal/return?to=${encodeURIComponent(returnUrl)}`;
       // PayPal adds the subscription's id (subscription_id) to the success address itself.
       const approveUrl = await paypal.checkout(
         account,
-        { interval: interval as BillingInterval, currency: currency as BillingCurrency, plan, trial: body.trial === true },
+        { interval: interval as BillingInterval, currency: currency as BillingCurrency, trial: body.trial === true },
         { success: `${back}&result=success`, cancel: `${back}&result=cancelled` },
       );
       return send(res, 200, { url: approveUrl });
@@ -1214,12 +1219,12 @@ export function createApp(options: AppOptions) {
       const currency = body.currency;
       if (interval !== 'month' && interval !== 'year') throw new HttpError(400, 'Choose monthly or yearly.');
       if (currency !== 'aud' && currency !== 'usd') throw new HttpError(400, 'Choose A$ or US$.');
-      const plan = body.plan === 'max' ? 'max' : 'pro';
+      onlyPro(body.plan);
       const returnUrl = returnUrlFrom(body.returnUrl);
       const back = `${publicBase(req)}/api/billing/return?to=${encodeURIComponent(returnUrl)}`;
       const checkoutUrl = await billing.checkout(
         account,
-        { interval: interval as BillingInterval, currency: currency as BillingCurrency, plan, trial: body.trial === true },
+        { interval: interval as BillingInterval, currency: currency as BillingCurrency, trial: body.trial === true },
         // Stripe fills in {CHECKOUT_SESSION_ID} itself; it must stay unencoded.
         {
           success: `${back}&result=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -1240,11 +1245,11 @@ export function createApp(options: AppOptions) {
       const currency = body.currency;
       if (interval !== 'month' && interval !== 'year') throw new HttpError(400, 'Choose monthly or yearly.');
       if (currency !== 'aud' && currency !== 'usd') throw new HttpError(400, 'Choose A$ or US$.');
-      const plan = body.plan === 'max' ? 'max' : 'pro';
+      onlyPro(body.plan);
       const back = `${publicBase(req)}/api/billing/return?to=${encodeURIComponent(returnUrlFrom(body.returnUrl))}`;
       const checkout = await billing.walletCheckout(
         account,
-        { interval: interval as BillingInterval, currency: currency as BillingCurrency, plan, trial: body.trial === true },
+        { interval: interval as BillingInterval, currency: currency as BillingCurrency, trial: body.trial === true },
         // Where Stripe.js sends the browser once the wallet has paid; {CHECKOUT_SESSION_ID} as for Stripe's page.
         `${back}&result=success&session_id={CHECKOUT_SESSION_ID}`,
       );
@@ -2941,23 +2946,24 @@ export function createApp(options: AppOptions) {
         max,
         perDay: GYMPAL_PLANS[max ? 'max' : pro ? 'pro' : 'free'].perDay,
         service: gymPal.serviceFor(pro),
-        // Building workouts in the chat: Pro and Max, once the paid service is set up.
+        // Building workouts in the chat: Pro, once the paid service is set up.
         actions: pro && gymPal.paidOn,
         // Whether GymPal can still build this account's one free workout (POST /api/gympal/starter).
         starter: !(db.prepare('select starter_workout_at from users where id = ?').get(account.id) as { starter_workout_at: string | null } | undefined)?.starter_workout_at,
       });
     }
 
-    // GymPal's Max features (gymPalMax.ts): each asked for, each one of the day's questions.
+    // GymPal's Pro features (gymPalPro.ts): each asked for, each one of the day's questions.
     if (method === 'POST' && (path === '/api/gympal/workout' || path === '/api/gympal/note')) {
       const { account } = requireAccount(req);
       const building = path === '/api/gympal/workout';
       if (!gymPal.onFor(true)) throw new HttpError(503, 'GymPal isn’t available on this server yet.', 'gympal_off');
-      if (!billing.isMax(account.id)) throw new HttpError(403, `${building ? 'Workouts built by GymPal are' : 'GymPal’s coach’s notes are'} part of GymGO Max.`, 'max_required');
+      if (!billing.isPro(account.id)) throw new HttpError(403, `${building ? 'Workouts built by GymPal are' : 'GymPal’s coach’s notes are'} part of GymGO Pro.`, 'pro_required');
       const at = now().getTime();
-      const limits = gymPalLimiters.max;
+      const tier = billing.isMax(account.id) ? 'max' : 'pro';
+      const limits = gymPalLimiters[tier];
       if (!limits.minute.allow(account.id, at)) throw new HttpError(429, 'Too many questions at once. Wait a minute and try again.');
-      if (!limits.day.allow(account.id, at)) throw new HttpError(429, `You’ve used all ${GYMPAL_PLANS.max.perDay} questions for today. Try again tomorrow.`);
+      if (!limits.day.allow(account.id, at)) throw new HttpError(429, `You’ve used all ${GYMPAL_PLANS[tier].perDay} questions for today. Try again tomorrow.`);
       const names = () => new Map(own.exercises(account.id).map((exercise) => [exercise.id, exercise.name]));
       const recent = (except: string | null) =>
         (db.prepare(`select ${TRAINING_COLUMNS} from training_sessions where user_id = ? order by finished_at desc limit 13`).all(account.id) as TrainingRow[])
@@ -2997,7 +3003,7 @@ export function createApp(options: AppOptions) {
     }
 
     // GymPal's one free workout (gymPalStarter.ts): once per account, from the welcome tour's answers. Free accounts get it
-    // from the free models, Pro and Max from the paid service when it's set up. It counts as one of the day's questions.
+    // from the free models, Pro from the paid service when it's set up. It counts as one of the day's questions.
     if (method === 'POST' && path === '/api/gympal/starter') {
       const { account } = requireAccount(req);
       const pro = billing.isPro(account.id);
@@ -3040,7 +3046,7 @@ export function createApp(options: AppOptions) {
       const tier = pro && billing.isMax(account.id) ? 'max' : pro ? 'pro' : 'free';
       const plan = GYMPAL_PLANS[tier];
       try {
-        // A conversation can be longer than most requests: Max's 60 messages, GymPal's answers among them, and the exercises.
+        // A conversation can be longer than most requests: as many as 60 messages, GymPal's answers among them, and the exercises.
         const body = (await readJson(req, 256 * 1024)) as Record<string, unknown> | null;
         // Only answers this server signed go back to the model; made-up ones are left out.
         const messages = cleanChat(body, plan, (content, sig) => guard.verifyReply(content, sig));
@@ -3051,11 +3057,9 @@ export function createApp(options: AppOptions) {
         const limits = gymPalLimiters[tier];
         if (!limits.minute.allow(account.id, at)) throw new HttpError(429, 'Too many questions at once. Wait a minute and try again.');
         if (!limits.day.allow(account.id, at)) {
-          throw tier === 'max'
+          throw pro
             ? new HttpError(429, `You’ve used all ${plan.perDay} questions for today. Try again tomorrow.`)
-            : tier === 'pro'
-              ? new HttpError(429, `You’ve used all ${plan.perDay} questions for today. Max includes ${GYMPAL_PLANS.max.perDay} a day.`, 'gympal_limit')
-              : new HttpError(429, `You’ve used all ${plan.perDay} questions for today. Pro includes ${GYMPAL_PLANS.pro.perDay} a day.`, 'gympal_limit');
+            : new HttpError(429, `You’ve used all ${plan.perDay} questions for today. Pro includes ${GYMPAL_PLANS.pro.perDay} a day.`, 'gympal_limit');
         }
         // The guard, before any model is asked (counted all the same, so trying costs the day's questions).
         const verdict = screen(messages.at(-1)!.content);
@@ -3068,7 +3072,7 @@ export function createApp(options: AppOptions) {
           gymPalLog('[gympal] Left out what a screen sent: it read like instructions.');
           context = null;
         }
-        // The exercises the app offers, for building a workout: Pro and Max, with the paid service.
+        // The exercises the app offers, for building a workout: Pro, with the paid service.
         let catalogue: ReturnType<typeof cleanCatalogue> | null = null;
         if (pro && gymPal.paidOn && Array.isArray(body?.exercises)) {
           try {
@@ -3125,8 +3129,7 @@ export function createApp(options: AppOptions) {
         res,
         200,
         accountsOverview(db, now(), (userId) => {
-          const plan = billing.planFor(userId);
-          return plan.max ? 'max' : plan.plan;
+          return billing.planFor(userId).plan;
         }),
       );
     }

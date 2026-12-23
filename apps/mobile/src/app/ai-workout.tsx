@@ -1,11 +1,11 @@
 /**
- * Build a workout with GymPal (GymGO Max). Say what you'd like ("45
+ * Build a workout with GymPal (GymGO Pro). Say what you'd like ("45
  * minutes, upper body, dumbbells only") and GymPal builds it from GymGO's
  * exercises and your own, ready to start. The server keeps only exercises
- * this list offered and numbers within bounds (apps/server/src/gymPalMax.ts),
+ * this list offered and numbers within bounds (apps/server/src/gymPalPro.ts),
  * so what comes back is always a workout GymGO can run.
  *
- * Without Max: what it is, and the way to Max.
+ * Without Pro: what it is, and the way to Pro.
  */
 
 import { useRouter } from 'expo-router';
@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
-import { MaxBadge } from '@/components/MaxBadge';
+import { ProBadge } from '@/components/ProBadge';
 import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Chip, LiveLine, PrimaryButton, TextField, Txt } from '@/components/ui';
@@ -80,7 +80,7 @@ export default function AiWorkoutScreen() {
           <Txt variant="largeTitle" accessibilityRole="header" level={1} style={styles.flex}>
             Build with GymPal
           </Txt>
-          <MaxBadge />
+          <ProBadge />
         </View>
         <Txt variant="body" color={color.labelSecondary}>
           Describe the workout you want and GymPal will build it for you.
@@ -94,13 +94,13 @@ export default function AiWorkoutScreen() {
             <Txt variant="subhead">{serverless ? 'GymPal isn’t available in this version of GymGO.' : 'Sign in to build workouts with GymPal.'}</Txt>
             {!serverless && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
           </View>
-        ) : !billing.isMax ? (
+        ) : !billing.isPro ? (
           <View style={styles.card}>
-            <Txt variant="headline">Included with GymGO Max</Txt>
+            <Txt variant="headline">Included with GymGO Pro</Txt>
             <Txt variant="subhead" color={color.labelSecondary}>
-              Get everything in Pro, plus building workouts here from your training log, coach notes after every workout and higher GymPal limits.
+              Pro builds workouts here from your training log, writes coach notes on your workouts and gives you 100 GymPal messages a day.
             </Txt>
-            <PrimaryButton label="See GymGO Max" onPress={() => router.push({ pathname: '/pro', params: { reason: 'max' } })} />
+            <PrimaryButton label="See GymGO Pro" onPress={() => router.push({ pathname: '/pro', params: { reason: 'ai' } })} />
           </View>
         ) : (
           <>

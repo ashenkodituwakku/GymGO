@@ -260,14 +260,14 @@ export function priceFromPlan(plan: PayPalPlan): PayPalPrice | null {
 
 /** The plans the setup script makes: every price GymGO sells, and monthly Pro again with the free trial. */
 export function plannedPlans(): Array<{ price: ProPrice; trial: boolean }> {
-  const all = [...PRO_PRICES, ...MAX_PRICES].map((price) => ({ price, trial: false }));
+  const all = PRO_PRICES.map((price) => ({ price, trial: false }));
   const trials = PRO_PRICES.filter((price) => price.interval === 'month').map((price) => ({ price, trial: true }));
   return [...all, ...trials];
 }
 
 /** The body for PayPal's create-plan call, for one of GymGO's prices. */
 export function planBody(price: ProPrice, trial: boolean, productId: string = PAYPAL_PRODUCT_ID): Record<string, unknown> {
-  const name = `GymGO ${isMaxLookupKey(price.lookupKey) ? 'Max' : 'Pro'}, ${price.interval === 'month' ? 'monthly' : 'yearly'} (${price.currency.toUpperCase()})${trial ? `, ${TRIAL_DAYS} days free` : ''}`;
+  const name = `GymGO Pro, ${price.interval === 'month' ? 'monthly' : 'yearly'} (${price.currency.toUpperCase()})${trial ? `, ${TRIAL_DAYS} days free` : ''}`;
   const regular = {
     frequency: { interval_unit: price.interval === 'month' ? 'MONTH' : 'YEAR', interval_count: 1 },
     tenure_type: 'REGULAR',
@@ -398,19 +398,18 @@ export class PayPalPro {
   /** A subscription for this account, and PayPal's page to approve it. */
   async checkout(
     account: { id: string },
-    choice: { interval: BillingInterval; currency: BillingCurrency; plan?: 'pro' | 'max'; trial?: boolean },
+    choice: { interval: BillingInterval; currency: BillingCurrency; trial?: boolean },
     urls: { success: string; cancel: string },
   ): Promise<string> {
     const api = this.api;
     if (this.options.subscribedPro(account.id)) throw new PayPalError(409, 'You already have GymGO Pro.', 'already_pro');
-    const plan = choice.plan ?? 'pro';
     const trial = choice.trial === true;
     if (trial) {
-      if (plan !== 'pro' || choice.interval !== 'month') throw new PayPalError(400, 'The free trial is for monthly Pro.', 'trial_monthly_only');
+      if (choice.interval !== 'month') throw new PayPalError(400, 'The free trial is for monthly Pro.', 'trial_monthly_only');
       if (!this.options.trialFor(account.id)) throw new PayPalError(409, 'The free trial isn’t available on this account any more. You can still subscribe.', 'trial_unavailable');
     }
     const price = (await this.prices()).find(
-      (item) => item.plan === plan && item.interval === choice.interval && item.currency === choice.currency && item.trial === trial,
+      (item) => item.plan === 'pro' && item.interval === choice.interval && item.currency === choice.currency && item.trial === trial,
     );
     if (!price) throw new PayPalError(503, 'That price isn’t on sale with PayPal yet. Run the PayPal setup (see docs/PAYMENTS.md).', 'paypal_price_missing');
     const subscription = await api.createSubscription({

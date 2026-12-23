@@ -1,11 +1,11 @@
 /**
- * GymPal's coach's note on the workout just finished (GymGO Max), on the
+ * GymPal's coach's note on the workout just finished (GymGO Pro), on the
  * workout summary: asked for with a tap, never on its own, as each one is a
  * question to GymPal. The server reads this workout and the ones before it
  * (never its gym or your note) and GymPal says what went well and what to
- * aim for next (apps/server/src/gymPalMax.ts).
+ * aim for next (apps/server/src/gymPalPro.ts).
  *
- * Without Max, one quiet line says what it is and leads to the Pro page.
+ * Without Pro, one quiet line says what it is and leads to the Pro page.
  */
 
 import { useRouter } from 'expo-router';
@@ -16,7 +16,7 @@ import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
-import { MaxBadge } from './MaxBadge';
+import { ProBadge } from './ProBadge';
 import { Pressable } from './motion';
 import { LiveLine, PrimaryButton, Txt } from './ui';
 
@@ -29,12 +29,12 @@ export function CoachNote({ sessionId }: { sessionId: string }) {
   // GymPal needs a server, and an account to ask as.
   if (apiBase() === null || account.state !== 'signed_in') return null;
 
-  if (!billing.isMax) {
+  if (!billing.isPro) {
     return (
       <Pressable
-        onPress={() => router.push({ pathname: '/pro', params: { reason: 'max' } })}
+        onPress={() => router.push({ pathname: '/pro', params: { reason: 'ai' } })}
         accessibilityRole="button"
-        accessibilityLabel="AI coach notes, with GymGO Max. See Max"
+        accessibilityLabel="AI coach notes, with GymGO Pro. See Pro"
         style={({ pressed }) => [styles.teaser, pressed && { backgroundColor: color.fill }]}
       >
         <Icon name="sparkle" size={18} color={color.brand} />
@@ -43,7 +43,7 @@ export function CoachNote({ sessionId }: { sessionId: string }) {
             <Txt variant="subhead" style={face('semibold')}>
               AI coach notes
             </Txt>
-            <MaxBadge />
+            <ProBadge />
           </View>
           <Txt variant="footnote" color={color.labelSecondary}>
             Get personal feedback after every workout.

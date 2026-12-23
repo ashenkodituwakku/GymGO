@@ -11,7 +11,6 @@
 
 import {
   ALWAYS_FREE,
-  MAX_FEATURES,
   PRO_FEATURES,
   PRO_FEATURE_GROUPS,
   WALLET_NAME,
@@ -36,7 +35,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { PayPalButton } from '@/components/PayPalButton';
 import { WalletButton } from '@/components/WalletButton';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { PrimaryButton, Segmented, Txt, LiveLine } from '@/components/ui';
+import { PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { GiftPro, RedeemGift, grantLine } from '@/components/ProExtras';
 import { AskGymPal } from '@/components/AskGymPal';
 import { useApp, type ProReason } from '@/lib/app-state';
@@ -76,10 +75,9 @@ const FEATURE_ICON: Record<string, IconName> = {
   'Sound packs': 'sound',
   'Head to head': 'compare',
   GymPal: 'send',
-  'Max badge': 'trophy',
-  'AI workout builder': 'workout',
+  'Build with GymPal': 'workout',
   'AI coach notes': 'sparkle',
-  'Higher GymPal limits': 'send',
+  'Pro badge': 'trophy',
 };
 
 const REASON: Record<ProReason, string> = {
@@ -102,8 +100,8 @@ const REASON: Record<ProReason, string> = {
   lifetime: 'See your all-time totals and favourite exercises, ready to share.',
   sounds: 'Add Arcade, a chiptune sound pack for workouts and check-ins.',
   headToHead: 'Compare your best lifts with a friend’s, exercise by exercise.',
-  max: 'Build with GymPal and coach notes come with GymGO Max.',
-  gympal: 'Free includes 20 GymPal messages a day. Pro raises that to 100 and uses your training history. Max raises it to 300.',
+  ai: 'Have GymPal build workouts from what you ask for, and get coach notes on the ones you log.',
+  gympal: 'Free includes 20 GymPal messages a day. Pro raises that to 100 and uses your training history.',
 };
 
 export default function ProScreen() {
@@ -112,10 +110,8 @@ export default function ProScreen() {
   const params = useLocalSearchParams<{ reason?: string; checkout?: string }>();
   const router = useRouter();
   const { account, billing, filters, prefs } = useApp();
-  // Pro, or Max: Pro with more from GymPal and a badge.
-  const [plan, setPlan] = useState<'pro' | 'max'>(params.reason === 'max' ? 'max' : 'pro');
   // A new account's free trial of monthly Pro (the server decides who gets one).
-  const trialOffer = !billing.isPro && plan === 'pro' ? billing.trial : null;
+  const trialOffer = !billing.isPro ? billing.trial : null;
   // Yearly unless there's a trial to start, until you pick.
   const [intervalPick, setInterval] = useState<BillingInterval | null>(null);
   const interval: BillingInterval = intervalPick ?? (trialOffer ? 'month' : 'year');
@@ -160,12 +156,8 @@ export default function ProScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const maxOnSale = billing.maxPrices.some((price) => price.currency === currency);
-  const buying: 'pro' | 'max' = plan === 'max' && maxOnSale ? 'max' : 'pro';
-  const planName = buying === 'max' ? 'Max' : 'Pro';
-  const list = buying === 'max' ? billing.maxPrices : billing.prices;
-  const monthly = proPrice('month', currency, list);
-  const yearly = proPrice('year', currency, list);
+  const monthly = proPrice('month', currency, billing.prices);
+  const yearly = proPrice('year', currency, billing.prices);
   const saving = monthly && yearly ? annualSaving(monthly.amountMinor, yearly.amountMinor) : null;
   const chosen = interval === 'year' ? yearly : monthly;
   // Every button that agrees to the renewal terms, for the terms' own words.
@@ -179,7 +171,7 @@ export default function ProScreen() {
     setProblem(null);
     try {
       const start = with_ === 'paypal' ? startPayPalCheckout : startCheckout;
-      const outcome = await start(token, interval, currency, buying, trial !== null);
+      const outcome = await start(token, interval, currency, trial !== null);
       if (outcome === 'left') return; // The browser is on its way to Stripe or PayPal.
       const next = await billing.refresh(true);
       if (next?.plan === 'pro') {
@@ -234,7 +226,7 @@ export default function ProScreen() {
         {/* Already Pro --------------------------------------------------------- */}
         {billing.isPro && (
           <View style={[styles.card, styles.onPro]}>
-            <Txt variant="title2">{welcome ? `Welcome to ${billing.isMax ? 'Max' : 'Pro'}` : `You’re on ${billing.isMax ? 'Max' : 'Pro'}`}</Txt>
+            <Txt variant="title2">{welcome ? 'Welcome to Pro' : 'You’re on Pro'}</Txt>
             <Txt variant="subhead" color={color.labelSecondary}>
               {billing.grant ? grantLine(billing.grant) : describeSubscription(billing.subscription)}
             </Txt>
@@ -293,56 +285,9 @@ export default function ProScreen() {
           ))}
         </View>
 
-        {/* What Max adds: to choose it, or (on Pro by a subscription of your own) to switch to it on Stripe's page. */}
-        {maxOnSale && !billing.isMax && (
-          <View style={[styles.card, buying === 'max' && !billing.isPro && styles.maxChosen]}>
-            <Txt variant="headline" accessibilityRole="header" level={2}>
-              GymGO Max
-            </Txt>
-            <Txt variant="subhead" color={color.labelSecondary}>
-              {`Everything in Pro, plus AI features. From ${formatPlanPrice(proPrice('month', currency, billing.maxPrices)?.amountMinor ?? 0, currency)} a month.`}
-            </Txt>
-            {MAX_FEATURES.map((feature) => (
-              <View key={feature.title} style={styles.tableRow}>
-                <View style={styles.featureIcon}>
-                  <Icon name={FEATURE_ICON[feature.title] ?? 'star'} size={17} color={color.brand} />
-                </View>
-                <View style={styles.flex}>
-                  <Txt variant="subhead" style={face('medium')}>
-                    {feature.title}
-                  </Txt>
-                  <Txt variant="footnote" color={color.labelSecondary}>
-                    {feature.max}
-                  </Txt>
-                </View>
-              </View>
-            ))}
-            {billing.isPro && !billing.grant && billing.subscription?.manageable !== false && CAN_BUY_HERE && (
-              <>
-                <Txt variant="footnote" color={color.labelSecondary}>
-                  {billing.subscription?.provider === 'paypal'
-                    ? 'You pay with PayPal. To switch, cancel Pro in PayPal, then choose Max here when it ends.'
-                    : 'You’ll be charged the difference for the rest of this billing period.'}
-                </Txt>
-                {billing.subscription?.provider !== 'paypal' && <PrimaryButton label={busy ? 'Opening Stripe…' : 'Switch to Max'} tone="quiet" disabled={busy} onPress={() => void manage()} />}
-              </>
-            )}
-          </View>
-        )}
-
         {/* The plans ---------------------------------------------------------------- */}
         {!billing.isPro && (
           <>
-            {maxOnSale && (
-              <Segmented
-                options={[
-                  { value: 'pro', label: 'Pro' },
-                  { value: 'max', label: 'Max' },
-                ]}
-                value={plan}
-                onChange={setPlan}
-              />
-            )}
             {trialOffer && monthly && (
               <View style={[styles.card, styles.trialCard]}>
                 <Txt variant="headline">{`Try Pro free for ${trialOffer.days} days`}</Txt>
@@ -398,7 +343,7 @@ export default function ProScreen() {
                     wallet={wallet}
                     publishableKey={billing.wallets.publishableKey}
                     token={token}
-                    choice={{ interval, currency, plan: buying, trial: trial !== null }}
+                    choice={{ interval, currency, trial: trial !== null }}
                     disabled={busy}
                     onShown={setWalletShown}
                     onProblem={setProblem}
@@ -409,7 +354,7 @@ export default function ProScreen() {
                 trial
                   ? `Start ${trial.days}-day free trial`
                   : chosen
-                    ? `Subscribe${buying === 'max' ? ' to Max' : ''} · ${formatPlanPrice(chosen.amountMinor, currency)} a ${interval}`
+                    ? `Subscribe · ${formatPlanPrice(chosen.amountMinor, currency)} a ${interval}`
                     : 'Subscribe'
               }
               renewal={
@@ -417,7 +362,7 @@ export default function ProScreen() {
                   ? null
                   : trial
                     ? `Free for ${trial.days} days, then ${formatPlanPrice(chosen.amountMinor, currency)} a month (tax included) until you cancel. You’ll add your payment details ${billing.payWith?.paypal === 'direct' ? 'with Stripe or PayPal' : 'with Stripe'} now. Your first payment is on ${dayLabel(trialEndsAt(new Date(), trial.days).toISOString())}; cancel before then in Profile → Manage subscription and you won’t be charged. By tapping ${tapping('Start')}, you agree to these terms and the [Terms of Service](terms). See [Refunds and Cancelling](refunds) for refunds.`
-                    : `Renews at ${formatPlanPrice(chosen.amountMinor, currency)} a ${interval} (tax included) until you cancel. Cancel anytime in Profile → Manage subscription and keep ${planName} until the end of the ${interval} you’ve paid for. By tapping ${tapping('Subscribe')}, you agree to these terms and the [Terms of Service](terms). See [Refunds and Cancelling](refunds) for refunds.`
+                    : `Renews at ${formatPlanPrice(chosen.amountMinor, currency)} a ${interval} (tax included) until you cancel. Cancel anytime in Profile → Manage subscription and keep Pro until the end of the ${interval} you’ve paid for. By tapping ${tapping('Subscribe')}, you agree to these terms and the [Terms of Service](terms). See [Refunds and Cancelling](refunds) for refunds.`
               }
               onSubscribe={() => void subscribe('stripe')}
               onSignIn={() => router.push('/sign-in')}
@@ -455,14 +400,14 @@ export default function ProScreen() {
         <AskGymPal
           title="Questions about Pro? Ask GymPal"
           detail="Features, pricing and what’s free"
-          request={{ question: 'What do GymGO Pro and Max include?' }}
+          request={{ question: 'What does GymGO Pro include?' }}
         />
 
         <LegalText
           variant="caption"
           tint={color.labelSecondary}
           style={styles.fine}
-          text={`Prices include tax. Pro and Max renew until you cancel. A gift year is a one-off payment and doesn’t renew. New accounts can try monthly Pro free for ${TRIAL_DAYS} days, once, within 30 days of signing up; the monthly price is charged when the trial ends unless you cancel first. Cancel anytime in Profile → Manage subscription and keep your plan until the end of the period you’ve paid for. You can get a full refund within 14 days of your first payment or a yearly renewal. If your plan ends, your data stays, but you can’t add more than Free allows. Payments are processed by Stripe. GymGO doesn’t see your card details; Stripe receives your name and email for receipts. [Terms of Service](terms) · [Refunds and Cancelling](refunds) · [Privacy Policy](privacy)`}
+          text={`Prices include tax. Pro renews until you cancel. A gift year is a one-off payment and doesn’t renew. New accounts can try monthly Pro free for ${TRIAL_DAYS} days, once, within 30 days of signing up; the monthly price is charged when the trial ends unless you cancel first. Cancel anytime in Profile → Manage subscription and keep your plan until the end of the period you’ve paid for. You can get a full refund within 14 days of your first payment or a yearly renewal. If your plan ends, your data stays, but you can’t add more than Free allows. Payments are processed by Stripe. GymGO doesn’t see your card details; Stripe receives your name and email for receipts. [Terms of Service](terms) · [Refunds and Cancelling](refunds) · [Privacy Policy](privacy)`}
         />
       </PageScroll>
     </>
@@ -664,8 +609,6 @@ const styles = themed(() => StyleSheet.create({
   hero: { alignItems: 'center', gap: space[2], paddingTop: space[2] },
   card: { backgroundColor: color.plate, borderRadius: radius.xl, borderCurve: 'continuous', padding: space[4], gap: space[3], ...shadow.plate },
   onPro: { borderWidth: 2, borderColor: color.brand },
-  // Max chosen below: its card is outlined, as the plan you're about to buy.
-  maxChosen: { borderWidth: 2, borderColor: color.brand },
   trialCard: { gap: space[1], backgroundColor: color.brandWash, borderWidth: 1, borderColor: color.brandBorder },
   tableHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

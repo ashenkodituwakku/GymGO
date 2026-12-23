@@ -1,9 +1,9 @@
 /**
- * Set up GymGO Pro in your Stripe account: the products (Pro, Max, and a
- * year of Pro as a gift), their prices (monthly and yearly in A$ and US$;
+ * Set up GymGO Pro in your Stripe account: the products (Pro, and a year
+ * of Pro as a gift), their prices (monthly and yearly in A$ and US$;
  * the gift paid once), GymGO's icon for the checkout page, and the settings
- * for Stripe's page where subscribers manage, switch between Pro and Max,
- * or cancel. Partner day passes need nothing here: each is priced
+ * for Stripe's page where subscribers manage, switch between monthly
+ * and yearly, or cancel. Partner day passes need nothing here: each is priced
  * when it's booked.
  *
  *   npx pnpm@10 --filter @gymgo/server stripe:setup           test mode
@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Stripe from 'stripe';
-import { GIFT_PRICES, GIFT_PRODUCT, MAX_PRICES, MAX_PRODUCT, PRO_PRICES, PRO_PRODUCT, formatPlanPrice, type ProPrice } from '@gymgo/domain';
+import { GIFT_PRICES, GIFT_PRODUCT, PRO_PRICES, PRO_PRODUCT, formatPlanPrice, type ProPrice } from '@gymgo/domain';
 import { CHECKOUT_ICON_NAME } from './billing';
 import { STRIPE_SECRET_KEY } from './config';
 
@@ -86,13 +86,10 @@ async function main() {
 
   const product = await productFor('pro', PRO_PRODUCT);
   const proPrices = await pricesFor(product.id, 'pro', PRO_PRICES);
-  const max = await productFor('max', MAX_PRODUCT);
-  const maxPrices = await pricesFor(max.id, 'max', MAX_PRICES);
-  // Pro Duo was sold before Max; it's taken off sale (anyone already on it keeps it until they cancel).
-  const duo = existing.data.find((item) => item.metadata?.gymgo === 'duo');
-  if (duo) {
-    await stripe.products.update(duo.id, { active: false });
-    console.log(`  product ${duo.id} (${duo.name}) taken off sale`);
+  // Pro Duo and a dearer plan were once sold beside Pro; they're taken off sale (anyone already on one keeps it until they cancel).
+  for (const old of existing.data.filter((item) => item.active && ['duo', 'max'].includes(item.metadata?.gymgo ?? ''))) {
+    await stripe.products.update(old.id, { active: false });
+    console.log(`  product ${old.id} (${old.name}) taken off sale`);
   }
   const gift = await productFor('gift', GIFT_PRODUCT);
   await pricesFor(gift.id, 'gift', GIFT_PRICES);
@@ -111,21 +108,20 @@ async function main() {
     console.log(`  couldn't upload the checkout icon (${error instanceof Error ? error.message : error}); checkout still shows GymGO's name and colours`);
   }
 
-  // The page where subscribers update their card, see invoices, switch between Pro and Max, or cancel.
+  // The page where subscribers update their card, see invoices, switch between monthly and yearly, or cancel.
   const features = {
     customer_update: { enabled: true, allowed_updates: ['email' as const] },
     invoice_history: { enabled: true },
     payment_method_update: { enabled: true },
     // Cancelling keeps Pro to the end of what's been paid for.
     subscription_cancel: { enabled: true, mode: 'at_period_end' as const },
-    // Pro to Max, Max to Pro, monthly to yearly: the difference is charged or credited for the days left.
+    // Monthly to yearly, or back: the difference is charged or credited for the days left.
     subscription_update: {
       enabled: true,
       default_allowed_updates: ['price' as const],
       proration_behavior: 'create_prorations' as const,
       products: [
         { product: product.id, prices: proPrices },
-        { product: max.id, prices: maxPrices },
       ],
     },
   };
@@ -133,7 +129,7 @@ async function main() {
   const portal = configurations.data.find((item) => item.metadata?.gymgo === 'pro');
   if (portal) {
     await stripe.billingPortal.configurations.update(portal.id, { business_profile: { headline: 'Manage your GymGO subscription' }, features });
-    console.log(`  customer portal settings ${portal.id} brought up to date (switching between Pro and Max)`);
+    console.log(`  customer portal settings ${portal.id} brought up to date (switching between monthly and yearly)`);
   } else {
     const created = await stripe.billingPortal.configurations.create({
       business_profile: { headline: 'Manage your GymGO subscription' },
@@ -143,7 +139,7 @@ async function main() {
     console.log(`  created customer portal settings ${created.id}`);
   }
 
-  console.log('\nDone. Restart GymGO and Pro and Max are on sale.');
+  console.log('\nDone. Restart GymGO and Pro is on sale.');
   console.log('Webhooks (recommended, so renewals, failed payments and cancellations arrive by themselves):');
   console.log('  on your computer:  stripe listen --forward-to localhost:4000/api/billing/webhook');
   console.log('                     then put the whsec_… it prints in STRIPE_WEBHOOK_SECRET');

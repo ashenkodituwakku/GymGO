@@ -22,7 +22,6 @@ import Stripe from 'stripe';
 import {
   GIFT_PRICES,
   LIMITS,
-  MAX_PRICES,
   PRO_PRICES,
   TRIAL_DAYS,
   formatPlanPrice,
@@ -43,11 +42,10 @@ import {
 import type { Db } from './db';
 import { PAYPAL_ID_PREFIX, type PayPalPro } from './paypal';
 
-/** What a subscription checkout is for: Pro or Max, monthly or yearly, A$ or US$, and the free trial. */
+/** What a subscription checkout is for: Pro, monthly or yearly, A$ or US$, and the free trial. */
 export interface SubscriptionChoice {
   interval: BillingInterval;
   currency: BillingCurrency;
-  plan?: 'pro' | 'max';
   trial?: boolean;
 }
 
@@ -186,7 +184,7 @@ export interface PlanView {
   plan: PlanId;
   limits: PlanLimits;
   subscription: SubscriptionView | null;
-  /** Your own subscription is Max: Pro, with Max's extras. */
+  /** Your own subscription is the dearer plan sold until December 2026 (now all Pro), which keeps its higher GymPal limits. */
   max: boolean;
   /** Pro through a gift, when your own subscription isn't what makes you Pro. */
   grant: ProGrant | null;
@@ -209,12 +207,13 @@ interface SubscriptionRow {
 }
 
 /**
- * SQL for whether the user whose id is in `idColumn` is on Max now (their own
- * subscription, in a status that counts), for the Max badge by their name
- * where friends see it. Built from constants only.
+ * SQL for whether the user whose id is in `idColumn` is on Pro now (their own
+ * subscription in a status that counts, or a gift still running), for the Pro badge by their name where
+ * friends see it. Built from constants only.
  */
-export const isMaxSql = (idColumn: string): string =>
-  `exists (select 1 from subscriptions s where s.user_id = ${idColumn} and s.status in (${PRO_STATUSES.map((status) => `'${status}'`).join(', ')}) and s.price_lookup_key in (${MAX_PRICES.map((price) => `'${price.lookupKey}'`).join(', ')}))`;
+export const isProSql = (idColumn: string): string =>
+  `(exists (select 1 from subscriptions s where s.user_id = ${idColumn} and s.status in (${PRO_STATUSES.map((status) => `'${status}'`).join(', ')}))
+    or exists (select 1 from pro_grants g where g.user_id = ${idColumn} and g.source = 'gift' and g.ends_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))`;
 
 const iso = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000).toISOString() : null);
 const idOf = (value: Expandable) => (value === null ? null : typeof value === 'string' ? value : value.id);
@@ -296,7 +295,7 @@ export function moneyEventEmail(event: MoneyEvent): { subject: string; text: str
           `Stripe refunded ${amount} on charge ${charge} (${event.status === 'full' ? 'the full amount' : 'part of it'}).`,
           account,
           '',
-          'GymGO hasn’t changed anyone’s access. A refund doesn’t cancel a subscription, so to end Pro or Max as well, cancel the subscription in Stripe’s dashboard.',
+          'GymGO hasn’t changed anyone’s access. A refund doesn’t cancel a subscription, so to end Pro as well, cancel the subscription in Stripe’s dashboard.',
         ]
       : event.kind === 'dispute_opened'
         ? [
@@ -345,7 +344,7 @@ export interface BillingOptions {
 }
 
 export class Billing {
-  private priceCache: { at: number; prices: Array<ProPrice & { id: string; plan: 'pro' | 'max' }> } | null = null;
+  private priceCache: { at: number; prices: Array<ProPrice & { id: string }> } | null = null;
   private giftCache: { at: number; prices: Array<GiftPrice & { id: string }> } | null = null;
   private portalConfig: { id: string | null } | null = null;
   private iconCache: { at: number; file: string | null } | null = null;
@@ -374,14 +373,13 @@ export class Billing {
    * The prices on sale, read from Stripe by lookup key. Without Stripe, the
    * planned prices, marked as not on sale.
    */
-  async prices(): Promise<{ available: boolean; prices: ProPrice[]; max: ProPrice[]; gifts: GiftPrice[] }> {
-    if (!this.enabled) return { available: false, prices: PRO_PRICES, max: MAX_PRICES, gifts: GIFT_PRICES };
+  async prices(): Promise<{ available: boolean; prices: ProPrice[]; gifts: GiftPrice[] }> {
+    if (!this.enabled) return { available: false, prices: PRO_PRICES, gifts: GIFT_PRICES };
     const live = await this.stripePrices();
-    const strip = ({ id: _id, plan: _plan, ...price }: ProPrice & { id: string; plan: string }) => price;
+    const strip = ({ id: _id, ...price }: ProPrice & { id: string }) => price;
     return {
-      available: live.some((price) => price.plan === 'pro'),
-      prices: live.filter((price) => price.plan === 'pro').map(strip),
-      max: live.filter((price) => price.plan === 'max').map(strip),
+      available: live.length > 0,
+      prices: live.map(strip),
       gifts: (await this.giftPrices()).map(({ id: _id, ...price }) => price),
     };
   }
@@ -447,18 +445,18 @@ export class Billing {
     return chosen ? { payment_method_configuration: chosen } : {};
   }
 
-  private async stripePrices(): Promise<Array<ProPrice & { id: string; plan: 'pro' | 'max' }>> {
+  private async stripePrices(): Promise<Array<ProPrice & { id: string }>> {
     const now = this.options.now().getTime();
     if (this.priceCache && now - this.priceCache.at < PRICE_CACHE_MS) return this.priceCache.prices;
-    const planned = [...PRO_PRICES, ...MAX_PRICES];
+    const planned = PRO_PRICES;
     const listed = await this.stripe.prices.list({ lookup_keys: planned.map((price) => price.lookupKey), active: true, limit: 20 });
-    const prices = listed.data.flatMap((price): Array<ProPrice & { id: string; plan: 'pro' | 'max' }> => {
+    const prices = listed.data.flatMap((price): Array<ProPrice & { id: string }> => {
       const known = planned.find((item) => item.lookupKey === price.lookup_key);
       const interval = price.recurring?.interval;
       const currency = price.currency;
       if (!known || price.unit_amount === null) return [];
       if ((interval !== 'month' && interval !== 'year') || (currency !== 'aud' && currency !== 'usd')) return [];
-      return [{ id: price.id, lookupKey: known.lookupKey, interval, currency, amountMinor: price.unit_amount, plan: isMaxLookupKey(known.lookupKey) ? 'max' : 'pro' }];
+      return [{ id: price.id, lookupKey: known.lookupKey, interval, currency, amountMinor: price.unit_amount }];
     });
     this.priceCache = { at: now, prices };
     return prices;
@@ -514,7 +512,7 @@ export class Billing {
 
   // --- Who is Pro --------------------------------------------------------------------
 
-  /** The subscription that makes this account Pro (or Max), if one does (not a gift). */
+  /** The subscription that makes this account Pro if one does (not a gift). */
   private currentSubscription(userId: string): { row: SubscriptionRow | null; shown: SubscriptionRow | null } {
     const rows = this.db
       .prepare('select * from subscriptions where user_id = ? order by updated_at desc')
@@ -524,13 +522,13 @@ export class Billing {
     return { row: current, shown: current ?? rows[0] ?? null };
   }
 
-  /** Pro by a subscription of your own; and whether it's Max. */
+  /** Pro by a subscription of your own; and whether it's the dearer one once sold. */
   subscribed(userId: string): { pro: boolean; max: boolean } {
     const { row } = this.currentSubscription(userId);
     return { pro: row !== null, max: row !== null && isMaxLookupKey(row.price_lookup_key) };
   }
 
-  /** Max, by a subscription of your own (a gift is a year of Pro, not Max). */
+  /** On the dearer plan once sold, by a subscription of your own. */
   isMax(userId: string): boolean {
     return this.subscribed(userId).max;
   }
@@ -632,21 +630,17 @@ export class Billing {
     choice: SubscriptionChoice,
     where: { page: 'stripe'; success: string; cancel: string; terms?: string; refunds?: string } | { page: 'gymgo'; returnUrl: string },
   ): Promise<StripeCheckoutSession> {
-    const plan = choice.plan ?? 'pro';
     const own = this.subscribed(account.id);
-    // Pro to Max (or back) is a change to the subscription you have, on Stripe's page for it, never a second one.
-    if (own.pro && own.max !== (plan === 'max')) {
-      throw new BillingError(409, `You have GymGO ${own.max ? 'Max' : 'Pro'}. Switch to ${plan === 'max' ? 'Max' : 'Pro'} in Manage subscription.`, 'switch_plan');
-    }
-    if (own.pro) throw new BillingError(409, `You already have GymGO ${own.max ? 'Max' : 'Pro'}.`, 'already_pro');
+    // A change of what you pay (monthly to yearly) is made on Stripe's page for the subscription you have, never as a second one.
+    if (own.pro) throw new BillingError(409, 'You already have GymGO Pro.', 'already_pro');
     // Only when the app showed the trial, so nobody is charged at once expecting free days, or the other way round.
     if (choice.trial) {
-      if (plan !== 'pro' || choice.interval !== 'month') throw new BillingError(400, 'The free trial is for monthly Pro.', 'trial_monthly_only');
+      if (choice.interval !== 'month') throw new BillingError(400, 'The free trial is for monthly Pro.', 'trial_monthly_only');
       if (!this.trialFor(account.id)) {
         throw new BillingError(409, 'The free trial isn’t available on this account any more. You can still subscribe.', 'trial_unavailable');
       }
     }
-    const price = (await this.stripePrices()).find((item) => item.plan === plan && item.interval === choice.interval && item.currency === choice.currency);
+    const price = (await this.stripePrices()).find((item) => item.interval === choice.interval && item.currency === choice.currency);
     if (!price) throw new BillingError(503, 'That price isn’t on sale yet. Run the Stripe setup (see README).', 'price_missing');
     const customer = where.page === 'stripe' ? await this.customerFor(account) : this.customerIdFor(account.id);
     const common = {

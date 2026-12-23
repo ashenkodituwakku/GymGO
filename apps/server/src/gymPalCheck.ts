@@ -4,7 +4,7 @@
  *
  * Uses the same settings as the server (apps/server/.env.local): the
  * OpenRouter and Groq keys and model lists for Free, and the paid service
- * for Pro and Max. Asks each that's set up once, says which model answered,
+ * for Pro. Asks each that's set up once, says which model answered,
  * or why none did. Never prints a key. The free question uses one of the
  * day's free questions; the paid one costs a fraction of a cent.
  */
@@ -23,7 +23,7 @@ const gymPal = new GymPal({
   log: (line) => console.log(line),
 });
 if (!gymPal.on) {
-  console.error('GymPal is off: set OPENROUTER_API_KEY (openrouter.ai, free) or GROQ_API_KEY (console.groq.com, free) for Free accounts, and GYMPAL_PAID_API_KEY for Pro and Max, in apps/server/.env.local first; see README, "GymPal".');
+  console.error('GymPal is off: set OPENROUTER_API_KEY (openrouter.ai, free) or GROQ_API_KEY (console.groq.com, free) for Free accounts, and GYMPAL_PAID_API_KEY for Pro, in apps/server/.env.local first; see README, "GymPal".');
   process.exit(1);
 }
 let failed = false;

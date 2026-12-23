@@ -13,7 +13,7 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Txt } from './ui';
 
-export function GoogleGate({ what, children }: { what: string; children: ReactNode }) {
+export function GoogleGate({ what, action = `Show ${what}`, children }: { what: string; action?: string; children: ReactNode }) {
   const always = useAlwaysShowGoogle();
   const [shown, setShown] = useState(false);
   // Show and Always show take the card away, and in a browser focus went with them, to the page itself: what Google
@@ -51,7 +51,7 @@ export function GoogleGate({ what, children }: { what: string; children: ReactNo
         >
           <Icon name="eye" size={15} color={color.brandOnTint} />
           <Txt variant="subhead" color={color.brandOnTint} style={face('semibold')}>
-            Show {what}
+            {action}
           </Txt>
         </Pressy>
         <Pressable

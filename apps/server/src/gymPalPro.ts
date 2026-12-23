@@ -1,5 +1,5 @@
 /**
- * GymPal's GymGO Max features (app.ts routes POST /api/gympal/workout and
+ * GymPal's GymGO Pro features (app.ts routes POST /api/gympal/workout and
  * POST /api/gympal/note), on the same models as the chat (gymPal.ts):
  *
  * - **Build me a workout**: a request in your own words ("45 minutes, upper

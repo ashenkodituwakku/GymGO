@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 367 · Search results that help you choose
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `99c5d92`*
 
 Every row in Explore said "Call first" and most said "Price unknown", so they all looked alike.
 

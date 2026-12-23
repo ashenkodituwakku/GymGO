@@ -58,7 +58,7 @@ import { MemberAccess } from '@/components/MemberAccess';
 import { MemberKit } from '@/components/MemberKit';
 import { MemberPrices } from '@/components/MemberPrices';
 import { MemberStatus, StatusWarning } from '@/components/MemberStatus';
-import { PhotoHero } from '@/components/PhotoHero';
+import { GymPhotos, PhotoHero, PhotoRow } from '@/components/PhotoHero';
 import { PlaceCard, PlaceHeader } from '@/components/PlaceCard';
 import { GymNotes } from '@/components/GymNotes';
 import { CollectCard } from '@/components/CollectCard';
@@ -976,8 +976,8 @@ function MapScreen() {
   const placeCard = useCallback(
     (inSheet: boolean) =>
     selected && (
+      <GymPhotos key={selected.record.location.id} gymId={selected.record.location.id} isDemo={selected.record.location.isDemoData} website={selected.record.location.website} account={account} onSignIn={openAccount}>
       <PlaceCard
-        key={selected.record.location.id}
         staged
         // On a phone, the sheet opens a little over halfway: Go and Call first, then the photos.
         actionsFirst={inSheet}
@@ -990,16 +990,8 @@ function MapScreen() {
         onOpenWorkout={() => router.push({ pathname: '/workout/[id]', params: { id: selected.record.location.id } })}
         asOf={asOf}
         reviewsKnown={data.ratingsRead}
-        photos={LIMITED ? null : (
-          <PhotoHero
-            gymId={selected.record.location.id}
-            isDemo={selected.record.location.isDemoData}
-            website={selected.record.location.website}
-            account={account}
-            onSignIn={openAccount}
-            width={inSheet ? width - SHEET_SIDE * 2 : PANEL_WIDTH}
-          />
-        )}
+        photos={LIMITED ? null : <PhotoHero width={inSheet ? width - SHEET_SIDE * 2 : PANEL_WIDTH} />}
+        place={LIMITED ? null : <PhotoRow width={inSheet ? width - SHEET_SIDE * 2 : PANEL_WIDTH} />}
         memberKit={LIMITED ? null : (
           <MemberKit
             gymId={selected.record.location.id}
@@ -1028,6 +1020,7 @@ function MapScreen() {
         notes={LIMITED ? null : selected.record.location.isDemoData ? null : <GymNotes gymId={selected.record.location.id} isPro={billing.isPro} inSheet={inSheet} onPro={() => openPro('notes')} />}
         collect={selected.record.location.isDemoData ? null : <CollectCard record={selected.record} onOpenCollection={() => router.push('/collection')} />}
       />
+      </GymPhotos>
     ),
     [account, asOf, billing.isPro, data.ratingsRead, filters.visitDate, filters.visitMinuteOfDay, openAccount, openPro, router, selected, width],
   );

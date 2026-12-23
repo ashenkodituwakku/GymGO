@@ -15,7 +15,6 @@ import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { LogoPlate, useGymMark } from '@/components/BrandLogo';
 import { useGlassLevel } from '@/components/Glass';
 import { GoogleEmbed } from '@/components/GoogleEmbed';
-import { GoogleGate } from '@/components/GoogleGate';
 import { GoogleModal } from '@/components/GoogleModal';
 import { GoogleSection, useGooglePlace } from '@/components/GoogleSection';
 import { GooglePhotos } from '@/components/GooglePage';
@@ -25,10 +24,10 @@ import { MemberAccess } from '@/components/MemberAccess';
 import { MemberKit } from '@/components/MemberKit';
 import { MemberPrices } from '@/components/MemberPrices';
 import { MemberStatus, StatusWarning } from '@/components/MemberStatus';
-import { PhotoHero } from '@/components/PhotoHero';
+import { GymPhotos, PhotoHero, PhotoRow } from '@/components/PhotoHero';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { demoPicture } from '@/lib/gymPicture';
-import { PlaceCard } from '@/components/PlaceCard';
+import { PlaceCard, TRAINING } from '@/components/PlaceCard';
 import { GymNotes } from '@/components/GymNotes';
 import { CollectCard } from '@/components/CollectCard';
 import { MemberBusy } from '@/components/MemberBusy';
@@ -37,13 +36,14 @@ import { GymOwner } from '@/components/GymOwner';
 import { Elsewhere, ReviewsSection } from '@/components/ReviewsSection';
 import { WorkoutFit } from '@/components/WorkoutFit';
 import { ClassTimetable } from '@/components/ClassTimetable';
-import { NoPhoto, PrimaryButton, Txt } from '@/components/ui';
+import { Fold, LinkRow, NoPhoto, PrimaryButton, Txt } from '@/components/ui';
 import { GymPageSkeleton } from '@/components/Skeleton';
 import { slideAway, slides } from '@/components/stackSlide';
 import { shareGym } from '@/lib/actions';
 import { googleStreetViewEmbedUrl } from '@/lib/present';
 import { useApp } from '@/lib/app-state';
 import type { AccountWho } from '@/lib/useAccount';
+import { useAlwaysShowGoogle } from '@/lib/googleConsent';
 import { haptic } from '@/lib/haptics';
 import { gymDistanceLine } from '@/lib/copy';
 import { resultFor } from '@/lib/results';
@@ -61,6 +61,11 @@ const EXPAND_IN =
     ? FadeInDown.duration(280).easing(MOVE_CURVE).reduceMotion(ReduceMotion.System)
     : FadeInDown.springify().damping(damp(1, 260, 1)).stiffness(260).withInitialValues({ opacity: 0, transform: [{ translateY: 60 }] }).reduceMotion(ReduceMotion.System);
 
+/** How far down the page its name has gone under the bar. */
+const NAME_GONE = 120;
+/** What the back button and the three on the right take of the bar, with the gaps round them. */
+const HEADER_TAKEN = 268;
+
 export default function GymPage() {
   useGlassRedraw();
   // `from=map`: opened full screen from the map's pop-up, so it opens with
@@ -72,12 +77,16 @@ export default function GymPage() {
   const { width } = useWindowDimensions();
   const [googleOpen, setGoogleOpen] = useState(false);
   const shrink = useRef<ViewInstance>(null);
+  // Its name moves up into the bar once the one on the page has scrolled away.
+  const [named, setNamed] = useState(false);
 
   const asOf = useMemo(() => new Date(), [filters, data.records]);
   const result = useMemo(() => resultFor(filters, data.records, id, asOf, data.ratings), [id, filters, data.records, asOf, data.ratings]);
   usePageTitle(result?.record.location.name ?? 'Gym');
 
   const place = useGooglePlace(result?.record);
+  // Chosen once, on any of Google's parts: open here without asking again.
+  const alwaysGoogle = useAlwaysShowGoogle();
   const googlePhotos = Boolean(place && place.photos.length > 0);
 
   useEffect(() => {
@@ -119,38 +128,112 @@ export default function GymPage() {
   const page = useMemo(() => {
     if (!result) return null;
     const location = result.record.location;
-    const subtitle = [location.address.suburb, result.distanceKm !== null ? gymDistanceLine(result.distanceKm, location.address.countryCode, placeName) : null]
+    const subtitle = [TRAINING[location.trainingTypes[0] ?? 'full_gym'] ?? 'Gym', location.address.suburb, result.distanceKm !== null ? gymDistanceLine(result.distanceKm, location.address.countryCode, placeName) : null]
       .filter(Boolean)
       .join(' · ');
 
-    // Street View or Google's photos, behind their gate: under members' photos, or in their place
-    // where there's no server to have any (the limited website, lib/limited.ts).
-    // Nothing from Google loads until asked (see lib/googleConsent.ts).
-    const googleFallback = (
-      <GoogleGate what={googlePhotos ? 'Photos' : 'Street View'}>
+    // Street View or Google's photos, as a row of the place's details. Nothing from Google loads until it's opened,
+    // and it says first who it comes from (see lib/googleConsent.ts).
+    const fromGoogle = location.isDemoData ? null : (
+      // Drawn afresh once the setting has been read, a moment after the page.
+      <Fold key={String(alwaysGoogle)} icon="eye" title={googlePhotos ? 'Photos on Google' : 'Street View'} summary="From Google, which sees your IP address" initiallyOpen={alwaysGoogle}>
         {googlePhotos ? (
-          <GooglePhotos photos={place!.photos} width={cardWidth - space[4] * 2} />
+          <GooglePhotos photos={place!.photos} width={cardWidth - space[4] * 4} />
         ) : (
-          <View style={styles.streetView}>
-            <GoogleEmbed
-              url={googleStreetViewEmbedUrl(result.record)}
-              height={220}
-              what="Street View"
-              caption={
-                <Txt variant="caption" color={color.labelSecondary}>
-                  Google Street View near the gym. It may not show the entrance.
-                </Txt>
-              }
-            />
-          </View>
+          <GoogleEmbed
+            url={googleStreetViewEmbedUrl(result.record)}
+            height={220}
+            what="Street View"
+            caption={
+              <Txt variant="caption" color={color.labelSecondary}>
+                Google Street View near the gym. It may not show the entrance.
+              </Txt>
+            }
+          />
         )}
-      </GoogleGate>
+      </Fold>
+    );
+    const onMap = (
+      <LinkRow
+        icon="map"
+        title="Show on the map"
+        onPress={() => {
+          requestExplore({ gymId: location.id });
+          router.navigate('/explore');
+        }}
+      />
+    );
+
+    const card = (
+      <PlaceCard
+        result={result}
+        visitMinute={visitMinuteOfDay}
+        visitDate={visitDate}
+        saveAndShareElsewhere
+        onOpenGoogle={() => setGoogleOpen(true)}
+        onOpenWorkout={() => router.push({ pathname: '/workout/[id]', params: { id: location.id } })}
+        asOf={asOf}
+        reviewsKnown={ratingsRead}
+        photos={LIMITED ? null : <PhotoHero width={cardWidth} />}
+        place={
+          <>
+            {onMap}
+            {!LIMITED && <PhotoRow width={cardWidth} />}
+            {fromGoogle}
+          </>
+        }
+        memberKit={LIMITED ? null : (
+          <MemberKit
+            gymId={location.id}
+            isDemo={location.isDemoData}
+            account={who}
+            inSheet={false}
+            onSignIn={() => router.push('/sign-in')}
+          />
+        )}
+        classes={
+          result.record.classes && result.record.classes.classes.length > 0
+            ? {
+                node: <ClassTimetable timetable={result.record.classes} today={new Date().getDay()} />,
+                summary: `${result.record.classes.classes.length} a week, from the gym`,
+              }
+            : null
+        }
+        workoutFit={LIMITED || location.isDemoData ? null : <WorkoutFit record={result.record} account={who} onSignIn={() => router.push('/sign-in')} />}
+        statusWarning={LIMITED ? null : <StatusWarning gymId={location.id} isDemo={location.isDemoData} token={who.state === 'signed_in' ? who.token : null} />}
+        memberStatus={LIMITED ? null : <MemberStatus gymId={location.id} isDemo={location.isDemoData} account={who} onSignIn={() => router.push('/sign-in')} />}
+        memberAccess={LIMITED ? null : (
+          <MemberAccess gymId={location.id} isDemo={location.isDemoData} account={who} onSignIn={() => router.push('/sign-in')} />
+        )}
+        memberPrices={LIMITED ? null : (
+          <MemberPrices
+            gymId={location.id}
+            isDemo={location.isDemoData}
+            country={location.address.countryCode}
+            account={who}
+            inSheet={false}
+            onSignIn={() => router.push('/sign-in')}
+          />
+        )}
+        reviews={LIMITED ? (
+          <View style={styles.limitedReviews}>
+            <FullVersionNote what="GymGO’s own reviews" />
+            {!location.isDemoData && <Elsewhere record={result.record} live />}
+          </View>
+        ) : <ReviewsSection gymId={location.id} record={result.record} account={who} inSheet={false} onSignIn={() => router.push('/sign-in')} />}
+        notes={LIMITED ? null : location.isDemoData ? null : <GymNotes gymId={location.id} isPro={isPro} inSheet={false} onPro={() => openPro('notes')} />}
+        collect={location.isDemoData ? null : <CollectCard record={result.record} onOpenCollection={() => router.push('/collection')} />}
+        dayPass={LIMITED ? null : location.isDemoData ? null : <DayPass gymId={location.id} timezone={location.timezone} account={who} onSignIn={() => router.push('/sign-in')} />}
+        busy={LIMITED || location.isDemoData ? null : <MemberBusy location={location} account={who} onSignIn={() => router.push('/sign-in')} />}
+        owner={LIMITED || location.isDemoData ? null : <GymOwner record={result.record} account={who} onSignIn={() => router.push('/sign-in')} />}
+      />
     );
 
     return (
       <PageScroll
         style={styles.page}
         contentContainerStyle={styles.content}
+        onScroll={(event) => setNamed(event.nativeEvent.contentOffset.y > NAME_GONE)}
       >
         <Animated.View entering={fromMap ? (slides() ? undefined : EXPAND_IN) : arrival} style={[styles.column, { width: cardWidth }]}>
           <View style={styles.title}>
@@ -162,92 +245,15 @@ export default function GymPage() {
               {subtitle}
             </Txt>
           </View>
-          <PlaceCard
-            result={result}
-            visitMinute={visitMinuteOfDay}
-            visitDate={visitDate}
-            saveAndShareElsewhere
-            onOpenGoogle={() => setGoogleOpen(true)}
-            onOpenWorkout={() => router.push({ pathname: '/workout/[id]', params: { id: location.id } })}
-            asOf={asOf}
-            reviewsKnown={ratingsRead}
-            photos={
-              LIMITED ? (
-                googleFallback
-              ) : (
-                <PhotoHero
-                  gymId={location.id}
-                  isDemo={location.isDemoData}
-                  website={location.website}
-                  account={who}
-                  onSignIn={() => router.push('/sign-in')}
-                  width={cardWidth}
-                  fallback={googleFallback}
-                />
-              )
-            }
-            memberKit={LIMITED ? null : (
-              <MemberKit
-                gymId={location.id}
-                isDemo={location.isDemoData}
-                account={who}
-                inSheet={false}
-                onSignIn={() => router.push('/sign-in')}
-              />
-            )}
-            classes={
-              result.record.classes && result.record.classes.classes.length > 0
-                ? {
-                    node: <ClassTimetable timetable={result.record.classes} today={new Date().getDay()} />,
-                    summary: `${result.record.classes.classes.length} a week, from the gym`,
-                  }
-                : null
-            }
-            workoutFit={LIMITED || location.isDemoData ? null : <WorkoutFit record={result.record} account={who} onSignIn={() => router.push('/sign-in')} />}
-            statusWarning={LIMITED ? null : <StatusWarning gymId={location.id} isDemo={location.isDemoData} token={who.state === 'signed_in' ? who.token : null} />}
-            memberStatus={LIMITED ? null : <MemberStatus gymId={location.id} isDemo={location.isDemoData} account={who} onSignIn={() => router.push('/sign-in')} />}
-            memberAccess={LIMITED ? null : (
-              <MemberAccess gymId={location.id} isDemo={location.isDemoData} account={who} onSignIn={() => router.push('/sign-in')} />
-            )}
-            memberPrices={LIMITED ? null : (
-              <MemberPrices
-                gymId={location.id}
-                isDemo={location.isDemoData}
-                country={location.address.countryCode}
-                account={who}
-                inSheet={false}
-                onSignIn={() => router.push('/sign-in')}
-              />
-            )}
-            reviews={LIMITED ? (
-              <View style={styles.limitedReviews}>
-                <FullVersionNote what="GymGO’s own reviews" />
-                {!location.isDemoData && <Elsewhere record={result.record} live />}
-              </View>
-            ) : <ReviewsSection gymId={location.id} record={result.record} account={who} inSheet={false} onSignIn={() => router.push('/sign-in')} />}
-            notes={LIMITED ? null : location.isDemoData ? null : <GymNotes gymId={location.id} isPro={isPro} inSheet={false} onPro={() => openPro('notes')} />}
-            collect={location.isDemoData ? null : <CollectCard record={result.record} onOpenCollection={() => router.push('/collection')} />}
-            dayPass={LIMITED ? null : location.isDemoData ? null : <DayPass gymId={location.id} timezone={location.timezone} account={who} onSignIn={() => router.push('/sign-in')} />}
-            busy={LIMITED ? null : <MemberBusy location={location} account={who} onSignIn={() => router.push('/sign-in')} />}
-            owner={LIMITED ? null : <GymOwner record={result.record} account={who} onSignIn={() => router.push('/sign-in')} />}
-          />
+          <GymPhotos gymId={location.id} isDemo={location.isDemoData} website={location.website} account={who} onSignIn={() => router.push('/sign-in')}>
+            {card}
+          </GymPhotos>
           <GoogleSection place={place} photosAbove={googlePhotos} />
-          <View style={styles.mapButton}>
-            <PrimaryButton
-              label="Show on the map"
-              icon="map"
-              tone="quiet"
-              onPress={() => {
-                requestExplore({ gymId: location.id });
-                router.navigate('/explore');
-              }}
-            />
-          </View>
         </Animated.View>
       </PageScroll>
     );
     // The glass level too: a change of it alone draws the page again in place (useGlassRedraw), not afresh.
-  }, [result, fromMap, arrival, cardWidth, visitMinuteOfDay, visitDate, placeName, asOf, ratingsRead, place, googlePhotos, who, isPro, openPro, router, requestExplore, glassNow]);
+  }, [result, fromMap, arrival, cardWidth, visitMinuteOfDay, visitDate, placeName, asOf, ratingsRead, place, googlePhotos, who, isPro, openPro, router, requestExplore, glassNow, alwaysGoogle]);
 
   if (waiting) {
     return (
@@ -286,7 +292,18 @@ export default function GymPage() {
     <>
       <ScreenOptions
         options={{
-          title: '',
+          title: named ? location.name : '',
+          // Beside the back button, cut short before the buttons on the right: centred, a long name ran under them.
+          headerTitleAlign: 'left',
+          ...(Platform.OS === 'web' && named
+            ? {
+                headerTitle: () => (
+                  <Txt variant="headline" numberOfLines={1} aria-hidden style={{ maxWidth: Math.max(72, width - HEADER_TAKEN) }}>
+                    {location.name}
+                  </Txt>
+                ),
+              }
+            : null),
           ...(fromMap
             ? {
                 headerLeft: () => (
@@ -425,9 +442,7 @@ const styles = themed(() => StyleSheet.create({
   column: { maxWidth: '100%' },
   title: { gap: 2, paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[3] },
   monogram: { width: 52, height: 52, borderRadius: radius.lg, borderCurve: 'continuous', marginBottom: space[2] },
-  streetView: { gap: space[1] },
   limitedReviews: { gap: space[2] },
-  mapButton: { paddingHorizontal: space[4] },
   // The last icon's own padding (4) plus this puts its edge where the back arrow's is on the left.
   // Each button 44 points square (Apple's default target; hitSlop doesn't reach a browser), side by side, so the icons sit as far apart as before.
   headerButtons: { flexDirection: 'row', alignItems: 'center', paddingRight: Math.max(0, HEADER_EDGE - 12) },

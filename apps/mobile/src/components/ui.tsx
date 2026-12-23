@@ -416,6 +416,37 @@ export function InfoRow({ icon, title, lines, accessibilityLabel }: { icon: Icon
   );
 }
 
+/** A row that goes somewhere, in the same card as the folds. */
+export function LinkRow({ icon, title, detail, accessibilityLabel, onPress }: { icon: IconName; title: string; detail?: string; accessibilityLabel?: string; onPress: () => void }) {
+  return (
+    <View>
+      <GroupLine />
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [styles.foldHead, pressed && { opacity: 0.7 }]}
+      >
+        <View style={styles.foldIcon}>
+          <Icon name={icon} size={20} color={color.brand} />
+        </View>
+        <View style={styles.foldText}>
+          <Txt variant="headline">{title}</Txt>
+          {detail ? (
+            <Txt variant="footnote" color={color.labelSecondary}>
+              {detail}
+            </Txt>
+          ) : null}
+        </View>
+        <Icon name="chevron" size={14} color={color.labelTertiary} />
+      </Pressable>
+    </View>
+  );
+}
+
 /**
  * A section that starts folded: an emoji, a title and a one-line summary.
  * Tap to open. Keeps a gym's card short until you want the detail.
@@ -695,6 +726,18 @@ export function RoundToggle({ icon, on, label, onPress }: { icon: IconName; on?:
   );
 }
 
+/** What an action button is made of: the system's glass on a phone, a plate in a browser. */
+function ActionFace({ primary, wide, children }: { primary: boolean; wide: boolean; children: ReactNode }) {
+  if (Platform.OS !== 'web') {
+    return (
+      <Glass style={[styles.action, wide && styles.actionWide]} tint={primary ? color.brandFill : undefined} interactive>
+        {children}
+      </Glass>
+    );
+  }
+  return <View style={[styles.action, wide && styles.actionWide, styles.actionPlate, primary && styles.actionPlatePrimary]}>{children}</View>;
+}
+
 /**
  * The Maps action button: icon over a short label, equal widths in a row, in
  * glass. `primary` is tinted glass in the brand colour, the way iOS 26 marks
@@ -708,7 +751,10 @@ export function ActionButton({
   accessibilityLabel,
   on = false,
   unavailable = false,
+  wide = false,
 }: {
+  /** Its symbol beside its word rather than over it, where there are few enough to a row. */
+  wide?: boolean;
   icon: IconName;
   label: string;
   onPress: () => void;
@@ -730,8 +776,8 @@ export function ActionButton({
   const swap = useBlurSwap(label);
   return (
     <Animated.View style={[styles.actionWrap, press.style]}>
-      <Glass style={styles.action} tint={primary ? color.brandFill : undefined} interactive>
-        {primary && <BrandFill round={radius.lg} />}
+      <ActionFace primary={primary} wide={wide}>
+        {primary && <BrandFill round={wide ? radius.button : radius.lg} />}
         <Pressable
           onPress={() => {
             haptic.tap();
@@ -741,19 +787,19 @@ export function ActionButton({
           onPressOut={press.onPressOut}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
-          style={styles.actionHit}
+          style={[styles.actionHit, wide && styles.actionHitWide]}
         >
           <Animated.View style={pop}>
-            <Icon name={icon} size={19} color={ink} />
+            <Icon name={icon} size={wide ? 17 : 19} color={ink} />
           </Animated.View>
           {/* Its words crossing over softly when they change (Save to Saved). */}
           <View ref={swap}>
-            <Txt variant="caption" color={ink} style={styles.actionLabel}>
+            <Txt variant={wide ? 'subhead' : 'caption'} color={ink} trim={wide} style={wide ? face('semibold') : styles.actionLabel}>
               {label}
             </Txt>
           </View>
         </Pressable>
-      </Glass>
+      </ActionFace>
     </Animated.View>
   );
 }
@@ -1005,6 +1051,11 @@ const styles = themed(() => StyleSheet.create({
 
   actionWrap: { flex: 1 },
   action: { minHeight: 58, borderRadius: radius.lg },
+  actionWide: { minHeight: 48, borderRadius: radius.button },
+  // In a browser: a plate on the page or the sheet, as the cards round it are. Glass there cast a shadow made for a map, a grey smudge on a page.
+  actionPlate: { backgroundColor: color.cardGlass, ...shadow.plate },
+  actionPlatePrimary: { backgroundColor: color.brandFill, ...accentShadow() },
+  actionHitWide: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', gap: 7, paddingHorizontal: space[2], borderRadius: radius.button },
   // Rounded like its glass, so the keyboard's focus ring follows the shape.
   actionHit: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 6, borderRadius: radius.lg },
   actionLabel: face('medium'),

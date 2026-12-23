@@ -9,7 +9,7 @@ import { Pressable, Pressy } from './motion';
 import { setAlwaysShowGoogle, useAlwaysShowGoogle } from '@/lib/googleConsent';
 import { focusFromCode, focusKeyWhenDrawn } from '@/lib/focusNext';
 import { haptic } from '@/lib/haptics';
-import { color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Txt } from './ui';
 
@@ -75,7 +75,8 @@ export function GoogleGate({ what, action = `Show ${what}`, children }: { what: 
 
 const styles = themed(() =>
   StyleSheet.create({
-    card: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
+    // A quiet block inside a card, not a card of its own.
+    card: { gap: space[3], padding: space[4], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.fill },
     head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
     glyph: { width: 24, height: 36, alignItems: 'center', justifyContent: 'center' },
     flex: { flex: 1, gap: 2 },

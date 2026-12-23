@@ -1,6 +1,8 @@
 /**
- * A gym's place card: photos, one row of actions, one clear answer, three
- * quick facts, then the detail folded away until you want it.
+ * A gym's place card, in the order you'd ask: photos if there are any, a
+ * row of actions, can I get in and when, what it costs and what it's like in
+ * three facts, joining, and then the detail under a few plain headings,
+ * folded away until you want it.
  *
  * Everything the card says comes from the same evaluation that coloured the
  * pin and placed the row, so the three can never disagree.
@@ -8,7 +10,7 @@
 
 import { startTransition, useEffect, useOptimistic, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import {
   EQUIPMENT_TYPES,
   amenityLabel,
@@ -34,13 +36,15 @@ import { StateGlyphRow } from './StateGlyphRow';
 import { useApp } from '@/lib/app-state';
 import { LogoBadge, LogoCredit, useGymMark } from './BrandLogo';
 import { GLASS_FADE, Glass } from './Glass';
-import { FADE_IN, FADE_OUT, Pressable, Pressy } from './motion';
-import { ActionButton, CloseButton, Fold, FoldGroup, GroupLine, InfoRow, RoundToggle, TIER_COLOUR, Txt, LiveLine } from './ui';
+import { FADE_IN, FADE_OUT, Pressable, SETTLE } from './motion';
+import { HoursToday } from './HoursToday';
+import { ActionButton, CloseButton, Fold, FoldGroup, InfoRow, LinkRow, RoundToggle, TIER_COLOUR, Txt, LiveLine } from './ui';
 import { AskGymPal } from './AskGymPal';
-import { JoinGym, MembershipBanner } from './JoinGym';
+import { JoinGym, Membership } from './JoinGym';
 import { LIMITED } from '@/lib/limited';
 
-const TRAINING: Record<string, string> = {
+/** What kind of gym it is, before its suburb. */
+export const TRAINING: Record<string, string> = {
   full_gym: 'Gym',
   strength_focused: 'Strength gym',
   functional: 'Functional',
@@ -137,6 +141,7 @@ export function PlaceCard({
   asOf,
   reviewsKnown,
   photos,
+  place,
   memberKit,
   workoutFit,
   classes,
@@ -185,6 +190,8 @@ export function PlaceCard({
   reviewsKnown: boolean;
   /** Members' photos across the top, which need the account and the server. */
   photos: React.ReactNode;
+  /** More rows on the place itself, under its address: Street View, the way to add a first photo. */
+  place?: React.ReactNode;
   /** What members say the gym has, likewise. */
   memberKit: React.ReactNode;
   /** "Can I do this workout here?": a saved workout checked against what's known to be here (components/WorkoutFit.tsx). */
@@ -213,6 +220,12 @@ export function PlaceCard({
   dayPass?: React.ReactNode;
 }) {
   const [notice, setNotice] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const askTurn = useSharedValue(0);
+  useEffect(() => {
+    askTurn.value = withSpring(asking ? 90 : 0, SETTLE);
+  }, [asking, askTurn]);
+  const askChevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${askTurn.value}deg` }] }));
   // Staged (Explore), the folded detail (some 400 of the card's 900 parts)
   // comes a frame after the rest, as a transition: drawn all at once, the
   // whole card landed on the frame a gym was picked in, as the map set off
@@ -270,6 +283,7 @@ export function PlaceCard({
       <Animated.View style={styles.actions}>
         <ActionButton
           icon="directions"
+          wide={saveAndShareElsewhere}
           label="Go"
           // "Go" fits the button at any text size, as in Maps; said in full to a screen reader.
           accessibilityLabel={`Go: directions to ${location.name}`}
@@ -278,6 +292,7 @@ export function PlaceCard({
         />
         <ActionButton
           icon="call"
+          wide={saveAndShareElsewhere}
           label="Call"
           unavailable={!location.isDemoData && !location.phone}
           accessibilityLabel={!location.isDemoData && !location.phone ? 'Call: no phone number on record' : undefined}
@@ -285,6 +300,7 @@ export function PlaceCard({
         />
         <ActionButton
           icon="website"
+          wide={saveAndShareElsewhere}
           label="Website"
           unavailable={!location.isDemoData && !location.website}
           accessibilityLabel={!location.isDemoData && !location.website ? 'Website: none on record' : undefined}
@@ -321,11 +337,8 @@ export function PlaceCard({
 
       {statusWarning}
 
-      {/* What joining costs, centred near the top ------------------------ */}
-      <MembershipBanner record={record} />
-
       {/* The one answer ------------------------------------------------- */}
-      <Animated.View style={[styles.verdict, { backgroundColor: tone.tint }]}>
+      <View style={[styles.verdict, { backgroundColor: tone.tint }]}>
         <View style={styles.verdictHead}>
           <View style={[styles.verdictIcon, { backgroundColor: tone.fill }]}>
             <Icon name={tone.icon} size={22} color={color.onBrand} />
@@ -351,65 +364,66 @@ export function PlaceCard({
             ))}
           </View>
         )}
-      </Animated.View>
-
-      {/* What to ask ---------------------------------------------------- */}
-      {questions.length > 0 && (
-        <Animated.View style={styles.ask}>
-          <View style={styles.askHead}>
-            <Txt variant="headline" style={styles.flex}>
-              When you call, ask
-            </Txt>
-            {location.phone ? (
-              <Pressable
-                onPress={() => {
-                  haptic.tap();
-                  call();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Call ${location.name}`}
-                hitSlop={8}
-                style={({ pressed }) => [styles.askCall, pressed && { opacity: 0.7 }]}
-              >
-                <Icon name="call" size={14} color={color.brandOnTint} />
-                <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
-                  Call
-                </Txt>
-              </Pressable>
-            ) : null}
-          </View>
-          {questions.map((question, index) => (
-            <View key={question} style={styles.askRow}>
-              <View style={styles.askNumber}>
-                <Txt variant="caption" color={color.brandOnTint} style={face('bold')}>
-                  {index + 1}
-                </Txt>
-              </View>
-              <Txt variant="subhead" style={styles.flex}>
-                {question}
+        {questions.length > 0 && (
+          <>
+            <Pressable
+              onPress={() => {
+                haptic.select();
+                setAsking(!asking);
+              }}
+              accessibilityRole="button"
+              aria-expanded={asking}
+              style={({ pressed }) => [styles.askButton, pressed && { opacity: 0.7 }]}
+            >
+              <Txt variant="subhead" style={[styles.flex, face('semibold')]}>
+                What to ask when you call
               </Txt>
-            </View>
-          ))}
-          <AskGymPal
-            flat
-            title="Ask GymPal to help with the call"
-            detail="What to ask and what the answers mean"
-            request={{
-              question: `Help me call ${location.name}. How should I ask these, and what should I listen for?`,
-              about: `calling ${location.name}`,
-              // Only the questions: what GymGO hasn't confirmed, so nothing about the gym is passed on as fact.
-              context: `The gym: ${location.name}. GymGO hasn’t confirmed these for a visit at ${timeLabel(visitMinute)}, so they’re questions for the gym (unknown, not no):\n${questions.map((question, index) => `${index + 1}. ${question}`).join('\n')}`,
-            }}
-          />
-        </Animated.View>
-      )}
+              <Animated.View style={askChevron}>
+                <Icon name="chevron" size={14} color={color.label} />
+              </Animated.View>
+            </Pressable>
+            {asking && (
+              <Animated.View style={styles.ask} entering={FADE_IN}>
+                {questions.map((question, index) => (
+                  <View key={question} style={styles.askRow}>
+                    <Txt variant="subhead" style={[styles.askNumber, face('semibold')]}>{`${index + 1}.`}</Txt>
+                    <Txt variant="subhead" style={styles.flex}>
+                      {question}
+                    </Txt>
+                  </View>
+                ))}
+                <AskGymPal
+                  flat
+                  title="Ask GymPal to help with the call"
+                  detail="What to ask and what the answers mean"
+                  request={{
+                    question: `Help me call ${location.name}. How should I ask these, and what should I listen for?`,
+                    about: `calling ${location.name}`,
+                    // Only the questions: what GymGO hasn't confirmed, so nothing about the gym is passed on as fact.
+                    context: `The gym: ${location.name}. GymGO hasn’t confirmed these for a visit at ${timeLabel(visitMinute)}, so they’re questions for the gym (unknown, not no):\n${questions.map((question, index) => `${index + 1}. ${question}`).join('\n')}`,
+                  }}
+                />
+              </Animated.View>
+            )}
+          </>
+        )}
+      </View>
 
-      {collect}
-      {dayPass}
-      {busy}
+      <HoursToday
+        visitor={result.access.visitorSchedule}
+        staffed={result.access.staffedSchedule}
+        member={result.access.memberSchedule}
+        date={visitDate}
+        minute={visitMinute}
+        timezone={location.timezone}
+        source={hoursSources(result.access).map((provenance) => (
+          <Evidence key={provenance.sources[0]?.evidenceRef ?? provenance.status} provenance={provenance} />
+        ))}
+      />
 
-      {/* At a glance ---------------------------------------------------- */}
-      <Animated.View style={styles.facts}>
+      {/* At a glance: not for a gym with none of the three known, where it was a card of "unknown"s the rows below say anyway. */}
+      {(price.headline !== '—' || result.rating.average !== null || kit.length > 0) && (
+      <View style={styles.facts}>
         {/* What isn't known says so in words, rather than a bare dash or question mark. */}
         {price.headline === '—' ? (
           // "visit price": a gym can publish its memberships (shown above) and still not what one visit costs.
@@ -417,6 +431,7 @@ export function PlaceCard({
         ) : (
           <Fact icon="money" value={price.headline} caption={price.caption} tint={price.confirmed ? color.label : color.maybeInk} />
         )}
+        <View style={styles.factRule} />
         {result.rating.average === null ? (
           // Not "New": a gym nobody has reviewed here yet may have stood for decades. And not "None yet" where the
           // reviews haven't been read (the limited version has none to read): unknown, as a price no one's found is.
@@ -429,71 +444,23 @@ export function PlaceCard({
             tint={color.label}
           />
         )}
+        <View style={styles.factRule} />
         {kit.length ? (
           <Fact icon="gym" value={String(kit.length)} caption="equipment types" tint={color.label} />
         ) : (
           <Fact icon="gym" value="Unlisted" caption="kit" tint={color.maybeInk} unknown />
         )}
-      </Animated.View>
-
-      {/* The two ways onward, as one card. */}
-      <FoldGroup>
-      {!location.isDemoData && (
-        <>
-        <GroupLine />
-        <Pressy
-          onPress={() => {
-            haptic.select();
-            onOpenGoogle();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="See this gym on Google Maps"
-          style={({ pressed }) => [styles.google, pressed && { opacity: 0.75 }]}
-        >
-          <View style={styles.rowIcon}>
-            <Icon name="google" size={18} color={color.onBrand} />
-          </View>
-          <View style={styles.flex}>
-            <Txt variant="headline">See it on Google</Txt>
-            <Txt variant="footnote" color={color.labelSecondary}>
-              Ratings, reviews and photos on Google
-            </Txt>
-          </View>
-          <Icon name="chevron" size={14} color={color.labelTertiary} />
-        </Pressy>
-        </>
+      </View>
       )}
 
-      <GroupLine />
-      <Pressy
-        onPress={() => {
-          haptic.select();
-          onOpenWorkout();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel="Build a workout for this gym’s equipment"
-        style={({ pressed }) => [styles.google, pressed && { opacity: 0.75 }]}
-      >
-        <View style={styles.rowIcon}>
-          <Icon name="workout" size={18} color={color.onBrand} />
-        </View>
-        <View style={styles.flex}>
-          <Txt variant="headline">Build a workout here</Txt>
-          <Txt variant="footnote" color={color.labelSecondary}>
-            Choose muscles and get a workout for this gym
-          </Txt>
-        </View>
-        <Icon name="chevron" size={14} color={color.labelTertiary} />
-      </Pressy>
-      </FoldGroup>
+      {dayPass}
 
+      <Membership record={record} />
 
-      {/* The detail, folded away (a frame later: see `detail`) ------------- */}
+      {/* The detail, under a few plain headings (a frame later: see `detail`) */}
       {detail && (
       <Animated.View style={styles.folds}>
-        {/* The gym itself: where, what it costs, getting in, what it has. */}
-        <FoldGroup>
-        {address.length > 0 && <InfoRow icon="pin" title="Address" lines={address} />}
+        <Section title="Visiting">
         <Fold icon="money" title="Prices" summary={price.headline === '—' ? 'Not published' : price.headline === 'Ask' ? 'Ask for the total' : `${price.headline} · ${price.caption}`}>
           {offers
             .filter((assessment) => !isMultiVisitProduct(assessment.offer) && assessment.offer.productType !== 'membership')
@@ -559,7 +526,6 @@ export function PlaceCard({
         </Fold>
 
         <JoinGym record={record} />
-
         <Fold icon="door" title="Getting in" summary={guestHours ? `Guests ${guestHours}` : 'Guest hours not published'}>
           <Hours label="Guests" schedule={result.access.visitorSchedule} highlight />
           <Hours label="Front desk" schedule={result.access.staffedSchedule} />
@@ -583,6 +549,10 @@ export function PlaceCard({
           {memberAccess}
         </Fold>
 
+        </Section>
+
+        <Section title="Training here">
+          <LinkRow icon="workout" title="Build a workout here" detail="Pick muscles, get a plan for this gym" accessibilityLabel="Build a workout for this gym’s equipment" onPress={onOpenWorkout} />
         <Fold
           icon="gym"
           title="Equipment"
@@ -591,7 +561,7 @@ export function PlaceCard({
               ? kit.slice(0, 3).map((item) => equipmentLabel(item.equipmentTypeId)).join(', ') + (kit.length > 3 ? '…' : '')
               : LIMITED
                 ? 'Not published by the gym'
-                : 'Not published by the gym · see what members say'
+                : 'Not published · see what members say'
           }
           initiallyOpen={result.equipment.matches.length > 0}
         >
@@ -641,11 +611,38 @@ export function PlaceCard({
         ) : null}
 
         {workoutFit ? (
-          <Fold icon="workout" title="Can I do my workout here?" summary="Check your saved workouts against this gym’s equipment">
+          <Fold icon="workout" title="Can I do my workout here?" summary="Checks your saved workouts">
             {workoutFit}
           </Fold>
         ) : null}
 
+        </Section>
+
+        {(collect || busy) && (
+          <Section title="When you’re there">
+            {collect}
+            {busy}
+          </Section>
+        )}
+
+        {/* What people say of it, here and elsewhere, and what you keep on it. */}
+        <Section title="Reviews and notes">
+        <Fold
+          icon="star"
+          title="Reviews"
+          summary={result.rating.count ? `${ratingShort(result.rating.average)} from ${result.rating.count}` : LIMITED ? 'On Google and Apple Maps' : reviewsKnown ? 'None yet' : 'Unknown'}
+          spokenSummary={result.rating.count && result.rating.average !== null ? `${result.rating.average.toFixed(1)} out of 5, from ${result.rating.count} review${result.rating.count === 1 ? '' : 's'}` : undefined}
+        >
+          {reviews}
+        </Fold>
+
+        {!location.isDemoData && <LinkRow icon="google" title="See it on Google" detail="Ratings, reviews and photos on Google" accessibilityLabel="See this gym on Google Maps" onPress={onOpenGoogle} />}
+        {notes}
+        </Section>
+
+        <Section title="The place">
+          {address.length > 0 && <InfoRow icon="pin" title="Address" lines={address} />}
+          {place}
         {(record.amenities.length > 0 || (location.activities?.length ?? 0) > 0 || location.email) && (
           <Fold icon="facilities" title="Facilities & more" summary={facilitiesSummary(record)}>
             {record.amenities.length > 0 && (
@@ -691,30 +688,19 @@ export function PlaceCard({
             <Evidence provenance={record.amenities[0]?.provenance ?? location.provenance} />
           </Fold>
         )}
-        </FoldGroup>
+        </Section>
 
-        {/* What people say and keep, who runs it, and where all this comes from. */}
-        <FoldGroup>
-        <Fold
-          icon="star"
-          title="Reviews"
-          summary={result.rating.count ? `${ratingShort(result.rating.average)} from ${result.rating.count}` : LIMITED ? 'On Google and Apple Maps' : reviewsKnown ? 'None yet' : 'Unknown'}
-          spokenSummary={result.rating.count && result.rating.average !== null ? `${result.rating.average.toFixed(1)} out of 5, from ${result.rating.count} review${result.rating.count === 1 ? '' : 's'}` : undefined}
-        >
-          {reviews}
-        </Fold>
-
-        {notes}
-
-        {owner}
-
+        {(owner || sources.length > 0) && (
+        <Section title="About this page">
         {sources.length > 0 && (
           <Fold icon="book" title="Where this comes from" summary={`${sources.length} source${sources.length === 1 ? '' : 's'}, all linked`}>
             <Sources sources={sources} />
             {memberStatus}
           </Fold>
         )}
-        </FoldGroup>
+        {owner}
+        </Section>
+        )}
       </Animated.View>
       )}
 
@@ -728,6 +714,24 @@ export function PlaceCard({
           Demo listing. This gym, its prices and hours are made up for testing.
         </Txt>
       )}
+    </View>
+  );
+}
+
+/** Where the day's hours were read, each page once. */
+function hoursSources({ visitorSchedule, staffedSchedule, memberSchedule }: GymSearchResult['access']): Provenance[] {
+  const known = [visitorSchedule, staffedSchedule, memberSchedule].flatMap((schedule) => (schedule && schedule.provenance.status !== 'unknown' ? [schedule.provenance] : []));
+  return [...new Map(known.map((provenance) => [provenance.sources[0]?.evidenceRef ?? provenance.status, provenance])).values()];
+}
+
+/** A heading over a card of rows. */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.sectionName}>
+        {title}
+      </Txt>
+      <FoldGroup>{children}</FoldGroup>
     </View>
   );
 }
@@ -929,45 +933,27 @@ const styles = themed(() => StyleSheet.create({
   verdictHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   verdictIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   reasons: { gap: space[2] },
-  // Laid on the sheet's glass like the facts above it (and on a gym's page, the same).
-  // In a solid look, where it's the card colour, the look's own edge (outline, bevel, glow) marks it out.
-  ask: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.cardGlass, ...(currentLook().solid ? shadow.card : null) },
-  askHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginBottom: 2 },
-  askCall: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
-  askRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
-  askNumber: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: color.brandTint, marginTop: 1 },
+  // What to ask, opening under the answer it's for.
+  askButton: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44, marginBottom: -space[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
+  ask: { gap: space[2] },
+  askRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  askNumber: { width: 20 },
   reason: { flexDirection: 'row', gap: space[2], alignItems: 'flex-start' },
   bullet: { width: 5, height: 5, borderRadius: 3, marginTop: 7 },
 
-  facts: { flexDirection: 'row', gap: space[2] },
-  fact: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 1,
-    paddingVertical: space[3],
-    paddingHorizontal: space[1],
-    borderRadius: radius.lg + 4,
-    borderCurve: 'continuous',
-    backgroundColor: color.cardGlass,
-    ...shadow.plate,
-  },
+  // One card in three parts, as Profile's and Progress's figures are.
+  facts: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.cardGlass, ...shadow.plate },
+  factRule: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', marginVertical: space[2], backgroundColor: color.separator },
+  fact: { flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: space[1] },
   factIcon: { height: 24, marginBottom: 3, alignItems: 'center', justifyContent: 'center' },
   // A word as tall as a figure's line, at any text size, so the three captions line up.
   factWord: { lineHeight: type.figure.lineHeight },
   factCaption: { textAlign: 'center' },
 
-  // A row of the links' card (a FoldGroup).
-  google: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-  },
   mailRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  rowIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: color.brandFill, alignItems: 'center', justifyContent: 'center' },
-
-  folds: { gap: space[3], marginTop: space[1] },
+  folds: { gap: space[5], marginTop: space[2] },
+  section: { gap: space[2] },
+  sectionName: { marginLeft: space[4] },
 
   offer: { gap: 4 },
   offerHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },

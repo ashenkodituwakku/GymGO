@@ -6,15 +6,15 @@
  * moderator, and credited to them. Then the photos the gym's own website
  * shares, up to four (fetched by the GymGO server, only from a site that is
  * that gym's alone, so never another branch's, and never a chain's stock
- * picture), each credited to the site. Failing both, the page can pass a labelled fallback (Google's own
- * photos of the place, or Street View outside it); otherwise the card says
- * "No photo supplied" and invites the first one.
+ * picture), each credited to the site. Failing both, nothing is drawn in
+ * their place: a row lower down says "No photo supplied" and invites the
+ * first one (PhotoRow).
  *
  * A demo gym is invented, so there's nothing real to photograph: it shows the
  * illustration drawn for it instead, labelled as one.
  */
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { Pressable } from './motion';
 import { rubberBand } from './rubberBand';
@@ -23,10 +23,11 @@ import { needsSignIn } from '@/lib/apiErrors';
 import { EMPTY } from '@/lib/copy';
 import { ILLUSTRATION_CREDIT, demoPicture } from '@/lib/gymPicture';
 import { haptic } from '@/lib/haptics';
+import { LIMITED } from '@/lib/limited';
 import type { AccountWho } from '@/lib/useAccount';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
-import { PrimaryButton, Txt } from './ui';
+import { GroupLine, PrimaryButton, Txt } from './ui';
 import { pickGymPhoto } from '@/lib/gymPhoto';
 import { siteName } from '@/lib/siteName';
 
@@ -197,28 +198,54 @@ const hostOf = (website: string | null | undefined) => (website ? siteName(websi
 
 type Step = { kind: 'idle' } | { kind: 'confirm'; uri: string; data: string } | { kind: 'sending' } | { kind: 'done'; text: string };
 
-export function PhotoHero({
-  gymId,
-  isDemo,
-  account,
-  onSignIn,
-  width: panelWidth,
-  fallback,
-  website,
-}: {
-  /** The gym's website, to credit its photo to. */
-  website?: string | null;
-  /** Shown instead of "No photo supplied yet" when nobody has shared one (e.g. Street View). */
-  fallback?: ReactNode;
+interface GymPhotosState {
+  slides: Slide[];
+  illustration: ReturnType<typeof demoPicture>;
+  isDemo: boolean;
+  /** The members' photos have been asked for, and answered or not. */
+  asked: boolean;
+  failed: boolean;
+  signInFirst: boolean;
+  token: string | null;
+  signedIn: boolean;
+  waiting: number;
+  step: Step;
+  load: () => void;
+  pick: () => Promise<void>;
+  send: (data: string) => Promise<void>;
+  cancel: () => void;
+}
+const Photos = createContext<GymPhotosState | null>(null);
+
+/**
+ * A gym's photos, read once for the two places on its card that show them:
+ * the gallery across the top (PhotoHero) when there are any, and a row lower
+ * down to add the first (PhotoRow) when there are none, so a gym without
+ * photos opens on its answer and not on an empty frame.
+ */
+export function GymPhotos(props: GymPhotosProps) {
+  // The limited version has no server to have any.
+  return LIMITED ? props.children : <ReadPhotos {...props} />;
+}
+
+interface GymPhotosProps {
   gymId: string;
   isDemo: boolean;
+  /** The gym's website, to credit its photo to. */
+  website?: string | null;
   account: AccountWho;
   onSignIn: () => void;
-  /** The card's width, when it isn't the window's (desktop panels). */
-  width?: number;
-}) {
-  const window = useWindowDimensions();
-  const width = (panelWidth ?? window.width) - space[4] * 2;
+  children: ReactNode;
+}
+
+function ReadPhotos({
+  gymId,
+  isDemo,
+  website,
+  account,
+  onSignIn,
+  children,
+}: GymPhotosProps) {
   const [photos, setPhotos] = useState<GymPhoto[] | null>(null);
   // The server didn't answer: then we don't know whether anyone has shared a
   // photo, so the card mustn't say nobody has.
@@ -307,130 +334,136 @@ export function PhotoHero({
   ];
   const illustration = demoPicture({ id: gymId, isDemoData: isDemo });
 
-  if (step.kind === 'confirm') {
-    return (
-      <View style={styles.confirm}>
-        <Image source={{ uri: step.uri }} style={[styles.preview, { width }]} resizeMode="cover" />
-        <Txt variant="subhead">
-          Did you take this photo? It’ll be shown with your name. We remove location data first.
-        </Txt>
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <PrimaryButton label="Yes, share it" onPress={() => void send(step.data)} />
-          </View>
-          <View style={styles.flex}>
-            <PrimaryButton label="Cancel" tone="quiet" onPress={() => setStep({ kind: 'idle' })} />
-          </View>
+  return (
+    <Photos.Provider value={{ slides, illustration, isDemo, asked: photos !== null, failed, signInFirst, token, signedIn, waiting, step, load, pick, send, cancel: () => setStep({ kind: 'idle' }) }}>
+      {children}
+    </Photos.Provider>
+  );
+}
+
+/** What's become of a photo you're adding: on its way, sent, or waiting for a moderator. */
+function PhotoNews({ of }: { of: GymPhotosState }) {
+  const { step, waiting } = of;
+  if (step.kind === 'sending') return <News>Sending your photo…</News>;
+  if (step.kind === 'done') return <News>{step.text}</News>;
+  if (waiting === 0) return null;
+  return (
+    <Txt variant="footnote" color={color.maybeInk}>
+      {waiting === 1 ? 'Your photo is' : `${waiting} of your photos are`} waiting for a moderator.
+    </Txt>
+  );
+}
+const News = ({ children }: { children: string }) => (
+  <Txt variant="footnote" color={color.labelSecondary}>
+    {children}
+  </Txt>
+);
+
+/** Before a photo is sent: is it yours? */
+function PhotoConfirm({ of, width }: { of: GymPhotosState; width: number }) {
+  if (of.step.kind !== 'confirm') return null;
+  const { uri, data } = of.step;
+  return (
+    <View style={styles.confirm}>
+      <Image source={{ uri }} style={[styles.preview, { width }]} resizeMode="cover" />
+      <Txt variant="subhead">Did you take this photo? It’ll be shown with your name. We remove location data first.</Txt>
+      <View style={styles.row}>
+        <View style={styles.flex}>
+          <PrimaryButton label="Yes, share it" onPress={() => void of.send(data)} />
+        </View>
+        <View style={styles.flex}>
+          <PrimaryButton label="Cancel" tone="quiet" onPress={of.cancel} />
         </View>
       </View>
-    );
-  }
+    </View>
+  );
+}
 
-  // With nothing to show, the "No photo supplied" line carries its own add button.
-  const fallbackShown = list.length === 0 && !sitePhoto && !illustration && Boolean(fallback) && !isDemo && photos !== null;
-  const emptyRow = list.length === 0 && !sitePhoto && !illustration && !fallbackShown;
-  // The small button at the end of a "no photos" line: try the server again, or add the first.
-  const addPill =
-    !isDemo && step.kind !== 'sending' && failed ? (
-      <Pressable
-        onPress={load}
-        accessibilityRole="button"
-        accessibilityLabel="Try again to load the photos"
-        hitSlop={8}
-        style={({ pressed }) => [styles.addPill, pressed && { opacity: 0.7 }]}
-      >
-        <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
-          Try again
-        </Txt>
-      </Pressable>
-    ) : !isDemo && step.kind !== 'sending' && !(signedIn && !token) ? (
-      <Pressable
-        onPress={() => void pick()}
-        accessibilityRole="button"
-        accessibilityLabel={token ? 'Add one: a photo of this gym' : signInFirst ? 'Sign in to see members’ photos of this gym, and add one' : 'Sign in to add a photo of this gym'}
-        hitSlop={8}
-        style={({ pressed }) => [styles.addPill, pressed && { opacity: 0.7 }]}
-      >
-        <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
-          {token ? 'Add one' : signInFirst ? 'Sign in' : 'Sign in to add'}
-        </Txt>
-      </Pressable>
-    ) : null;
+/** The gallery across the top of the card: nothing at all for a gym with no photos. */
+export function PhotoHero({ width: panelWidth }: { /** The card's width, when it isn't the window's (desktop panels). */ width?: number }) {
+  const window = useWindowDimensions();
+  const width = (panelWidth ?? window.width) - space[4] * 2;
+  const of = useContext(Photos);
+  if (!of) return null;
+  const { slides, illustration, isDemo, step, failed, signedIn, token } = of;
+  if (slides.length === 0 && !illustration) return null;
+  if (step.kind === 'confirm') return <PhotoConfirm of={of} width={width} />;
   return (
     <View style={styles.wrap}>
       {slides.length > 0 ? (
         <Gallery slides={slides} width={width} />
-      ) : illustration ? (
-        <View style={{ width }}>
-          <Image source={illustration.source} style={[styles.photo, { width }]} resizeMode="cover" accessibilityLabel={illustration.alt} />
-          <View style={styles.credit}>
-            <Icon name="palette" size={11} color={color.onBrand} />
-            <Txt variant="caption" color={color.onBrand}>
-              {ILLUSTRATION_CREDIT}
-            </Txt>
-          </View>
-        </View>
-      ) : fallbackShown ? (
-        <View style={[styles.fallback, { width }]}>
-          {fallback}
-          <View style={styles.fallbackRow}>
-            <Icon name="photo" size={16} color={color.labelTertiary} />
-            <Txt variant="footnote" color={color.labelSecondary} style={styles.flex}>
-              {signInFirst ? 'Sign in to see members’ photos.' : failed ? 'Couldn’t load member photos.' : 'No member photos yet.'}
-            </Txt>
-            {addPill}
-          </View>
-        </View>
       ) : (
-        // One slim row, so the gym's answer isn't pushed off the card by an empty frame.
-        <View style={[styles.empty, { width }]}>
-          <Icon name="photo" size={20} color={color.labelTertiary} />
-          <View style={styles.flex}>
-            <Txt variant="subhead" style={face('semibold')}>
-              {signInFirst ? 'Members’ photos' : failed ? 'Photos didn’t load' : EMPTY.photos}
-            </Txt>
-            <Txt variant="caption" color={color.labelSecondary}>
-              {isDemo
-                ? 'This is a demo gym, so there are no photos.'
-                : signInFirst
-                  ? 'Sign in to see them, or add one.'
-                  : failed
-                    ? 'Couldn’t connect to GymGO.'
-                    : 'Been here? Add the first photo.'}
-            </Txt>
+        illustration && (
+          <View style={{ width }}>
+            <Image source={illustration.source} style={[styles.photo, { width }]} resizeMode="cover" accessibilityLabel={illustration.alt} />
+            <View style={styles.credit}>
+              <Icon name="palette" size={11} color={color.onBrand} />
+              <Txt variant="caption" color={color.onBrand}>
+                {ILLUSTRATION_CREDIT}
+              </Txt>
+            </View>
           </View>
-          {addPill}
-        </View>
+        )
       )}
-
       {/* Signed in but the server away: no add button, as a photo couldn't be sent anyway. */}
-      {!emptyRow && !fallbackShown && !isDemo && step.kind !== 'sending' && (failed ? (
-        <Pressable onPress={load} accessibilityRole="button" style={({ pressed }) => [styles.add, pressed && { opacity: 0.7 }]}>
+      {!isDemo && step.kind !== 'sending' && (failed ? (
+        <Pressable onPress={of.load} accessibilityRole="button" style={({ pressed }) => [styles.add, pressed && { opacity: 0.7 }]}>
           <Txt variant="subhead" color={color.brand} style={face('semibold')}>
             Try loading photos again
           </Txt>
         </Pressable>
       ) : signedIn && !token ? null : (
-        <Pressable onPress={() => void pick()} accessibilityRole="button" style={({ pressed }) => [styles.add, pressed && { opacity: 0.7 }]}>
+        <Pressable onPress={() => void of.pick()} accessibilityRole="button" style={({ pressed }) => [styles.add, pressed && { opacity: 0.7 }]}>
           <Txt variant="subhead" color={color.brand} style={face('semibold')}>
             {token ? '+ Add a photo' : '+ Sign in to add a photo'}
           </Txt>
         </Pressable>
       ))}
-      {step.kind === 'sending' && (
-        <Txt variant="footnote" color={color.labelSecondary}>
-          Sending your photo…
-        </Txt>
-      )}
-      {step.kind === 'done' && (
-        <Txt variant="footnote" color={color.labelSecondary}>
-          {step.text}
-        </Txt>
-      )}
-      {step.kind !== 'done' && waiting > 0 && (
-        <Txt variant="footnote" color={color.maybeInk}>
-          {waiting === 1 ? 'Your photo is' : `${waiting} of your photos are`} waiting for a moderator.
-        </Txt>
+      <PhotoNews of={of} />
+    </View>
+  );
+}
+
+/** A gym with no photos says so in a row of its card's details, and asks for the first. Nothing when it has some. */
+export function PhotoRow({ width: panelWidth }: { width?: number }) {
+  const window = useWindowDimensions();
+  const width = (panelWidth ?? window.width) - space[4] * 4;
+  const of = useContext(Photos);
+  if (!of || of.slides.length > 0 || of.illustration || !of.asked) return null;
+  const { failed, signInFirst, isDemo, step, token, signedIn } = of;
+  const act = isDemo || step.kind === 'sending' || (!failed && signedIn && !token) ? null : failed ? { label: 'Try again', said: 'Try again to load the photos', go: of.load } : { label: token ? 'Add one' : signInFirst ? 'Sign in' : 'Sign in to add', said: token ? 'Add one: a photo of this gym' : signInFirst ? 'Sign in to see members’ photos of this gym, and add one' : 'Sign in to add a photo of this gym', go: () => void of.pick() };
+  return (
+    <View>
+      <GroupLine />
+      <View style={styles.rowLine}>
+        <View style={styles.rowIcon}>
+          <Icon name="photo" size={20} color={color.brand} />
+        </View>
+        <View style={styles.flex}>
+          <Txt variant="headline">{signInFirst ? 'Members’ photos' : failed ? 'Photos didn’t load' : EMPTY.photos}</Txt>
+          <Txt variant="footnote" color={color.labelSecondary}>
+            {isDemo
+              ? 'This is a demo gym, so there are no photos.'
+              : signInFirst
+                ? 'Sign in to see them, or add one.'
+                : failed
+                  ? 'Couldn’t connect to GymGO.'
+                  : 'Been here? Add the first photo.'}
+          </Txt>
+          <PhotoNews of={of} />
+        </View>
+        {act && step.kind !== 'confirm' && (
+          <Pressable onPress={act.go} accessibilityRole="button" accessibilityLabel={act.said} hitSlop={8} style={({ pressed }) => [styles.addPill, pressed && { opacity: 0.7 }]}>
+            <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
+              {act.label}
+            </Txt>
+          </Pressable>
+        )}
+      </View>
+      {step.kind === 'confirm' && (
+        <View style={styles.rowConfirm}>
+          <PhotoConfirm of={of} width={width} />
+        </View>
       )}
     </View>
   );
@@ -438,8 +471,9 @@ export function PhotoHero({
 
 const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[2], alignItems: 'flex-start' },
-  fallback: { gap: space[3] },
-  fallbackRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[1] },
+  rowLine: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
+  rowIcon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  rowConfirm: { paddingHorizontal: space[4], paddingBottom: space[4] },
   photo: { height: 180, borderRadius: radius.xl, borderCurve: 'continuous' },
   credit: {
     position: 'absolute',
@@ -453,17 +487,6 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-  },
-  empty: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingVertical: space[3],
-    paddingHorizontal: space[4],
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    // A plain grey slot, as an empty place should be: not a tint and dashes of the accent.
-    backgroundColor: color.fill,
   },
   // The gallery's place: "2 of 5" at the top right, dots under the middle, arrows at the sides.
   counter: { position: 'absolute', top: space[3], right: space[3], paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.pill, backgroundColor: color.scrim },

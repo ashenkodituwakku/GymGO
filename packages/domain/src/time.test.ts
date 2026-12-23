@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatMinuteOfDay,
   formatWindow,
+  hoursOn,
   isOpenAt,
   isValidIsoDate,
   localDate,
@@ -198,5 +199,30 @@ describe('the 24-hour clock', () => {
       setTwentyFourHour(false);
     }
     expect(formatMinuteOfDay(1440)).toBe('midnight');
+  });
+});
+
+describe('hoursOn', () => {
+  // 25 September 2026 is a Friday, the 26th a Saturday.
+  it('gives one day’s opening, and what ran on past midnight from the night before', () => {
+    const late = schedule('member', { windows: [{ day: 5, openMinute: 300, closeMinute: 1500 }, { day: 6, openMinute: 480, closeMinute: 720 }] });
+    expect(hoursOn(late, '2026-09-25')).toMatchObject({ known: true, spans: [{ from: 300, to: 1440 }] });
+    expect(hoursOn(late, '2026-09-26').spans).toEqual([{ from: 0, to: 60 }, { from: 480, to: 720 }]);
+  });
+  it('tells closed from unknown', () => {
+    const weekdays = schedule('visitor', { windows: weekdayWindows(360, 1200) });
+    expect(hoursOn(weekdays, '2026-09-26')).toEqual({ known: true, spans: [], label: 'Closed', note: null });
+    expect(hoursOn(null, '2026-09-26').known).toBe(false);
+    expect(hoursOn(schedule('visitor', { windows: [] }), '2026-09-26')).toEqual({ known: false, spans: [], label: '', note: null });
+  });
+  it('fills the day for a door that never shuts, and joins spans that touch', () => {
+    expect(hoursOn(schedule('member', { alwaysOpen: true }), '2026-09-26')).toMatchObject({ spans: [{ from: 0, to: 1440 }], label: 'Open 24 hours' });
+    const split = schedule('staffed', { windows: [{ day: 6, openMinute: 360, closeMinute: 720 }, { day: 6, openMinute: 720, closeMinute: 900 }] });
+    expect(hoursOn(split, '2026-09-26').spans).toEqual([{ from: 360, to: 900 }]);
+  });
+  it('goes by a dated exception, and says why', () => {
+    const holiday = schedule('visitor', { windows: everyDayWindows(360, 1200), exceptions: [{ date: '2026-12-25', closed: true, openMinute: null, closeMinute: null, note: 'Christmas Day' }] });
+    expect(hoursOn(holiday, '2026-12-25')).toEqual({ known: true, spans: [], label: 'Closed', note: 'Christmas Day' });
+    expect(hoursOn(holiday, '2026-12-24').label).toContain('6');
   });
 });

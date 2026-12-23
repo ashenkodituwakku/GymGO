@@ -118,6 +118,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Gym pages reordered** (23 Dec, Update 362). PlaceCard.tsx: actions, the
+  answer (with what to ask inside it), HoursToday.tsx (domain `hoursOn`),
+  facts, Membership (JoinGym.tsx), then `Section`s of rows. Photos are read
+  once by `GymPhotos` (PhotoHero.tsx) for the gallery at the top or, with
+  none, `PhotoRow` lower down. Street View is a row that loads when opened.
+  The map's card is the same component.
 - **Eight new looks and a calmer Standard** (23 Dec, Update 361). lib/looks.ts
   (sky, aurora, titanium, onyx, blueprint, clay, dots, retro; `LOOK_GROUPS`
   for the picker; `face`, `fillFace`, `live`, `capsules`); lib/sky.ts

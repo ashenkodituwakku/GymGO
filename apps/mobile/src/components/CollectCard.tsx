@@ -33,7 +33,7 @@ import { Icon } from './Icon';
 import { CardShapeIcon } from './CardShapeIcon';
 import { FADE_IN, FADE_OUT, GLIDE, POP_IN, Pressable, Pressy } from './motion';
 import { stackHover } from './craft';
-import { PrimaryButton, Txt } from './ui';
+import { GroupLine, PrimaryButton, Txt } from './ui';
 
 /** The scan stays up at least this long, so an instant answer still reads as a check. */
 const MIN_SCAN_MS = 1400;
@@ -136,17 +136,35 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
     ? `${tier.label} · ${visits} visit${visits === 1 ? '' : 's'}${tier.next ? ` · ${tier.next.visits} more to ${tier.next.label}` : ''}`
     : anywhere
       ? 'Dev account: you can collect from anywhere for testing.'
-      : 'At the gym? Check in to add it to your collection.';
+      : 'At the gym? Check in to add it.';
+
+  // Not collected and nothing going on (most gyms, most of the time): one row, with its button at the end.
+  const slim = !mine && step.kind === 'idle' && !scan;
+  const go = (
+    <Pressable
+      onPress={() => void tryCollect()}
+      accessibilityRole="button"
+      accessibilityLabel={anywhere ? 'Collect this gym' : 'I’m here: collect this gym'}
+      hitSlop={8}
+      style={({ pressed }) => [styles.here, pressed && { opacity: 0.7 }]}
+    >
+      <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')}>
+        {anywhere ? 'Collect' : 'I’m here'}
+      </Txt>
+    </Pressable>
+  );
 
   return (
-    <View style={[styles.card, tier && { borderColor: TIER_METAL[tier.tier] }]}>
+    <View>
+      <GroupLine />
+      <View style={styles.card}>
       <View style={styles.head}>
         <Animated.View
           key={celebrate ? 'pop' : 'still'}
           entering={celebrate ? POP_IN : undefined}
-          style={[styles.medal, { backgroundColor: tier ? TIER_METAL[tier.tier] : color.fill }]}
+          style={[styles.medal, tier && { backgroundColor: TIER_METAL[tier.tier] }]}
         >
-          <Icon name={tier ? 'trophy' : 'pin'} size={22} color={tier ? color.onBrand : color.labelSecondary} />
+          <Icon name={tier ? 'trophy' : 'cards'} size={tier ? 17 : 20} color={tier ? color.onBrand : color.brand} />
         </Animated.View>
         <View style={styles.flex}>
           <Txt variant="headline">{title}</Txt>
@@ -154,6 +172,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
             {detail}
           </Txt>
         </View>
+        {slim && go}
       </View>
 
       {look && (
@@ -207,6 +226,7 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
         </Txt>
       )}
 
+      {!slim && (
       <Animated.View layout={GLIDE} style={styles.buttons}>
         {!(step.kind === 'collected') && !scan && (
           <View style={styles.slot} {...focusFromCode(buttonsKey)}>
@@ -225,6 +245,8 @@ export function CollectCard({ record, onOpenCollection }: { record: GymRecord; o
           </View>
         )}
       </Animated.View>
+      )}
+      </View>
       <CardReveal
         pull={pull}
         record={record}
@@ -380,18 +402,11 @@ function CardStack({ rarities, height }: { rarities: Rarity[]; height: number })
 
 const styles = themed(() =>
   StyleSheet.create({
-    card: {
-      gap: space[3],
-      padding: space[4],
-      borderRadius: radius.lg,
-      borderCurve: 'continuous',
-      borderWidth: 2,
-      borderColor: 'transparent',
-      backgroundColor: color.plate,
-      ...shadow.plate,
-    },
+    // A row of the card about being there (PlaceCard).
+    card: { gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
+    here: { paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-    medal: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    medal: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     flex: { flex: 1, gap: 2 },
     // Side by side where they fit; one above the other on a narrow phone, where "Check in" wrapped onto two lines.
     buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },

@@ -7,14 +7,15 @@
  * was read; a fee the gym doesn't publish says "not published", never $0.
  */
 
+import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { describeMembership, formatMoney, type GymRecord, type VisitOffer } from '@gymgo/domain';
 import { isChainEvidence } from '@gymgo/osm';
-import { color, currentLook, face, radius, shadow, space, themed } from '@/lib/theme';
+import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Fold, PrimaryButton, Txt } from './ui';
-import { Pressy } from './motion';
 import { openPage } from '@/lib/actions';
+import { dateLabel } from '@/lib/copy';
 
 /** The membership offers a gym publishes, cheapest per week first. */
 export function membershipsOf(record: GymRecord): VisitOffer[] {
@@ -70,7 +71,7 @@ function conflictOf(offers: VisitOffer[]): { text: string; found: boolean } | nu
   return { text, found: false };
 }
 
-/** A caution about the prices above (where they came from, or that sources disagree): set apart, and read left to right. */
+/** A caution about the prices above it: where they came from, or that the gym's pages disagree. */
 function PriceNote({ text }: { text: string }) {
   return (
     <View style={styles.note}>
@@ -82,72 +83,78 @@ function PriceNote({ text }: { text: string }) {
   );
 }
 
+/** Plans shown before "Fees and terms" is opened; more than this are counted. */
+const PLANS_SHOWN = 4;
+
 /**
- * Membership prices, centred near the top of a gym's card: every tier the
- * gym publishes, side by side, and the way to sign up. Nothing when the gym
- * publishes none (Join this gym, further down, says so).
+ * What joining costs, on a gym's card: each plan the gym publishes on a line
+ * of its own, cheapest first, with the way to sign up. The fees, terms and
+ * where each price was read open underneath. Nothing when the gym publishes
+ * no price (Join this gym, among the details, says so).
  */
-export function MembershipBanner({ record }: { record: GymRecord }) {
-  const tiers = membershipsOf(record).filter((offer) => offer.baseAmountMinor !== null);
-  if (tiers.length === 0) return null;
+export function Membership({ record }: { record: GymRecord }) {
+  const [open, setOpen] = useState(false);
+  const priced = membershipsOf(record).filter((offer) => offer.baseAmountMinor !== null);
+  if (priced.length === 0) return null;
   const url = record.location.isDemoData ? null : joinUrl(record);
-  const disagree = conflictOf(tiers);
+  const conflict = conflictOf(priced);
+  const more = priced.length - PLANS_SHOWN;
+  // The oldest of them: no price here was read before this.
+  const read = priced.flatMap((offer) => offer.provenance.sources.map((source) => source.checkedAt)).sort()[0] ?? null;
   return (
     // A named group in a browser: "summary" came out there as a region with no name, which says nothing.
     <View style={styles.banner} role="group" aria-label="Membership prices">
-      <Txt variant="label" color={color.brand} style={styles.center}>
-        {tiers.length > 1 ? `Membership · ${tiers.length} options` : 'Membership'}
+      <Txt variant="headline" accessibilityRole="header" level={2}>
+        Membership
       </Txt>
-      <View style={styles.pills}>
-        {tiers.map((offer) => {
-          const view = describeMembership(offer);
-          return (
-            <View
-              key={offer.id}
-              style={[styles.pill, tiers.length === 4 && styles.pillHalf]}
-              accessible
-              accessibilityLabel={`${offer.label}: ${basisWord(offer)}${formatMoney(offer.baseAmountMinor!, offer.currency)} ${view?.billingLabel ?? ''}${offer.eligibility.onlyFor ? `, ${offer.eligibility.onlyFor} only` : ''}`}
-            >
-              {/* The name (and who it's for) at the top, the price at the foot: both line up along a row. */}
-              <View style={styles.pillTop}>
-                {/* A tier called just "Membership" would only repeat the heading above it. */}
-                {/* In full, however many lines it takes: a plan's name is part of what it costs ("Unlimited classes and gym"). */}
-                {!/^\s*membership\s*$/i.test(offer.label) && (
-                  <Txt variant="caption" color={color.labelSecondaryOnTint} style={styles.center} hyphens>
-                    {offer.label}
-                  </Txt>
-                )}
-                {/* Full ink and semibold: the orange read 4.0 to 1 on the accent's tint in light, and the words say it anyway. */}
-                {!!offer.eligibility.onlyFor && (
-                  <Txt variant="caption" color={color.label} style={[styles.center, face('semibold')]}>
-                    {`${offer.eligibility.onlyFor} only`}
-                  </Txt>
-                )}
-              </View>
-              <View style={styles.pillFoot}>
-                <Txt variant="headline" style={styles.center}>
-                  {basisWord(offer)}
-                  {formatMoney(offer.baseAmountMinor!, offer.currency)}
-                </Txt>
-                {view && (
-                  <Txt variant="caption" color={color.labelSecondaryOnTint} style={styles.center}>
-                    {view.billingLabel}
-                  </Txt>
-                )}
-              </View>
-            </View>
-          );
-        })}
-      </View>
-      {!!disagree && <PriceNote text={disagree.text} />}
-      {tiers.some((offer) => offer.priceBasis) && <PriceNote text={CHAIN_NOTE} />}
-      {url && (
-        <Pressy onPress={() => openPage(url)} accessibilityRole="link" style={styles.signUp}>
-          <Txt variant="subhead" color={color.brand} style={styles.bold}>
-            Sign up on their website ↗
-          </Txt>
-        </Pressy>
+      {open ? (
+        <Plans offers={membershipsOf(record)} conflict={conflict} />
+      ) : (
+        <>
+          <View>
+            {priced.slice(0, PLANS_SHOWN).map((offer, index) => {
+              const view = describeMembership(offer);
+              const price = `${basisWord(offer)}${formatMoney(offer.baseAmountMinor!, offer.currency)}`;
+              const only = offer.eligibility.onlyFor ? `${offer.eligibility.onlyFor} only` : null;
+              return (
+                <View key={offer.id} style={[styles.line, index > 0 && styles.lineNext]} accessible accessibilityLabel={`${offer.label}: ${price} ${view?.billingLabel ?? ''}${only ? `, ${only}` : ''}`}>
+                  <View style={styles.flex}>
+                    <Txt variant="subhead">{offer.label}</Txt>
+                    {only && (
+                      <Txt variant="caption" color={color.maybeInk}>
+                        {only}
+                      </Txt>
+                    )}
+                  </View>
+                  <View style={styles.linePrice}>
+                    <Txt variant="headline">{price}</Txt>
+                    {view && (
+                      <Txt variant="caption" color={color.labelSecondary}>
+                        {view.billingLabel}
+                      </Txt>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+          {conflict && <PriceNote text="The gym’s own pages disagree on these prices. Check before you join." />}
+          {priced.some((offer) => offer.priceBasis) && <PriceNote text="Set by the chain. This club’s own prices may differ." />}
+        </>
       )}
+      <View style={styles.actions}>
+        <View style={styles.slot}>
+          <PrimaryButton label={open ? 'Show less' : more > 0 ? `All ${priced.length} plans and terms` : 'Fees and terms'} tone="quiet" onPress={() => setOpen(!open)} />
+        </View>
+        {url && (
+          <View style={styles.slot}>
+            <PrimaryButton label="Sign up" icon="external" tone="quiet" onPress={() => openPage(url)} />
+          </View>
+        )}
+      </View>
+      <Txt variant="caption" color={color.labelSecondary}>
+        {[read && `Prices read ${dateLabel(read, { day: 'numeric', month: 'short', year: 'numeric' })}.`, url && 'You sign up with the gym, so check there first.'].filter(Boolean).join(' ')}
+      </Txt>
     </View>
   );
 }
@@ -169,15 +176,10 @@ export function membershipLine(record: GymRecord): string | null {
   return `${word}${formatMoney(cheapest.baseAmountMinor!, cheapest.currency)} ${view.billingLabel}${only}`;
 }
 
-export function JoinGym({ record }: { record: GymRecord }) {
-  const memberships = membershipsOf(record);
-  const url = record.location.isDemoData ? null : joinUrl(record);
-  const phone = record.location.isDemoData ? null : record.location.phone;
-  const summary = membershipLine(record) ?? 'Membership prices not published';
-
-  const conflict = conflictOf(memberships);
+/** Each plan in full: what it includes, its fees and terms, and where and when it was read. */
+function Plans({ offers: memberships, conflict }: { offers: VisitOffer[]; conflict: ReturnType<typeof conflictOf> }) {
   return (
-    <Fold icon="cards" title="Join this gym" summary={summary}>
+    <View style={styles.plans}>
       {conflict && (
         <Txt variant="footnote" color={color.maybeInk}>
           {conflict.found ? `Sources disagree: ${conflict.text}` : conflict.text}
@@ -240,6 +242,23 @@ export function JoinGym({ record }: { record: GymRecord }) {
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/** Among the details, for a gym that publishes no membership price: that it doesn't, and who to ask. */
+export function JoinGym({ record }: { record: GymRecord }) {
+  const memberships = membershipsOf(record);
+  // With prices, Membership (above) says it all.
+  if (memberships.some((offer) => offer.baseAmountMinor !== null)) return null;
+  const url = record.location.isDemoData ? null : joinUrl(record);
+  const phone = record.location.isDemoData ? null : record.location.phone;
+  const summary = membershipLine(record) ?? 'Membership prices not published';
+
+  const conflict = conflictOf(memberships);
+  return (
+    <Fold icon="cards" title="Join this gym" summary={summary}>
+      <Plans offers={memberships} conflict={conflict} />
       {memberships.length === 0 && (
         <Txt variant="subhead" color={color.labelSecondary}>
           This gym doesn’t publish its membership prices. {url ? 'Its website may say more.' : phone ? 'Ask when you call.' : ''}
@@ -267,19 +286,16 @@ export function JoinGym({ record }: { record: GymRecord }) {
 const styles = themed(() =>
   StyleSheet.create({
     flex: { flex: 1 },
-    center: { textAlign: 'center' },
-    bold: face('semibold'),
     // On the sheet's glass, as the place card's other cards are.
-    banner: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.cardGlass, alignItems: 'center', ...(currentLook().solid ? shadow.card : null) },
-    pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[2], alignSelf: 'stretch' },
-    // The name at the top of each tile and the price at its foot, so both line up along a row when one plan's name takes more lines.
-    pill: { minWidth: 92, flexGrow: 1, flexBasis: 92, maxWidth: 160, alignItems: 'center', justifyContent: 'space-between', gap: space[1], paddingVertical: space[2], paddingHorizontal: space[2], borderRadius: radius.md, backgroundColor: color.brandWash, boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
-    pillTop: { alignItems: 'center', gap: 1 },
-    pillFoot: { alignItems: 'center', gap: 1 },
-    note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2], alignSelf: 'stretch', padding: space[3], borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: color.maybeTint },
-    // Four as two rows of two, rather than three and one left over.
-    pillHalf: { flexBasis: '40%', maxWidth: '100%' },
-    signUp: { paddingVertical: space[1], paddingHorizontal: space[3] },
+    banner: { gap: space[3], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.cardGlass, ...shadow.plate },
+    line: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2] },
+    lineNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
+    linePrice: { alignItems: 'flex-end' },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+    // Side by side where both fit, one above the other where they don't.
+    slot: { flexGrow: 1, flexBasis: 130 },
+    plans: { gap: space[3] },
+    note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
     plan: { gap: space[1], paddingBottom: space[3], marginBottom: space[1], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.separator },
     planHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
     price: { alignItems: 'flex-end' },

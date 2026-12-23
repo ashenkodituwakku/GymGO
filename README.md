@@ -1635,7 +1635,7 @@ visit?" on a gym's page. And **Ask GymPal** rows open it with a question and
 a few lines about that screen, named in the chat ("About: this workout",
 with ✕ to take it back): on the workout you built (its exercises, sets,
 reps and rest, never the gym), each exercise's page (its cue, muscles and
-kit), a gym's "When you call, ask" list (only the questions GymGO hasn't
+kit), a gym's "What to ask when you call" list (only the questions GymGO hasn't
 confirmed, so no fact about the gym is passed on), the templates, the Pro
 screen and Profile.
 
@@ -1901,7 +1901,7 @@ publish one price table for every club (Revo Fitness, Zap Fitness, Derrimut
 Further down, each gym's card and page has **Join this gym**: every membership the gym
 publishes, with its price and period, joining and card fees, minimum term
 and notice, where it was read and when. A fee the gym doesn't publish says
-"not published", never $0. **Sign up on their website** opens the gym's own
+"not published", never $0. **Sign up** opens the gym's own
 sign-up page (or its website, or its phone): you join with the gym, and
 GymGO takes no payment. Prices were researched from gyms' own sites; see
 `docs/research/prices-2026-09-30.md` and `docs/research/prices-2026-10-11.md`

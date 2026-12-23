@@ -9,6 +9,27 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 362 · Gym pages that answer first
+
+*23 Dec 2026 · `HASH`*
+
+You picked the gym pages. They opened with a Google prompt and an empty photo row, and whether you could get in was the fourth thing down. They now go in the order you'd ask.
+
+1. **The answer comes first**, right under Go, Call and Website. **What to ask when you call** opens inside it.
+2. **Hours today, drawn.** Visitors, the front desk and members each get their own line across the day, with your visit time marked through all three. Hours nobody has published are a dashed line that says so. It shows the day you're planning for, and where the hours came from and when.
+3. **Membership is a simple price list**, with who each plan is for. **Fees and terms** opens the rest. It replaces a grid of boxes and a second section that said the same.
+4. **The rest is under plain headings**: Visiting, Training here, When you're there, Reviews and notes, The place, About this page.
+5. **Nothing empty at the top.** A gym with photos still opens on them. Without any, "No photo supplied" and Street View are rows under The place. Street View loads from Google only when you open it, as before.
+6. **Its name moves into the top bar** as you scroll, and the loading outline matches the new page.
+
+The card on the map is the same, so it changed too.
+
+- Checked:
+  - gyms with lots published, little and nothing; with a logo, a photo and neither; a demo gym; the full version and gymgo.site; the map's card on a phone and a computer;
+  - every section opened; light and dark; the largest text on a small phone; Reduce Motion; no accessibility faults, nothing cut off;
+  - 1,106 app, 469 server and 219 shared tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone.
+
 ## Update 361 · Eight new looks, and a sleeker GymGO
 
 *23 Dec 2026 · `42b263f`*

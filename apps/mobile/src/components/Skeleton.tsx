@@ -12,8 +12,9 @@
  * vanishing, so the swap reads as one soft change.
  */
 
-import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { useContext, useEffect, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { EASE_IN_OUT, FADE_OUT } from '@/components/motion';
 import { color, radius, shadow, space, themed } from '@/lib/theme';
@@ -51,19 +52,26 @@ export function Bone({ width = '100%', height = 14, round = 6, style }: { width?
 
 /** A gym's page while it's found: the photo, its name, the answer pills, then a card of facts. */
 export function GymPageSkeleton() {
+  // In a browser the page's bar lies over its top (as PageScroll leaves room for).
+  const bar = useContext(HeaderHeightContext) ?? 0;
   return (
-    <Skeleton label="Loading this gym" style={styles.page}>
-      <Bone height={230} round={0} />
+    <Skeleton label="Loading this gym" style={[styles.page, Platform.OS === 'web' && { paddingTop: bar }]}>
+      {/* As the page is: its face and name, three buttons, the answer, the day's hours, then rows. */}
       <View style={styles.pageBody}>
-        <Bone width="72%" height={30} round={8} />
+        <Bone width={52} height={52} round={16} />
+        <Bone width="72%" height={32} round={8} />
         <Bone width="46%" height={16} />
         <View style={styles.pills}>
-          <Bone width={96} height={30} round={15} />
-          <Bone width={80} height={30} round={15} />
-          <Bone width={110} height={30} round={15} />
+          {[0, 1, 2].map((index) => (
+            <View key={index} style={styles.lines}>
+              <Bone height={48} round={24} />
+            </View>
+          ))}
         </View>
+        <Bone height={150} round={22} />
+        <Bone height={190} round={22} />
         <View style={styles.card}>
-          {[0.8, 0.65, 0.72, 0.5].map((share, index) => (
+          {[0.8, 0.65, 0.72].map((share, index) => (
             <View key={index} style={styles.row}>
               <Bone width={29} height={29} round={7} />
               <View style={styles.lines}>

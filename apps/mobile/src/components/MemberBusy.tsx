@@ -18,10 +18,10 @@ import { haptic } from '@/lib/haptics';
 import { currentFix } from '@/lib/location';
 import { distanceLabel } from '@/lib/places';
 import type { AccountWho } from '@/lib/useAccount';
-import { color, face, radius, space, themed, shadow } from '@/lib/theme';
+import { color, face, radius, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
 import { FADE_IN, GLIDE, Pressable } from './motion';
-import { ChoiceChip, PrimaryButton, Txt, LiveLine } from './ui';
+import { ChoiceChip, GroupLine, PrimaryButton, Txt, LiveLine } from './ui';
 
 const TONE: Record<BusyLevel, 'good' | 'maybe' | 'no'> = { quiet: 'good', steady: 'good', busy: 'maybe', packed: 'no' };
 
@@ -103,15 +103,15 @@ export function MemberBusy({ location, account, onSignIn }: { location: GymLocat
       </Pressable>
     );
     return (
-      <Animated.View style={[styles.wrap, styles.slim]} layout={GLIDE}>
-        <View style={[styles.badge, styles.badgeSmall]}>
+      <Animated.View layout={GLIDE}>
+      <GroupLine />
+      <View style={styles.slim}>
+        <View style={styles.badge}>
           <Icon name="people" size={20} color={ink} />
         </View>
         <View style={styles.flex}>
-          <Txt variant="subhead" style={styles.title}>
-            Is it busy?
-          </Txt>
-          <Txt variant="caption" color={color.labelSecondary} numberOfLines={narrow ? 3 : 2}>
+          <Txt variant="headline">Is it busy?</Txt>
+          <Txt variant="footnote" color={color.labelSecondary} numberOfLines={narrow ? 3 : 2}>
             {summary.count > 0
               ? `${summary.count} member${summary.count === 1 ? ' has' : 's have'} said in the last hour; it shows once ${summary.minimum} have.`
               : 'No reports in the last hour.'}
@@ -120,12 +120,15 @@ export function MemberBusy({ location, account, onSignIn }: { location: GymLocat
           {narrow && say}
         </View>
         {!narrow && say}
+      </View>
       </Animated.View>
     );
   }
 
   return (
-    <Animated.View style={styles.wrap} layout={GLIDE}>
+    <Animated.View layout={GLIDE}>
+      <GroupLine />
+      <View style={styles.wrap}>
       <View style={styles.head}>
         <View style={styles.badge}>
           <Icon name="people" size={22} color={ink} />
@@ -169,18 +172,19 @@ export function MemberBusy({ location, account, onSignIn }: { location: GymLocat
           Dev account: you can report from anywhere for testing.
         </Txt>
       )}
+      </View>
     </Animated.View>
   );
 }
 
 const styles = themed(() =>
   StyleSheet.create({
-    wrap: { gap: space[2], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
+    // A row of the card about being there (PlaceCard), its icon in line with the others'.
+    wrap: { gap: space[2], paddingHorizontal: space[4], paddingVertical: space[3] },
     head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
     // The icon alone, in the colour of how busy it is (as the words say).
-    badge: { width: 28, alignItems: 'center', justifyContent: 'center' },
-    slim: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
-    badgeSmall: { width: 24 },
+    badge: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+    slim: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3] },
     pill: { paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
     pillUnder: { alignSelf: 'flex-start', marginTop: space[2] },
     flex: { flex: 1, minWidth: 0, gap: 2 },

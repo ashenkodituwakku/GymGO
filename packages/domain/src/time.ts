@@ -272,6 +272,40 @@ export function formatWindow(window: OpeningWindow): string {
   return `${formatMinuteOfDay(window.openMinute)} – ${formatMinuteOfDay(window.closeMinute)}`;
 }
 
+/** One audience's hours on one date. */
+export interface DayHours {
+  /** False when these hours haven't been established: not the same as closed. */
+  known: boolean;
+  /** When it's open that day, in minutes from midnight (0 to 1440), what's left of the night before's opening included. */
+  spans: Array<{ from: number; to: number }>;
+  /** "5 am – midnight", "Closed", "Open 24 hours"; empty when unknown. */
+  label: string;
+  /** Why the day is different, when a dated exception says so ("Christmas Day"). */
+  note: string | null;
+}
+
+/** An audience's hours on a date in the gym's own time, exceptions applied, as spans of that day to draw or read. */
+export function hoursOn(schedule: AccessSchedule | null, date: IsoDate): DayHours {
+  const exception = schedule ? exceptionFor(schedule.exceptions, date) : undefined;
+  if (!schedule || schedule.provenance.status === 'unknown' || (!schedule.alwaysOpen && schedule.windows.length === 0 && !exception)) {
+    return { known: false, spans: [], label: '', note: null };
+  }
+  const windows = [...windowsStartingOn(schedule, date)].sort((a, b) => a.openMinute - b.openMinute);
+  const spans = [
+    ...windowsStartingOn(schedule, shiftDate(date, -1))
+      .filter((window) => window.closeMinute > 1440)
+      .map((window) => ({ from: 0, to: Math.min(1440, window.closeMinute - 1440) })),
+    ...windows.map((window) => ({ from: window.openMinute, to: Math.min(1440, window.closeMinute) })),
+  ];
+  const joined: DayHours['spans'] = [];
+  for (const span of spans.sort((a, b) => a.from - b.from)) {
+    const last = joined[joined.length - 1];
+    if (last && span.from <= last.to) last.to = Math.max(last.to, span.to);
+    else joined.push({ ...span });
+  }
+  return { known: true, spans: joined, label: windows.length === 0 ? 'Closed' : windows.map(formatWindow).join(', '), note: exception?.note || null };
+}
+
 /** Group a week of windows into readable lines, collapsing identical days. */
 export function summariseWeek(schedule: AccessSchedule): string[] {
   if (schedule.provenance.status === 'unknown' && schedule.windows.length === 0 && !schedule.alwaysOpen) {

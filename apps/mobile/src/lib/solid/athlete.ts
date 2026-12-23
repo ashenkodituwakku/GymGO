@@ -332,42 +332,52 @@ export function sculpt(cell = 0.013): Body {
     const cut = name === 'abs' || name === 'obliques' || name === 'lower-back' ? smooth(HEM.waist + 0.004, HEM.waist + 0.045, y) : name === 'gluteal' ? 1 - smooth(HEM.waist - 0.045, HEM.waist - 0.01, y) : 1;
     points.set([x, y, z, gx, gy, gz, muscle, (bestAt > 0 ? 0.55 + 0.45 * sure : muscle > 0 ? 0.82 : 0) * cut, ...bones, ...weights], p * BODY_STRIDE);
   });
-  soften(points, index);
+  soften(points);
   return { points, index: new Uint32Array(index) };
 }
 
 /**
- * Each muscle's hold on the skin spread a little into its neighbours, so a
- * lit muscle ends in a soft clean line rather than along the skin's own
- * triangles. Each point keeps the two that hold it most.
+ * Each muscle's hold on the skin spread a little into its neighbours, by how
+ * far apart they really are, so a lit muscle ends in a soft clean line
+ * rather than along the skin's own triangles. Each point keeps the two that
+ * hold it most.
  */
-function soften(points: Float32Array, index: readonly number[]): void {
+function soften(points: Float32Array): void {
   const count = points.length / BODY_STRIDE;
   const kinds = LIT.length + 1;
-  const beside = Array.from({ length: count }, () => new Set<number>());
-  for (let t = 0; t < index.length; t += 3)
-    for (let k = 0; k < 3; k += 1) {
-      const [a, b] = [index[t + k]!, index[t + ((k + 1) % 3)]!];
-      beside[a]!.add(b);
-      beside[b]!.add(a);
-    }
-  let hold = new Float32Array(count * kinds);
-  for (let p = 0; p < count; p += 1) hold[p * kinds + points[p * BODY_STRIDE + 6]!] = points[p * BODY_STRIDE + 7]!;
-  for (let pass = 0; pass < 4; pass += 1) {
-    const next = new Float32Array(hold.length);
-    for (let p = 0; p < count; p += 1)
-      for (let m = 1; m < kinds; m += 1) {
-        let sum = 0;
-        for (const q of beside[p]!) sum += hold[q * kinds + m]!;
-        next[p * kinds + m] = hold[p * kinds + m]! * 0.4 + (sum / beside[p]!.size) * 0.6;
-      }
-    hold = next;
+  const SPREAD = 0.0105;
+  const REACH = SPREAD * 2.4;
+  const at = (p: number, k: number) => points[p * BODY_STRIDE + k]!;
+  const room = (x: number, y: number, z: number) => (Math.round(x / REACH) + 64) * 65536 + (Math.round(y / REACH) + 16) * 256 + Math.round(z / REACH) + 64;
+  const rooms = new Map<number, number[]>();
+  for (let p = 0; p < count; p += 1) {
+    const key = room(at(p, 0), at(p, 1), at(p, 2));
+    const list = rooms.get(key);
+    if (list) list.push(p);
+    else rooms.set(key, [p]);
+  }
+  const hold = new Float32Array(count * kinds);
+  for (let p = 0; p < count; p += 1) {
+    let all = 0;
+    for (let a = -1; a <= 1; a += 1)
+      for (let b = -1; b <= 1; b += 1)
+        for (let c = -1; c <= 1; c += 1)
+          for (const q of rooms.get(room(at(p, 0) + a * REACH, at(p, 1) + b * REACH, at(p, 2) + c * REACH)) ?? []) {
+            const far = (at(p, 0) - at(q, 0)) ** 2 + (at(p, 1) - at(q, 1)) ** 2 + (at(p, 2) - at(q, 2)) ** 2;
+            // Skin facing the other way (the side of the chest and the arm beside it) has no say.
+            const same = at(p, 3) * at(q, 3) + at(p, 4) * at(q, 4) + at(p, 5) * at(q, 5);
+            if (far > REACH * REACH || same < 0.2) continue;
+            const share = Math.exp(-far / (2 * SPREAD * SPREAD)) * same;
+            all += share;
+            hold[p * kinds + at(q, 6)]! += share * at(q, 7);
+          }
+    for (let m = 0; m < kinds; m += 1) hold[p * kinds + m]! /= all;
   }
   for (let p = 0; p < count; p += 1) {
     const mine = Array.from({ length: kinds - 1 }, (_, m) => [m + 1, hold[p * kinds + m + 1]!] as const).sort((a, b) => b[1] - a[1]);
     [mine[0]!, mine[1]!].forEach(([muscle, much], n) => {
       points[p * BODY_STRIDE + (n ? 14 : 6)] = much > 0.02 ? muscle : 0;
-      points[p * BODY_STRIDE + (n ? 15 : 7)] = much > 0.02 ? Math.min(1, much * 1.12) : 0;
+      points[p * BODY_STRIDE + (n ? 15 : 7)] = much > 0.02 ? Math.min(1, much * 1.15) : 0;
     });
   }
 }

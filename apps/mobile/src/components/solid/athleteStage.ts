@@ -47,6 +47,7 @@ export function athleteStage(
     const { bones, kit } = move.at(moment.t);
     athlete.turn = bones.turn;
     athlete.shift = bones.shift;
+    athlete.flex = bones.bends;
     athlete.glow.fill(0);
     for (const muscle of secondary) athlete.glow[LIT.indexOf(muscle) + 1] = 0.12 + 0.24 * effort;
     for (const muscle of primary) athlete.glow[LIT.indexOf(muscle) + 1] = 0.36 + 0.58 * effort;

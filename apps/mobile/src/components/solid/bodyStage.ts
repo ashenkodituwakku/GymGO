@@ -68,7 +68,8 @@ export function bodyStage(canvas: HTMLCanvasElement, { calm, dark, proud = false
   };
 
   const settle = () => {
-    const { turn, shift } = stand(now);
+    const { turn, shift, bends } = stand(now);
+    athlete.flex = bends;
     athlete.turn = turn;
     athlete.shift = shift;
   };

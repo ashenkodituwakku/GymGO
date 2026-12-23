@@ -114,6 +114,8 @@ export interface Bones {
   hip: Vec3;
   chest: Vec3;
   head: Vec3;
+  /** How far each elbow is bent, 0 straight to 1 right up: how much that biceps bunches. */
+  bends: readonly [number, number];
 }
 
 const mirrored = (v: Vec3, side: number): Vec3 => [v[0] * side, v[1], v[2]];
@@ -154,6 +156,7 @@ export function stand(s: Stance): Bones {
   const shoulders: Vec3[] = [];
   const toes: Vec3[] = [];
   const toeWays: Vec3[] = [];
+  const bends: number[] = [];
   for (const at of [0, 1] as const) {
     const side = at === 0 ? 1 : -1;
     const L = at === 0;
@@ -176,6 +179,7 @@ export function stand(s: Stance): Bones {
     grips.push(plus(reach.end, fist, 0.034));
     fores.push(fore);
     elbows.push(reach.joint);
+    bends.push(Math.min(1, Math.acos(Math.max(-1, Math.min(1, dot(upper, fore)))) / 2.1));
     shoulders.push(S);
     // The leg. The knee points forward at rest.
     const down = frame([0, -1, 0], [0, 0, 1]);
@@ -208,7 +212,7 @@ export function stand(s: Stance): Bones {
     shift.set([0.5 * (tx * w + ty * z - tz * y), 0.5 * (ty * w + tz * x - tx * z), 0.5 * (tz * w + tx * y - ty * x), -0.5 * (tx * x + ty * y + tz * z)], at * 4);
   });
   const two = (list: Vec3[]) => list as unknown as readonly [Vec3, Vec3];
-  return { turn, shift, grips: two(grips), fores: two(fores), elbows: two(elbows), knees: two(knees), ankles: two(ankles), shoulders: two(shoulders), toes: two(toes), toeWays: two(toeWays), hip: s.hip, chest: carriedBy(moved.chest, plus(REST.hip, [0, 1, 0], 0.33)), head: carriedBy(moved.head, plus(REST.neck, [0, 1, 0], 0.21)) };
+  return { turn, shift, grips: two(grips), fores: two(fores), elbows: two(elbows), knees: two(knees), ankles: two(ankles), shoulders: two(shoulders), toes: two(toes), toeWays: two(toeWays), bends: [bends[0]!, bends[1]!], hip: s.hip, chest: carriedBy(moved.chest, plus(REST.hip, [0, 1, 0], 0.33)), head: carriedBy(moved.head, plus(REST.neck, [0, 1, 0], 0.21)) };
 }
 
 export const SHOULDER_WIDE = WIDE.shoulder;

@@ -7,22 +7,30 @@
  * joint they turn without pinching it in, so a deep squat keeps its knees.
  */
 
-import { BODY_STRIDE, BONES, HEM, LIT, type Body } from '@/lib/solid/athlete';
+import { BODY_STRIDE, BONES, HEM, LIMB, LIT, REST, type Body } from '@/lib/solid/athlete';
 import type { Mat4, Vec3 } from '@/lib/solid/matrix';
 import { SHADE, program, type Guest, type Look } from './view';
 
+const three = (v: Vec3) => v.map((n) => n.toFixed(5)).join(', ');
+
 const VS = `#version 300 es
 layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec2 over; layout(location=3) in vec3 bones; layout(location=4) in vec3 shares; layout(location=5) in vec2 also;
-uniform mat4 seen, lit; uniform vec4 turn[${BONES.length}], shift[${BONES.length}]; uniform float glow[${LIT.length + 1}]; uniform vec3 hue[${LIT.length + 1}];
+uniform mat4 seen, lit; uniform vec4 turn[${BONES.length}], shift[${BONES.length}]; uniform float glow[${LIT.length + 1}]; uniform vec3 hue[${LIT.length + 1}]; uniform vec2 flex;
 out vec3 vHot; out vec3 vPlace, vFacing, vRest; out vec4 vLit; out float vGlow; flat out float vMuscle;
 void main() {
+  // A biceps bunches up as its elbow bends: out from the front of the upper arm, most just past halfway down it.
+  vec3 near = vec3(abs(place.x), place.y, place.z) - vec3(${three(REST.shoulder)});
+  float down = dot(near, vec3(${three(REST.arm)}));
+  float off = length(near - down * vec3(${three(REST.arm)}));
+  float bunch = exp(-pow((down / ${LIMB.upper.toFixed(4)} - 0.6) / 0.21, 2.0)) * smoothstep(-0.15, 0.75, facing.z) * (1.0 - smoothstep(0.075, 0.1, off));
+  vec3 from = place + facing * bunch * 0.026 * (place.x > 0.0 ? flex.x : flex.y);
   ivec3 b = ivec3(bones + 0.5);
   vec4 q0 = turn[b.x], q1 = turn[b.y], q2 = turn[b.z];
   float s1 = dot(q0, q1) < 0.0 ? -shares.y : shares.y, s2 = dot(q0, q2) < 0.0 ? -shares.z : shares.z;
   vec4 r = q0 * shares.x + q1 * s1 + q2 * s2;
   vec4 d = shift[b.x] * shares.x + shift[b.y] * s1 + shift[b.z] * s2;
   float n = length(r); r /= n; d /= n;
-  vec3 p = place + 2.0 * cross(r.xyz, cross(r.xyz, place) + r.w * place);
+  vec3 p = from + 2.0 * cross(r.xyz, cross(r.xyz, from) + r.w * from);
   p += 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
   vPlace = p; vFacing = facing + 2.0 * cross(r.xyz, cross(r.xyz, facing) + r.w * facing);
   int a = int(over.x + 0.5), c = int(also.x + 0.5); float ga = glow[a] * over.y, gc = glow[c] * also.y;
@@ -101,6 +109,8 @@ export class AthleteView implements Guest {
   shift: Float32Array<ArrayBuffer> = new Float32Array(BONES.length * 4);
   /** How brightly each muscle glows, 0 to 1; the first is none of them. */
   glow = new Float32Array(LIT.length + 1);
+  /** How far each elbow is bent, its left then its right (skeleton.ts `bends`). */
+  flex: readonly [number, number] = [0, 0];
   /** What colour each glows, when it isn't the paint's `hot`. */
   hues: ReadonlyMap<number, Vec3> = new Map();
 
@@ -142,6 +152,7 @@ export class AthleteView implements Guest {
     gl.uniform4fv(this.at(of, 'turn'), this.turn);
     gl.uniform4fv(this.at(of, 'shift'), this.shift);
     gl.uniform1fv(this.at(of, 'glow'), this.glow);
+    gl.uniform2f(this.at(of, 'flex'), this.flex[0], this.flex[1]);
     const hues = new Float32Array((LIT.length + 1) * 3);
     for (let at = 0; at <= LIT.length; at += 1) hues.set(this.hues.get(at) ?? this.paint.hot, at * 3);
     gl.uniform3fv(this.at(of, 'hue'), hues);

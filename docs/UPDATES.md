@@ -22,7 +22,7 @@ You asked for more that wasn't possible before. The 3D athlete is now a map of y
 5. **The end of a workout.** Under Muscles worked, the athlete stands with its arms up, lit with what you just trained. A past workout's page has it too.
 6. **It works without an account**, so visitors to gymgo.site can use it to find exercises. It's on Exercises, on Progress's recovery map ("Open it in 3D") and in Profile's search. You can share it as a picture.
 
-Lit muscles now have soft, clean edges and follow the body better, in every 3D exercise too.
+Lit muscles now have clean edges and follow the body better, and a biceps bunches up as the elbow bends, in every 3D exercise too.
 
 The phone apps, and browsers without 3D, get the flat front and back figures with the same taps.
 

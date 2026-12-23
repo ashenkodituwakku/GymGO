@@ -64,6 +64,8 @@ interface Form {
   muscle?: Muscle;
   /** How softly it melts into what's before it. */
   soft?: number;
+  /** Cut out of what's before it rather than added: a groove, a hollow. */
+  cut?: true;
 }
 
 /** Its left side and its middle; what's off the middle is mirrored. */
@@ -75,58 +77,127 @@ function forms(): Form[] {
   const onArm = (t: number, z: number, out = 0): Vec3 => add(add(lerp(S, E, t), away, out), [0, 0, z]);
   const onFore = (t: number, z: number, out = 0): Vec3 => add(add(lerp(E, H, t), away, out), [0, 0, z]);
   const trunk: Form[] = [
-    { a: [0, y + 0.315, -0.004], r: 0, radii: [0.146, 0.178, 0.1], part: 'trunk', soft: 0.03 },
-    { a: [0, y + 0.125, 0.002], r: 0, radii: [0.121, 0.15, 0.084], part: 'trunk', soft: 0.06 },
-    { a: [0, y + 0.012, -0.004], r: 0, radii: [0.142, 0.1, 0.095], part: 'trunk', soft: 0.055 },
-    // Shoulder girdle: collarbones across to each arm.
-    { a: [0.03, y + 0.468, -0.004], b: [0.165, y + 0.448, -0.006], r: 0.056, r2: 0.05, part: 'trunk', soft: 0.045 },
-    { a: [0.07, y + 0.385, 0.06], r: 0, radii: [0.092, 0.06, 0.04], roll: -0.2, tip: 0.2, part: 'trunk', muscle: 'chest', soft: 0.02 },
-    { a: [0.098, y + 0.408, 0.05], r: 0, radii: [0.076, 0.046, 0.036], roll: 0.25, tip: 0.2, part: 'trunk', muscle: 'chest', soft: 0.028 },
-    { a: [0.099, y + 0.31, -0.034], r: 0, radii: [0.058, 0.15, 0.066], roll: 0.17, part: 'trunk', muscle: 'upper-back', soft: 0.045 },
-    { a: [0.056, y + 0.385, -0.074], r: 0, radii: [0.062, 0.088, 0.036], roll: 0.2, part: 'trunk', muscle: 'upper-back', soft: 0.028 },
-    { a: [0.018, y + 0.572, -0.016], b: [0.14, y + 0.476, -0.02], r: 0.044, r2: 0.04, part: 'trunk', muscle: 'trapezius', soft: 0.034 },
-    { a: [0.024, y + 0.46, -0.066], r: 0, radii: [0.044, 0.1, 0.034], part: 'trunk', muscle: 'trapezius', soft: 0.028 },
-    { a: [0.032, y + 0.03, -0.068], b: [0.035, y + 0.235, -0.074], r: 0.028, r2: 0.031, part: 'trunk', muscle: 'lower-back', soft: 0.024 },
-    { a: [0.098, y + 0.13, 0.016], r: 0, radii: [0.036, 0.11, 0.058], roll: -0.1, part: 'trunk', muscle: 'obliques', soft: 0.036 },
-    { a: [0.0335, y + 0.256, 0.077], r: 0, radii: [0.037, 0.0315, 0.02], part: 'trunk', muscle: 'abs', soft: 0.014 },
-    { a: [0.0335, y + 0.192, 0.077], r: 0, radii: [0.0355, 0.0315, 0.02], part: 'trunk', muscle: 'abs', soft: 0.014 },
-    { a: [0.0325, y + 0.128, 0.0745], r: 0, radii: [0.0345, 0.0315, 0.0195], part: 'trunk', muscle: 'abs', soft: 0.014 },
-    { a: [0.028, y + 0.048, 0.068], r: 0, radii: [0.034, 0.055, 0.021], part: 'trunk', muscle: 'abs', soft: 0.02 },
-    { a: [0.074, y - 0.022, -0.064], r: 0, radii: [0.084, 0.09, 0.072], roll: 0.1, part: 'trunk', muscle: 'gluteal', soft: 0.03 },
-    { a: [0, y + 0.52, -0.01], b: [0, y + 0.64, 0.004], r: 0.062, r2: 0.055, part: 'trunk', soft: 0.036 },
-    // A head with no face: a skull, the jaw under it, a chin and ears, enough to say which way it looks.
-    { a: [0, y + 0.748, 0.006], r: 0, radii: [0.0765, 0.1, 0.094], part: 'trunk', soft: 0.02 },
-    { a: [0, y + 0.692, 0.03], r: 0, radii: [0.058, 0.06, 0.062], part: 'trunk', soft: 0.036 },
-    { a: [0, y + 0.652, 0.062], r: 0, radii: [0.027, 0.02, 0.022], part: 'trunk', soft: 0.026 },
-    { a: [0.076, y + 0.716, 0.002], r: 0, radii: [0.009, 0.026, 0.016], roll: -0.12, part: 'trunk', soft: 0.008 },
+    // The ribs, the waist and the hips.
+    { a: [0, y + 0.318, -0.008], r: 0, radii: [0.142, 0.172, 0.1], part: 'trunk', soft: 0.03 },
+    { a: [0, y + 0.13, 0], r: 0, radii: [0.118, 0.15, 0.082], part: 'trunk', soft: 0.07 },
+    { a: [0, y + 0.01, -0.004], r: 0, radii: [0.138, 0.1, 0.092], part: 'trunk', soft: 0.06 },
+    // Shoulder girdle, and a collarbone on it.
+    { a: [0.03, y + 0.464, -0.012], b: [0.165, y + 0.446, -0.01], r: 0.05, r2: 0.05, part: 'trunk', soft: 0.05 },
+    { a: [0.022, y + 0.482, 0.042], b: [0.16, y + 0.497, 0.014], r: 0.0095, r2: 0.0085, part: 'trunk', soft: 0.022 },
+    // Chest: the broad fan of it, its upper part, and its corner under the arm.
+    { a: [0.074, y + 0.383, 0.056], r: 0, radii: [0.084, 0.058, 0.041], roll: -0.16, tip: 0.24, part: 'trunk', muscle: 'chest', soft: 0.02 },
+    { a: [0.088, y + 0.424, 0.045], r: 0, radii: [0.08, 0.042, 0.032], roll: 0.24, tip: 0.3, part: 'trunk', muscle: 'chest', soft: 0.034 },
+    { a: [0.116, y + 0.388, 0.043], r: 0, radii: [0.05, 0.046, 0.034], roll: 0.4, part: 'trunk', muscle: 'chest', soft: 0.03 },
+    // Back: the wide wing of it down to the waist, and what lies on the shoulder blade.
+    { a: [0.098, y + 0.318, -0.036], r: 0, radii: [0.06, 0.13, 0.058], roll: 0.2, part: 'trunk', muscle: 'upper-back', soft: 0.05 },
+    { a: [0.064, y + 0.21, -0.052], r: 0, radii: [0.05, 0.12, 0.034], roll: 0.32, part: 'trunk', muscle: 'upper-back', soft: 0.05 },
+    { a: [0.09, y + 0.398, -0.064], r: 0, radii: [0.058, 0.056, 0.034], roll: 0.5, part: 'trunk', muscle: 'upper-back', soft: 0.045 },
+    { a: [0.112, y + 0.355, -0.056], r: 0, radii: [0.054, 0.034, 0.032], roll: 0.7, part: 'trunk', muscle: 'upper-back', soft: 0.036 },
+    { a: [0.016, y + 0.585, -0.018], b: [0.142, y + 0.474, -0.022], r: 0.038, r2: 0.038, part: 'trunk', muscle: 'trapezius', soft: 0.055 },
+    { a: [0.036, y + 0.468, -0.056], r: 0, radii: [0.056, 0.1, 0.038], roll: -0.35, part: 'trunk', muscle: 'trapezius', soft: 0.05 },
+    { a: [0.02, y + 0.36, -0.07], r: 0, radii: [0.03, 0.11, 0.028], roll: -0.16, part: 'trunk', muscle: 'trapezius', soft: 0.045 },
+    { a: [0.033, y + 0.02, -0.066], b: [0.03, y + 0.34, -0.066], r: 0.027, r2: 0.014, part: 'trunk', muscle: 'lower-back', soft: 0.034 },
+    // Down the side: what wraps the waist, and the fingers of muscle over the ribs.
+    { a: [0.096, y + 0.128, 0.014], r: 0, radii: [0.034, 0.1, 0.06], roll: -0.12, part: 'trunk', muscle: 'obliques', soft: 0.045 },
+    { a: [0.106, y + 0.062, 0.016], r: 0, radii: [0.032, 0.04, 0.056], roll: 0.2, part: 'trunk', muscle: 'obliques', soft: 0.036 },
+    ...[0, 1, 2].map((n): Form => ({ a: [0.12 - n * 0.007, y + 0.31 - n * 0.043, 0.02 + n * 0.008], b: [0.094 - n * 0.006, y + 0.262 - n * 0.043, 0.058 + n * 0.003], r: 0.0165, r2: 0.0125, part: 'trunk', muscle: 'obliques', soft: 0.034 })),
+    // The stomach is one sheet, its rows and its middle line cut into it below.
+    { a: [0.031, y + 0.265, 0.069], r: 0, radii: [0.041, 0.046, 0.021], part: 'trunk', muscle: 'abs', soft: 0.022 },
+    { a: [0.031, y + 0.19, 0.0705], r: 0, radii: [0.04, 0.05, 0.021], part: 'trunk', muscle: 'abs', soft: 0.02 },
+    { a: [0.03, y + 0.115, 0.069], r: 0, radii: [0.038, 0.052, 0.021], part: 'trunk', muscle: 'abs', soft: 0.02 },
+    { a: [0.024, y + 0.042, 0.066], r: 0, radii: [0.034, 0.06, 0.02], part: 'trunk', muscle: 'abs', soft: 0.026 },
+    { a: [0, y + 0.07, 0.102], b: [0, y + 0.31, 0.106], r: 0.0095, r2: 0.0095, part: 'trunk', soft: 0.028, cut: true },
+    ...[0.229, 0.158, 0.09].map((up): Form => ({ a: [0.006, y + up, 0.1005], b: [0.068, y + up + 0.016, 0.0965], r: 0.0066, r2: 0.002, part: 'trunk', soft: 0.03, cut: true })),
+    // Between the two halves of the chest, and down the spine.
+    { a: [0, y + 0.335, 0.112], b: [0, y + 0.44, 0.092], r: 0.0115, r2: 0.0065, part: 'trunk', soft: 0.034, cut: true },
+    { a: [0, y + 0.07, -0.113], b: [0, y + 0.52, -0.125], r: 0.0135, r2: 0.009, part: 'trunk', soft: 0.045, cut: true },
+    { a: [0.066, y - 0.03, -0.058], r: 0, radii: [0.079, 0.084, 0.07], roll: 0.14, part: 'trunk', muscle: 'gluteal', soft: 0.036 },
+    { a: [0.106, y + 0.012, -0.03], r: 0, radii: [0.044, 0.06, 0.05], part: 'trunk', muscle: 'gluteal', soft: 0.036 },
+    // Shorts are cut straight across, front and back: no folds of the body under them.
+    { a: [0, y - 0.03, -0.074], r: 0, radii: [0.082, 0.082, 0.05], part: 'trunk', muscle: 'gluteal', soft: 0.05 },
+    { a: [0.055, y - 0.03, 0.035], r: 0, radii: [0.088, 0.085, 0.056], part: 'trunk', soft: 0.06 },
+    // Neck: the column, the two cords from behind the ears to the breastbone, and the hollow between them.
+    { a: [0, y + 0.51, -0.014], b: [0, y + 0.66, -0.004], r: 0.055, r2: 0.0465, part: 'trunk', soft: 0.04 },
+    { a: [0.05, y + 0.672, -0.016], b: [0.014, y + 0.494, 0.037], r: 0.0165, r2: 0.0115, part: 'trunk', soft: 0.024 },
+    { a: [0, y + 0.498, 0.069], r: 0.0135, part: 'trunk', soft: 0.036, cut: true },
+    // Head: the skull, the cheeks and the jaw, then the planes of a face as a shop's figure has them: a brow, a ridge, no one's in particular.
+    { a: [0, y + 0.774, -0.01], r: 0, radii: [0.0725, 0.08, 0.0895], part: 'trunk', soft: 0.04 },
+    { a: [0, y + 0.695, -0.032], r: 0, radii: [0.042, 0.055, 0.04], part: 'trunk', soft: 0.045 },
+    { a: [0, y + 0.755, 0.028], r: 0, radii: [0.0605, 0.077, 0.057], part: 'trunk', soft: 0.04 },
+    { a: [0, y + 0.7, 0.032], r: 0, radii: [0.0475, 0.054, 0.051], part: 'trunk', soft: 0.05 },
+    { a: [0.044, y + 0.703, 0.004], b: [0.016, y + 0.66, 0.053], r: 0.014, r2: 0.014, part: 'trunk', soft: 0.045 },
+    { a: [0, y + 0.657, 0.0615], r: 0, radii: [0.02, 0.015, 0.0145], part: 'trunk', soft: 0.036 },
+    { a: [0.03, y + 0.735, 0.113], r: 0, radii: [0.026, 0.032, 0.021], part: 'trunk', soft: 0.045, cut: true },
+    { a: [0, y + 0.775, 0.0765], b: [0, y + 0.722, 0.0805], r: 0.0055, r2: 0.0075, part: 'trunk', soft: 0.04 },
   ];
   const arms: Form[] = [
-    { a: onArm(0.02, 0, -0.004), b: onArm(0.95, 0), r: 0.046, r2: 0.037, part: 'arm', soft: 0.03 },
-    { a: onArm(0.17, 0, 0.012), r: 0, radii: [0.053, 0.084, 0.062], roll: OUT * 0.75, part: 'arm', muscle: 'deltoids', soft: 0.018 },
-    { a: onArm(0.4, 0.018), b: onArm(0.76, 0.018), r: 0.036, r2: 0.033, part: 'arm', muscle: 'biceps', soft: 0.018 },
-    { a: onArm(0.33, -0.02, 0.004), b: onArm(0.72, -0.017, 0.004), r: 0.039, r2: 0.032, part: 'arm', muscle: 'triceps', soft: 0.018 },
-    { a: E, r: 0.039, part: 'arm', soft: 0.024 },
-    { a: onFore(0.02, 0), b: onFore(0.96, 0), r: 0.037, r2: 0.025, part: 'arm', muscle: 'forearm', soft: 0.022 },
-    { a: onFore(0.25, 0.006, 0.006), r: 0, radii: [0.041, 0.092, 0.043], roll: OUT, part: 'arm', muscle: 'forearm', soft: 0.026 },
-    // A closed hand: the back of it, the fingers' roll and the thumb across.
-    { a: onFore(1.06, 0), r: 0, radii: [0.03, 0.047, 0.046], roll: OUT, part: 'arm', soft: 0.016 },
-    { a: onFore(1.14, 0.02, -0.015), r: 0, radii: [0.027, 0.029, 0.04], roll: OUT, part: 'arm', soft: 0.014 },
-    { a: onFore(1.0, 0.04, -0.012), b: onFore(1.14, 0.051, -0.022), r: 0.015, r2: 0.0135, part: 'arm', soft: 0.01 },
+    { a: onArm(0.02, -0.002, -0.004), b: onArm(0.98, 0), r: 0.042, r2: 0.0325, part: 'arm', soft: 0.03 },
+    // The shoulder's cap: its side, front and back, drawn down to a point on the arm.
+    { a: onArm(0.13, 0, 0.012), r: 0, radii: [0.049, 0.07, 0.053], roll: OUT * 0.8, part: 'arm', muscle: 'deltoids', soft: 0.026 },
+    { a: onArm(0.13, 0.026, -0.002), r: 0, radii: [0.04, 0.07, 0.036], roll: OUT * 0.8, part: 'arm', muscle: 'deltoids', soft: 0.018 },
+    { a: onArm(0.13, -0.027, 0.002), r: 0, radii: [0.04, 0.068, 0.034], roll: OUT * 0.8, part: 'arm', muscle: 'deltoids', soft: 0.018 },
+    { a: onArm(0.3, 0.002, 0.022), b: onArm(0.5, 0.002, 0.024), r: 0.027, r2: 0.012, part: 'arm', muscle: 'deltoids', soft: 0.02 },
+    { a: onArm(0.58, 0.021, -0.004), r: 0, radii: [0.033, 0.083, 0.033], roll: OUT, part: 'arm', muscle: 'biceps', soft: 0.018 },
+    { a: onArm(0.74, 0.02, 0.003), b: onArm(1.02, 0.013, 0.002), r: 0.0235, r2: 0.0115, part: 'arm', muscle: 'biceps', soft: 0.026 },
+    { a: onArm(0.45, -0.024, -0.008), r: 0, radii: [0.033, 0.09, 0.033], roll: OUT, part: 'arm', muscle: 'triceps', soft: 0.02 },
+    { a: onArm(0.5, -0.02, 0.018), r: 0, radii: [0.0255, 0.075, 0.029], roll: OUT, part: 'arm', muscle: 'triceps', soft: 0.018 },
+    { a: onArm(0.7, -0.022, 0.002), b: onArm(1.0, -0.018, 0.002), r: 0.0235, r2: 0.0135, part: 'arm', muscle: 'triceps', soft: 0.026 },
+    // The elbow: narrower than what's either side of it, with its point behind.
+    { a: onArm(1.0, 0.002, 0), r: 0, radii: [0.0335, 0.036, 0.031], roll: OUT, part: 'arm', soft: 0.034 },
+    { a: onArm(1.0, -0.024, 0.002), r: 0.0125, part: 'arm', soft: 0.022 },
+    { a: onFore(0.02, 0), b: onFore(1.0, 0), r: 0.031, r2: 0.0205, part: 'arm', muscle: 'forearm', soft: 0.03 },
+    { a: onFore(0.2, 0.012, 0.013), r: 0, radii: [0.0285, 0.085, 0.031], roll: OUT + 0.06, part: 'arm', muscle: 'forearm', soft: 0.026 },
+    { a: onFore(0.25, -0.002, -0.011), r: 0, radii: [0.0285, 0.088, 0.034], roll: OUT - 0.05, part: 'arm', muscle: 'forearm', soft: 0.024 },
+    { a: onFore(0.32, -0.017, 0.006), r: 0, radii: [0.022, 0.1, 0.021], roll: OUT, part: 'arm', muscle: 'forearm', soft: 0.022 },
+    { a: onFore(0.93, 0), r: 0, radii: [0.0205, 0.034, 0.0265], roll: OUT, part: 'arm', soft: 0.022 },
+    // A closed hand: its back, four fingers curled under, and the thumb across them.
+    { a: onFore(1.05, 0.001, 0.005), r: 0, radii: [0.0195, 0.042, 0.039], roll: OUT, part: 'arm', soft: 0.02 },
+    ...[0.032, 0.0115, -0.009, -0.0285].flatMap((z, n): Form[] => {
+      const long = [0.96, 1.02, 1, 0.94][n]!;
+      const thick = [0.0112, 0.0114, 0.011, 0.0098][n]!;
+      return [
+        { a: onFore(1.13, z, 0.0135), b: onFore(1.13 + 0.085 * long, z, 0.0015), r: thick, part: 'arm', soft: 0.0075 },
+        { a: onFore(1.13 + 0.085 * long, z, 0.0015), b: onFore(1.13 + 0.052 * long, z, -0.0205), r: thick, r2: thick * 0.97, part: 'arm', soft: 0.0075 },
+        { a: onFore(1.13 + 0.052 * long, z, -0.0205), b: onFore(1.09, z, -0.0165), r: thick * 0.97, r2: thick * 0.92, part: 'arm', soft: 0.0075 },
+      ];
+    }),
+    { a: onFore(1.0, 0.028, -0.004), b: onFore(1.09, 0.046, -0.012), r: 0.0155, r2: 0.0118, part: 'arm', soft: 0.014 },
+    { a: onFore(1.09, 0.046, -0.012), b: onFore(1.175, 0.028, -0.031), r: 0.0118, r2: 0.0105, part: 'arm', soft: 0.009 },
   ];
   const legs: Form[] = [
-    { a: add(J, [0.002, -0.02, 0]), b: add(K, [0, 0.02, 0]), r: 0.078, r2: 0.047, part: 'leg', soft: 0.045 },
-    { a: add(J, [0.02, -0.07, 0.024]), b: add(K, [0.008, 0.09, 0.02]), r: 0.066, r2: 0.046, part: 'leg', muscle: 'quadriceps', soft: 0.026 },
-    { a: add(K, [-0.028, 0.1, 0.014]), r: 0, radii: [0.031, 0.062, 0.034], roll: -0.2, part: 'leg', muscle: 'quadriceps', soft: 0.026 },
-    { a: add(K, [0.03, 0.13, 0.01]), r: 0, radii: [0.031, 0.092, 0.038], roll: 0.1, part: 'leg', muscle: 'quadriceps', soft: 0.026 },
-    { a: add(J, [0.004, -0.1, -0.032]), b: add(K, [0, 0.09, -0.022]), r: 0.058, r2: 0.039, part: 'leg', muscle: 'hamstring', soft: 0.026 },
-    { a: add(J, [-0.038, -0.105, -0.012]), r: 0, radii: [0.038, 0.115, 0.044], roll: 0.1, part: 'leg', muscle: 'adductors', soft: 0.03 },
-    { a: add(K, [0, 0.004, 0.012]), r: 0.045, part: 'leg', soft: 0.03 },
-    { a: add(K, [0, -0.03, 0.004]), b: add(A, [0, 0.02, -0.002]), r: 0.042, r2: 0.03, part: 'leg', soft: 0.03 },
-    { a: add(K, [-0.015, -0.118, -0.023]), r: 0, radii: [0.037, 0.098, 0.039], part: 'leg', muscle: 'calves', soft: 0.022 },
-    { a: add(K, [0.017, -0.108, -0.02]), r: 0, radii: [0.036, 0.092, 0.037], part: 'leg', muscle: 'calves', soft: 0.022 },
-    // A shoe.
-    { a: add(A, [0, -0.02, -0.03]), b: add(A, [0.004, -0.036, 0.078]), r: 0.044, r2: 0.038, part: 'leg', soft: 0.024 },
-    { a: add(A, [0.004, -0.044, 0.104]), r: 0, radii: [0.046, 0.032, 0.066], part: 'leg', soft: 0.02 },
+    { a: add(J, [0.002, -0.02, 0]), b: add(K, [0, 0.03, -0.002]), r: 0.074, r2: 0.04, part: 'leg', soft: 0.05 },
+    // The front of the thigh: its middle, its outer sweep, and the teardrop over the knee.
+    { a: add(J, [0.012, -0.16, 0.036]), r: 0, radii: [0.046, 0.165, 0.042], roll: -0.05, part: 'leg', muscle: 'quadriceps', soft: 0.03 },
+    { a: add(J, [0.044, -0.19, 0.012]), r: 0, radii: [0.041, 0.155, 0.05], roll: -0.09, part: 'leg', muscle: 'quadriceps', soft: 0.026 },
+    { a: add(K, [-0.026, 0.084, 0.02]), r: 0, radii: [0.0285, 0.062, 0.031], roll: 0.24, part: 'leg', muscle: 'quadriceps', soft: 0.022 },
+    { a: add(K, [0.027, 0.105, 0.017]), r: 0, radii: [0.024, 0.07, 0.03], roll: -0.12, part: 'leg', muscle: 'quadriceps', soft: 0.024 },
+    // Behind it, two long muscles that part above the knee, and inside it.
+    { a: add(J, [0.024, -0.2, -0.036]), r: 0, radii: [0.037, 0.158, 0.039], roll: 0.03, part: 'leg', muscle: 'hamstring', soft: 0.028 },
+    { a: add(J, [-0.02, -0.21, -0.036]), r: 0, radii: [0.035, 0.158, 0.037], roll: -0.03, part: 'leg', muscle: 'hamstring', soft: 0.022 },
+    { a: add(K, [0.026, 0.05, -0.024]), b: add(K, [0.029, -0.02, -0.016]), r: 0.014, r2: 0.0095, part: 'leg', muscle: 'hamstring', soft: 0.024 },
+    { a: add(K, [-0.024, 0.05, -0.026]), b: add(K, [-0.026, -0.03, -0.012]), r: 0.014, r2: 0.0095, part: 'leg', muscle: 'hamstring', soft: 0.024 },
+    { a: add(J, [-0.04, -0.105, -0.008]), r: 0, radii: [0.036, 0.118, 0.046], roll: 0.12, part: 'leg', muscle: 'adductors', soft: 0.034 },
+    // The knee: flat at its sides, its cap set into the front, the hollow behind.
+    { a: add(K, [0, 0, 0]), r: 0, radii: [0.043, 0.05, 0.04], part: 'leg', soft: 0.034 },
+    { a: add(K, [0, 0.008, 0.034]), r: 0, radii: [0.0225, 0.0275, 0.0145], part: 'leg', soft: 0.02 },
+    { a: add(K, [0, -0.042, 0.03]), r: 0, radii: [0.0125, 0.024, 0.011], part: 'leg', soft: 0.02 },
+    { a: add(K, [0, 0.0, -0.053]), r: 0, radii: [0.018, 0.036, 0.013], part: 'leg', soft: 0.022, cut: true },
+    // Below it: the shin, the long muscle beside it, and the calf's two heads over the heel's cord.
+    { a: add(K, [0, -0.04, 0.004]), b: add(A, [0, 0.03, -0.002]), r: 0.0385, r2: 0.0255, part: 'leg', soft: 0.034 },
+    { a: add(K, [0.015, -0.13, 0.014]), r: 0, radii: [0.0245, 0.11, 0.0255], roll: -0.05, part: 'leg', soft: 0.026 },
+    { a: add(K, [-0.0195, -0.122, -0.025]), r: 0, radii: [0.0335, 0.094, 0.036], roll: -0.05, part: 'leg', muscle: 'calves', soft: 0.02 },
+    { a: add(K, [0.0205, -0.108, -0.024]), r: 0, radii: [0.032, 0.084, 0.034], roll: 0.05, part: 'leg', muscle: 'calves', soft: 0.018 },
+    { a: add(K, [0, -0.205, -0.016]), r: 0, radii: [0.0365, 0.085, 0.0275], part: 'leg', muscle: 'calves', soft: 0.03 },
+    { a: add(A, [0, 0.12, -0.021]), b: add(A, [0, 0, -0.033]), r: 0.0125, r2: 0.0115, part: 'leg', soft: 0.024 },
+    { a: add(A, [0.0235, 0.016, -0.002]), r: 0.0125, part: 'leg', soft: 0.018 },
+    { a: add(A, [-0.0235, 0.022, 0.001]), r: 0.0125, part: 'leg', soft: 0.018 },
+    // A trainer: the heel, the waist of the shoe, the toe, its tongue, and a thick sole under all of it.
+    { a: add(A, [0, -0.022, -0.028]), r: 0, radii: [0.036, 0.04, 0.04], part: 'leg', soft: 0.014 },
+    { a: add(A, [0.001, -0.018, 0.0]), b: add(A, [0.004, -0.038, 0.09]), r: 0.036, r2: 0.0305, part: 'leg', soft: 0.02 },
+    { a: add(A, [0.005, -0.043, 0.118]), r: 0, radii: [0.0425, 0.027, 0.052], part: 'leg', soft: 0.02 },
+    { a: add(A, [0.001, 0.012, 0.026]), b: add(A, [0.003, -0.012, 0.066]), r: 0.0165, r2: 0.016, part: 'leg', soft: 0.02 },
+    { a: add(A, [0, -0.064, -0.034]), b: add(A, [0.005, -0.064, 0.122]), r: 0.0135, r2: 0.0135, part: 'leg', soft: 0.03 },
+    { a: add(A, [0.003, -0.063, 0.045]), r: 0, radii: [0.047, 0.0155, 0.128], part: 'leg', soft: 0.012 },
   ];
   return [...trunk, ...arms, ...legs];
 }
@@ -200,14 +271,14 @@ const smooth = (from: number, to: number, value: number) => {
 };
 
 export interface Body {
-  /** Per point: place 3, facing 3, muscle 1 (its number in LIT, plus 1; 0 is none), how much of it 1, bones 3, weights 3, a second muscle 1 and how much of that 1. */
+  /** Per point: place 3, facing 3, muscle 1 (its number in LIT, plus 1; 0 is none), how much of it 1, bones 3, weights 3, a second muscle 1, how much of that 1, and how open it is to the light 1 (0 deep in a crease). */
   points: Float32Array;
   index: Uint32Array;
 }
-export const BODY_STRIDE = 16;
+export const BODY_STRIDE = 17;
 
 /** The body's skin, on a grid this fine (in metres). */
-export function sculpt(cell = 0.013): Body {
+export function sculpt(cell = 0.009): Body {
   const all = ready();
   const groups = {
     trunk: all.filter((f) => f.part === 'trunk'),
@@ -223,11 +294,16 @@ export function sculpt(cell = 0.013): Body {
       // Too far to matter: how far its ball is will do.
       const rough = Math.hypot(x - f.mid[0], y - f.mid[1], z - f.mid[2]) - f.far;
       if (rough > 0.09 && rough > d) continue;
+      if (f.cut) {
+        // Taken away: as far inside the groove as it is, that far outside the skin.
+        if (rough < 0.05) d = -melt(-d, distance(f, x, y, z), f.soft ?? 0.02);
+        continue;
+      }
       d = melt(d, rough > 0.09 ? rough : distance(f, x, y, z), f.soft ?? 0.02);
     }
     return d;
   };
-  const nearest = (forms_: Ready[], x: number, y: number, z: number) => Math.min(...forms_.map((f) => distance(f, x, y, z)));
+  const nearest = (forms_: Ready[], x: number, y: number, z: number) => forms_.reduce((least, f) => (f.cut ? least : Math.min(least, distance(f, x, y, z))), 1);
   const field = (across: number, y: number, z: number): number => {
     // Its right is measured as its left, so its two sides come out the same.
     const x = Math.abs(across);
@@ -235,6 +311,18 @@ export function sculpt(cell = 0.013): Body {
     const arm = near(groups.armL, x, y, z);
     const legs = Math.min(near(groups.legL, x, y, z), near(groups.legR, x, y, z));
     return melt(melt(trunk, legs, 0.03), arm, 0.03);
+  };
+
+  /**
+   * How open a point of the skin is to the light: feeling outwards from it, how soon it meets more of the body. Only a
+   * few centimetres, and an arm feels only itself, as what's further off moves away when the body does.
+   */
+  const open = (x: number, y: number, z: number, nx: number, ny: number, nz: number, part: Form['part']): number => {
+    const side = Math.sign(x) || 1;
+    const own = part === 'arm' ? (a: number, b: number, c: number) => near(groups.armL, a * side, b, c) : part === 'leg' ? field : (a: number, b: number, c: number) => near(groups.trunk, Math.abs(a), b, c);
+    let shut = 0;
+    for (const [far, weight] of [[0.007, 0.55], [0.014, 0.62], [0.026, 0.6], [0.044, 0.46]] as const) shut += Math.max(0, 1 - own(x + nx * far, y + ny * far, z + nz * far) / far) * weight;
+    return Math.max(0, 1 - shut * 0.85);
   };
 
   // --- The surface, by surface nets: a point in each cell the skin passes through, joined to its neighbours. ---
@@ -312,6 +400,7 @@ export function sculpt(cell = 0.013): Body {
     let [best, bestAt, other] = [1, 0, 1];
     let part: Ready | null = null;
     for (const f of all) {
+      if (f.cut) continue;
       const d = distance(f, x, y, z);
       if (d < best) {
         if (f.lit !== bestAt) other = best;
@@ -329,8 +418,8 @@ export function sculpt(cell = 0.013): Body {
     const muscle = bestAt || LIT.indexOf(between(part!, Math.abs(x), y, z)!) + 1;
     // The stomach's and the back's glow fades out before the waistband rather than running under it, and the seat's before it from below.
     const name = LIT[muscle - 1];
-    const cut = name === 'abs' || name === 'obliques' || name === 'lower-back' ? smooth(HEM.waist + 0.004, HEM.waist + 0.045, y) : name === 'gluteal' ? 1 - smooth(HEM.waist - 0.045, HEM.waist - 0.01, y) : 1;
-    points.set([x, y, z, gx, gy, gz, muscle, (bestAt > 0 ? 0.55 + 0.45 * sure : muscle > 0 ? 0.82 : 0) * cut, ...bones, ...weights], p * BODY_STRIDE);
+    const cut = name === 'abs' || name === 'obliques' || name === 'lower-back' ? smooth(HEM.waist + 0.004, HEM.waist + 0.045, y) : name === 'gluteal' ? 1 - smooth(HEM.waist - 0.045, HEM.waist - 0.01, y) : name === 'quadriceps' ? 1 - smooth(HEM.waist - 0.085, HEM.waist - 0.03, y) : 1;
+    points.set([x, y, z, gx, gy, gz, muscle, (bestAt > 0 ? 0.55 + 0.45 * sure : muscle > 0 ? 0.82 : 0) * cut, ...bones, ...weights, 0, 0, open(x, y, z, gx, gy, gz, part!.part)], p * BODY_STRIDE);
   });
   soften(points);
   return { points, index: new Uint32Array(index) };
@@ -345,7 +434,7 @@ export function sculpt(cell = 0.013): Body {
 function soften(points: Float32Array): void {
   const count = points.length / BODY_STRIDE;
   const kinds = LIT.length + 1;
-  const SPREAD = 0.0105;
+  const SPREAD = 0.0135;
   const REACH = SPREAD * 2.4;
   const at = (p: number, k: number) => points[p * BODY_STRIDE + k]!;
   const room = (x: number, y: number, z: number) => (Math.round(x / REACH) + 64) * 65536 + (Math.round(y / REACH) + 16) * 256 + Math.round(z / REACH) + 64;
@@ -391,6 +480,8 @@ function between(part: Ready, x: number, y: number, z: number): Muscle | null {
     return y > REST.ankle[1] + 0.13 && y < REST.knee[1] - 0.02 && z < 0.004 ? 'calves' : null;
   }
   if (up > 0.6) return null;
+  // Down the spine, a long point.
+  if (z < -0.03 && up > 0.24 && x < 0.012 + Math.max(0, up - 0.24) * 0.24) return 'trapezius';
   if (up > 0.34) return z > 0.02 ? (up < 0.482 && x < 0.175 ? 'chest' : null) : z < -0.02 ? (up < 0.48 ? 'upper-back' : 'trapezius') : null;
   if (up > 0.05) return z < -0.03 ? (up > 0.24 ? 'upper-back' : 'lower-back') : x > 0.062 ? 'obliques' : 'abs';
   // Round the front of the hip, the top of the thigh.

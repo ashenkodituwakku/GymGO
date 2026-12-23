@@ -629,6 +629,10 @@ grey number), and Save adds it to your log.
 **Share this month** sends the totals in a few lines, never which days you
 went. Warm-ups never count; months are by this device's calendar.
 
+**Muscle map** (Exercises, or from the recovery map): the same athlete to
+turn with a finger, in a browser and in the phone apps. Tap a muscle to see
+when you last trained it and what trains it.
+
 **Recovery map** (Progress): the body, front and back, each muscle in a
 heat colour for how long since you last trained it as a main muscle (deep
 red today, orange yesterday, amber 2–3 days, a faint warmth for 4 or more,
@@ -898,7 +902,9 @@ workouts go to your log.
   jumps", "skullcrusher"), the kit typed ("db", "cable") and plurals
   ("curls"), here, in Add an exercise and in the builder; the same other
   names match moves in an imported file (lib/exerciseNames.ts).
-  Each opens its page: how to do it (its moving icon and cue), what it
+  Each opens its page: a 3D athlete doing it, working muscles lit (**Slow**,
+  **Turn**, pause; on iPhone and Android too, drawn flat where a phone can't
+  do 3D), how to do it (its moving icon and cue), what it
   works and needs, swaps for the same muscle, and your sets. **Your own**
   heads the list (Pro: see "Your own exercises" above), and **Done most**
   shows the ones you do most.

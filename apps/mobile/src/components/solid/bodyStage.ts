@@ -48,6 +48,7 @@ export function bodyStage(canvas: HTMLCanvasElement, { calm, dark, proud = false
   const body = bodyOf();
   const athlete = new AthleteView(view.context(), body, PAINT.light);
   view.guest = athlete;
+  athlete.fades = 'pixels' in canvas;
 
   let from: Stance = AT_EASE.stance;
   let to: Stance = home.stance;

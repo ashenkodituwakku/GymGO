@@ -12,22 +12,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
-import { Icon } from '@/components/Icon';
-import { Pressy, useCalm } from '@/components/motion';
+import { useCalm } from '@/components/motion';
 import { useThemeVersion } from '@/components/Redrawn';
-import { Txt } from '@/components/ui';
 import { exerciseTempo, hasExerciseGlyph } from '@/lib/exerciseGlyphs';
 import { haptic } from '@/lib/haptics';
 import { repLength } from '@/lib/solid/rep';
-import { color, currentTheme, face, space, themed } from '@/lib/theme';
+import { currentTheme, space } from '@/lib/theme';
 import type { AthleteProps } from './Athlete3D';
+import { AthleteHead, PITCH, REPS, SLOW } from './AthleteHead';
 
 export const STANDS = true;
-
-/** How many reps to a set, and how slow slow is. */
-const REPS = 8;
-const SLOW = 0.35;
-const PITCH = 0.13;
 
 /** What the page needs of the view once it's made. */
 interface Stage {
@@ -120,18 +114,7 @@ export function Athlete3D({ exerciseId, name, primary, secondary, height, label 
   const flat = state === 'flat';
   return (
     <>
-      <View style={styles.head}>
-        <Txt variant="label" color={color.labelSecondary} style={styles.label}>
-          {label}
-        </Txt>
-        {state === 'ready' && (
-          <View style={styles.controls}>
-            <Control label="Slow motion" on={slow} text="Slow" onPress={() => setSlow((was) => !was)} />
-            <Control label="Turn to its other side" text="Turn" onPress={turnRound} />
-            <Control label={playing ? 'Pause' : 'Play'} icon={playing ? 'pause' : 'play'} onPress={() => setPlaying((was) => !was)} />
-          </View>
-        )}
-      </View>
+      <AthleteHead label={label} ready={state === 'ready'} slow={slow} playing={playing} onSlow={() => setSlow((was) => !was)} onTurn={turnRound} onPlay={() => setPlaying((was) => !was)} />
       {flat ? (
         <View style={[styles.middle, { height: Math.min(height, 240) }]}>
           <ExerciseTile exerciseId={exerciseId} size={200} moving reps={6} />
@@ -151,33 +134,8 @@ export function Athlete3D({ exerciseId, name, primary, secondary, height, label 
   );
 }
 
-function Control({ label, icon, text, on, onPress }: { label: string; icon?: 'play' | 'pause'; text?: string; on?: boolean; onPress: () => void }) {
-  return (
-    <Pressy
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-pressed={on}
-      style={[styles.control, text ? styles.worded : null, on ? styles.controlOn : null]}
-    >
-      {icon && <Icon name={icon} size={18} color={color.label} />}
-      {text && (
-        <Txt variant="footnote" color={on ? color.brandOnTint : color.label} style={face('semibold')}>
-          {text}
-        </Txt>
-      )}
-    </Pressy>
-  );
-}
-
-const styles = themed(() => StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], minHeight: 40, marginTop: -space[1] },
-  label: { flexShrink: 1 },
+const styles = StyleSheet.create({
   // Out to the card's edges, so nothing it stands on is cut short of them.
   stage: { marginHorizontal: -space[4], overflow: 'hidden' },
   middle: { alignItems: 'center', justifyContent: 'center' },
-  controls: { flexDirection: 'row', gap: 6 },
-  control: { minWidth: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },
-  worded: { paddingHorizontal: space[3] + 2 },
-  controlOn: { backgroundColor: color.brandTint },
-}));
+});

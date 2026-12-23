@@ -9,6 +9,22 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 368 · The muscle man, remade, and in the phone app
+
+*23 Dec 2026 · `HASH`*
+
+The 3D athlete is sculpted again from scratch, and the iPhone and Android apps now draw him too.
+
+1. **A smoother, truer body**: collarbones, a proper chest and back, rows cut into the stomach, knees, elbows, calves, and hands with fingers that close round the bar. His head is a plain mannequin's and he wears plain shorts and trainers.
+2. **Studio light**: a satin finish with soft shadow where muscles meet, and a lit muscle keeps its shape instead of turning flat purple. It's the same everywhere he appears, workout videos included.
+3. **In the phone app**: the muscle map turns under your finger and lights the muscle you tap. Every exercise plays in 3D, with **Slow**, **Turn** and pause. These were flat drawings before.
+4. **Fallback**: a phone that can't draw 3D still gets the flat drawing.
+
+The small pictures in exercise lists stay as drawings in the phone app.
+
+- Checked: the body from every side, 18 exercises and the video's frames by eye; the phone app's 3D code run in a browser beside the website's (tap, drag, Slow, Turn, light and dark); no accessibility faults; 1,129 app and 473 server tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone.
+
 ## Update 367 · Search results that help you choose
 
 *23 Dec 2026 · `99c5d92`*

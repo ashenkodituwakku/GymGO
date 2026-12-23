@@ -14,9 +14,9 @@ import { SHADE, program, type Guest, type Look } from './view';
 const three = (v: Vec3) => v.map((n) => n.toFixed(5)).join(', ');
 
 const VS = `#version 300 es
-layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec2 over; layout(location=3) in vec3 bones; layout(location=4) in vec3 shares; layout(location=5) in vec2 also;
+layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec2 over; layout(location=3) in vec3 bones; layout(location=4) in vec3 shares; layout(location=5) in vec2 also; layout(location=6) in float open;
 uniform mat4 seen, lit; uniform vec4 turn[${BONES.length}], shift[${BONES.length}]; uniform float glow[${LIT.length + 1}]; uniform vec3 hue[${LIT.length + 1}]; uniform vec2 flex;
-out vec3 vHot; out vec3 vPlace, vFacing, vRest; out vec4 vLit; out float vGlow; flat out float vMuscle;
+out vec3 vHot; out vec3 vPlace, vFacing, vRest; out vec4 vLit; out float vGlow, vOpen; flat out float vMuscle;
 void main() {
   // A biceps bunches up as its elbow bends: out from the front of the upper arm, most just past halfway down it.
   vec3 near = vec3(abs(place.x), place.y, place.z) - vec3(${three(REST.shoulder)});
@@ -36,14 +36,14 @@ void main() {
   int a = int(over.x + 0.5), c = int(also.x + 0.5); float ga = glow[a] * over.y, gc = glow[c] * also.y;
   // Where two lit muscles meet, their colours meet too, by how brightly each is lit.
   vHot = (hue[a] * (ga + 1e-4) + hue[c] * gc) / (ga + gc + 1e-4);
-  vMuscle = over.y > 0.3 ? over.x : 0.0; vRest = place; vGlow = ga + gc;
+  vMuscle = over.y > 0.3 ? over.x : 0.0; vRest = place; vGlow = ga + gc; vOpen = open;
   vLit = lit * vec4(p, 1.0); gl_Position = seen * vec4(p, 1.0);
 }`;
 
 const FS = `#version 300 es
 precision highp float;
-in vec3 vPlace, vFacing, vRest, vHot; in vec4 vLit; in float vGlow;
-uniform vec3 eye, sun, skin, cloth, shoe, sole, rim; uniform float key;
+in vec3 vPlace, vFacing, vRest, vHot; in vec4 vLit; in float vGlow, vOpen;
+uniform vec3 eye, sun, skin, cloth, shoe, sole, rim; uniform float key, tall;
 out vec4 result;
 ${SHADE}
 void main() {
@@ -60,22 +60,40 @@ void main() {
   vec3 paint = mix(skin, cloth, shorts);
   paint = mix(paint, cloth * 1.9 + 0.02, band);
   paint = mix(paint, mix(shoe, sole, soles), shoes);
+  // A working muscle takes its colour, and keeps the shape the light gives it.
+  float hot = clamp(vGlow, 0.0, 1.0);
+  float cover = max(shorts, shoes);
+  paint = mix(paint, vHot, hot * 0.94);
+  // Its creases: darker, and in the skin's own shade rather than grey.
+  float open = mix(vOpen, 1.0, shorts * 0.85);
+  vec3 crease = mix(vec3(open), vec3(1.0), 0.1 + 0.3 * (1.0 - open) * paint / (max(paint.r, max(paint.g, paint.b)) + 0.001));
   float slope = 1.0 - max(dot(n, sun), 0.0);
   float shade = lightAt(vLit, slope);
-  // One big soft light, wrapped round it, a cool fill from the other side, and a little from the ground.
-  float wrap = clamp((dot(n, sun) + 0.35) / 1.35, 0.0, 1.0);
-  float lamp = wrap * wrap * mix(0.45, 1.0, shade);
-  float fill = clamp(dot(n, normalize(vec3(-0.7, 0.25, 0.4))) * 0.5 + 0.5, 0.0, 1.0);
-  vec3 light = paint * (0.2 + 0.86 * key * lamp + 0.24 * fill * vec3(0.86, 0.88, 1.12) + 0.1 * (0.5 - 0.5 * n.y));
-  vec3 h = normalize(sun + v);
-  light += (pow(max(dot(n, h), 0.0), 26.0) * 0.16 + pow(max(dot(n, h), 0.0), 90.0) * 0.14) * shade;
-  float edge = pow(1.0 - lean, 3.2);
-  light += edge * rim;
-  // A working muscle, lit from within: its colour takes the skin's place, brightest where it faces you.
-  vec3 burn = vHot * (0.5 + 0.62 * lean) * (0.7 + 0.5 * lamp) + vHot * edge * 0.6;
-  light = mix(light, burn, clamp(vGlow, 0.0, 1.0));
-  light = light / (1.0 + max(light - 0.82, 0.0) * 0.7);
+  // One big soft light wrapped round it, warming where it turns to shadow as light through skin does, a cool fill from
+  // the other side, and a little back from the ground.
+  float turned = dot(n, sun);
+  float wrap = clamp((turned + 0.42) / 1.42, 0.0, 1.0);
+  float lamp = wrap * wrap * mix(0.42, 1.0, shade);
+  vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), sun));
+  float fill = clamp(dot(n, normalize(-sun * vec3(1.0, 0.0, 1.0) + vec3(0.0, 0.35, 0.0))) * 0.5 + 0.5, 0.0, 1.0);
+  float edge = smoothstep(0.02, 0.4, wrap) * (1.0 - smoothstep(0.35, 0.8, wrap));
+  vec3 light = paint * (0.25 * crease + 0.92 * key * lamp * mix(crease, vec3(1.0), 0.45) + 0.2 * fill * crease * vec3(0.84, 0.88, 1.14) + 0.09 * (0.5 - 0.5 * n.y) * crease);
+  light += paint * edge * vec3(0.022, 0.012, 0.036) * (1.0 - cover);
+  // Its finish, satin: a soft box overhead, a tall strip either side, seen more the more it faces away.
+  vec3 r = reflect(-v, n);
+  float box = smoothstep(0.35, 0.98, dot(r, normalize(sun + vec3(0.0, 0.35, 0.0))));
+  float strips = smoothstep(0.62, 0.96, abs(dot(normalize(r * vec3(1.0, 0.25, 1.0)), side)));
+  float sheen = 0.045 + 0.55 * pow(1.0 - lean, 4.0);
+  float gloss = mix(mix(1.0, 0.45, shorts), 0.8, shoes);
+  light += gloss * (box * box * 0.2 * mix(0.35, 1.0, shade) + strips * sheen * 0.42 * open) * vec3(0.98, 0.97, 1.06);
+  light += gloss * pow(max(dot(n, normalize(sun + v)), 0.0), 70.0) * 0.16 * shade;
+  light += pow(1.0 - lean, 3.4) * rim * open;
+  // And it glows a little from within, most where it faces you.
+  light += vHot * hot * (0.1 + 0.26 * lean) * (0.45 + 0.55 * open) + vHot * hot * pow(1.0 - lean, 3.0) * 0.4;
+  light = light / (1.0 + max(light - 0.8, 0.0) * 0.72);
   result = vec4(pow(clamp(light, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+  // Fading away at the picture's foot and head rather than cut off there.
+  if (tall > 0.0) result *= smoothstep(0.0, 0.1, gl_FragCoord.y / tall) * smoothstep(0.0, 0.05, 1.0 - gl_FragCoord.y / tall);
 }`;
 
 const DEPTH = `#version 300 es
@@ -111,6 +129,8 @@ export class AthleteView implements Guest {
   glow = new Float32Array(LIT.length + 1);
   /** How far each elbow is bent, its left then its right (skeleton.ts `bends`). */
   flex: readonly [number, number] = [0, 0];
+  /** Fades out at the foot and head of the picture: a browser does that with a mask over the canvas (Body3D.web.tsx), a phone app here. */
+  fades = false;
   /** What colour each glows, when it isn't the paint's `hot`. */
   hues: ReadonlyMap<number, Vec3> = new Map();
 
@@ -125,7 +145,7 @@ export class AthleteView implements Guest {
     gl.bindVertexArray(this.array);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, skin.points, gl.STATIC_DRAW);
-    [3, 3, 2, 3, 3, 2].reduce((from, size, at) => {
+    [3, 3, 2, 3, 3, 2, 1].reduce((from, size, at) => {
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, size, gl.FLOAT, false, BODY_STRIDE * 4, from * 4);
       return from + size;
@@ -219,6 +239,7 @@ export class AthleteView implements Guest {
     three('sun', sun);
     for (const name of ['skin', 'cloth', 'shoe', 'sole', 'rim'] as const) three(name, paint[name]);
     gl.uniform1f(this.at(body, 'key'), look.key);
+    gl.uniform1f(this.at(body, 'tall'), this.fades ? gl.drawingBufferHeight : 0);
     gl.uniform1f(this.at(body, 'soft'), 0.0026);
     gl.uniform1i(this.at(body, 'shadows'), 0);
     this.skin();

@@ -118,6 +118,14 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **The athlete remade, and 3D in the phone apps** (23 Dec, Update 368).
+  lib/solid/athlete.ts has the new forms (`cut: true` takes away) and bakes
+  how open each point is to the light; after changing it run
+  `node_modules/.bin/tsx scripts/athlete-body.mts` from apps/mobile. Keep
+  `sculpt(cell = 0.009)`: most other sizes leave tiny holes, and a test says
+  so. In the phone apps GLBox.tsx gives view.ts an expo-gl canvas; Body3D.tsx
+  and Athlete3D.tsx fall back to the flat drawings without it. AthleteTile
+  stays flat there. Not yet tried on a real phone.
 - **Search results rows** (23 Dec, Update 367). lib/rowFacts.ts says what a row
   knows (tested); GymRow takes `date` and `answer` (off where the group's
   heading says it); `matchedParts` in lib/suggest.ts bolds what matched.

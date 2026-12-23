@@ -1,8 +1,8 @@
 /**
  * How to do an exercise, over the workout you're in rather than on a page of
  * its own: GymGO's athlete doing it in 3D, its cue, what it works and what
- * your plan says. In a browser only (the phone apps, which have no 3D, open
- * the exercise's page instead: HowToTile).
+ * your plan says. Where there's no 3D (HowToTile), the exercise's page opens
+ * instead.
  *
  * Done, a tap outside it or Escape closes it, and you're where you were.
  */
@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDialogName } from '@/lib/dialogName';
 import { color, radius, space, themed } from '@/lib/theme';
 import { muscleLabel, type Exercise } from '@/lib/workout';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Backdrop } from './Backdrop';
 import { ARRIVE, LEAVE, useCalm } from './motion';
 import { SHEET_SIDE } from './SheetBackground';
@@ -50,6 +51,8 @@ export function HowToSheet({ exercise, plan, onPage, onClose }: { exercise: Exer
   ].filter(Boolean).join(', ');
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
+      {/* A pop-up is a window of its own on Android: turning the athlete with a finger needs this inside it. */}
+      <GestureHandlerRootView style={styles.fill}>
       <View style={styles.root} ref={dialogName}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dim]}>
           <Backdrop style={StyleSheet.absoluteFill} onPress={close} />
@@ -86,6 +89,7 @@ export function HowToSheet({ exercise, plan, onPage, onClose }: { exercise: Exer
           </ScrollView>
         </Animated.View>
       </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -96,6 +100,7 @@ const list = (muscles: Exercise['primary']) => {
 };
 
 const styles = themed(() => StyleSheet.create({
+  fill: { flex: 1 },
   root: { flex: 1, justifyContent: 'flex-end' },
   dim: { backgroundColor: 'rgba(0, 0, 0, 0.4)' },
   column: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: SHEET_SIDE },

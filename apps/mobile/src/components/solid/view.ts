@@ -1,5 +1,5 @@
 /**
- * GymGO's own small 3D view, in a browser (WebGL 2): lit shapes with real
+ * GymGO's own small 3D view, in a browser (WebGL 2) or a phone app (GLBox.tsx): lit shapes with real
  * shadows on a see-through ground, turned by dragging. Used for the loaded
  * bar on Plates and the training skyline. A library (three.js is ten times
  * the size of all of this) would do far more than these need.
@@ -599,10 +599,12 @@ export class SolidView {
   private render(): void {
     const { gl, canvas, scene, look } = this;
     if (gl.isContextLost()) return;
+    // A phone app's view has as many pixels as it has (GLBox.tsx).
+    const own = (canvas as { pixels?: () => [number, number] }).pixels?.();
     const sharp = Math.min(2, window.devicePixelRatio || 1);
-    const [w, h] = this.fixed ? [this.fixed.w, this.fixed.h] : [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)];
+    const [w, h] = own ?? (this.fixed ? [this.fixed.w, this.fixed.h] : [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)]);
     if (w < 1 || h < 1) return;
-    if (canvas.width !== w || canvas.height !== h) {
+    if (!own && (canvas.width !== w || canvas.height !== h)) {
       canvas.width = w;
       canvas.height = h;
     }
@@ -679,6 +681,8 @@ export class SolidView {
     }
     gl.depthMask(true);
     gl.bindVertexArray(null);
+    // A phone app shows the picture when it's told it's finished.
+    (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
     this.onDrawn?.();
   }
 
@@ -716,7 +720,7 @@ export class SolidView {
       // Held still before letting go: it stays where it was put.
       if (event.timeStamp - at > 80) this.spin = 0;
       this.spin = Math.max(-6, Math.min(6, this.spin));
-      if (moved < 8 && this.onTap) {
+      if (moved < 8 && this.onTap && !(event as { dragged?: boolean }).dragged) {
         const box = canvas.getBoundingClientRect();
         const { eye, aspect } = this.matrix();
         const across = ((event.clientX - box.left) / box.width) * 2 - 1;
@@ -735,7 +739,8 @@ export class SolidView {
       event.preventDefault();
       this.turnBy(by[0]!, by[1]!);
     });
-    if (typeof ResizeObserver !== 'undefined') {
+    // A phone app's says when its size changes itself (GLBox.tsx).
+    if (typeof ResizeObserver !== 'undefined' && !('pixels' in canvas)) {
       const sized = new ResizeObserver(() => this.draw());
       sized.observe(canvas);
       this.stop.push(() => sized.disconnect());

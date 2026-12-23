@@ -128,6 +128,7 @@ export function pack(body: Body): Uint8Array {
   for (let k = 1; k < 3; k += 1) for (const p of order) out.bytes.push(Math.round(body.points[p * BODY_STRIDE + 11 + k]! * 255));
   for (const p of order) out.bytes.push(body.points[p * BODY_STRIDE + 14]!);
   for (const p of order) out.bytes.push(Math.round(body.points[p * BODY_STRIDE + 15]! * 255));
+  for (const p of order) out.bytes.push(Math.round(body.points[p * BODY_STRIDE + 16]! * 255));
   let top = 0;
   for (const three of walked)
     for (const p of three) {
@@ -139,11 +140,28 @@ export function pack(body: Body): Uint8Array {
   return new Uint8Array(out.bytes);
 }
 
-/** The whole body again, both sides of it. */
+/** The file from the text it's kept as in the code (base64). */
+export function fromText(text: string): Uint8Array {
+  const plain = atob(text);
+  const bytes = new Uint8Array(plain.length);
+  for (let k = 0; k < bytes.length; k += 1) bytes[k] = plain.charCodeAt(k);
+  return bytes;
+}
+
+/**
+ * The whole body again, both sides of it. Written plainly, one loop and no
+ * function calls inside it: a phone app runs this without a compiler's help,
+ * where tidier code took twice as long.
+ */
 export function unpack(bytes: Uint8Array): Body {
+  const S = BODY_STRIDE;
   let at = 0;
+  let n = 0;
+  let shift = 0;
+  let byte = 0;
   const whole = () => {
-    let [n, shift, byte] = [0, 0, 0];
+    n = 0;
+    shift = 0;
     do {
       byte = bytes[at++]!;
       n |= (byte & 127) << shift;
@@ -151,57 +169,86 @@ export function unpack(bytes: Uint8Array): Body {
     } while (byte & 128);
     return n;
   };
-  const [half, triangles, crossing] = [whole(), whole(), whole()];
-  const points = new Float32Array(half * 2 * BODY_STRIDE);
-  const set = (p: number, k: number, value: number) => (points[p * BODY_STRIDE + k] = value);
+  const half = whole();
+  const triangles = whole();
+  const crossing = whole();
+  const points = new Float32Array(half * 2 * S);
   for (let k = 0; k < 3; k += 1) {
     let now = 0;
-    for (let p = 0; p < half; p += 1) {
-      const n = whole();
+    for (let p = k; p < half * S; p += S) {
+      byte = bytes[at++]!;
+      n = byte & 127;
+      shift = 7;
+      while (byte & 128) {
+        byte = bytes[at++]!;
+        n |= (byte & 127) << shift;
+        shift += 7;
+      }
       now += n & 1 ? -(n + 1) / 2 : n / 2;
-      set(p, k, now / FINE);
+      points[p] = now / FINE;
     }
   }
+  const swap = BONES.map((_, bone) => other(bone));
+  const [V, MUSCLE, MUCH, BONE1, BONE2, BONE3, SHARE2, SHARE3, NEXT, NEXT_MUCH, OPEN] = Array.from({ length: 11 }, (_, k) => at + half * (k + 1)) as [number, number, number, number, number, number, number, number, number, number, number];
   for (let p = 0; p < half; p += 1) {
-    const [u, v] = [(bytes[at + p]! - 127) / 127, (bytes[at + half + p]! - 127) / 127];
-    const z = 1 - Math.abs(u) - Math.abs(v);
-    const [x, y] = z < 0 ? [(1 - Math.abs(v)) * (u < 0 ? -1 : 1), (1 - Math.abs(u)) * (v < 0 ? -1 : 1)] : [u, v];
-    const length = Math.hypot(x, y, z);
-    set(p, 3, x / length);
-    set(p, 4, y / length);
-    set(p, 5, z / length);
-    set(p, 6, bytes[at + half * 2 + p]!);
-    set(p, 7, bytes[at + half * 3 + p]! / 255);
-    for (let k = 0; k < 3; k += 1) set(p, 8 + k, bytes[at + half * (4 + k) + p]!);
-    const [b, c] = [bytes[at + half * 7 + p]! / 255, bytes[at + half * 8 + p]! / 255];
-    set(p, 11, 1 - b - c);
-    set(p, 12, b);
-    set(p, 13, c);
-    set(p, 14, bytes[at + half * 9 + p]!);
-    set(p, 15, bytes[at + half * 10 + p]! / 255);
-    // And its mirror.
-    const from = p * BODY_STRIDE;
-    const to = (half + p) * BODY_STRIDE;
-    points.copyWithin(to, from, from + BODY_STRIDE);
-    points[to] = -points[from]!;
-    points[to + 3] = -points[from + 3]!;
-    for (let k = 8; k < 11; k += 1) points[to + k] = other(points[from + k]!);
+    const a = p * S;
+    const u = (bytes[at + p]! - 127) / 127;
+    const v = (bytes[V + p]! - 127) / 127;
+    const flatU = u < 0 ? -u : u;
+    const flatV = v < 0 ? -v : v;
+    const z = 1 - flatU - flatV;
+    const x = z < 0 ? (1 - flatV) * (u < 0 ? -1 : 1) : u;
+    const y = z < 0 ? (1 - flatU) * (v < 0 ? -1 : 1) : v;
+    const length = Math.sqrt(x * x + y * y + z * z);
+    const share2 = bytes[SHARE2 + p]! / 255;
+    const share3 = bytes[SHARE3 + p]! / 255;
+    points[a + 3] = x / length;
+    points[a + 4] = y / length;
+    points[a + 5] = z / length;
+    points[a + 6] = bytes[MUSCLE + p]!;
+    points[a + 7] = bytes[MUCH + p]! / 255;
+    points[a + 8] = bytes[BONE1 + p]!;
+    points[a + 9] = bytes[BONE2 + p]!;
+    points[a + 10] = bytes[BONE3 + p]!;
+    points[a + 11] = 1 - share2 - share3;
+    points[a + 12] = share2;
+    points[a + 13] = share3;
+    points[a + 14] = bytes[NEXT + p]!;
+    points[a + 15] = bytes[NEXT_MUCH + p]! / 255;
+    points[a + 16] = bytes[OPEN + p]! / 255;
   }
-  at += half * 11;
+  // And its mirror.
+  points.copyWithin(half * S, 0, half * S);
+  for (let p = half * S; p < half * 2 * S; p += S) {
+    points[p] = -points[p]!;
+    points[p + 3] = -points[p + 3]!;
+    points[p + 8] = swap[points[p + 8]!]!;
+    points[p + 9] = swap[points[p + 9]!]!;
+    points[p + 10] = swap[points[p + 10]!]!;
+  }
+  at += half * 12;
   const index = new Uint32Array((triangles * 2 + crossing) * 3);
   let top = 0;
-  for (let t = 0; t < triangles; t += 1) {
+  for (let t = 0; t < triangles * 3; t += 3) {
     for (let k = 0; k < 3; k += 1) {
-      const p = top - whole();
-      if (p === top) top += 1;
-      index[t * 3 + k] = p;
+      byte = bytes[at++]!;
+      n = byte & 127;
+      shift = 7;
+      while (byte & 128) {
+        byte = bytes[at++]!;
+        n |= (byte & 127) << shift;
+        shift += 7;
+      }
+      const p = top - n;
+      if (n === 0) top += 1;
+      index[t + k] = p;
       // The other way round, so it still faces out.
-      index[(triangles + t) * 3 + (2 - k)] = half + p;
+      index[triangles * 3 + t + 2 - k] = half + p;
     }
   }
-  for (let n = 0; n < crossing * 3; n += 1) {
+  for (let k = 0; k < crossing * 3; k += 1) {
     const p = whole();
-    index[triangles * 6 + n] = p & 1 ? half + (p >> 1) : p >> 1;
+    index[triangles * 6 + k] = p & 1 ? half + (p >> 1) : p >> 1;
   }
   return { points, index };
 }

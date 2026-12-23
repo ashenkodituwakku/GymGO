@@ -6,7 +6,7 @@
 import { exerciseTempo } from '@/lib/exerciseGlyphs';
 import { LIT } from '@/lib/solid/athlete';
 import { ATHLETE_BODY } from '@/lib/solid/athleteBody';
-import { unpack } from '@/lib/solid/athleteFile';
+import { fromText, unpack } from '@/lib/solid/athleteFile';
 import { pieceMesh } from '@/lib/solid/kit';
 import type { Vec3 } from '@/lib/solid/matrix';
 import { linear } from '@/lib/solid/mesh';
@@ -17,12 +17,12 @@ import { AthleteView, type AthletePaint } from './athleteView';
 import { SolidView } from './view';
 
 export const PAINT: Record<'light' | 'dark', AthletePaint> = {
-  light: { skin: linear('#D6D7E4'), cloth: linear('#33344A'), shoe: linear('#FFFFFF'), sole: linear('#5856D6'), hot: linear('#5B4DFF'), rim: [0.12, 0.12, 0.2] },
-  dark: { skin: linear('#8C8DA8'), cloth: linear('#2A2B3A'), shoe: linear('#E8E8F2'), sole: linear('#6C63FF'), hot: linear('#7D74FF'), rim: [0.22, 0.2, 0.5] },
+  light: { skin: linear('#E3E3EC'), cloth: linear('#33344A'), shoe: linear('#FFFFFF'), sole: linear('#5856D6'), hot: linear('#5B4DFF'), rim: [0.12, 0.12, 0.2] },
+  dark: { skin: linear('#A3A4BC'), cloth: linear('#2A2B3A'), shoe: linear('#E8E8F2'), sole: linear('#6C63FF'), hot: linear('#7D74FF'), rim: [0.22, 0.2, 0.5] },
 };
 
 let body: ReturnType<typeof unpack> | null = null;
-export const bodyOf = () => (body ??= unpack(Uint8Array.from(atob(ATHLETE_BODY), (letter) => letter.charCodeAt(0))));
+export const bodyOf = () => (body ??= unpack(fromText(ATHLETE_BODY)));
 
 export function athleteStage(
   canvas: HTMLCanvasElement,

@@ -128,8 +128,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
   (`GYMGO_GYM_WATCH=off`). Website: `public/gym-updates.json`, written by
   packages/gym-updates `refresh`, run before each Pages build and fetched by
   lib/builtInGyms.ts `fetchUpdates`. `location.mappedOn` gives "New on the
-  map" (lib/newOnMap.ts). The workflow's timetable needs pages.yml on
-  `main`, which is the owner's call.
+  map" (lib/newOnMap.ts). The workflow's timetable (Tue and Fri) runs from
+  the copy of pages.yml on `main`, added with the owner's go-ahead: keep the
+  two the same. Nothing else goes on `main`.
 - **Every look in light and dark** (23 Dec, Update 363). `LookSpec.scheme` is
   gone; Aurora, Onyx, Neon, Terminal and Retro have light surfaces, shadows
   and pages (`AURORA`, `RETRO` by scheme in lib/looks.ts, read by

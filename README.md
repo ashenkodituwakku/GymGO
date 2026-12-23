@@ -2265,8 +2265,9 @@ a file, `apps/mobile/public/gym-updates.json`, laid over the gyms built into
 the app. Each build of the website reads more cities first and starts from
 the copy that's live. To do it by hand:
 `pnpm --filter @gymgo/gym-updates refresh`.
-`.github/workflows/pages.yml` also has a timetable (twice a week), which
-GitHub follows only once the file is on the repository's default branch.
+`.github/workflows/pages.yml` also runs on a timetable, Tuesdays and Fridays
+(16:23 UTC). GitHub follows only the copy on `main`, which holds that file and
+nothing else of the app, and still builds this branch: change one, change both.
 
 Looking places up by name uses Photon's public server; set
 `GYMGO_GEOCODER_URL` to use another Photon server.

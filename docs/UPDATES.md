@@ -50,7 +50,7 @@ A gym that has just opened can only appear once someone puts it on OpenStreetMap
   - new gyms on the website, in lists in light and dark and on a computer, and on a gym's page;
   - 1,108 app, 473 server and 273 shared tests, typecheck and lint; the Android and iOS bundles built.
 - Not checked: the other 60 cities. The free map servers were busy, so they fill in over the next builds, and by themselves on your server.
-- Not on yet: a timetable for gymgo.site. GitHub follows one only from the `main` branch, which needs your go-ahead.
+- Added after, with your go-ahead: gymgo.site looks for new gyms by itself every Tuesday and Friday. The website's build file is on the `main` branch for that.
 
 ## Update 363 · Every look in light and dark
 

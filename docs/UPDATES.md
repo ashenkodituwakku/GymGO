@@ -20,11 +20,12 @@ Compare was a long table, much of it "Not known" in orange, twice a row. You had
 3. **Only rows with an answer are left**, so the table is about half as long for most gyms. What's unknown is grey, and orange means check.
 4. **Gym names show in full**, and two gyms fit side by side on the smallest phones.
 
-Six more cities were read for new gyms (Brisbane, Perth, Miami, Seattle, Pittsburgh and Sacramento), so gymgo.site now has nine cities' news.
+The website's own build reads about six cities each time and keeps the earlier ones. gymgo.site has 21 of the 63 so far, with 74 gyms GymGO didn't know.
 
 - Checked:
   - two, three and four gyms, on a phone, a small phone and a computer, light and dark; no accessibility faults;
-  - 1,112 app tests, typecheck and lint; the Android and iOS bundles built.
+  - 1,112 app tests, typecheck and lint; the Android and iOS bundles built;
+  - gymgo.site itself: a new gym's page, and Compare with two gyms.
 - Not checked: on a real phone.
 
 ## Update 364 · Gyms that keep themselves up to date

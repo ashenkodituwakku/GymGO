@@ -200,8 +200,8 @@ export default function LifetimeScreen() {
         ))}
       </View>
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        YOUR FAVOURITES
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Your favourites
       </Txt>
       <View style={styles.group}>
         {life.favourite && (
@@ -242,8 +242,8 @@ export default function LifetimeScreen() {
         {`Added up ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'} from the workouts in your log. Weight counts every set with a weight (weight × reps); body-weight sets count as sets and reps only. A workout left running counts as four hours at most.`}
       </Txt>
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        AS A PICTURE
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        As a picture
       </Txt>
       {/* What's captured: the card and a little room round it. */}
       <View ref={shot} collapsable={false} style={styles.shot}>

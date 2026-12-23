@@ -94,8 +94,8 @@ export default function ExercisesScreen() {
 
       {browsing && yours.length > 0 && (
         <View style={styles.section}>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
-            DONE MOST
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
+            Done most
           </Txt>
           <ScrollView {...rubberBand(edgeFade())} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.yours}>
             {yours.map((item) => (
@@ -122,8 +122,8 @@ export default function ExercisesScreen() {
 
       {browsing && (
         <View style={styles.section}>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
-            {mine.length > 0 ? `YOUR OWN · ${mine.length}` : 'YOUR OWN'}
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
+            {mine.length > 0 ? `Your own · ${mine.length}` : 'Your own'}
           </Txt>
           <View style={styles.group}>
             {mine.map((exercise, index) => (
@@ -240,8 +240,8 @@ const ExerciseGroups = memo(function ExerciseGroups({
     <>
       {shown.map((group) => (
         <View key={group.muscle} style={styles.section}>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
-            {`${groupLabel(group.muscle).toUpperCase()} · ${(groups.find((full) => full.muscle === group.muscle) ?? group).exercises.length}`}
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
+            {`${groupLabel(group.muscle)} · ${(groups.find((full) => full.muscle === group.muscle) ?? group).exercises.length}`}
           </Txt>
           <View style={styles.group}>
             {group.exercises.map((exercise, index) => {

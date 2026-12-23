@@ -210,8 +210,8 @@ export default function MonthScreen() {
 
         {report.records.length > 0 && (
           <>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-              {`RECORDS · ${report.records.length}`}
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+              {`Records · ${report.records.length}`}
             </Txt>
             <View style={styles.group}>
               {report.records.map((record, index) => (
@@ -234,8 +234,8 @@ export default function MonthScreen() {
 
         {report.topExercises.length > 0 && (
           <>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-              DONE MOST
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+              Done most
             </Txt>
             <View style={styles.group}>
               {report.topExercises.map((item, index) => (
@@ -259,8 +259,8 @@ export default function MonthScreen() {
 
         {report.muscles.length > 0 && (
           <>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-              SETS FOR EACH MUSCLE
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+              Sets for each muscle
             </Txt>
             <View style={styles.card}>
               {report.muscles.some((entry) => entry.sets > 0) && (
@@ -302,8 +302,8 @@ export default function MonthScreen() {
 
         {report.biggest && (
           <>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-              BIGGEST WORKOUT
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+              Biggest workout
             </Txt>
             <View style={[styles.group, styles.row]} accessible>
               <View style={styles.flex}>

@@ -179,8 +179,8 @@ export default function GymTagScreen() {
       ) : (
         sections.map((section) => (
           <View key={section.title} style={styles.section}>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.sectionTitle}>
-              {section.title.toUpperCase()}
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.sectionTitle}>
+              {section.title}
             </Txt>
             <View style={styles.group}>{section.items.map(row)}</View>
           </View>

@@ -45,6 +45,7 @@ import { Glass, HAS_LIQUID_GLASS, useGlassLevel } from './Glass';
 import { Icon } from './Icon';
 import { glassMark, installLiquidGlass, panelRefraction } from './liquidGlass';
 import { ARRIVE, LEAVE, PRESS_SCALE, Pressable, SETTLE, SLIDE } from './motion';
+import { LiveGround } from './LiveGround';
 import { PageGround } from './pageGround';
 import { PIcon, type PhosphorName } from './PIcon';
 import { useThemeVersion } from './Redrawn';
@@ -327,7 +328,10 @@ export function ClearOfSidebar({ children }: { children: ReactNode }) {
   const ambient = inset > 0 ? ambientGlow() : null;
   return (
     <PageGround.Provider value={ambient !== null}>
-      <View style={[styles.fill, inset > 0 && { paddingLeft: inset }, ambient && [styles.ground, ambient]]}>{children}</View>
+      <View style={[styles.fill, inset > 0 && { paddingLeft: inset }, ambient && [styles.ground, ambient]]}>
+        {ambient && <LiveGround />}
+        {children}
+      </View>
     </PageGround.Provider>
   );
 }

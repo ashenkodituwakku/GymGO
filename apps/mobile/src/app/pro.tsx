@@ -88,7 +88,7 @@ const REASON: Record<ProReason, string> = {
   workouts: 'Save workouts to your account and use them on any device.',
   worldwide: 'Free covers gyms in your country. Pro covers gyms worldwide.',
   progress: 'Get charts for every exercise and suggested weights for your next session.',
-  themes: 'Dark mode is free. Pro adds 11 accent colours, 10 app styles and 3 more map styles.',
+  themes: 'Dark mode is free. Pro adds 11 accent colours, 18 app styles and 3 more map styles.',
   balance: 'See your sets for every muscle over 4 weeks, and which ones need work.',
   warmup: 'Get warm-up sets for any working weight, with the plates for each.',
   notes: 'Add private notes to any gym, like a door code or who to ask for.',

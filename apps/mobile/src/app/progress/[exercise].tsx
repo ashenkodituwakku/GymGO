@@ -272,8 +272,8 @@ export default function ExerciseProgressScreen() {
       )}
 
       {/* Your note on it, pinned in every workout with it too; kept on this device. */}
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        YOUR NOTE
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Your note
       </Txt>
       <View style={styles.card}>
         <ExerciseNote exerciseId={exerciseId} name={title} editing={noting} onEditing={setNoting} showAdd />
@@ -323,8 +323,8 @@ export default function ExerciseProgressScreen() {
       {/* Most reps is a tile above when nothing was lifted with a weight, so not again here. */}
       {record && (record.setVolumeSet || record.sessionVolumeKg !== null || (record.mostReps !== null && record.heaviestKg !== null)) && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            RECORDS
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Records
           </Txt>
           <View style={styles.group}>
             {[
@@ -354,8 +354,8 @@ export default function ExerciseProgressScreen() {
 
       {reps.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            REP RECORDS
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Rep records
           </Txt>
           <View style={styles.group}>
             {reps.map((row, index) => (
@@ -383,8 +383,8 @@ export default function ExerciseProgressScreen() {
 
       {moments.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            RECORD HISTORY
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Record history
           </Txt>
           <View style={styles.group}>
             {moments.map((moment, index) => (
@@ -479,8 +479,8 @@ export default function ExerciseProgressScreen() {
         />
       )}
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        EVERY TIME
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Every time
       </Txt>
       <View style={styles.group}>
         {done.length === 0 &&
@@ -539,8 +539,8 @@ export default function ExerciseProgressScreen() {
 
       {swaps.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            SWAP FOR
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Swap for
           </Txt>
           <View style={styles.group}>
             {swaps.map((swap, index) => (

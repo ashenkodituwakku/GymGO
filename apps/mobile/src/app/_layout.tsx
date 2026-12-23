@@ -41,9 +41,11 @@ import {
   type LookId,
   glassLevel,
   type Scheme,
+  moveSkyOn,
 } from '@/lib/theme';
 import { loadLookFonts } from '@/lib/lookFonts';
-import { allowCorners, loadThemeChoice, schemeFor, useSystemScheme, useThemeChoice } from '@/lib/themePrefs';
+import { allowCorners, loadThemeChoice, schemeFor, tryLook, useLookTried, useSystemScheme, useThemeChoice } from '@/lib/themePrefs';
+import { skyHour } from '@/lib/sky';
 import { rememberOpeningLink, takeWanted } from '@/lib/afterSignIn';
 import { installProblemLog } from '@/lib/problemLog';
 import { SHEET_DONE } from '@/components/SheetDone';
@@ -280,7 +282,14 @@ function useWantedTheme(): { scheme: Scheme; accent: AccentId; look: LookId; gla
   const phone = useSystemScheme(choice.appearance === 'system');
   // A lapsed Pro goes back to Indigo, but only once the server has said so.
   const accent = choice.accent === FREE_ACCENT || billing.isPro || !billing.planKnown ? choice.accent : FREE_ACCENT;
-  const look = isFreeLook(choice.look) || billing.isPro || !billing.planKnown ? choice.look : FREE_LOOK;
+  const kept = isFreeLook(choice.look) || billing.isPro || !billing.planKnown ? choice.look : FREE_LOOK;
+  // One being tried out shows on Appearance alone, and is put away on leaving it.
+  const tried = useLookTried();
+  const there = usePathname() === '/appearance';
+  useEffect(() => {
+    if (!there) tryLook(null);
+  }, [there]);
+  const look = there && tried ? tried : kept;
   return { scheme: schemeFor(choice.appearance, phone, look), accent, look, glass: choice.glass, dark: choice.dark };
 }
 
@@ -313,6 +322,18 @@ function ThemedStack() {
     if (gate === 'in') takeWanted();
   }, [gate]);
   const wanted = useWantedTheme();
+  // Daylight's sky moves on with the clock.
+  const sky = wanted.look === 'sky';
+  useEffect(() => {
+    if (!sky) return;
+    let at = skyHour();
+    const timer = setInterval(() => {
+      if (skyHour() === at) return;
+      at = skyHour();
+      moveSkyOn();
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [sky]);
   const version = useThemeVersion();
   const reduceMotion = useCalm();
   const themeChoice = useThemeChoice();

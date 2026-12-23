@@ -99,8 +99,8 @@ export default function MeasurementsScreen() {
 
       {latest.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            LATEST
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Latest
           </Txt>
           <View style={styles.group} role="radiogroup" accessibilityLabel="Which measurement the chart shows">
             {latest.map(({ measure, latest: now }, index) => {
@@ -152,8 +152,8 @@ export default function MeasurementsScreen() {
         </View>
       )}
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        {`MEASURE TODAY · ${unitOf('waist', length).toUpperCase()}`}
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        {`Measure today · ${unitOf('waist', length)}`}
       </Txt>
       <View style={styles.card}>
         {fields.map((measure, index) => {
@@ -227,8 +227,8 @@ export default function MeasurementsScreen() {
 
       {days.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            EVERY DAY YOU MEASURED
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Every day you measured
           </Txt>
           <View style={styles.group}>
             {[...days].reverse().map((day, index) => (

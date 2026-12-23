@@ -164,8 +164,8 @@ export default function Saved() {
       ) : null}
       {prefsReady && account.state !== 'loading' && saved.length === 0 && gone.length === 0 && lately.length > 0 && (
         <>
-          <Txt accessibilityRole="header" level={2} variant="eyebrow" color={color.labelSecondary} style={styles.latelyHead}>
-            LOOKED AT LATELY
+          <Txt accessibilityRole="header" level={2} variant="section" color={color.labelSecondary} style={styles.latelyHead}>
+            Looked at lately
           </Txt>
           <View style={styles.list}>
             {lately.map((result, index) => {

@@ -23,9 +23,9 @@
 
 import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { NEEDS_BUNDLED_FACES, SF_DRAWS } from './typeface';
-import { FREE_LOOK, LOOKS, STANDARD_RADIUS, alpha, contrast, hexToOklch, mix, oklchToHex, over, readable, type LookId, type LookSpec, type Radii } from './looks';
+import { FREE_LOOK, LOOKS, STANDARD_RADIUS, alpha, contrast, hexToOklch, mix, oklchToHex, over, readable, type Backdrop, type LookId, type LookSpec, type Radii } from './looks';
 
-export { FREE_LOOK, FREE_LOOKS, LOOK_IDS, LOOKS, isFreeLook, type LookId } from './looks';
+export { FREE_LOOK, FREE_LOOKS, LOOK_GROUPS, LOOK_IDS, LOOKS, isFreeLook, type LookId } from './looks';
 
 export type Scheme = 'light' | 'dark';
 /** What you picked: follow the phone, or always one. */
@@ -559,8 +559,8 @@ export function paletteFor(scheme: Scheme, accent: AccentId, look: LookId = FREE
   palette.segmentRaised = lift(palette.cardRaised);
   // A look with a page of its own (Frost) is read over every colour of it too.
   const tones = LOOKS[look].backdrop?.(scheme, ACCENTS[accent][scheme].brand).tones ?? [];
-  // And Liquid's cards under the light of their sheen, at its brightest.
-  const sheen = LOOKS[look].glassCards ? sheenLift(scheme, glass) : 0;
+  // And cards under the light painted across them (Liquid's sheen, Titanium's satin), at its brightest.
+  const sheen = LOOKS[look].glassCards ? sheenLift(scheme, glass) : scheme === 'dark' ? (LOOKS[look].face?.(scheme, palette.brand).lift ?? 0) : 0;
   const lifted = sheen > 0 ? [surfaces.card, ...tones].map((ground) => mix(ground, '#FFFFFF', sheen)) : [];
   const behind = [surfaces.card, surfaces.groupedBackground, surfaces.background, ...tones, ...lifted];
   for (const key of TEXT_KEYS) palette[key] = readable(palette[key], behind, scheme, key === 'labelTertiary' ? 3 : 4.6);
@@ -654,6 +654,17 @@ export function cornersFor(base: Radii, corners: CornerStyle): Radii {
 }
 
 /**
+ * A look's corners as you've set them, with the shape of its buttons and
+ * pickers: capsules where things are glass, as Apple's are on Liquid Glass,
+ * and the look's own corners where they're plates (or with Sharper corners).
+ */
+function shapesFor(spec: LookSpec, corners: CornerStyle): Radii & { button: number; segment: number } {
+  const base = cornersFor(spec.radius, corners);
+  const capsule = spec.capsules ?? !spec.solid;
+  return { ...base, button: capsule && corners !== 'sharp' ? base.pill : base.lg, segment: capsule && corners !== 'sharp' ? base.pill : Math.min(9, base.md) };
+}
+
+/**
  * Your adjustments, applied over the look: text size and weight, corners,
  * your own accent's hue, and the clock. Everything is drawn again with them.
  * Returns false if nothing changed.
@@ -667,7 +678,7 @@ export function applyTweaks(next: Partial<Tweaks>): boolean {
   tweaks = merged;
   if (hueChanged) ACCENTS.custom = customAccent(tweaks.customHue);
   Object.assign(color, paletteFor(current.scheme, current.accent, current.look, drawnGlass(), current.dark));
-  Object.assign(radius, cornersFor(LOOKS[current.look].radius, tweaks.corners));
+  Object.assign(radius, shapesFor(LOOKS[current.look], tweaks.corners));
   Object.assign(type, typeScale());
   styleVersion += 1;
   if (!onlyHue) {
@@ -701,10 +712,20 @@ export function ambientGlow(): ViewStyle | null {
   if (currentLook().backdrop) return glow.backdrop;
   return glowStrength() === 0 ? null : glow.style;
 }
+/** A look's own page as a background, its fine pattern over it in a browser. */
+export function pageStyle(page: Backdrop | null): ViewStyle {
+  if (!page) return backgroundImage('none');
+  if (Platform.OS !== 'web' || !page.pattern) return backgroundImage(page.image);
+  return { backgroundImage: `${page.pattern.image}, ${page.image}`, backgroundSize: `${page.pattern.size}, auto` } as ViewStyle;
+}
+
+/** The colours a page's rows fade into under the bars at its top and bottom. */
+export const pageEdges = themed(() => currentLook().backdrop?.(current.scheme, ACCENTS[current.accent][current.scheme].brand).edges ?? { top: color.groupedBackground, bottom: color.groupedBackground });
+
 /** Made once per change of the theme, not each time a page draws. */
 const glow = themed(() => ({
   // A look's own page (Frost's blues), whatever the level: at 0% its cards are solid, but the page is still the look's.
-  backdrop: backgroundImage(currentLook().backdrop?.(current.scheme, ACCENTS[current.accent][current.scheme].brand).image ?? 'none'),
+  backdrop: pageStyle(currentLook().backdrop?.(current.scheme, ACCENTS[current.accent][current.scheme].brand) ?? null),
   // Round pools (an ellipse takes the page's shape: a band down a tall phone),
   // eased out over three stops so no ring shows where one ends.
   style: backgroundImage(
@@ -741,6 +762,21 @@ export function backgroundImage(value: string): ViewStyle {
 }
 /** The paint the current accent puts on buttons, if it has one. */
 export const currentPaint = (): AccentPaint | null => ACCENT_PAINTS[current.accent] ?? null;
+/**
+ * Daylight's sky moves on with the clock (lib/sky.ts): its colours worked
+ * out again, and what's on screen drawn in them in place, as a change of
+ * Liquid Glass is.
+ */
+export function moveSkyOn(): void {
+  if (LOOKS[current.look].live !== 'sky') return;
+  Object.assign(color, paletteFor(current.scheme, current.accent, current.look, drawnGlass(), current.dark));
+  styleVersion += 1;
+  skySteps += 1;
+  for (const listener of glassListeners) listener();
+}
+let skySteps = 0;
+/** How many times the sky has moved on, for a screen to draw itself again by (Redrawn.tsx). */
+export const skyStep = (): number => skySteps;
 let version = 0;
 /** Bumped by every change, Liquid Glass's included, so style sheets are made again. */
 let styleVersion = 0;
@@ -798,9 +834,11 @@ export function applyTheme(scheme: Scheme, accent: AccentId, look: LookId = curr
   Object.assign(color, paletteFor(scheme, accent, look, level, dark));
   styleVersion += 1;
   const spec = LOOKS[look];
-  Object.assign(radius, cornersFor(spec.radius, tweaks.corners));
+  Object.assign(radius, shapesFor(spec, tweaks.corners));
   const own = spec.shadows?.(scheme, color.brand) ?? standardShadows(scheme, level);
-  Object.assign(shadow, own, { plate: spec.glassCards ? { ...own.plate, ...liquidFace(scheme, level) } : own.plate, rim: smallRim(spec, scheme, level) });
+  Object.assign(shadow, own, {
+    plate: spec.glassCards ? { ...own.plate, ...liquidFace(scheme, level) } : spec.face ? { ...own.plate, ...backgroundImage(spec.face(scheme, color.brand).image) } : own.plate,
+    rim: smallRim(spec, scheme, level) });
   Object.assign(type, typeScale());
   // A change of Liquid Glass alone draws each screen again in place
   // (useGlassRedraw), its cards and the glow behind them following the
@@ -864,7 +902,7 @@ export const PAGE_COLUMN = 760;
  * Corner radii. `sheet` matches the corner radius of recent iPhones, as
  * system sheets do. Changes in place with the look (8-bit is all square).
  */
-export const radius = { ...STANDARD_RADIUS };
+export const radius = shapesFor(LOOKS[FREE_LOOK], 'standard');
 
 /**
  * SF Pro, Apple's system typeface, set the way Apple sets it.
@@ -972,6 +1010,8 @@ function typeScale() {
     caption: style(12, 16, 'regular'),
     /** A card's own small heading, in sentence case (Footnote size, semibold): what a widget is, an exercise's place in a plan. */
     label: style(13, 18, 'semibold'),
+    /** A section's name over its cards: a word or two, a step quieter than what's in them. */
+    section: style(15, 20, 'semibold'),
     /** Small capitals over figures, as in Maps (Caption 2 size, opened up because it's set in capitals). */
     eyebrow: { ...style(11, 13, 'semibold'), letterSpacing: 0.6 },
     /** Big numbers: prices, ratings (Title 3 size). */
@@ -1014,22 +1054,25 @@ function standardShadows(scheme: Scheme, level: number = GLASS_DEFAULT): typeof 
   // (No blur behind: a card on the page has only the smooth glow behind it,
   // which a blur leaves as it was, at the cost of a layer per card to draw.)
   const at = cleanGlass(level) / 100;
+  // The light falls from the top left and leaves at the bottom right, as on Apple's glass: bright on those two
+  // sides, nearly gone on the others. A line the same all round read as an outline drawn on the card.
+  const n = (value: number) => value.toFixed(3);
   if (scheme === 'dark') {
-    const edge = `inset 0px 0px 0px 1px rgba(255, 255, 255, ${(0.06 + at * 0.06).toFixed(3)}), inset 0px 1px 0px rgba(255, 255, 255, ${(at * 0.14).toFixed(3)})`;
-    return { float: { boxShadow: `0px 4px 14px rgba(0, 0, 0, 0.5), ${edge}` }, card: { boxShadow: edge }, plate: { boxShadow: edge } };
+    const edge = `inset 0px 0px 0px 0.5px rgba(255, 255, 255, ${n(0.07 + at * 0.05)}), inset 1px 1px 0.5px -0.5px rgba(255, 255, 255, ${n(0.06 + at * 0.2)}), inset -1px -1px 0.5px -0.5px rgba(255, 255, 255, ${n(at * 0.12)})`;
+    return { float: { boxShadow: `0px 6px 20px rgba(0, 0, 0, 0.5), ${edge}` }, card: { boxShadow: edge }, plate: { boxShadow: edge } };
   }
-  const rim = `inset 0px 1px 0px rgba(255, 255, 255, ${(at * 0.9).toFixed(3)}), inset 0px 0px 0px 1px rgba(255, 255, 255, ${(at * 0.45).toFixed(3)})`;
+  const rim = `inset 1px 1px 0.5px -0.5px rgba(255, 255, 255, ${n(at * 1.8 > 1 ? 1 : at * 1.8)}), inset -1px -1px 0.5px -0.5px rgba(255, 255, 255, ${n(at)})`;
   return {
     float: STANDARD_SHADOW.float,
-    card: { boxShadow: `0px 1px 1px rgba(16, 16, 40, 0.03), 0px 2px 4px rgba(16, 16, 40, 0.03), 0px 8px 20px -8px rgba(16, 16, 50, 0.1), ${rim}` },
-    plate: { boxShadow: `0px 1px 1px rgba(16, 16, 40, 0.025), 0px 2px 5px rgba(16, 16, 40, 0.03), 0px 16px 32px -14px rgba(16, 16, 60, ${(0.11 + at * 0.05).toFixed(3)}), ${rim}` },
+    card: { boxShadow: `0px 0px 0px 0.5px rgba(16, 16, 50, 0.035), 0px 1px 2px rgba(16, 16, 50, 0.03), 0px 6px 16px -6px rgba(16, 16, 60, 0.08), ${rim}` },
+    plate: { boxShadow: `0px 0px 0px 0.5px rgba(16, 16, 50, 0.035), 0px 1px 2px rgba(16, 16, 50, 0.03), 0px 14px 34px -12px rgba(16, 16, 70, ${n(0.1 + at * 0.05)}), ${rim}` },
   };
 }
 
 /**
  * The glass edge of a small surface on a page (a chip, a search box, a
- * segmented control, a text box) in a glass look: light along its top and a
- * fine line all round, brighter the glassier it is and brightest on Liquid
+ * segmented control, a text box) in a glass look: light at its top left and
+ * bottom right, as on a card, brighter the glassier it is and brightest on Liquid
  * Glass. None in a solid look or at 0%.
  */
 function smallRim(look: LookSpec, scheme: Scheme, level: number): ViewStyle {
@@ -1038,8 +1081,8 @@ function smallRim(look: LookSpec, scheme: Scheme, level: number): ViewStyle {
   const k = look.glassCards ? 1.5 : 1;
   const a = (value: number) => Math.min(1, value * k).toFixed(3);
   return scheme === 'dark'
-    ? { boxShadow: `inset 0px 1px 0px rgba(255, 255, 255, ${a(0.08 + at * 0.1)}), inset 0px 0px 0px 1px rgba(255, 255, 255, ${a(0.03 + at * 0.05)})` }
-    : { boxShadow: `inset 0px 1px 0px rgba(255, 255, 255, ${a(0.45 + at * 0.4)}), inset 0px 0px 0px 1px rgba(255, 255, 255, ${a(0.15 + at * 0.3)})` };
+    ? { boxShadow: `inset 1px 1px 0.5px -0.5px rgba(255, 255, 255, ${a(0.08 + at * 0.16)}), inset -1px -1px 0.5px -0.5px rgba(255, 255, 255, ${a(0.02 + at * 0.08)})` }
+    : { boxShadow: `inset 1px 1px 0.5px -0.5px rgba(255, 255, 255, ${a(0.5 + at * 0.5)}), inset -1px -1px 0.5px -0.5px rgba(255, 255, 255, ${a(0.2 + at * 0.4)})` };
 }
 
 /**

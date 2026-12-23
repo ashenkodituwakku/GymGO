@@ -241,6 +241,27 @@ export function setThemeChoice(patch: Partial<ThemeChoice>): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * A look being tried out in Appearance: drawn there and nowhere else, and
+ * never kept. Leaving the page (app/_layout.tsx), or choosing one you have,
+ * puts yours back.
+ */
+let trying: LookId | null = null;
+export function tryLook(look: LookId | null): void {
+  if (look === trying) return;
+  trying = look;
+  for (const listener of listeners) listener();
+}
+export const useLookTried = (): LookId | null =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => trying,
+    () => null,
+  );
+
 /** Whether you've reduced motion in GymGO itself (on top of the phone's own setting), for code outside React. */
 export function motionReducedHere(): boolean {
   return choice.reduceMotion;

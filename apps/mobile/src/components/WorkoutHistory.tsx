@@ -47,8 +47,8 @@ export function WorkoutHistory({ workoutId }: { workoutId: string }) {
   const lifted = (kg: number) => formatWeight(Math.round(fromKg(kg, unit)), unit);
   return (
     <View style={styles.wrap}>
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        {`DONE ${done.length} ${done.length === 1 ? 'TIME' : 'TIMES'}`}
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        {`Done ${done.length} ${done.length === 1 ? 'time' : 'times'}`}
       </Txt>
       {points.length >= 2 && (
         <View style={styles.card}>

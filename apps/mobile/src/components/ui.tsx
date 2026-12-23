@@ -9,7 +9,7 @@ import { AccessibilityInfo, ActivityIndicator, Platform, type StyleProp, StyleSh
 import type { ResultTier } from '@gymgo/domain';
 import { monogram } from '@/lib/monogram';
 import { haptic } from '@/lib/haptics';
-import { accentShadow, color, currentTheme, dropShadow, face, HIT, radius, shadow, space, themed, type, webFocusRing, solidSurfaces } from '@/lib/theme';
+import { accentShadow, color, concentric, currentTheme, dropShadow, face, HIT, radius, shadow, space, themed, type, webFocusRing, solidSurfaces } from '@/lib/theme';
 import { BrandFill } from './BrandFill';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
@@ -904,7 +904,7 @@ export function PrimaryButton({
   focusRef?: Ref<ViewInstance>;
 }) {
   // A quiet button is tinted with the accent (as an iPhone's secondary buttons are), not a flat grey.
-  const fill = tone === 'brand' ? color.brandFill : tone === 'danger' ? color.dangerTint : color.brandWash;
+  const fill = tone === 'brand' ? color.brandFill : tone === 'danger' ? color.dangerTint : color.brandTint;
   const ink = tone === 'brand' ? color.onBrand : tone === 'danger' ? color.dangerInk : color.brandOnTint;
   // In a browser, a button pressed from the keyboard that turns busy (Send, Save) lets focus go to the
   // page while it can't be pressed. If it's still here when the work is done (it failed, say, or was
@@ -1016,7 +1016,7 @@ const styles = themed(() => StyleSheet.create({
     paddingVertical: 12,
     // Room at the ends for when a button sizes to its label (a centred column).
     paddingHorizontal: 22,
-    borderRadius: radius.lg,
+    borderRadius: radius.button,
     borderCurve: 'continuous',
     flexDirection: 'row',
     gap: 8,
@@ -1026,9 +1026,9 @@ const styles = themed(() => StyleSheet.create({
     overflow: 'hidden',
   },
   // Quiet and danger buttons: the height of a touch target, not of the main button.
-  // The faintest wash of the accent inside a fine line of it, rather than a slab.
-  quiet: { boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
-  secondary: { minHeight: 44, paddingVertical: 9, borderRadius: radius.md, gap: 6 },
+  // Tinted glass in a glass look, its edge catching the light; a plain tint on a plate. No outline: it isn't the thing to press first.
+  quiet: { ...shadow.rim },
+  secondary: { minHeight: 46, paddingVertical: 10, borderRadius: radius.button > radius.lg ? radius.button : radius.md, gap: 6 },
 
   // The look's own card edge (Soft's raised shadow, Comic's ink outline, Classic's bevel), as every card on the page has.
   fold: {
@@ -1050,8 +1050,8 @@ const styles = themed(() => StyleSheet.create({
   infoHead: { alignItems: 'flex-start' },
   foldBody: { paddingHorizontal: space[4], paddingBottom: space[4], gap: space[3] },
 
-  segmented: { flexDirection: 'row', padding: 2, borderRadius: 9, backgroundColor: color.fill, ...shadow.rim },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: SEGMENT_PADDING, borderRadius: 7 },
+  segmented: { flexDirection: 'row', padding: 2, borderRadius: radius.segment, backgroundColor: color.fill, ...shadow.rim },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: SEGMENT_PADDING, borderRadius: concentric(radius.segment, 2) },
   // A label that wraps (wider text: a reader's own spacing) stays centred in its segment.
   segmentText: { textAlign: 'center' },
   steady: { minWidth: 0, flexShrink: 1 },
@@ -1069,7 +1069,7 @@ const styles = themed(() => StyleSheet.create({
     top: 2,
     bottom: 2,
     left: 2,
-    borderRadius: 7,
+    borderRadius: concentric(radius.segment, 2),
     backgroundColor: color.segmentRaised,
     ...dropShadow(0.12, 4, 2, 2),
   },

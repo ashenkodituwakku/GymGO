@@ -14,10 +14,11 @@ import { haptic } from '@/lib/haptics';
 import { TabBarInset, useBottomClearance, useOverhang } from '@/lib/layout';
 import { useActiveSessionName } from '@/lib/activeSession';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
+import { PAGE_COLUMN, ambientGlow, backgroundImage, color, currentLook, currentTheme, face, heroGlowStops, NO_TOUCH, pageEdges, radius, shadow, solidSurfaces, space, themed } from '@/lib/theme';
 import { rises } from './finish';
 import { GLASS_FADE, Glass, useGlassLevel } from './Glass';
 import { Icon, type IconName } from './Icon';
+import { LiveGround } from './LiveGround';
 import { usePageGroundDrawn } from './pageGround';
 import { contrast } from '@/lib/looks';
 import { useClearOfFloaters } from '@/lib/clearOfFloaters';
@@ -211,6 +212,7 @@ function TabScreenInner({
   useClearOfFloaters(scroller, clearance + space[2] + bottomExtra);
   return (
     <View ref={measureRef} onLayout={onLayout} style={[styles.flex, ambient && styles.ground, ambient]}>
+      {ambient && <LiveGround />}
       {glowing && (
         <Animated.View style={[styles.glow, { height: insets.top + 440 }, glowStyle, { pointerEvents: 'none' }]} aria-hidden>
           <HeroGlow />
@@ -358,8 +360,8 @@ export function Group({ header, footer, children }: { header?: string; footer?: 
   return (
     <View style={styles.group}>
       {header ? (
-        // Shown in capitals, read as written (VoiceOver spelt out "GYMGO"), and a heading to jump between.
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.groupHeader} accessibilityRole="header" level={2}>
+        // A heading to jump between, written as it reads.
+        <Txt variant="section" color={color.labelSecondary} style={styles.groupHeader} accessibilityRole="header" level={2}>
           {header}
         </Txt>
       ) : null}
@@ -568,17 +570,17 @@ const styles = themed(() => StyleSheet.create({
   barFade: { bottom: -GLASS_FADE },
   bottomEdge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   // The page's colour, solid under the tab bar (whose top is GLASS_FADE and the bar's 8-point gap below this's top), gone above it.
-  bottomFade: backgroundImage(`linear-gradient(0deg, ${color.groupedBackground} 0%, ${color.groupedBackground} calc(100% - ${GLASS_FADE + 8}px), transparent 100%)`),
+  bottomFade: backgroundImage(`linear-gradient(0deg, ${pageEdges.bottom} 0%, ${pageEdges.bottom} calc(100% - ${GLASS_FADE + 8}px), transparent 100%)`),
   // The page's colour behind the title, fading out over the last few points below the bar.
-  topFade: backgroundImage(`linear-gradient(180deg, ${color.groupedBackground} 0%, ${color.groupedBackground} calc(100% - ${GLASS_FADE}px), transparent 100%)`),
+  topFade: backgroundImage(`linear-gradient(180deg, ${pageEdges.top} 0%, ${pageEdges.top} calc(100% - ${GLASS_FADE}px), transparent 100%)`),
   barTitle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[8] + space[6] },
 
   sectionHeader: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginBottom: -space[2] },
   sectionAction: { paddingVertical: 11, paddingHorizontal: space[2], marginVertical: -11, marginHorizontal: -space[2] },
 
   group: { gap: 6 },
-  // Semibold and opened up a little, so a section's name reads as a heading over its card.
-  groupHeader: { paddingHorizontal: space[4], letterSpacing: 0.5, textTransform: 'uppercase', ...face('semibold') },
+  // Words, not small capitals: calmer over a page of cards, as Apple's lists are now.
+  groupHeader: { paddingHorizontal: space[4] },
   groupFooter: { paddingHorizontal: space[4] },
   // The same corners as the app's other cards, so a list sits flush with the card above it.
   groupBody: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', ...shadow.plate },

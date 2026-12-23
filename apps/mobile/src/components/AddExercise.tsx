@@ -248,7 +248,7 @@ export function ExercisePicker({
                 hitSlop={4}
                 style={({ pressed }) => [styles.chosenChip, pressed && { opacity: 0.6 }]}
               >
-                <Txt variant="footnote" color={color.brandOnTint} style={face('semibold')} numberOfLines={1}>
+                <Txt variant="section" color={color.brandOnTint} style={face('semibold')} numberOfLines={1}>
                   {exercise.name}
                 </Txt>
                 <Icon name="close" size={10} color={color.brandOnTint} weight="bold" />
@@ -259,8 +259,8 @@ export function ExercisePicker({
       )}
       {lately.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary}>
-            RECENT
+          <Txt variant="section" color={color.labelSecondary}>
+            Recent
           </Txt>
           <View {...searchList(LIST)}>
             {lately.map((item, index) =>
@@ -269,11 +269,11 @@ export function ExercisePicker({
           </View>
         </>
       )}
-      <Txt variant="eyebrow" color={color.labelSecondary}>
-        {found.length === 0 && (query.trim() || kit !== 'any') ? 'NO MATCHES' : query.trim() ? 'MATCHES' : oldName ? 'FOR THE SAME MUSCLES' : 'FOR THE MUSCLES YOU’RE TRAINING'}
+      <Txt variant="section" color={color.labelSecondary}>
+        {found.length === 0 && (query.trim() || kit !== 'any') ? 'No matches' : query.trim() ? 'Matches' : oldName ? 'For the same muscles' : 'For the muscles you’re training'}
       </Txt>
       {(query.trim() !== '' || kit !== 'any') && found.length === 0 && (
-        <Txt variant="footnote" color={color.labelSecondary}>
+        <Txt variant="section" color={color.labelSecondary}>
           {noMatch}
         </Txt>
       )}
@@ -297,7 +297,7 @@ export function ExercisePicker({
         style={({ pressed }) => [styles.make, pressed && { opacity: 0.6 }]}
       >
         <Icon name="plus" size={13} color={color.brand} />
-        <Txt variant="footnote" color={color.brand} style={face('semibold')}>
+        <Txt variant="section" color={color.brand} style={face('semibold')}>
           {billing.isPro ? 'Not here? Make your own exercise' : 'Not here? Make your own exercise · Pro'}
         </Txt>
       </Pressable>

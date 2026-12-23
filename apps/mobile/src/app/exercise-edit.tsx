@@ -185,8 +185,8 @@ export default function ExerciseEditScreen() {
         </View>
       </Card>
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        MAINLY WORKS · ONE OR TWO
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Mainly works · one or two
       </Txt>
       <View style={styles.chips} accessibilityLabel="The muscles it mainly works">
         {MUSCLES.map((muscle) => (
@@ -194,8 +194,8 @@ export default function ExerciseEditScreen() {
         ))}
       </View>
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        ALSO WORKS · UP TO FOUR, IF ANY
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Also works · up to four, if any
       </Txt>
       <View style={styles.chips} accessibilityLabel="The muscles it works second">
         {MUSCLES.filter((muscle) => !draft.primary.includes(muscle.id)).map((muscle) => (
@@ -203,8 +203,8 @@ export default function ExerciseEditScreen() {
         ))}
       </View>
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        {`NEEDS · ${draft.kit.length === 0 ? 'NOTHING: BODY WEIGHT' : 'UP TO THREE'}`}
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        {`Needs · ${draft.kit.length === 0 ? 'nothing: body weight' : 'up to three'}`}
       </Txt>
       <View style={styles.chips} accessibilityLabel="What it needs">
         {KIT_ORDER.map((kit) => (
@@ -227,8 +227,8 @@ export default function ExerciseEditScreen() {
         />
       </Card>
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        ITS ICON
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Its icon
       </Txt>
       <Card style={styles.card}>
         <View style={styles.preview}>

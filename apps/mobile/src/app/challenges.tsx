@@ -176,8 +176,8 @@ export default function ChallengesScreen() {
       )}
       {view && view.cards.filter((card) => card.month !== view.month || !mine?.finished).length > 0 && (
         <>
-          <Txt accessibilityRole="header" level={2} variant="eyebrow" color={color.labelSecondary}>
-            YOUR CARDS
+          <Txt accessibilityRole="header" level={2} variant="section" color={color.labelSecondary}>
+            Your cards
           </Txt>
           {view.cards
             .filter((card) => card.month !== view.month || !mine?.finished)

@@ -39,8 +39,8 @@ export function InMyWorkouts({ exerciseId }: { exerciseId: string }) {
   if (workouts.length === 0) return null;
   return (
     <>
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        IN MY WORKOUTS
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        In my workouts
       </Txt>
       <View style={styles.group}>
         {workouts.map((workout, index) => {

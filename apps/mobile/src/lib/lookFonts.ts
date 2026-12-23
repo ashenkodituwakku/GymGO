@@ -2,8 +2,9 @@
  * The typefaces some looks draw in, loaded only when that look is chosen
  * (all SIL Open Font Licence): Press Start 2P and Pixelify Sans for 8-bit,
  * Roboto for Material, Nunito for Soft, Fraunces for Paper's titles,
- * JetBrains Mono for Terminal and Bangers for Comic's titles. Bundled with
- * the app, so nothing is fetched.
+ * JetBrains Mono for Terminal, Bangers for Comic's titles, Marcellus for
+ * Onyx's, Space Grotesk for Blueprint, Fredoka for Clay's titles, Doto for
+ * Dots' and Orbitron for Retro's. Bundled with the app, so nothing is fetched.
  */
 
 import * as Font from 'expo-font';
@@ -36,6 +37,28 @@ const FACES: Partial<Record<LookId, Record<string, number>>> = {
     JetBrainsMono_500Medium: require('@expo-google-fonts/jetbrains-mono/500Medium').JetBrainsMono_500Medium,
     JetBrainsMono_600SemiBold: require('@expo-google-fonts/jetbrains-mono/600SemiBold').JetBrainsMono_600SemiBold,
     JetBrainsMono_700Bold: require('@expo-google-fonts/jetbrains-mono/700Bold').JetBrainsMono_700Bold,
+  },
+  onyx: {
+    Marcellus_400Regular: require('@expo-google-fonts/marcellus/400Regular').Marcellus_400Regular,
+  },
+  blueprint: {
+    SpaceGrotesk_400Regular: require('@expo-google-fonts/space-grotesk/400Regular').SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium: require('@expo-google-fonts/space-grotesk/500Medium').SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold: require('@expo-google-fonts/space-grotesk/600SemiBold').SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold: require('@expo-google-fonts/space-grotesk/700Bold').SpaceGrotesk_700Bold,
+  },
+  clay: {
+    Nunito_400Regular: require('@expo-google-fonts/nunito/400Regular').Nunito_400Regular,
+    Nunito_500Medium: require('@expo-google-fonts/nunito/500Medium').Nunito_500Medium,
+    Nunito_600SemiBold: require('@expo-google-fonts/nunito/600SemiBold').Nunito_600SemiBold,
+    Nunito_700Bold: require('@expo-google-fonts/nunito/700Bold').Nunito_700Bold,
+    Fredoka_600SemiBold: require('@expo-google-fonts/fredoka/600SemiBold').Fredoka_600SemiBold,
+  },
+  dots: {
+    Doto_900Black: require('@expo-google-fonts/doto/900Black').Doto_900Black,
+  },
+  retro: {
+    Orbitron_800ExtraBold: require('@expo-google-fonts/orbitron/800ExtraBold').Orbitron_800ExtraBold,
   },
   comic: {
     Bangers_400Regular: require('@expo-google-fonts/bangers/400Regular').Bangers_400Regular,

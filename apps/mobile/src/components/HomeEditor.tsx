@@ -358,8 +358,8 @@ export function EditableWidgets({
       {spare.length > 0 && (
         <View style={styles.tray}>
           <View style={styles.trayHead}>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2}>
-              MORE WIDGETS
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
+              More widgets
             </Txt>
             <Txt variant="footnote" color={color.labelSecondary}>
               Not on your Home. Tap one to add it.
@@ -695,8 +695,8 @@ export function WidgetGallery({
               if (here.length === 0) return null;
               return (
                 <View key={group} style={styles.galleryGroup}>
-                  <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2}>
-                    {group.toUpperCase()}
+                  <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
+                    {group}
                   </Txt>
                   {here.map((widget) => (
                     <View key={widget.id} style={styles.galleryItem}>

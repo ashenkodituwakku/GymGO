@@ -186,8 +186,8 @@ export default function ImportScreen() {
 
           {result && progress?.state !== 'done' && result.matches.length > 0 && (
             <>
-              <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2}>
-                EXERCISES
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
+                Exercises
               </Txt>
               <View style={styles.group}>
                 {shown.map((match, index) => (

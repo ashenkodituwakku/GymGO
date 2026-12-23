@@ -291,8 +291,8 @@ export const ResultsContent = memo(function ResultsContent({
   const recent = showRecent && (
       <Animated.View ref={recentBox} entering={FADE_IN} exiting={FADE_OUT} style={styles.suggestions} {...searchList('explore')}>
         <View style={styles.recentHead}>
-          <Txt accessibilityRole="header" level={2} variant="eyebrow" color={color.labelSecondary} style={styles.flexOne}>
-            RECENT
+          <Txt accessibilityRole="header" level={2} variant="section" color={color.labelSecondary} style={styles.flexOne}>
+            Recent
           </Txt>
           <Pressable
             onPress={() => {

@@ -32,10 +32,11 @@ import { ScrollMemory, startingY } from '@/components/Redrawn';
 import { useOverhang, useScreenBottom, type Measurable } from '@/lib/layout';
 import { GYMPAL_REACH } from '@/lib/gymPalSize';
 import { useThemeChoice } from '@/lib/themePrefs';
-import { NO_TOUCH, ambientGlow, backgroundImage, color } from '@/lib/theme';
+import { NO_TOUCH, ambientGlow, backgroundImage, color, pageEdges } from '@/lib/theme';
 import { useClearOfFloaters } from '@/lib/clearOfFloaters';
 import { useActiveSessionName } from '@/lib/activeSession';
 import { rises } from './finish';
+import { LiveGround } from './LiveGround';
 import { usePageGroundDrawn } from './pageGround';
 
 /** GymPal's button on a page, however tall it is (lib/gymPalSize.ts), and a little air over it. */
@@ -84,6 +85,7 @@ export const PageScroll = forwardRef(function PageScroll(
   useClearOfFloaters(node);
   return (
     <View style={[styles.fill, groundDrawn ? clearOfGround(style) : [style, ambientGlow()]]}>
+      {!groundDrawn && <LiveGround />}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
@@ -129,7 +131,7 @@ export const PageScroll = forwardRef(function PageScroll(
 /** How far under the bar the page takes to fade back in. */
 const VEIL_FADE = 18;
 const VEIL_MOVES = { opacity: 0, transitionProperty: 'opacity', transitionDuration: '220ms' } as object;
-const veilFill = () => backgroundImage(`linear-gradient(180deg, ${color.groupedBackground} 0%, ${color.groupedBackground} calc(100% - ${VEIL_FADE + 10}px), transparent 100%)`);
+const veilFill = () => backgroundImage(`linear-gradient(180deg, ${pageEdges.top} 0%, ${pageEdges.top} calc(100% - ${VEIL_FADE + 10}px), transparent 100%)`);
 
 /** The room a page leaves at its top. */
 function topPadding(style: ScrollViewProps['contentContainerStyle']): number {

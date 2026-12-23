@@ -132,8 +132,8 @@ export default function CountryScreen() {
           }
           renderSectionHeader={({ section }) =>
             section.title ? (
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.sectionTitle}>
-                {section.title.toUpperCase()}
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.sectionTitle}>
+                {section.title}
               </Txt>
             ) : null
           }
@@ -200,7 +200,7 @@ const styles = themed(() => StyleSheet.create({
   content: { padding: space[4], paddingBottom: space[8], width: '100%', maxWidth: 640, alignSelf: 'center' },
   header: { gap: space[2], marginBottom: space[2] },
   search: { marginTop: space[2] },
-  sectionTitle: { marginTop: space[5], marginBottom: space[2], marginLeft: space[4], letterSpacing: 0.5, ...face('semibold') },
+  sectionTitle: { marginTop: space[5], marginBottom: space[2], marginLeft: space[4] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

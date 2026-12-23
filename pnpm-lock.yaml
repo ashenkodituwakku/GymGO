@@ -24,7 +24,13 @@ importers:
       '@expo-google-fonts/bangers':
         specifier: 0.4.1
         version: 0.4.1
+      '@expo-google-fonts/doto':
+        specifier: 0.4.1
+        version: 0.4.1
       '@expo-google-fonts/fraunces':
+        specifier: 0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/fredoka':
         specifier: 0.4.1
         version: 0.4.1
       '@expo-google-fonts/inter':
@@ -33,7 +39,13 @@ importers:
       '@expo-google-fonts/jetbrains-mono':
         specifier: 0.4.1
         version: 0.4.1
+      '@expo-google-fonts/marcellus':
+        specifier: 0.4.1
+        version: 0.4.1
       '@expo-google-fonts/nunito':
+        specifier: 0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/orbitron':
         specifier: 0.4.2
         version: 0.4.2
       '@expo-google-fonts/pixelify-sans':
@@ -45,6 +57,9 @@ importers:
       '@expo-google-fonts/roboto':
         specifier: ^0.4.3
         version: 0.4.3
+      '@expo-google-fonts/space-grotesk':
+        specifier: 0.4.1
+        version: 0.4.1
       '@expo/dom-webview':
         specifier: ~58.0.2
         version: 58.0.2(expo@58.0.22)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -1125,8 +1140,14 @@ packages:
   '@expo-google-fonts/bangers@0.4.1':
     resolution: {integrity: sha512-yc/iz6OOs3b6JW5KXZFhiwyAxsZHR3JQC854frmsOVWcOeZzCuwvFE/dIywHR+wy6Y7pv0eBwgMJqO7gkav2mQ==}
 
+  '@expo-google-fonts/doto@0.4.1':
+    resolution: {integrity: sha512-YARDTkBxQVryGh5sulBfEXcvmJRPXdvcT4z4YiEPuIjvZpC+GGhu5tH37fNYMctPqqptiCEsDGQ5iVr0xS3XVQ==}
+
   '@expo-google-fonts/fraunces@0.4.1':
     resolution: {integrity: sha512-gYc9P92ObyWvz1rWPOeWSvVKyBFIuA8hgOdhvo4DSiPBaWLbFA6v8uLIEIBwW+0oWTlXbBzjeBReHQI2H7UNjQ==}
+
+  '@expo-google-fonts/fredoka@0.4.1':
+    resolution: {integrity: sha512-px3uHDidG1RI7mMAjfKQktK9yZoVn/Uvqgp1G/Zkd6ZN9flXFxhUoPDRZdcCj2knFvkKmlvOx96SD3j4fxq7ig==}
 
   '@expo-google-fonts/inter@0.4.2':
     resolution: {integrity: sha512-syfiImMaDmq7cFi0of+waE2M4uSCyd16zgyWxdPOY7fN2VBmSLKEzkfbZgeOjJq61kSqPBNNtXjggiQiSD6gMQ==}
@@ -1134,11 +1155,17 @@ packages:
   '@expo-google-fonts/jetbrains-mono@0.4.1':
     resolution: {integrity: sha512-CslACrtMOcRwoWXCO7OMEI+9w3fukWSoBtvNz46OqPoogEuuoY0tkDY1O8sFumk8t0pC6Cx0Xr95O0TOQhpkug==}
 
+  '@expo-google-fonts/marcellus@0.4.1':
+    resolution: {integrity: sha512-oSi/MHPkzy8WXTv1ii71zRZq5NyLbb73dNhQf7zJTZkuar9pUqUeutii9IqzXYEkCyR+auq5Fz8zbFO2zkHaaA==}
+
   '@expo-google-fonts/material-symbols@0.4.48':
     resolution: {integrity: sha512-aZztj44PyA/sj3TXSwwpLJwqMlTUJ49okbZJYURzEcuERxMQB0KbX7RrLBi8WJnuWz5HFOLlTRxORrJfNnUPNQ==}
 
   '@expo-google-fonts/nunito@0.4.2':
     resolution: {integrity: sha512-1KCWphw/I2ugqfs9iRHUCkPTnomNgGPtF4AvqVquoEKxr0EL+mcLNLgeixsslbaSFevRR6/KJAE3sc8g0VaY0Q==}
+
+  '@expo-google-fonts/orbitron@0.4.2':
+    resolution: {integrity: sha512-lp92oZ6FF1tA9dzJxKYPHae8hVxfVJzh5jRvjPCN8P1kkF615n/mq0U4ZQ7EXiEJvO7Cpwg+lZlkSbRw7CiDug==}
 
   '@expo-google-fonts/pixelify-sans@0.4.2':
     resolution: {integrity: sha512-qKtunvaFedCSgw4+f4Ipa/kjl2AZtDcRQuvAM/Qtt27GMXSFAfRNa0tXKSstaW4W+YxDIMOFT1WlrNN8GCLjxg==}
@@ -1148,6 +1175,9 @@ packages:
 
   '@expo-google-fonts/roboto@0.4.3':
     resolution: {integrity: sha512-kX3wmpmu06fN1yOwYWMdjYJWNUYW6xUiAGeHbvPzzSEb3A3j23JelQ3tAgwQNKgEKRq6wtMmzixy2r7y9c8dsA==}
+
+  '@expo-google-fonts/space-grotesk@0.4.1':
+    resolution: {integrity: sha512-ZVQYw4Ok/pgcSJiufP8oRZE3AVxS9xtmKEUfsurbHkHNdMc/GA1gDXP9G4Cr7KL4KqSc0haexR2TuMigotCn4Q==}
 
   '@expo/cli@58.1.18':
     resolution: {integrity: sha512-voZUcir9mEwvLKBNqQM6Jy2Yp67z8ONmcINXb6ZrLMayb7yxzwvEnN0eeH8ADzUABKL288pv1eJ1WRqtYxXQ/Q==}
@@ -6071,21 +6101,31 @@ snapshots:
 
   '@expo-google-fonts/bangers@0.4.1': {}
 
+  '@expo-google-fonts/doto@0.4.1': {}
+
   '@expo-google-fonts/fraunces@0.4.1': {}
+
+  '@expo-google-fonts/fredoka@0.4.1': {}
 
   '@expo-google-fonts/inter@0.4.2': {}
 
   '@expo-google-fonts/jetbrains-mono@0.4.1': {}
 
+  '@expo-google-fonts/marcellus@0.4.1': {}
+
   '@expo-google-fonts/material-symbols@0.4.48': {}
 
   '@expo-google-fonts/nunito@0.4.2': {}
+
+  '@expo-google-fonts/orbitron@0.4.2': {}
 
   '@expo-google-fonts/pixelify-sans@0.4.2': {}
 
   '@expo-google-fonts/press-start-2p@0.4.1': {}
 
   '@expo-google-fonts/roboto@0.4.3': {}
+
+  '@expo-google-fonts/space-grotesk@0.4.1': {}
 
   '@expo/cli@58.1.18(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.16)(expo-constants@58.0.14)(expo-font@58.0.11)(expo-router@58.0.29)(expo@58.0.22)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)':
     dependencies:

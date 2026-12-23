@@ -254,8 +254,8 @@ export default function FriendScreen() {
       {workouts && workouts !== 'private' && workouts.items.length > 0 && (
         <>
           <View style={styles.sectionHead}>
-            <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2}>
-              {`WORKOUTS · ${workouts.count}`}
+            <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
+              {`Workouts · ${workouts.count}`}
             </Txt>
             {workouts.count > workouts.items.length && (
               <Pressy
@@ -285,8 +285,8 @@ export default function FriendScreen() {
       {/* Your best lifts beside theirs (Pro), from the workouts they share. */}
       {token && id ? <HeadToHead token={token} friendId={id} friendName={friend?.name ?? name ?? null} pro={billing.isPro} unit={unitFor(prefs.country)} /> : null}
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        THEIR CARDS
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Their cards
       </Txt>
       {!friend && !problem && <GymCardsSkeleton count={2} width={cardWidth} label="Loading their cards" />}
       {friend && friend.cards.length === 0 && (

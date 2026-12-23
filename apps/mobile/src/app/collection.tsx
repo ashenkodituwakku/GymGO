@@ -158,7 +158,7 @@ export default function CollectionScreen() {
 
   if (loaded && entries.length === 0) {
     return (
-      <View style={styles.empty}>
+      <PageScroll style={styles.page} contentContainerStyle={styles.emptyPage}>
         <ScreenOptions options={{ title: 'Collection' }} />
         <HeroMark icon="trophy" tint={color.maybe} size={68} />
         <Txt variant="title2" style={styles.center}>
@@ -194,7 +194,7 @@ export default function CollectionScreen() {
         <View style={styles.emptySync}>
           <CollectionSyncLine />
         </View>
-      </View>
+      </PageScroll>
     );
   }
 
@@ -231,8 +231,8 @@ export default function CollectionScreen() {
 
       {next.length > 0 && <NextToCollect items={next} near={near} country={prefs.country} onOpen={openGym} />}
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        {`BADGES · ${earned.filter((badge) => badge.earned).length} OF ${earned.length}`}
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        {`Badges · ${earned.filter((badge) => badge.earned).length} of ${earned.length}`}
       </Txt>
       {/* On a phone, one row to swipe through, earned first, so the cards aren't pushed down the page;
           where the page is narrower than the screen (a tablet, a computer), all of them, wrapped, rather
@@ -260,8 +260,8 @@ export default function CollectionScreen() {
 
       {sets.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            SETS
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Sets
           </Txt>
           {going.length > 0 && (
             <View style={styles.setGroup}>
@@ -294,8 +294,8 @@ export default function CollectionScreen() {
         </>
       )}
 
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        YOUR CARDS
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        Your cards
       </Txt>
       {sorted.length > 1 && (
         <Segmented
@@ -441,8 +441,8 @@ function RarityFilter({
 function NextToCollect({ items, near, country, onOpen }: { items: Array<{ record: GymRecord; km: number }>; near: string; country: string | null; onOpen: (id: string) => void }) {
   return (
     <View>
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-        {`NEXT TO COLLECT · ${near.toUpperCase()}`}
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+        {`Next to collect · ${near}`}
       </Txt>
       <View style={styles.nextList}>
         {items.map(({ record, km }, index) => {
@@ -507,6 +507,8 @@ const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: color.groupedBackground },
     content: { padding: space[4], gap: space[3], paddingBottom: space[8], width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
+    // Centred while it fits; a page that scrolls when it doesn't (it ran up under the header on a phone).
+    emptyPage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6] },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6], backgroundColor: color.groupedBackground },
     emptySync: { alignSelf: 'stretch', width: '100%', maxWidth: 480, marginHorizontal: 'auto', marginTop: space[3] },
     emptyNext: { alignSelf: 'stretch', width: '100%', maxWidth: 480, marginHorizontal: 'auto', marginTop: space[2] },

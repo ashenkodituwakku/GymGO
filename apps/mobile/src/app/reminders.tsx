@@ -134,8 +134,8 @@ export default function RemindersScreen() {
             </View>
           )}
 
-          <Txt accessibilityRole="header" level={2} variant="footnote" color={color.labelSecondary} style={styles.section}>
-            DAYS
+          <Txt accessibilityRole="header" level={2} variant="section" color={color.labelSecondary} style={styles.section}>
+            Days
           </Txt>
           <View style={styles.days}>
             {WEEK_ORDER.map((day) => {
@@ -159,8 +159,8 @@ export default function RemindersScreen() {
             })}
           </View>
 
-          <Txt accessibilityRole="header" level={2} variant="footnote" color={color.labelSecondary} style={styles.section}>
-            TIME
+          <Txt accessibilityRole="header" level={2} variant="section" color={color.labelSecondary} style={styles.section}>
+            Time
           </Txt>
           <View style={styles.time}>
             <View style={styles.clock}>
@@ -212,7 +212,7 @@ const styles = themed(() =>
     notice: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], padding: space[4], marginBottom: space[4], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
     settings: { alignSelf: 'flex-start', marginTop: space[2], paddingVertical: space[1] },
     // As every settings list's headings (components/ios.tsx's Group).
-    section: { marginLeft: space[4], marginBottom: space[2], marginTop: space[2], letterSpacing: 0.5, ...face('semibold') },
+    section: { marginLeft: space[4], marginBottom: space[2], marginTop: space[2] },
     days: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, padding: space[3], marginBottom: space[4], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
     // Up to 40 points, smaller where seven don't fit (a 320-point phone has 264 for them).
     day: { flex: 1, maxWidth: 40, aspectRatio: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color.fill },

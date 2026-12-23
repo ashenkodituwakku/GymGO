@@ -236,7 +236,7 @@ export default function MyWorkouts() {
                   </View>
                 ) : (
                   groups.length > 1 && (
-                    <Txt variant="footnote" color={color.labelSecondary} style={[styles.looseHead, face('semibold')]} accessibilityRole="header">
+                    <Txt variant="section" color={color.labelSecondary} style={[styles.looseHead, face('semibold')]} accessibilityRole="header">
                       Not in a folder
                     </Txt>
                   )

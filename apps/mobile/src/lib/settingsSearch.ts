@@ -77,7 +77,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'layout', title: 'Layout', where: APPEARANCE, words: ['sidebar', 'tab bar', 'menu', 'navigation'], icon: 'menu', tile: 'blue', go: look('layout') },
   { id: 'text', title: 'Text size', where: APPEARANCE, words: ['font', 'bigger text', 'larger text', 'bold text', 'type'], icon: 'note', tile: 'grey', go: look('text') },
   { id: 'motion', title: 'Reduce motion', where: APPEARANCE, words: ['animations', 'motion', 'movement'], icon: 'refresh', tile: 'teal', go: look('motion') },
-  { id: 'look', title: 'Look', where: APPEARANCE, words: ['style', 'frost', 'liquid', 'minimal', 'soft', 'paper', 'material', 'neon', 'terminal', '8-bit', 'classic', 'comic'], icon: 'palette', tile: 'pink', go: look('look') },
+  { id: 'look', title: 'Look', where: APPEARANCE, words: ['style', 'frost', 'liquid', 'minimal', 'soft', 'paper', 'material', 'neon', 'terminal', '8-bit', 'classic', 'comic', 'daylight', 'sky', 'aurora', 'titanium', 'onyx', 'blueprint', 'clay', 'retro', 'dots', 'theme'], icon: 'palette', tile: 'pink', go: look('look') },
   { id: 'corners', title: 'Corners', where: APPEARANCE, words: ['rounded', 'square', 'shape'], icon: 'cards', tile: 'grey', go: look('corners') },
   { id: 'glass', title: 'Liquid Glass', where: APPEARANCE, words: ['glass', 'blur', 'transparency', 'frosted'], icon: 'eye', tile: 'blue', go: look('glass') },
   { id: 'accent', title: 'Accent colour', where: APPEARANCE, words: ['color', 'colour', 'theme colour', 'rainbow', 'camo', 'tint'], icon: 'palette', tile: 'indigo', go: look('accent') },

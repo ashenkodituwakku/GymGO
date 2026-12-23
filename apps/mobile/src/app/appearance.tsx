@@ -1,9 +1,9 @@
 /**
  * Appearance: light, dark or the phone's, and dark in black or Dim's soft
  * grey, for everyone; a look (how the
- * whole app is drawn: Soft, Paper, Material, Neon, Terminal, 8-bit, Classic,
- * Comic) and an accent, where Standard and Indigo are everyone's and the
- * rest are part of GymGO Pro; and Liquid Glass, how see-through the things
+ * whole app is drawn: lib/looks.ts) and an accent, where Standard, Minimal
+ * and Indigo are everyone's and the rest are part of GymGO Pro (a Pro look
+ * can be tried on here without it); and Liquid Glass, how see-through the things
  * over the map are, for everyone. With Pro, too, how a record is celebrated,
  * how the sounds are voiced (Marimba, or Arcade's chip tunes) and the map's
  * style (Standard for everyone; Muted, Classic and Deep blue: lib/mapStyles.ts).
@@ -13,7 +13,7 @@
  */
 
 import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import type { Measurable } from '@/lib/layout';
 import { BrandFill } from '@/components/BrandFill';
@@ -46,7 +46,7 @@ import {
   isFreeLook,
   GLASS_STEP,
   LOOKS,
-  LOOK_IDS,
+  LOOK_GROUPS,
   TEXT_SIZES,
   backgroundImage,
   color,
@@ -56,6 +56,7 @@ import {
   dimApplies,
   face,
   glassLevelName,
+  pageStyle,
   paletteFor,
   radius,
   concentric,
@@ -70,7 +71,8 @@ import {
   solidIsAsked,
   type TextSize,
 } from '@/lib/theme';
-import { setThemeChoice, useThemeChoice, type GymPalButton } from '@/lib/themePrefs';
+import { setThemeChoice, tryLook, useLookTried, useThemeChoice, type GymPalButton } from '@/lib/themePrefs';
+import { GYMPAL_REACH } from '@/lib/gymPalSize';
 import { layoutFor, type NavLayout } from '@/lib/navLayout';
 import { FREE_MAP_STYLE, MAP_STYLES, mapStyle, mapStyleFor, type MapPalette, type MapStyleId } from '@/lib/mapStyles';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -136,11 +138,14 @@ export default function AppearanceScreen() {
     setThemeChoice({ dark });
   };
   const pickLook = (look: LookId) => {
+    // A Pro look without Pro: tried on here, to see it before paying for it.
     if (!isFreeLook(look) && !billing.isPro) {
-      haptic.tap();
-      openPro('themes');
+      if (look === tried) return;
+      haptic.select();
+      tryLook(look);
       return;
     }
+    tryLook(null);
     if (look === choice.look) return;
     haptic.select();
     setThemeChoice({ look });
@@ -150,8 +155,10 @@ export default function AppearanceScreen() {
   useEffect(() => {
     void loadAllLookFonts().then(() => setFontsReady(true));
   }, []);
-  const lookInUse = billing.isPro || isFreeLook(choice.look) ? choice.look : FREE_LOOK;
-  // Twelve looks: rows of four where there's room for them, else threes.
+  const tried = useLookTried();
+  const lookKept = billing.isPro || isFreeLook(choice.look) ? choice.look : FREE_LOOK;
+  const lookInUse = tried ?? lookKept;
+  // Rows of four where there's room for them, else threes.
   const [looksWide, setLooksWide] = useState(false);
   // The mode previews draw dark the way it'll look: Dim's grey where it applies.
   const darkTone = dimApplies('dark', lookInUse, choice.dark) ? 'dim' : 'dark';
@@ -282,7 +289,7 @@ export default function AppearanceScreen() {
       <PageScroll ref={scroller} onScroll={(event) => void (scrolledY.current = event.nativeEvent.contentOffset.y)} style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: 'Appearance' }} />
 
-        <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.headCaps]}>
+        <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
           Mode
         </Txt>
         <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="Mode">
@@ -320,7 +327,7 @@ export default function AppearanceScreen() {
         </Txt>
 
         <View ref={headRef('dark')}>
-          <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.sectionGap, styles.headCaps]}>
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={[styles.section, styles.sectionGap]}>
             Dark mode
           </Txt>
         </View>
@@ -360,7 +367,7 @@ export default function AppearanceScreen() {
           <>
             {/* How you get around: the floating tab bar or a sidebar menu, automatic until chosen (lib/navLayout.ts). */}
             <View ref={headRef('layout')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Layout
               </Txt>
             </View>
@@ -437,7 +444,7 @@ export default function AppearanceScreen() {
             )}
 
             <View ref={headRef('text')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Text
               </Txt>
             </View>
@@ -499,7 +506,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('motion')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Motion
               </Txt>
             </View>
@@ -546,41 +553,50 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('look')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Look
               </Txt>
               {/* Standard and Minimal are everyone's; each Pro look carries its own crown. */}
             </View>
-            <View style={styles.looks} accessibilityRole="radiogroup" onLayout={(event) => setLooksWide(event.nativeEvent.layout.width >= LOOKS_FIVE_ACROSS)}>
-              {LOOK_IDS.map((id) => {
-                const on = lookInUse === id;
-                const locked = !isFreeLook(id) && !billing.isPro;
-                return (
-                  <Pressable
-                    key={id}
-                    onPress={() => pickLook(id)}
-                    accessibilityRole="radio"
-                    aria-checked={on}
-                    accessibilityLabel={`${LOOKS[id].name}: ${LOOKS[id].blurb}${locked ? '. Part of GymGO Pro' : ''}`}
-                    style={({ pressed }) => [styles.lookTile, looksWide && styles.lookTileFive, pressed && { opacity: 0.75 }]}
-                  >
-                    <LookPreview look={id} accent={accentInUse} dark={choice.dark} on={on} />
-                    <View style={styles.lookName}>
-                      {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
-                      <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
-                        {LOOKS[id].name}
-                      </SteadyTxt>
-                    </View>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.looks} accessibilityRole="radiogroup" accessibilityLabel="Look" onLayout={(event) => setLooksWide(event.nativeEvent.layout.width >= LOOKS_FIVE_ACROSS)}>
+              {LOOK_GROUPS.map((group, at) => (
+                <View key={group.name} style={[styles.lookGroup, at > 0 && styles.lookGroupNext]}>
+                  <Txt variant="footnote" color={color.labelSecondary} style={styles.lookGroupName}>
+                    {group.name}
+                  </Txt>
+                  <View style={styles.lookRow}>
+                    {group.looks.map((id) => {
+                      const on = lookInUse === id;
+                      const locked = !isFreeLook(id) && !billing.isPro;
+                      return (
+                        <Pressable
+                          key={id}
+                          onPress={() => pickLook(id)}
+                          accessibilityRole="radio"
+                          aria-checked={on}
+                          accessibilityLabel={`${LOOKS[id].name}: ${LOOKS[id].blurb}${locked ? '. Part of GymGO Pro, to try here' : ''}`}
+                          style={({ pressed }) => [styles.lookTile, looksWide && styles.lookTileFive, pressed && { opacity: 0.75 }]}
+                        >
+                          <LookPreview look={id} accent={accentInUse} dark={choice.dark} on={on} />
+                          <View style={styles.lookName}>
+                            {locked && <Icon name="crown" size={12} color={color.labelTertiary} />}
+                            <SteadyTxt on={on} variant="footnote" color={on ? color.label : color.labelSecondary} numberOfLines={2} hyphens>
+                              {LOOKS[id].name}
+                            </SteadyTxt>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
             </View>
             <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-              {LOOKS[lookInUse].blurb}.{LOOKS[lookInUse].scheme === 'dark' ? ` ${LOOKS[lookInUse].name} is always dark, whatever the mode above.` : ''} Evidence colours keep their meaning in every look.
+              {LOOKS[lookInUse].blurb}.{LOOKS[lookInUse].scheme === 'dark' ? ` ${LOOKS[lookInUse].name} is always dark, whatever the mode above.` : ''} Green, orange and grey mean the same in every look.
             </Txt>
 
             <View ref={headRef('corners')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Corners
               </Txt>
               {!billing.isPro && (
@@ -627,7 +643,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('glass')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Liquid Glass
               </Txt>
             </View>
@@ -641,7 +657,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('accent')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Accent
               </Txt>
               {!billing.isPro && (
@@ -698,7 +714,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('map')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Map
               </Txt>
               {!billing.isPro && (
@@ -741,7 +757,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('celebrations')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Celebrations
               </Txt>
               {!billing.isPro && (
@@ -787,7 +803,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('sounds')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Sounds
               </Txt>
               {!billing.isPro && (
@@ -835,7 +851,7 @@ export default function AppearanceScreen() {
             </Txt>
 
             <View ref={headRef('clock')} style={styles.accentHead}>
-              <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+              <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                 Clock
               </Txt>
             </View>
@@ -877,7 +893,7 @@ export default function AppearanceScreen() {
             {prefs.gymPal && (
               <>
                 <View ref={headRef('gympal')} style={styles.accentHead}>
-                  <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.headCaps}>
+                  <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2}>
                     GymPal’s button
                   </Txt>
                 </View>
@@ -952,6 +968,26 @@ export default function AppearanceScreen() {
           </>
         )}
       </PageScroll>
+      {tried && (
+        <Animated.View entering={FADE_IN} style={styles.tryBar} aria-live="polite">
+          <Glass kind="sheet" style={styles.tryGlass}>
+            <View style={styles.flex}>
+              <Txt variant="headline">{`Trying ${LOOKS[tried].name}`}</Txt>
+              <Txt variant="footnote" color={color.labelSecondary}>
+                On this page only. Pro keeps it everywhere.
+              </Txt>
+            </View>
+            <View style={styles.tryButtons}>
+              <View style={styles.flex}>
+                <PrimaryButton label="Put it back" tone="quiet" onPress={() => tryLook(null)} />
+              </View>
+              <View style={styles.flex}>
+                <PrimaryButton label="Get Pro" tone="quiet" onPress={() => openPro('themes')} />
+              </View>
+            </View>
+          </Glass>
+        </Animated.View>
+      )}
       {playing > 0 && <Celebration key={playing} style={celebrationInUse} />}
     </View>
   );
@@ -1291,27 +1327,38 @@ function LookPreview({ look, accent, dark, on }: { look: LookId; accent: AccentI
   const shadows = spec.shadows?.(scheme, palette.brand);
   const corner = (value: number) => Math.min(value * 0.5, 12);
   const title = spec.fonts?.display ?? spec.fonts?.body?.bold;
-  // A look with a page of its own (Frost) shows it, and its card as the glass over it.
-  const backdrop = spec.backdrop?.(scheme, ACCENTS[accent][scheme].brand);
+  // A look with a page of its own shows it, and its card as it lies on it: glass, metal, clay.
+  const backdrop = spec.backdrop?.(scheme, ACCENTS[accent][scheme].brand) ?? null;
+  const face_ = spec.face?.(scheme, palette.brand);
+  const cardShadow = shadows ? tiny(backdrop ? shadows.plate : shadows.card) : null;
+  const words = (weight: 'bold' | 'semibold', fontSize: number) => [{ fontSize, lineHeight: Math.round(fontSize * 1.3) }, spec.fonts?.body ? { fontFamily: spec.fonts.body[weight], fontWeight: 'normal' as const } : face(weight)];
   // A sample only: the tile's own name says which look this is.
   return (
     <View aria-hidden style={[styles.lookFrame, on && { borderColor: color.brand }]}>
-      <View style={[styles.lookPage, { backgroundColor: palette.groupedBackground }, backdrop && backgroundImage(backdrop.image)]}>
-        <View style={[styles.lookCard, { backgroundColor: backdrop ? palette.plate : palette.card, borderRadius: corner(spec.radius.lg) }, backdrop ? shadows?.plate : shadows?.card]}>
-          <Txt variant="caption" color={palette.label} style={[{ fontSize: Math.round(11 * (spec.fonts?.displayScale ?? 1)), lineHeight: 14 }, title ? { fontFamily: title, fontWeight: 'normal' } : face('bold')]} numberOfLines={1}>
-            GymGO
-          </Txt>
-          <View style={[styles.lookLine, { backgroundColor: palette.labelSecondary, borderRadius: corner(spec.radius.sm) }]} />
+      <View style={[styles.lookPage, { backgroundColor: palette.groupedBackground }, backdrop && pageStyle(backdrop)]}>
+        <Txt variant="caption" color={palette.label} style={title ? { fontFamily: title, fontWeight: 'normal', fontSize: Math.round(14 * (spec.fonts?.displayScale ?? 1)), lineHeight: 18 } : words('bold', 14)} numberOfLines={1}>
+          Today
+        </Txt>
+        <View style={[styles.lookCard, { backgroundColor: palette.plate, borderRadius: corner(spec.radius.lg) }, cardShadow, face_ && backgroundImage(face_.image)]}>
+          <View style={[styles.lookLine, { backgroundColor: palette.label, width: '62%', borderRadius: corner(spec.radius.sm) }]} />
+          <View style={[styles.lookLine, { backgroundColor: palette.labelSecondary, opacity: 0.5, borderRadius: corner(spec.radius.sm) }]} />
         </View>
-        <View style={[styles.lookButton, { backgroundColor: palette.brandFill, borderRadius: Math.min(corner(spec.radius.pill), 9) }, shadows?.float]}>
+        <View style={[styles.lookButton, { backgroundColor: palette.brandFill, borderRadius: spec.capsules ?? !spec.solid ? 10 : corner(spec.radius.lg) }]}>
           <BrandFill paint={ACCENT_PAINTS[accent] ?? null} />
-          <Txt variant="caption" color={palette.onBrand} style={[{ fontSize: 9, lineHeight: 12 }, spec.fonts?.body ? { fontFamily: spec.fonts.body.semibold, fontWeight: 'normal' } : face('semibold')]}>
-            Go
+          {spec.fillFace && <View style={[StyleSheet.absoluteFill, { borderRadius: 10 }, tiny(spec.fillFace(scheme))]} />}
+          <Txt variant="caption" color={palette.onBrand} style={words('semibold', 9)}>
+            Start
           </Txt>
         </View>
       </View>
     </View>
   );
+}
+
+/** A look's shadow for a sample a third of the size: its lengths cut down to match, so an outline stays one and a puff doesn't swallow the card. */
+function tiny(style: ViewStyle): ViewStyle {
+  if (typeof style.boxShadow !== 'string') return style;
+  return { ...style, boxShadow: style.boxShadow.replace(/(-?[\d.]+)px/g, (_, length: string) => `${Math.abs(Number(length)) <= 1 ? length : Math.round(Number(length) * 4) / 10}px`) };
 }
 
 function MiniScreen({ tone }: { tone: keyof typeof PREVIEW }) {
@@ -1336,7 +1383,7 @@ const styles = themed(() =>
     page: { flex: 1, backgroundColor: color.groupedBackground },
     content: { padding: space[4], paddingBottom: space[8], width: '100%', maxWidth: 560, alignSelf: 'center' },
     // As every settings list's headings (components/ios.tsx's Group).
-    section: { marginLeft: space[4], marginBottom: space[2], letterSpacing: 0.5, ...face('semibold') },
+    section: { marginLeft: space[4], marginBottom: space[2] },
     // The tile plates: their contents one gap (12) in, so the tiles' corners follow the plate's (concentric).
     modes: { flexDirection: 'row', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
     mode: { flex: 1, alignItems: 'center', gap: space[2] },
@@ -1389,20 +1436,26 @@ const styles = themed(() =>
     miniMinor: { position: 'absolute', left: '64%', top: '-20%', width: 3, height: '140%', transform: [{ rotate: '20deg' }] },
     miniMajor: { position: 'absolute', left: '-20%', right: '-20%', top: '50%', height: 5, borderRadius: 2, transform: [{ rotate: '-12deg' }] },
     accentHead: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginLeft: space[4], marginTop: space[6], marginBottom: space[2] },
-    // Each section's name: a heading to jump between, written as words and drawn in capitals (VoiceOver spelt out "GYMPAL").
-    headCaps: { textTransform: 'uppercase' },
     proTag: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: color.brandTint },
     grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
     tile: { width: '20%', minWidth: 64, alignItems: 'center', gap: space[1], paddingVertical: space[2] },
     ring: { padding: 3, borderRadius: 30, borderWidth: 2, borderColor: 'transparent' },
     swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    looks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
+    looks: { paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },
+    lookGroup: { gap: space[1] },
+    lookGroupNext: { marginTop: space[2], paddingTop: space[3], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.separator },
+    lookGroupName: { marginLeft: space[2], ...face('medium') },
+    lookRow: { flexDirection: 'row', flexWrap: 'wrap' },
+    // Over the page's foot while a look is being tried, clear of GymPal's button.
+    tryBar: { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + GYMPAL_REACH, maxWidth: 520, marginHorizontal: 'auto' },
+    tryGlass: { gap: space[3], padding: space[4], borderRadius: radius.xl, borderCurve: 'continuous' },
+    tryButtons: { flexDirection: 'row', gap: space[2] },
     lookTile: { width: '33.33%', alignItems: 'center', gap: space[1], paddingVertical: space[2], paddingHorizontal: space[1] },
     lookTileFive: { width: '25%' },
-    lookFrame: { width: '100%', maxWidth: 104, aspectRatio: 0.9, padding: 3, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
-    lookPage: { flex: 1, borderRadius: concentric(14, 5), overflow: 'hidden', padding: 8, gap: 8, justifyContent: 'space-between' },
-    lookCard: { padding: 6, gap: 5 },
-    lookLine: { height: 4, width: '70%', opacity: 0.5 },
+    lookFrame: { width: '100%', maxWidth: 108, aspectRatio: 0.88, padding: 3, borderRadius: 16, borderWidth: 2, borderColor: 'transparent' },
+    lookPage: { flex: 1, borderRadius: concentric(16, 5), overflow: 'hidden', padding: 9, gap: 7, justifyContent: 'space-between' },
+    lookCard: { padding: 8, gap: 5 },
+    lookLine: { height: 4, width: '86%' },
     lookButton: { height: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     lookName: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     celebrations: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.lg, backgroundColor: color.plate, ...shadow.plate },

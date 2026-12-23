@@ -9,6 +9,39 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 361 · Eight new looks, and a sleeker GymGO
+
+*23 Dec 2026 · `HASH`*
+
+You asked for more ways for GymGO to look, some fun and some serious, and for the default to feel more like Apple's Liquid Glass.
+
+**The default**
+
+1. **Buttons and pickers are capsules**, as on Apple's Liquid Glass, and quiet buttons lose their outline.
+2. **Glass edges catch the light at the top left and bottom right**, instead of a line all the way round. It shows most in dark mode, where cards looked outlined.
+3. **Rounder corners that nest**, so a tile's curve follows its card's.
+4. **Section headings are words, not small capitals**, on every page.
+
+**Eight new looks**, in Appearance → Look:
+
+- Glass and light: **Daylight**, a sky that follows your clock from dawn to dusk to stars, and **Aurora**, northern lights drifting behind smoked glass.
+- Clean and serious: **Titanium** (brushed metal), **Onyx** (black with a hairline of champagne gold) and **Blueprint** (a drawing sheet ruled in squares).
+- Just for fun: **Clay** (puffy cards in your accent's colour), **Retro** (an eighties night drive over a moving grid) and **Dots** (black and white, titles and scores in lights).
+
+Liquid's colours now drift too. That makes 20 looks, in three groups with bigger samples.
+
+**Try before you pay.** Tapping a Pro look without Pro now puts it on, on that page only, with **Put it back** and **Get Pro**. It used to go straight to the Pro page. Standard and Minimal are still free.
+
+The moving backgrounds are drawn in browsers, small and at 24 pictures a second. They stop when GymGO is out of sight and stand still with Reduce Motion. The phone apps show the same pages without the movement.
+
+Also fixed: with no cards yet, Collection's page slid under its header on a phone.
+
+- Checked:
+  - words on every look, in light and dark and with every accent, against the contrast rule, and on Daylight at every half hour; the moving pictures (all but the stars) measured against the same limits;
+  - each new look by eye on a phone, some on a computer; trying one, putting it back and leaving; Reduce Motion and no 3D; no accessibility faults on Appearance;
+  - 1,106 app and 469 server tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone, how much battery the moving backgrounds use, or every page in every look.
+
 ## Update 360 · Your workout as a video
 
 *23 Dec 2026 · `152f502`*

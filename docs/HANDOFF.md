@@ -118,6 +118,14 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Eight new looks and a calmer Standard** (23 Dec, Update 361). lib/looks.ts
+  (sky, aurora, titanium, onyx, blueprint, clay, dots, retro; `LOOK_GROUPS`
+  for the picker; `face`, `fillFace`, `live`, `capsules`); lib/sky.ts
+  (Daylight by the clock); components/ground/liveGround.ts (one WebGL picture
+  shared by every page, under the still one) and LiveGround(.web).tsx.
+  `radius.button` and `radius.segment` are capsules in the glass looks; the
+  `section` type style replaces capitals for section headings. A Pro look can
+  be tried on Appearance without Pro (`tryLook`, themePrefs.ts).
 - **Workout video** (23 Dec, Update 360). lib/film.ts (what's shown when),
   components/solid/filmStage.ts (draws any moment, with a `SolidView` in its
   `fixed` mode), filmFile.ts (WebCodecs), lib/mp4.ts (writes the file),

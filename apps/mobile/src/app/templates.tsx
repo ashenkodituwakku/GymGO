@@ -100,8 +100,8 @@ export default function TemplatesScreen() {
         </View>
         <Icon name="chevron" size={13} color={color.labelTertiary} />
       </Pressable>
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
-        {mine.length > 0 ? `YOUR SPLITS · ${mine.length}` : 'YOUR SPLITS'}
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
+        {mine.length > 0 ? `Your splits · ${mine.length}` : 'Your splits'}
       </Txt>
       {mine.map((template) => (
         <TemplateCard
@@ -129,7 +129,7 @@ export default function TemplatesScreen() {
         </View>
         <Icon name="chevron" size={13} color={color.labelTertiary} />
       </Pressable>
-      <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
+      <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.eyebrow}>
         GymGO’s templates
       </Txt>
       <View style={styles.levels} accessibilityLabel="Level">
@@ -362,7 +362,7 @@ const styles = themed(() =>
     groupStart: { marginTop: space[1] },
     levels: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     // Capitals by style, so a name in it is read as written (VoiceOver spelt out "GYMGO").
-    eyebrow: { marginTop: space[2], marginLeft: space[4], textTransform: 'uppercase' },
+    eyebrow: { marginTop: space[2], marginLeft: space[4] },
     change: { paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.brandTint },
     note: { paddingHorizontal: space[4], textAlign: 'center' },
     programme: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate },

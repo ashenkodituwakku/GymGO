@@ -10,9 +10,9 @@
  */
 
 import { useId, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
-import { type AccentPaint, backgroundImage, currentLook, currentPaint, glassLevel, NO_TOUCH, solidSurfaces } from '@/lib/theme';
+import { type AccentPaint, backgroundImage, currentLook, currentPaint, currentTheme, glassLevel, NO_TOUCH, solidSurfaces } from '@/lib/theme';
 import { oklchStops } from '@/lib/looks';
 
 /** Woodland blobs on a 90-point tile that repeats without seams showing much. */
@@ -57,8 +57,10 @@ export function BrandFill({
   const paint = given === undefined ? currentPaint() : given;
   // On Liquid Glass a filled button is tinted glass: light across its top and a bright rim (the Appearance swatches stay flat).
   const glassy = given === undefined && currentLook().glassCards === true && glassLevel() > 0;
-  const layer = [NO_TOUCH, StyleSheet.absoluteFill, { opacity }, round !== undefined && { borderRadius: round, overflow: 'hidden' as const }];
-  const shine = glassy ? <Shine /> : null;
+  const layer = [NO_TOUCH, StyleSheet.absoluteFill, { opacity }, round !== undefined ? { borderRadius: round, overflow: 'hidden' as const } : styles.follow];
+  // Or what the look makes a filled button of (Clay's puff, Titanium's sheen).
+  const made = given === undefined ? currentLook().fillFace?.(currentTheme().scheme) : undefined;
+  const shine = glassy ? <Shine /> : made ? <View style={[StyleSheet.absoluteFill, round !== undefined ? { borderRadius: round } : styles.follow, made]} /> : null;
   if (!paint) return shine ? <View style={layer}>{shine}</View> : given === undefined && !solidSurfaces() ? <View style={[layer, styles.depth, round !== undefined && { borderRadius: round }]} /> : null;
   if (paint.kind === 'gradient') {
     return (
@@ -124,6 +126,8 @@ const styles = StyleSheet.create({
     ...backgroundImage('linear-gradient(180deg, rgba(20, 0, 90, 0) 0%, rgba(20, 0, 90, 0.05) 50%, rgba(20, 0, 90, 0.2) 100%)'),
     boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.24), inset 0px 0px 0px 1px rgba(255, 255, 255, 0.05)',
   },
+  // Follows the button's own corners (a browser only: a phone's button clips it to them).
+  follow: (Platform.OS === 'web' ? { borderRadius: 'inherit' } : {}) as ViewStyle,
   shade: { backgroundColor: 'rgba(0, 0, 0, 0.2)' },
   rim: { boxShadow: 'inset 0px 1px 0.5px rgba(255, 255, 255, 0.6), inset 0px -1px 0.5px rgba(255, 255, 255, 0.18)' },
 });

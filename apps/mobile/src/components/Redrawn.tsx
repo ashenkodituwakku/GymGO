@@ -25,7 +25,7 @@ import { useFocusEffect } from 'expo-router';
 import { Fragment, createContext, useCallback, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { subscribeTheme, themeVersion } from '@/lib/theme';
+import { skyStep, subscribeGlass, subscribeTheme, themeVersion } from '@/lib/theme';
 import { motionReducedHere } from '@/lib/themePrefs';
 import { useGlassLevel } from './Glass';
 import { SLIDE_MS, slideOver, slides, swipedBack } from './stackSlide';
@@ -44,6 +44,8 @@ export function useThemeVersion(): number {
  */
 export function useGlassRedraw(): void {
   useGlassLevel();
+  // And as Daylight's sky moves on with the clock, its cards' colours with it.
+  useSyncExternalStore(subscribeGlass, skyStep, skyStep);
 }
 
 /**

@@ -228,8 +228,8 @@ export default function ProgressScreen() {
 
       {known && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            YOUR WEEKS
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Your weeks
           </Txt>
           <Animated.View>
             <WeekCard sessions={log.sessions} goal={prefs.weeklyGoal} onGoal={(goal) => setPref('weeklyGoal', goal)} />
@@ -246,8 +246,8 @@ export default function ProgressScreen() {
 
       {known && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            YOUR BODY
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Your body
           </Txt>
           <BodyWeightCard unit={unit} />
           <Pressable
@@ -335,8 +335,8 @@ export default function ProgressScreen() {
       {/* Your main lifts at a glance, each with a small line of it (Pro, as the exercise charts are). */}
       {billing.isPro && records.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            MAIN EXERCISES
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Main exercises
           </Txt>
           <MainExercises sessions={log.sessions} pinned={prefs.mainExercises} unit={unit} />
         </>
@@ -345,8 +345,8 @@ export default function ProgressScreen() {
       {/* The latest records broken, across every exercise: what's moving lately. */}
       {recent.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            RECENT RECORDS
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Recent records
           </Txt>
           <View style={styles.group}>
             {recent.map((record, index) => (
@@ -378,8 +378,8 @@ export default function ProgressScreen() {
 
       {records.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            YOUR RECORDS
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Your records
           </Txt>
           {records.length > 3 && (
             <Segmented
@@ -442,8 +442,8 @@ export default function ProgressScreen() {
 
       {known && log.sessions.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            MILESTONES
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            Milestones
           </Txt>
           <Animated.View>
             <MilestonesCard sessions={log.sessions} onOpen={(medal) => router.push({ pathname: '/medals', params: { m: medal } })} />
@@ -481,8 +481,8 @@ export default function ProgressScreen() {
 
       {log.sessions.length > 0 && (
         <>
-          <Txt variant="eyebrow" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            HISTORY
+          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
+            History
           </Txt>
           {log.sessions.length > 1 && (
             <SearchField value={query} onChange={setQuery} placeholder="Search your workouts" accessibilityLabel="Search your workouts by name, gym, note or exercise" />
@@ -512,7 +512,7 @@ export default function ProgressScreen() {
                     </Txt>
                   </View>
                 )}
-                <Txt variant="footnote" color={color.labelSecondary} accessibilityRole="header" level={3} style={[face('semibold'), styles.dayLabel]}>
+                <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={3} style={[face('semibold'), styles.dayLabel]}>
                   {day.label}
                 </Txt>
                 <View style={styles.group}>

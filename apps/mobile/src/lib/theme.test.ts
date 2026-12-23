@@ -5,6 +5,7 @@ vi.mock('./fonts', () => ({ BUNDLED_FACES: {} }));
 import { StyleSheet } from 'react-native';
 import { ACCENTS, ACCENT_IDS, FREE_ACCENT, FREE_LOOK, GLASS_DEFAULT, ambientGlow, sheenLift, shadow, LOOKS, LOOK_IDS, PLATE_INKS, applyTheme, applyTweaks, color, cornersFor, customAccent, dimApplies, face, hslHex, DEFAULT_TWEAKS, glassAlpha, glassLevelName, glowPeak, glowPools, heroGlowStops, paletteFor, plateAlpha, radius, readablePlateAlpha, shadowUnder, sheetCard, stackedGlass, solidSurfaces, subscribeGlass, subscribeTheme, themed, type, glassLevel, setSolidAsked, solidIsAsked, currentTheme } from './theme';
 import { mix, over, STANDARD_RADIUS } from './looks';
+import { holdSkyAt } from './sky';
 
 const channel = (value: number) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
 const luminance = (hex: string) => {
@@ -124,7 +125,7 @@ describe('the colours', () => {
     expect(StyleSheet.flatten(styles.card)?.borderRadius).toBe(16);
     expect(type.headline.fontFamily).toBe('Roboto_500Medium');
     applyTheme('light', FREE_ACCENT, FREE_LOOK);
-    expect(StyleSheet.flatten(styles.card)?.borderRadius).toBe(18);
+    expect(StyleSheet.flatten(styles.card)?.borderRadius).toBe(STANDARD_RADIUS.lg);
     expect(type.largeTitle.fontFamily).not.toBe('PressStart2P_400Regular');
   });
 
@@ -261,6 +262,43 @@ describe('Liquid Glass', () => {
 
   it('names each level', () => {
     expect([0, 20, 50, 70, 100].map(glassLevelName)).toEqual(['Solid', 'Frosted', 'Balanced', 'Clear', 'Clearest']);
+  });
+});
+
+describe('looks with a page of their own', () => {
+  it('keep every word readable at every hour of Daylight’s sky, on the page and on its cards', () => {
+    const failures: string[] = [];
+    for (const scheme of ['light', 'dark'] as const) {
+      for (let hour = 0; hour < 24; hour += 0.5) {
+        holdSkyAt(hour);
+        const palette = paletteFor(scheme, FREE_ACCENT, 'sky', 100);
+        const see = Number(/, ([\d.]+)\)$/.exec(palette.plate)?.[1] ?? 1);
+        for (const tone of LOOKS.sky.backdrop!(scheme, palette.brand).tones) {
+          for (const text of ['label', 'labelSecondary', 'brand', 'goodInk', 'maybeInk', 'dangerInk'] as const) {
+            const onPage = contrast(palette[text], tone);
+            const onCard = contrast(palette[text], mix(tone, palette.card, see));
+            if (Math.min(onPage, onCard) < 4.5) failures.push(`${scheme} ${hour}: ${text} ${onPage.toFixed(2)} ${onCard.toFixed(2)}`);
+          }
+        }
+      }
+    }
+    holdSkyAt(null);
+    expect(failures).toEqual([]);
+  });
+
+  it('are each in the picker once, and none is missing', () => {
+    expect([...LOOK_IDS].sort()).toEqual(Object.keys(LOOKS).sort());
+    expect(new Set(LOOK_IDS).size).toBe(LOOK_IDS.length);
+  });
+
+  it('have capsule buttons where things are glass, and the look’s own corners on plates', () => {
+    applyTheme('light', FREE_ACCENT, FREE_LOOK);
+    expect(radius.button).toBe(radius.pill);
+    applyTheme('light', FREE_ACCENT, 'blueprint');
+    expect(radius.button).toBe(radius.lg);
+    applyTheme('light', FREE_ACCENT, 'pixel');
+    expect([radius.button, radius.segment]).toEqual([0, 0]);
+    applyTheme('light', FREE_ACCENT, FREE_LOOK);
   });
 });
 

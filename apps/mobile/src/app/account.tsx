@@ -332,8 +332,8 @@ function Section({ title, footer, after, children }: { title?: string; footer?: 
   return (
     <Animated.View layout={GLIDE} style={styles.section}>
       {title && (
-        <Txt variant="footnote" color={color.labelSecondary} style={styles.sectionTitle}>
-          {title.toUpperCase()}
+        <Txt variant="section" color={color.labelSecondary} style={styles.sectionTitle}>
+          {title}
         </Txt>
       )}
       <View style={styles.group}>{children}</View>
@@ -531,7 +531,7 @@ const styles = themed(() =>
     noticeGood: { backgroundColor: color.goodTint },
     noticeBad: { backgroundColor: color.dangerTint },
     section: { marginTop: space[3] },
-    sectionTitle: { marginLeft: space[4], marginBottom: space[2], letterSpacing: 0.5, ...face('semibold') },
+    sectionTitle: { marginLeft: space[4], marginBottom: space[2] },
     group: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, overflow: 'hidden', ...shadow.plate },
     footer: { marginHorizontal: space[4], marginTop: space[2] },
     // Profile's row measures (components/ios.tsx), so the two lists match.

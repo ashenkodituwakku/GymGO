@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 365 · Compare that tells you the difference
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `7e9aed5`*
 
 Compare was a long table, much of it "Not known" in orange, twice a row. You had to find the difference yourself.
 

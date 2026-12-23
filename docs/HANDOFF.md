@@ -118,6 +118,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Search results rows** (23 Dec, Update 367). lib/rowFacts.ts says what a row
+  knows (tested); GymRow takes `date` and `answer` (off where the group's
+  heading says it); `matchedParts` in lib/suggest.ts bolds what matched.
 - **Count my reps by camera** (23 Dec, Update 366; web only). app/rep-counter.tsx,
   components/RepCamera.web.tsx (live view), repEyes.ts (camera and MediaPipe
   pose, pinned at 0.10.35: 1.0+ reports use to Google), lib/repCounter.ts,

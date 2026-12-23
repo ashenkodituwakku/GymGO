@@ -13,7 +13,7 @@ import { FADE_IN, FADE_OUT, GLIDE, LIST_MOTION, Pressable } from './motion';
 import { HOURS_LABELS, explainNoMatches, type GymLocation, type HoursNeed, type SearchOutcome } from '@gymgo/domain';
 import { countryInSentence, countryName } from '@/lib/country';
 import { gymDistanceLabel, localBudget, moneyLabel, placeContext, tracksPrices } from '@/lib/places';
-import { MATCH, suggestionKey, title, type Suggestion } from '@/lib/suggest';
+import { MATCH, matchedParts, suggestionKey, title, type Suggestion } from '@/lib/suggest';
 import type { RecentPlace } from '@/lib/recentPlaces';
 import { EMPTY, PLACEHOLDER_SHORT, mapPrompt, TIER, lookupLine, searchPrompt, summaryLine, timeLabel, visitWhen } from '@/lib/copy';
 import type { Lookup } from '@/lib/app-state';
@@ -443,7 +443,7 @@ export const ResultsContent = memo(function ResultsContent({
           </Txt>
         </View>
         <SummaryLine
-          text={locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters), outcome.counts.confirmed + outcome.counts.needs_confirmation)}
+          text={locked ? `In ${countryInSentence(locked.country)}, with GymGO Pro` : total === 0 && lookup?.state === 'ready' ? EMPTY.notSearched : summaryLine(total, outcome.counts.confirmed, filters.visitMinuteOfDay, visitIsLater(filters), outcome.counts.confirmed + outcome.counts.needs_confirmation)}
         />
       </View>
 
@@ -453,7 +453,7 @@ export const ResultsContent = memo(function ResultsContent({
           <Txt variant="footnote" color={color.labelSecondary}>
             {lookupLine('ready', lookup.placeName)}
           </Txt>
-          {onSearchHere && <Chip icon="search" label="Search this area" selected={false} onPress={onSearchHere} action />}
+          {onSearchHere && <PrimaryButton icon="search" label="Search this area" onPress={onSearchHere} />}
         </View>
       )}
       {!locked && total === 0 && lookup?.state === 'searching' && (
@@ -545,7 +545,7 @@ export const ResultsContent = memo(function ResultsContent({
       )}
 
       {/* Results: one list, best first; the ones that don't fit sit apart. */}
-      <ResultGroups results={outcome.results} visitMinute={filters.visitMinuteOfDay} covers={covers} memberPrices={memberPrices} onSelect={onSelect} inSheet={inSheet} />
+      <ResultGroups results={outcome.results} visitMinute={filters.visitMinuteOfDay} date={filters.visitDate} later={visitIsLater(filters)} covers={covers} memberPrices={memberPrices} onSelect={onSelect} inSheet={inSheet} />
 
       {/* Under the list, never between a gym and the next one. */}
       {total > 0 && <AdSlot place="results" style={styles.ad} />}
@@ -644,8 +644,13 @@ const SuggestionList = memo(function SuggestionList({
               </View>
             )}
             <View style={styles.suggestionText}>
+              {/* What you typed stands out, so it's plain why each one is here. */}
               <Txt variant="body" numberOfLines={2}>
-                {row.title}
+                {matchedParts(row.title, typed).map((part, k) => (
+                  <Txt key={k} variant="body" style={part.hit ? face('bold') : undefined}>
+                    {part.text}
+                  </Txt>
+                ))}
               </Txt>
               <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2}>
                 {row.detail}
@@ -750,6 +755,8 @@ const FIRST_ROWS = 20;
 const ResultGroups = memo(function ResultGroups({
   results,
   visitMinute,
+  date,
+  later,
   covers,
   memberPrices,
   onSelect,
@@ -757,6 +764,9 @@ const ResultGroups = memo(function ResultGroups({
 }: {
   results: SearchOutcome['results'];
   visitMinute: Filters['visitMinuteOfDay'];
+  date: string;
+  /** The visit isn't today. */
+  later: boolean;
   covers: Record<string, string>;
   memberPrices: Record<string, { typicalMinor: number }>;
   onSelect: (id: string) => void;
@@ -775,11 +785,23 @@ const ResultGroups = memo(function ResultGroups({
   const groups = useMemo(() => {
     const fits = results.filter((result) => result.tier !== 'ruled_out');
     const misses = results.filter((result) => result.tier === 'ruled_out');
+    // The answer is said once, over the gyms it's true of. By distance or price the two answers can be mixed together,
+    // and then each row says its own.
+    const sure = fits.filter((result) => result.tier === 'confirmed').length;
+    const apart = fits.slice(0, sure).every((result) => result.tier === 'confirmed');
+    let left = allRows ? Infinity : FIRST_ROWS;
+    const part = (key: string, tier: keyof typeof TIER, title: string | null, of: typeof results, answer: boolean) => {
+      const list = of.slice(0, Math.max(0, left));
+      left -= of.length;
+      return { key, tier, title, list, count: of.length, answer };
+    };
     return [
-      { key: 'fits', title: null, list: allRows ? fits : fits.slice(0, FIRST_ROWS), count: fits.length },
-      { key: 'misses', title: TIER.ruled_out.label, list: allRows ? misses : misses.slice(0, Math.max(0, FIRST_ROWS - fits.length)), count: misses.length },
+      ...(apart && sure > 0
+        ? [part('sure', 'confirmed', `${TIER.confirmed.label} ${visitWhen(visitMinute, later)}`, fits.slice(0, sure), false), part('fits', 'needs_confirmation', TIER.needs_confirmation.label, fits.slice(sure), false)]
+        : [part('fits', 'needs_confirmation', null, fits, sure > 0)]),
+      part('misses', 'ruled_out', TIER.ruled_out.label, misses, false),
     ];
-  }, [results, allRows]);
+  }, [results, allRows, visitMinute, later]);
   return (
     <>
       {groups.map((group) =>
@@ -787,7 +809,7 @@ const ResultGroups = memo(function ResultGroups({
           <Animated.View key={group.key} style={styles.group} entering={FADE_IN} exiting={ROW_MOTION ? FADE_OUT : undefined} layout={ROW_MOTION ? GLIDE : undefined}>
             {group.title && (
               <View style={styles.groupHeader}>
-                <Txt variant="headline" color={TIER_COLOUR.ruled_out.ink}>
+                <Txt variant="headline" color={TIER_COLOUR[group.tier].ink} accessibilityRole="header" level={2}>
                   {group.title}
                 </Txt>
                 <Txt variant="footnote" color={color.labelSecondary}>
@@ -809,6 +831,8 @@ const ResultGroups = memo(function ResultGroups({
                   <GymRow
                     result={result}
                     visitMinute={visitMinute}
+                    date={date}
+                    answer={group.answer}
                     cover={covers[result.record.location.id] ?? null}
                     memberTypicalMinor={memberPrices[result.record.location.id]?.typicalMinor ?? null}
                     onOpen={onSelect}

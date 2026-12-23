@@ -9,6 +9,23 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 367 · Search results that help you choose
+
+*23 Dec 2026 · `HASH`*
+
+Every row in Explore said "Call first" and most said "Price unknown", so they all looked alike.
+
+1. **Rows show what GymGO knows**: the price, whose hours are whose (Guests or Members) on the day you're going, the rating, the kind of gym and how many machines it lists. A third of gyms publish members' hours, and the list never showed them. What isn't known is still said, once.
+2. **The answer is said once**, over the gyms it's true of. Good to go and Call first get a heading each when there are both. If sorting mixes them, each row says its own.
+3. **Prices moved to the left**, where GymPal's button can't cover them.
+4. **Suggestions show what matched**, in bold.
+5. **A town GymGO hasn't read says "Not searched yet"**. It said "No gyms here yet", which wasn't true. **Search this area** is a proper button there.
+
+Your search still stays in the box when you open a gym.
+
+- Checked: phone, the smallest phone and a computer; light and dark; Saved; sorted by closest; the demo gyms; no accessibility faults; 1,129 app tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone.
+
 ## Update 366 · Your phone counts your reps
 
 *23 Dec 2026 · `920face`*

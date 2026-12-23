@@ -13,6 +13,7 @@ import { TIER, accessLine } from '@/lib/copy';
 import { photoUrl } from '@/lib/api';
 import { demoPicture } from '@/lib/gymPicture';
 import { priceLine, priceText } from '@/lib/present';
+import { rowFacts, rowWords } from '@/lib/rowFacts';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { NEW_ON_MAP, isNewOnMap } from '@/lib/newOnMap';
 import { haptic } from '@/lib/haptics';
@@ -29,9 +30,16 @@ interface GymRowProps {
   cover: string | null;
   /** What members typically paid, shown only when the gym publishes no price. */
   memberTypicalMinor?: number | null;
+  /** The day of the visit, for that day's hours. */
+  date: string;
+  /** Say Good to go, Call first or Not a match on the row: not in a list where the answer's the same for all and its heading says it. */
+  answer?: boolean;
   /** Opens the gym; given its id. */
   onOpen: (id: string) => void;
 }
+
+/** Each fact kept in one piece: a line breaks between them ("Members 24 hours" lost its hours to the next). */
+const whole = (text: string) => text.split(' · ').map((fact) => fact.replaceAll(' ', '\u00a0').replaceAll('–', '–\u2060')).join(' · ');
 
 const memberPrice = (props: GymRowProps) =>
   props.memberTypicalMinor == null ? null : { typicalMinor: props.memberTypicalMinor, country: props.result.record.location.address.countryCode };
@@ -42,12 +50,14 @@ const memberPrice = (props: GymRowProps) =>
  * changed nothing for a gym redrew its row anyway).
  */
 function drawsSame(a: GymRowProps, b: GymRowProps): boolean {
-  if (a.visitMinute !== b.visitMinute || a.cover !== b.cover || (a.memberTypicalMinor ?? null) !== (b.memberTypicalMinor ?? null) || a.onOpen !== b.onOpen) return false;
+  if (a.visitMinute !== b.visitMinute || a.date !== b.date || (a.answer ?? true) !== (b.answer ?? true) || a.cover !== b.cover || (a.memberTypicalMinor ?? null) !== (b.memberTypicalMinor ?? null) || a.onOpen !== b.onOpen) return false;
   if (a.result === b.result) return true;
   return (
     a.result.record === b.result.record &&
     a.result.tier === b.result.tier &&
     a.result.distanceKm === b.result.distanceKm &&
+    a.result.rating.average === b.result.rating.average &&
+    a.result.rating.count === b.result.rating.count &&
     accessLine(a.result.access.verdict, a.visitMinute) === accessLine(b.result.access.verdict, b.visitMinute) &&
     JSON.stringify(priceLine(a.result.offers, memberPrice(a))) === JSON.stringify(priceLine(b.result.offers, memberPrice(b)))
   );
@@ -59,13 +69,15 @@ function drawsSame(a: GymRowProps, b: GymRowProps): boolean {
  * changed, which a phone feels. So `onOpen` should be a steady function
  * (it's given the gym's id), not a new one for each row or each search.
  */
-export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberTypicalMinor = null, onOpen }: GymRowProps) {
+export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberTypicalMinor = null, date, answer = true, onOpen }: GymRowProps) {
   useGlassRedraw();
   const location = result.record.location;
   const tone = TIER_COLOUR[result.tier];
   const tier = TIER[result.tier];
   const price = priceLine(result.offers, memberTypicalMinor === null ? null : { typicalMinor: memberTypicalMinor, country: location.address.countryCode });
   const access = accessLine(result.access.verdict, visitMinute);
+  const facts = rowFacts(result, date);
+  const words = rowWords(result, date, price);
   const coverUri = cover ? photoUrl(cover) : null;
   const illustration = coverUri ? null : demoPicture(location);
   const mark = useGymMark(location);
@@ -81,7 +93,7 @@ export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberT
         onOpen(location.id);
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${location.name}, ${where}. ${tier.label}: ${access}. ${priceText(price)}.`}
+      accessibilityLabel={`${location.name}, ${where}. ${tier.label}: ${access}. ${priceText(price)}.${facts.length ? ` ${facts.join('. ')}.` : ''}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.fill }]}
     >
       {coverUri ? (
@@ -122,25 +134,24 @@ export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberT
             </Txt>
           ) : null}
         </View>
-        {/* The answer and the price share the last line, so the name and suburb get the row's full width. */}
+        {/* What it costs, then what's known about it, from the left: at the right edge GymPal's button covered it. */}
         <View style={styles.foot}>
-          <View style={[styles.chip, styles.chipRow, { backgroundColor: tone.tint }]}>
-            <Icon name={tone.icon} size={11} color={tone.ink} />
-            <Txt variant="caption" color={tone.ink} style={styles.chipText} numberOfLines={1}>
-              {tier.label}
-            </Txt>
-          </View>
-          <View style={styles.price}>
-            {/* No price at all: just the words. */}
-            {price.headline !== '—' && (
-              <Txt variant="headline" color={price.confirmed ? color.label : color.labelSecondary}>
-                {price.headline}
+          {answer && (
+            <View style={[styles.chip, styles.chipRow, { backgroundColor: tone.tint }]}>
+              <Icon name={tone.icon} size={11} color={tone.ink} />
+              <Txt variant="caption" color={tone.ink} style={styles.chipText} numberOfLines={1}>
+                {tier.label}
+              </Txt>
+            </View>
+          )}
+          <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2} style={styles.words}>
+            {words.price && (
+              <Txt variant="subhead" color={words.price.confirmed ? color.label : color.labelSecondary} style={face('semibold')}>
+                {words.price.text}
               </Txt>
             )}
-            <Txt variant="caption" color={color.labelSecondary} numberOfLines={1}>
-              {price.headline === '—' ? 'Price unknown' : price.caption}
-            </Txt>
-          </View>
+            {words.price ? `\u00a0${whole(words.price.note)}${words.rest ? ` · ${whole(words.rest)}` : ''}` : whole(words.rest)}
+          </Txt>
         </View>
       </View>
     </Pressable>
@@ -176,7 +187,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: radius.pill,
   },
   chipText: face('semibold'),
-  // The price drops under the chip when both don't fit (a narrow phone squeezed "Call first" to "C…").
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space[2], rowGap: 2, marginTop: 4 },
-  price: { flexDirection: 'row', alignItems: 'baseline', gap: 4, flexShrink: 0 },
+  // The words drop under the answer when both don't fit (a narrow phone squeezed "Call first" to "C…").
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], rowGap: 3, marginTop: 3 },
+  words: { flexShrink: 1 },
 }));

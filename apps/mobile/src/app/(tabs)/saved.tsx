@@ -178,6 +178,7 @@ export default function Saved() {
                       <GymRow
                         result={result}
                         visitMinute={filters.visitMinuteOfDay}
+                        date={filters.visitDate}
                         cover={data.covers[id] ?? null}
                         memberTypicalMinor={data.memberPrices[id]?.typicalMinor ?? null}
                         onOpen={openGym}
@@ -229,6 +230,7 @@ export default function Saved() {
                       <GymRow
                         result={result}
                         visitMinute={filters.visitMinuteOfDay}
+                        date={filters.visitDate}
                         cover={data.covers[id] ?? null}
                         memberTypicalMinor={data.memberPrices[id]?.typicalMinor ?? null}
                         onOpen={openGym}

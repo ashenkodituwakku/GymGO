@@ -164,7 +164,9 @@ export const EMPTY = {
   /** Filters on and none confirmed, but some could still work (Call first): "no gyms match" sat over a list of them. */
   resultsUnconfirmed: 'None confirmed for all your filters yet. Call first, or try removing one.',
   /** No filters are on: what's missing is information, not a looser search. */
-  unconfirmedLine: 'Gyms don’t always publish everything. Each card shows what to check.',
+  unconfirmedLine: 'Call before you go. Each gym’s page says what to ask.',
+  /** A town GymGO hasn't read the map for: not the same as one with no gyms. */
+  notSearched: 'Not searched yet',
   /** When looking a typed place up failed (not when it wasn't found). */
   outOfArea: 'Couldn’t find that place. Try again, or move the map there and tap Search this area.',
   locationApproximate:

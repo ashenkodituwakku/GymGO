@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PackTown } from './countryPack';
-import { MATCH, foldNamesAhead, foldedCount, matchScore, suggest, suggestionForEnter, title, type Suggestion } from './suggest';
+import { MATCH, foldNamesAhead, foldedCount, matchScore, suggest, suggestionForEnter, title, type Suggestion, matchedParts } from './suggest';
 import { fetchBuiltIn } from './builtInGyms';
 
 /** Every gym built in, all parts of the world. */
@@ -120,5 +120,21 @@ describe('folding the names ahead of the first letter', () => {
     const stop = foldNamesAhead([], [], 0);
     stop();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('showing why a suggestion is there', () => {
+  const shown = (name: string, typed: string) => matchedParts(name, typed).map((part) => (part.hit ? `[${part.text}]` : part.text)).join('');
+  it('marks the start of each word typed, through accents, apostrophes and capitals', () => {
+    expect(shown('Fitness First Flinders St', 'fit')).toBe('[Fit]ness First Flinders St');
+    expect(shown('Fitness First Flinders St', 'fi fl')).toBe('[Fi]tness [Fi]rst [Fl]inders St');
+    expect(shown('Zürich', 'zur')).toBe('[Zür]ich');
+    expect(shown('King’s Gym', 'kings g')).toBe('[King’s] [G]ym');
+    expect(shown('St. Kilda', 'st kil')).toBe('[St.] [Kil]da');
+  });
+  it('marks letters inside a name only when no word starts with them', () => {
+    expect(shown('Kolkata', 'kata')).toBe('Kol[kata]');
+    expect(shown('Snap Fitness', 'zz')).toBe('Snap Fitness');
+    expect(shown('Snap Fitness', '')).toBe('Snap Fitness');
   });
 });

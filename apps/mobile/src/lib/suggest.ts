@@ -60,6 +60,44 @@ function foldedName(raw: string): { name: string; words: string[] } {
   return kept;
 }
 
+/**
+ * A name in pieces, those that match what was typed marked, for the list to
+ * show why each one is there. Matched as `matchScore` does: each word typed
+ * at the start of a word, or the lot of it somewhere inside.
+ */
+export function matchedParts(name: string, typed: string): Array<{ text: string; hit: boolean }> {
+  const needle = fold(typed);
+  if (!needle) return [{ text: name, hit: false }];
+  // The name as it's searched, letter by letter, each knowing where it came from.
+  let plain = '';
+  const from: number[] = [];
+  let at = 0;
+  for (const letter of name) {
+    const as = /[.’']/.test(letter) ? '' : fold(letter) || ' ';
+    for (const one of as) {
+      plain += one;
+      from.push(at);
+    }
+    at += letter.length;
+  }
+  const hits = new Array<boolean>(name.length).fill(false);
+  const mark = (start: number, length: number) => {
+    const end = start + length < from.length ? from[start + length]! : name.length;
+    for (let k = from[start]!; k < end; k += 1) hits[k] = true;
+  };
+  for (const word of needle.split(' ')) {
+    for (let k = plain.indexOf(word); k >= 0; k = plain.indexOf(word, k + 1)) if (k === 0 || plain[k - 1] === ' ') mark(k, word.length);
+  }
+  if (!hits.includes(true) && plain.includes(needle)) mark(plain.indexOf(needle), needle.length);
+  const parts: Array<{ text: string; hit: boolean }> = [];
+  for (let k = 0; k < name.length; k += 1) {
+    const last = parts[parts.length - 1];
+    if (last && last.hit === hits[k]) last.text += name[k];
+    else parts.push({ text: name[k]!, hit: hits[k]! });
+  }
+  return parts;
+}
+
 /** How well any of these names matches what was typed (already folded); 0 for not at all. */
 export function matchScore(needle: string, names: readonly string[]): number {
   const typed = needle.split(' ');

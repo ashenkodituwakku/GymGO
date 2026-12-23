@@ -22,6 +22,12 @@ export interface WatchedPlace {
   km: number;
   countryCode: string;
   timezone: string;
+  /**
+   * For a city GymGO carries only its nearest gyms of: count as new only
+   * what's been mapped since they were written down, which the map's own
+   * numbers tell (each new node or way gets the next one).
+   */
+  newerThan?: { node: number; way: number };
 }
 
 export interface AskOptions {
@@ -47,6 +53,25 @@ const SELECT = (around: string) =>
 const LEAST_SEEN = 0.6;
 /** Map servers keep copies of the map, minutes old at best. One further behind than this would undo newer changes. */
 const COPY_DAYS = 2;
+
+/**
+ * About when an element was first put on the map: the date of its first
+ * version, or, once it's been edited, between those of the elements
+ * numbered either side of it, when they're within a fortnight.
+ */
+function firstMapped(el: Stamped, all: readonly Stamped[]): string | null {
+  if (!el.timestamp) return null;
+  if (el.version === 1) return el.timestamp;
+  let after = '';
+  let before = el.timestamp;
+  for (const other of all) {
+    if (other.type !== el.type || other.version !== 1 || !other.timestamp) continue;
+    if (other.id < el.id && other.timestamp > after) after = other.timestamp;
+    if (other.id > el.id && other.timestamp < before) before = other.timestamp;
+  }
+  const [from, to] = [Date.parse(after), Date.parse(before)];
+  return to >= from && to - from <= 14 * 86_400_000 ? new Date((from + to) / 2).toISOString().replace(/\.\d{3}Z$/, 'Z') : null;
+}
 
 /** Read a place, and say what's different there from `known` (every gym GymGO carries, anywhere). */
 export async function readPlace(place: WatchedPlace, known: readonly GymRecord[], options: AskOptions): Promise<{ reading: PlaceReading; endpoint: string }> {
@@ -97,6 +122,7 @@ export async function readPlace(place: WatchedPlace, known: readonly GymRecord[]
       continue;
     }
     if (options.leaveOut?.(found.name, place)) continue;
+    if (place.newerThan && !(el.type !== 'relation' && el.id > place.newerThan[el.type])) continue;
     if (near.some((other) => sameGym(found.name, pos, other))) continue;
     fresh.push({ el, name: found.name, tags: found.tags, pos });
   }
@@ -109,13 +135,13 @@ export async function readPlace(place: WatchedPlace, known: readonly GymRecord[]
     endpoint = named.endpoint;
     const { places } = splitElements(named.elements);
     for (const { el, name, tags, pos } of fresh) {
+      const mapped = firstMapped(el, elements);
       added.push({
         gym: mapOnlyInput(name, tags, el, pos, place, places),
         cc: place.countryCode,
         tz: place.timezone,
         at,
-        // Its first version is the day it was put on the map; a later one says only when it was last touched.
-        ...(el.version === 1 && el.timestamp ? { mapped: el.timestamp } : {}),
+        ...(mapped ? { mapped } : {}),
       });
     }
   }

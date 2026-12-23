@@ -72,7 +72,7 @@ jobs:
       - name: Look for new gyms on the map
         continue-on-error: true
         timeout-minutes: ${{ github.event_name == 'push' && 4 || 25 }}
-        run: pnpm --filter @gymgo/gym-updates refresh --older 3 --minutes "$MINUTES" --with "$SITE_URL/gym-updates.json"
+        run: pnpm --filter @gymgo/gym-updates refresh --older 3 --minutes "$MINUTES" --wait 40 --with "$SITE_URL/gym-updates.json"
         env:
           MINUTES: ${{ github.event_name == 'push' && '2' || '20' }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}

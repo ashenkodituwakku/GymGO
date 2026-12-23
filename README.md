@@ -2248,7 +2248,10 @@ has been added appears, with "New on the map" for 90 days after it was
 mapped. New hours, phone numbers, websites, addresses and names replace the
 old ones, unless a detail was read from the gym's own website. A gym taken
 off the map is marked "It may have closed" and never deleted, so what's
-saved and reviewed still opens. An answer missing much of a city, or from a
+saved and reviewed still opens. Outside Australia GymGO carries the 40 gyms
+nearest the middle of each city, to keep the app quick, so there only gyms
+mapped since those were written down (25 Sep 2026) are added; Search this
+area finds the rest. An answer missing much of a city, or from a
 map server running days behind, is refused. A new gym can only appear once
 someone has put it on OpenStreetMap (anyone can, free, at openstreetmap.org).
 `GYMGO_GYM_WATCH=off` stops it.

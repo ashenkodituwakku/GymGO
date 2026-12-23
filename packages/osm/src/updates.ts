@@ -22,7 +22,7 @@ export interface UpdatedGym {
   cc: string;
   tz: string;
   at: string;
-  /** When it was first put on the map, if that's known (its first version). */
+  /** About when it was first put on the map, if that's known (watch.ts, `firstMapped`). */
   mapped?: string;
 }
 

@@ -104,6 +104,22 @@ describe('reading a place again', () => {
     expect([endpoint, asked]).toEqual(['https://fresh.test/api', ['old.test', 'fresh.test']]);
   });
 
+  it('where only the nearest gyms are carried, adds just those mapped since, and dates an edited one by its neighbours', async () => {
+    const gyms = [
+      ...same,
+      el(40, 'Old Outer Gym', 1),
+      el(101, 'Kilo Kettlebells', 1.2, {}, { version: 1, timestamp: '2026-12-01T00:00:00Z' }),
+      el(102, 'Lima Lifts', 1.4, {}, { timestamp: '2026-12-20T00:00:00Z' }),
+      el(103, 'Mike Muscle', 1.6, {}, { version: 1, timestamp: '2026-12-05T00:00:00Z' }),
+    ];
+    const { reading } = await readPlace({ ...PLACE, newerThan: { node: 100, way: 100 } }, KNOWN, { endpoints: ['https://map.test/api'], fetchImpl: mapOf(gyms).fetchImpl, now: () => NOW });
+    expect(reading.added.map((item) => [item.gym.name, item.mapped!.slice(0, 10)])).toEqual([
+      ['Kilo Kettlebells', '2026-12-01'],
+      ['Lima Lifts', '2026-12-03'],
+      ['Mike Muscle', '2026-12-05'],
+    ]);
+  });
+
   it('leaves alone a gym read from its operator, and gyms left out on purpose', async () => {
     const own = structuredClone(KNOWN[0]!);
     own.location.provenance.sources.push({ ...own.location.provenance.sources[0]!, id: 'site', sourceType: 'operator_website', evidenceRef: 'https://alpha.test' });

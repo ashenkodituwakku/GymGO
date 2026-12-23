@@ -856,7 +856,7 @@ function Sources({ sources, mappedOn }: { sources: Source[]; mappedOn?: string }
       ))}
       {mappedOn ? (
         <Txt variant="caption" color={color.labelSecondary} style={styles.sourceNote}>
-          Put on OpenStreetMap on {new Date(`${mappedOn}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. It may have opened before that.
+          Put on OpenStreetMap around {new Date(`${mappedOn}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. It may have opened before that.
         </Txt>
       ) : null}
       <Txt variant="caption" color={color.labelSecondary} style={styles.sourceNote}>

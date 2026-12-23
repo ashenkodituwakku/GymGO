@@ -4,7 +4,7 @@
  * changed details, gyms gone from the map) to the file the website serves
  * beside the app, which lays it over the gyms built into it.
  *
- *     pnpm --filter @gymgo/gym-updates refresh [--older 3] [--minutes 20] [--out <file>] [--with <url>] [city …]
+ *     pnpm --filter @gymgo/gym-updates refresh [--older 3] [--minutes 20] [--out <file>] [--with <url>] [--wait 90] [city …]
  *
  * One city at a time, oldest first, saving after each: it can be stopped
  * and run again. A city that can't be read keeps what it had. `--older`
@@ -31,6 +31,8 @@ const take = (name: string, otherwise: string) => {
 const olderDays = Number(take('--older', '3'));
 const minutes = Number(take('--minutes', '20'));
 const out = take('--out', join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'mobile', 'public', 'gym-updates.json'));
+/** How long to wait for one map server before trying the next. */
+const waitMs = Number(take('--wait', '90')) * 1000;
 const also = take('--with', '');
 const only = new Set(args);
 const endpoints = (process.env.GYMGO_OVERPASS_URL ?? '').split(',').map((url) => url.trim()).filter(Boolean);
@@ -62,7 +64,7 @@ let missed = 0;
 for (const place of due) {
   if (Date.now() > until) break;
   try {
-    const { reading, endpoint } = await readPlace(place, CARRIED_GYMS, { endpoints: endpoints.length ? endpoints : DEFAULT_OVERPASS, preferred, leaveOut, perServerMs: 90_000, retryDelayMs: 8000 });
+    const { reading, endpoint } = await readPlace(place, CARRIED_GYMS, { endpoints: endpoints.length ? endpoints : DEFAULT_OVERPASS, preferred, leaveOut, perServerMs: waitMs, log: (line) => console.log(line), retryDelayMs: 8000 });
     preferred = endpoint;
     readings.set(place.id, reading);
     save();

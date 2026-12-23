@@ -20,6 +20,7 @@ You asked for the gym database to always be updating and looking for newly built
 3. **New on the map.** A gym mapped in the last 90 days says so in lists and on its page. Where this comes from gives the date, and says it may have opened earlier.
 4. **Gyms that disappear** are marked "It may have closed" with the date. They stay in GymGO, so anything saved or reviewed there still opens.
 5. **It's careful.** An answer missing much of a city, or from a map server that's days behind, is thrown away. Details read from a gym's own website are kept over the map's.
+6. **Overseas cities stay quick.** GymGO carries the 40 gyms nearest the middle of each city outside Australia. There it adds only gyms mapped since that list was made. **Search this area** finds the rest, as before.
 
 Melbourne and Sydney alone had about 50 gyms GymGO didn't know. The first list also showed basketball courts, a physio and a bathhouse mapped as gyms, and gyms mapped twice counted as closed. Both are fixed.
 
@@ -28,7 +29,7 @@ A gym that has just opened can only appear once someone puts it on OpenStreetMap
 - Checked:
   - three cities read from the live map and their lists read by eye; a running server adding Sydney's by itself;
   - new gyms on the website, in lists in light and dark and on a computer, and on a gym's page;
-  - 1,108 app, 473 server and 272 shared tests, typecheck and lint; the Android and iOS bundles built.
+  - 1,108 app, 473 server and 273 shared tests, typecheck and lint; the Android and iOS bundles built.
 - Not checked: the other 60 cities. The free map servers were busy, so they fill in over the next builds, and by themselves on your server.
 - Not on yet: a timetable for gymgo.site. GitHub follows one only from the `main` branch, which needs your go-ahead.
 

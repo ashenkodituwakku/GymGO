@@ -13,19 +13,26 @@ import type { WatchedPlace } from '@gymgo/osm/watch';
 import { US_CITIES, US_GYMS } from '@gymgo/usa-data';
 import { WORLD_CITIES_BUILT, WORLD_GYMS } from '@gymgo/world-data';
 
+/**
+ * Outside Australia GymGO carries the 40 gyms nearest the middle of each
+ * city, to keep the app quick, and finds the rest by Search this area. There,
+ * only gyms mapped since those were written down (25 Sep 2026) are new.
+ */
+const SINCE = { newerThan: { node: 14_205_000_000, way: 1_560_000_000 } };
+
 interface City {
   id: string;
   timezone: string;
   centre: { lat: number; lng: number };
   radiusKm: number;
 }
-const placeOf = (city: City, countryCode: string): WatchedPlace => ({ id: city.id, lat: city.centre.lat, lng: city.centre.lng, km: city.radiusKm, countryCode, timezone: city.timezone });
+const placeOf = (city: City, countryCode: string, only: Pick<WatchedPlace, 'newerThan'> = {}): WatchedPlace => ({ ...only, id: city.id, lat: city.centre.lat, lng: city.centre.lng, km: city.radiusKm, countryCode, timezone: city.timezone });
 
 export const WATCHED_PLACES: readonly WatchedPlace[] = [
   ...[MELBOURNE_MAP_AREA, ...AU_CITIES].map((city) => placeOf(city, 'AU')),
-  ...US_CITIES.map((city) => placeOf(city, 'US')),
-  ...EU_CITIES.map((city) => placeOf(city, city.country)),
-  ...WORLD_CITIES_BUILT.map((city) => placeOf(city, city.country)),
+  ...US_CITIES.map((city) => placeOf(city, 'US', SINCE)),
+  ...EU_CITIES.map((city) => placeOf(city, city.country, SINCE)),
+  ...WORLD_CITIES_BUILT.map((city) => placeOf(city, city.country, SINCE)),
 ];
 
 /** The gyms GymGO carries, as written down in code (no demo gyms). */

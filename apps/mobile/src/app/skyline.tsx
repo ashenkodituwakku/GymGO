@@ -10,6 +10,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon } from '@/components/Icon';
@@ -24,7 +25,6 @@ import { useApp } from '@/lib/app-state';
 import { dayFromKey, dayWords, sessionsByDay, shortDay, yearsWithTraining } from '@/lib/calendar';
 import { leadExercise } from '@/lib/exerciseGlyphs';
 import { haptic } from '@/lib/haptics';
-import { LIMITED } from '@/lib/limited';
 import { usePageTitle } from '@/lib/pageTitle';
 import { TAP } from '@/lib/pointer';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
@@ -93,7 +93,17 @@ export default function SkylineScreen() {
   };
 
   // Nobody signed in, nothing logged, or a log that couldn't be loaded (which says nothing about your year).
-  if (!account.token || (log.status !== 'loading' && log.sessions.length === 0)) {
+  if (!account.token) {
+    return (
+      <AccountPage
+        icon="chart"
+        title="Your skyline"
+        limited="Your training year as a city, a tower for each day you trained, comes with the full version of GymGO."
+        signIn="Sign in to see your training year as a city, a tower for each day you trained."
+      />
+    );
+  }
+  if (log.status !== 'loading' && log.sessions.length === 0) {
     return (
       <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
         <ScreenOptions options={{ title: '' }} />
@@ -102,17 +112,10 @@ export default function SkylineScreen() {
           Your skyline
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {!account.token
-            ? LIMITED
-              ? 'Your training year as a city, a tower for each day you trained, comes with the full version of GymGO.'
-              : 'Sign in to see your training year as a city, a tower for each day you trained.'
-            : (log.error ?? 'Every day you train becomes a tower here, taller the more you do. Finish a workout to start building.')}
+          {log.error ?? 'Every day you train becomes a tower here, taller the more you do. Finish a workout to start building.'}
         </Txt>
         <View style={styles.button}>
-          {!account.token ? (
-            // The limited version has no accounts to sign in to (lib/limited.ts).
-            !LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-          ) : log.error ? (
+          {log.error ? (
             <PrimaryButton label="Try again" icon="refresh" tone="quiet" onPress={log.reload} />
           ) : (
             <PrimaryButton label="Start workout" icon="play" onPress={() => router.push('/train')} />

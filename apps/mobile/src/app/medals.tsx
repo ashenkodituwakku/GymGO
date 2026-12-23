@@ -9,6 +9,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
@@ -23,7 +24,6 @@ import { LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { shortDay } from '@/lib/calendar';
 import { haptic } from '@/lib/haptics';
-import { LIMITED } from '@/lib/limited';
 import { firstMedal, medalShelves, type Medal } from '@/lib/medals';
 import { usePageTitle } from '@/lib/pageTitle';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
@@ -53,7 +53,17 @@ export default function MedalsScreen() {
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<string | null>(null);
 
-  if (!account.token || (log.status !== 'loading' && log.sessions.length === 0)) {
+  if (!account.token) {
+    return (
+      <AccountPage
+        icon="trophy"
+        title="Your medals"
+        limited="Medals for your workouts, records and weeks in a row come with the full version of GymGO."
+        signIn="Sign in to see the medals your workouts have earned."
+      />
+    );
+  }
+  if (log.status !== 'loading' && log.sessions.length === 0) {
     return (
       <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
         <ScreenOptions options={{ title: '' }} />
@@ -62,17 +72,10 @@ export default function MedalsScreen() {
           Your medals
         </Txt>
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {!account.token
-            ? LIMITED
-              ? 'Medals for your workouts, records and weeks in a row come with the full version of GymGO.'
-              : 'Sign in to see the medals your workouts have earned.'
-            : (log.error ?? 'Your first workout earns your first medal.')}
+          {log.error ?? 'Your first workout earns your first medal.'}
         </Txt>
         <View style={styles.button}>
-          {!account.token ? (
-            // The limited version has no accounts to sign in to (lib/limited.ts).
-            !LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-          ) : log.error ? (
+          {log.error ? (
             <PrimaryButton label="Try again" icon="refresh" tone="quiet" onPress={log.reload} />
           ) : (
             <PrimaryButton label="Start workout" icon="play" onPress={() => router.push('/train')} />

@@ -9,6 +9,22 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 369 · No more dead ends
+
+*23 Dec 2026 · `HASH`*
+
+A look through every main screen for what felt unfinished.
+
+1. **Pages that need an account lead somewhere.** Progress, Medals, Friends, Calendar and twelve more each drew their own version, mostly a sentence with nothing to tap. They now share one page, and on gymgo.site it lists what you can use there and then.
+2. **The limited version's banner is one line.** It took two at the top of every page. Tap it for the rest.
+3. **Build with GymPal has a back button.** In a browser there was no way out of it. A test now checks every page has one.
+4. **Search rows break cleanly.** A line could end on a stray dot.
+5. **Pro's table reads better**: no words split by hyphens, GymPal's nine-line cell cut to a few, and 20 styles where it still said 10.
+6. **Your week's gym card**: the gym's initials no longer run into "No photo supplied".
+
+- Checked: 30 screens looked at in the limited and full versions, light and dark; the smallest phone and a computer; no accessibility faults on the changed pages; 1,132 app, 473 server and 219 shared tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone.
+
 ## Update 368 · The muscle man, remade, and in the phone app
 
 *23 Dec 2026 · `cdf3552`*

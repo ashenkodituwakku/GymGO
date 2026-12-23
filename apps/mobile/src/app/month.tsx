@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { monthLabel } from '@gymgo/domain';
+import { AccountPage } from '@/components/AccountPage';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
 import { Icon } from '@/components/Icon';
@@ -33,7 +34,6 @@ import { durationLabel, fromKg, unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { exerciseName, type Muscle } from '@/lib/workout';
 import { formatDate } from '@/lib/dates';
-import { LIMITED } from '@/lib/limited';
 
 const dayOf = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
 
@@ -56,22 +56,12 @@ export default function MonthScreen() {
 
   if (!account.token) {
     return (
-      <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
-        <ScreenOptions options={{ title: '' }} />
-        <HeroMark icon="calendar" />
-        <Txt variant="title2" accessibilityRole="header" level={1} style={styles.center}>
-          Monthly report
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {LIMITED ? 'Monthly reports come with the full version of GymGO.' : 'Sign in to see monthly reports of your training.'}
-        </Txt>
-        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
-        {!LIMITED && (
-          <View style={styles.button}>
-            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-          </View>
-        )}
-      </PageScroll>
+      <AccountPage
+        icon="calendar"
+        title="Monthly report"
+        limited="Monthly reports come with the full version of GymGO."
+        signIn="Sign in to see monthly reports of your training."
+      />
     );
   }
   if (!report || !month) {

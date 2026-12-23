@@ -883,11 +883,14 @@ export function NoPhoto({
   style,
   name,
   onColour = false,
+  tight = false,
 }: {
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
   name?: string;
   onColour?: boolean;
+  /** A small picture that still says it: both sizes come down, or the words ran up over the initials. */
+  tight?: boolean;
 }) {
   const letters = name ? monogram(name) : '';
   if (!letters) {
@@ -909,12 +912,12 @@ export function NoPhoto({
       importantForAccessibility="no-hide-descendants"
       style={[styles.monogram, { backgroundColor: onColour ? 'transparent' : color.fill }, style]}
     >
-      <Text allowFontScaling={false} numberOfLines={1} style={[compact ? styles.lettersCompact : styles.letters, compact && letters.length > 2 && styles.lettersCompactLong, { color: onColour ? '#FFFFFF' : color.labelSecondaryOnFill }]}>
+      <Text allowFontScaling={false} numberOfLines={1} style={[compact ? styles.lettersCompact : styles.letters, tight && styles.lettersTight, compact && letters.length > 2 && styles.lettersCompactLong, { color: onColour ? '#FFFFFF' : color.labelSecondaryOnFill }]}>
         {letters}
       </Text>
       {!compact &&
         (onColour ? (
-          <Txt variant="caption" color="rgba(255,255,255,0.82)" style={styles.noPhotoText}>
+          <Txt variant="caption" color="rgba(255,255,255,0.82)" style={[styles.noPhotoText, tight && styles.noPhotoCompact]}>
             No photo supplied
           </Txt>
         ) : (
@@ -1145,6 +1148,7 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: radius.pill,
   },
   letters: { fontSize: 30, lineHeight: 34, letterSpacing: 0.5, ...face('bold') },
+  lettersTight: { fontSize: 22, lineHeight: 26 },
   lettersCompact: { fontSize: 19, lineHeight: 22, letterSpacing: 0.3, ...face('bold') },
   // Three characters (F45, 24/7) fit a small tile at a smaller size; they were cut to "F…".
   lettersCompactLong: { fontSize: 15, lineHeight: 18, letterSpacing: 0 },

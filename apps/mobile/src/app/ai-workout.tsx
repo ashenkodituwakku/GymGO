@@ -24,7 +24,7 @@ import { api, apiBase, problemText, type BuiltWorkout } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
-import { color, face, radius, space, themed } from '@/lib/theme';
+import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { restLabel, unitFor } from '@/lib/training';
 import { EXERCISES, exerciseName, ownExercises, setMeasure } from '@/lib/workout';
 
@@ -74,7 +74,7 @@ export default function AiWorkoutScreen() {
 
   return (
     <>
-      <ScreenOptions options={{ title: 'Build with GymPal' }} />
+      <ScreenOptions options={{ title: '' }} />
       <PageScroll style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.titleRow}>
           <Txt variant="largeTitle" accessibilityRole="header" level={1} style={styles.flex}>
@@ -92,7 +92,12 @@ export default function AiWorkoutScreen() {
         ) : serverless || !signedIn ? (
           <View style={styles.card}>
             <Txt variant="subhead">{serverless ? 'GymPal isn’t available in this version of GymGO.' : 'Sign in to build workouts with GymPal.'}</Txt>
-            {!serverless && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
+            {serverless ? (
+              // No GymPal here, but the builder needs no server.
+              <PrimaryButton label="Build from muscles" icon="body" onPress={() => router.replace({ pathname: '/workout/[id]', params: { id: 'any' } })} />
+            ) : (
+              <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+            )}
           </View>
         ) : !billing.isPro ? (
           <View style={styles.card}>
@@ -181,11 +186,11 @@ export default function AiWorkoutScreen() {
 
 const styles = themed(() =>
   StyleSheet.create({
-    page: { flex: 1, backgroundColor: color.background },
-    content: { padding: space[4], gap: space[3], paddingBottom: space[6] },
+    page: { flex: 1, backgroundColor: color.groupedBackground },
+    content: { padding: space[4], gap: space[3], paddingBottom: space[6], width: '100%', maxWidth: 640, alignSelf: 'center' },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
     flex: { flex: 1, minWidth: 0 },
-    card: { gap: space[3], padding: space[4], borderRadius: radius.lg, backgroundColor: color.card },
+    card: { gap: space[3], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     request: { minHeight: 88, paddingTop: space[3], textAlignVertical: 'top' },
     ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
     item: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingTop: space[2] },

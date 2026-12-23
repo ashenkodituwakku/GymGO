@@ -23,4 +23,12 @@ describe('pages that need an account', () => {
     expect(pages.filter((page) => !OPEN.has(page) && !guarded.includes(`name="${page}"`))).toEqual([]);
     for (const page of OPEN) expect(guarded.includes(`name="${page}"`), page).toBe(false);
   });
+
+  it('gives each page a bar with a way back (Build with GymPal had none, and no way out in a browser)', () => {
+    const layout = files['../app/_layout.tsx']!;
+    const OWN = new Set(['(tabs)', 'welcome', 'welcome-back', 'sign-in']);
+    const screens = Array.from(layout.matchAll(/<Stack\.Screen\s+name="([^"]+)"([\s\S]*?)\/>/g), ([, name, rest]) => ({ name: name!, rest: rest! }));
+    expect(screens.length).toBeGreaterThan(45);
+    expect(screens.filter(({ name, rest }) => !OWN.has(name) && !rest.includes('headerShown: true')).map(({ name }) => name)).toEqual([]);
+  });
 });

@@ -6,9 +6,9 @@
  * you're searching. Ranked on the server (apps/server/src/social.ts).
  */
 
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { Toggle } from '@/components/Toggle';
 import { Avatar } from '@/components/Avatar';
 import { BrandFill } from '@/components/BrandFill';
@@ -18,7 +18,7 @@ import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
 import { ListSkeleton } from '@/components/Skeleton';
-import { Card, PrimaryButton, Segmented, Txt, LiveLine } from '@/components/ui';
+import { Card, Segmented, Txt, LiveLine } from '@/components/ui';
 import { useBlurIn } from '@/components/craft';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { api, problemText, type Board, type BoardEntry } from '@/lib/api';
@@ -30,14 +30,12 @@ import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { syncCollection } from '@/lib/useCollection';
-import { LIMITED } from '@/lib/limited';
 
 const MEDAL = ['#C9971C', '#8E959E', '#B0713A'];
 
 export default function LeaderboardScreen() {
   useGlassRedraw();
   usePageTitle('Leaderboard');
-  const router = useRouter();
   const { account, filters } = useApp();
   const token = account.token;
   const [scope, setScope] = useState<'everyone' | 'friends'>('everyone');
@@ -94,17 +92,13 @@ export default function LeaderboardScreen() {
 
   if (!token || !account.account) {
     return (
-      <View style={styles.signedOut}>
-        <ScreenOptions options={{ title: 'Leaderboard' }} />
-        <HeroMark icon="trophy" />
-        <Txt variant="title2" style={styles.centre}>
-          Who’s collected the most?
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
-          {LIMITED ? 'Leaderboards come with the full version of GymGO.' : 'Sign in to see the leaderboards, and to join them if you like.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="trophy"
+        title="Who’s collected the most?"
+        limited="Leaderboards come with the full version of GymGO."
+        signIn="Sign in to see the leaderboards, and to join them if you like."
+        kind="friends"
+      />
     );
   }
 

@@ -140,7 +140,11 @@ export default function ImportScreen() {
         <View style={styles.card}>
           <Txt variant="body">{LIMITED ? 'Importing workouts comes with the full version of GymGO.' : 'Sign in to import workouts into your log.'}</Txt>
           {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
-          {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
+          {LIMITED ? (
+            <PrimaryButton label="Browse templates" icon="list" tone="quiet" onPress={() => router.push('/templates')} />
+          ) : (
+            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
+          )}
         </View>
       ) : (
         <>

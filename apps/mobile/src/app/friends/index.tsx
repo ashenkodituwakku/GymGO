@@ -8,13 +8,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { Pressable, Pressy } from '@/components/motion';
 import { BlurSwap, useShake } from '@/components/craft';
 import Animated from 'react-native-reanimated';
 import { BrandFill } from '@/components/BrandFill';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { HeroMark } from '@/components/HeroMark';
 import { Group, Row, TILE } from '@/components/ios';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -30,7 +30,6 @@ import { inviteWhen } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, space, themed } from '@/lib/theme';
-import { LIMITED } from '@/lib/limited';
 import { PRO_SPOKEN, ProBadge } from '@/components/ProBadge';
 
 export default function FriendsScreen() {
@@ -108,17 +107,13 @@ export default function FriendsScreen() {
 
   if (!token || !account.account) {
     return (
-      <View style={styles.signedOut}>
-        <ScreenOptions options={{ title: 'Friends' }} />
-        <HeroMark icon="people" />
-        <Txt variant="title2" style={styles.centre}>
-          Collect with friends
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
-          {LIMITED ? 'Friends come with the full version of GymGO.' : 'Sign in to add friends by code, see each other’s cards, and invite each other to train.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="people"
+        title="Collect with friends"
+        limited="Friends come with the full version of GymGO."
+        signIn="Sign in to add friends by code, see each other’s cards, and invite each other to train."
+        kind="friends"
+      />
     );
   }
 

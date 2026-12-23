@@ -9,6 +9,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { Pressable } from '@/components/motion';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon } from '@/components/Icon';
@@ -30,7 +31,6 @@ import { unitFor } from '@/lib/training';
 import { usePageTitle } from '@/lib/pageTitle';
 import { groupByFolder } from '@/lib/workoutFolders';
 import { PageScroll } from '@/components/PageScroll';
-import { LIMITED } from '@/lib/limited';
 
 export default function MyWorkouts() {
   useGlassRedraw();
@@ -68,13 +68,12 @@ export default function MyWorkouts() {
 
   if (!token) {
     return (
-      <View style={styles.empty}>
-        <Txt variant="title2">Your workouts</Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {LIMITED ? 'Saving workouts comes with the full version of GymGO.' : 'Sign in to see the workouts you’ve saved.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="workout"
+        title="Your workouts"
+        limited="Saving workouts comes with the full version of GymGO."
+        signIn="Sign in to see the workouts you’ve saved."
+      />
     );
   }
 

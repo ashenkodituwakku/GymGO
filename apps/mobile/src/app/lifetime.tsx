@@ -8,6 +8,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { BrandFill } from '@/components/BrandFill';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
@@ -72,16 +73,12 @@ export default function LifetimeScreen() {
   // The limited website keeps no log (no server): say what the full version does.
   if (LIMITED) {
     return (
-      <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
-        <ScreenOptions options={{ title: 'Lifetime' }} />
-        <HeroMark icon="trophy" />
-        <Txt variant="title2" style={styles.center}>
-          Your lifetime in numbers
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          With the full version of GymGO and Pro, see all-time totals for every workout you finish.
-        </Txt>
-      </PageScroll>
+      <AccountPage
+        icon="trophy"
+        title="Your lifetime in numbers"
+        limited="With the full version of GymGO and Pro, see all-time totals for every workout you finish."
+        signIn="Sign in to see all-time totals for every workout you finish."
+      />
     );
   }
 

@@ -10,7 +10,7 @@ const records = await fetchBuiltIn(['au']);
 const now = new Date('2026-12-23T02:00:00Z');
 const base = resultsById(initialFilters(now), records, now, undefined, ['dohertys-gym-city']).get('dohertys-gym-city')!;
 const DAY = '2026-12-23';
-const NONE: PriceLine = { headline: '—', caption: 'price unknown', confirmed: false };
+const NONE: PriceLine = { headline: '—', caption: 'Price unknown', confirmed: false };
 
 const always = (audience: 'member' | 'staffed'): AccessSchedule => ({ ...base.record.schedules[0]!, audience, alwaysOpen: true, windows: [], exceptions: [] }) as AccessSchedule;
 const open = (audience: 'member', openMinute: number, closeMinute: number, days = [0, 1, 2, 3, 4, 5, 6]): AccessSchedule =>
@@ -37,16 +37,16 @@ describe('what a gym’s row says', () => {
   });
 
   it('says what isn’t known, and doesn’t call hours unknown when they’re only too long for the row', () => {
-    expect(rowWords(gym({}), DAY, NONE)).toEqual({ price: null, rest: 'Price and hours unknown' });
-    expect(rowWords(gym({ type: 'studio' }), DAY, NONE).rest).toBe('Studio · price and hours unknown');
-    expect(rowWords(gym({ schedules: [always('member')] }), DAY, NONE).rest).toBe('Members 24 hours · price unknown');
+    expect(rowWords(gym({}), DAY, NONE)).toEqual({ price: null, rest: ['Price and hours unknown'] });
+    expect(rowWords(gym({ type: 'studio' }), DAY, NONE).rest).toEqual(['Studio', 'Price and hours unknown']);
+    expect(rowWords(gym({ schedules: [always('member')] }), DAY, NONE).rest).toEqual(['Members 24 hours', 'Price unknown']);
     const split = open('member', 360, 720);
     split.windows = [...split.windows, ...split.windows.map((window) => ({ ...window, openMinute: 840, closeMinute: 1200 }))];
-    expect(rowWords(gym({ schedules: [split] }), DAY, NONE).rest).toBe('Price unknown');
-    expect(rowWords(gym({ schedules: [always('staffed')] }), DAY, NONE).rest).toBe('Price unknown');
+    expect(rowWords(gym({ schedules: [split] }), DAY, NONE).rest).toEqual(['Price unknown']);
+    expect(rowWords(gym({ schedules: [always('staffed')] }), DAY, NONE).rest).toEqual(['Price unknown']);
   });
 
   it('leads with a price when there is one', () => {
-    expect(rowWords(gym({ schedules: [always('member')] }), DAY, { headline: 'A$20', caption: 'to confirm', confirmed: false })).toEqual({ price: { text: 'A$20', note: 'to confirm', confirmed: false }, rest: 'Members 24 hours' });
+    expect(rowWords(gym({ schedules: [always('member')] }), DAY, { headline: 'A$20', caption: 'to confirm', confirmed: false })).toEqual({ price: { text: 'A$20', note: 'to confirm', confirmed: false }, rest: ['Members 24 hours'] });
   });
 });

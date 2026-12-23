@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { Avatar } from '@/components/Avatar';
 import { FeedCard } from '@/components/FeedCard';
 import { WeeklyChart } from '@/components/WeeklyChart';
@@ -31,7 +32,6 @@ import { unitFor } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
-import { LIMITED } from '@/lib/limited';
 import { usePageTitle } from '@/lib/pageTitle';
 import { color, face, radius, space, themed } from '@/lib/theme';
 
@@ -152,17 +152,13 @@ export default function FeedScreen() {
 
   if (!token || !account.account) {
     return (
-      <View style={styles.signedOut}>
-        <ScreenOptions options={{ title: 'Feed' }} />
-        <HeroMark icon="people" />
-        <Txt variant="title2" style={styles.centre}>
-          Train with your friends
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
-          {LIMITED ? 'The feed comes with the full version of GymGO.' : 'Sign in to see your friends’ workouts, cheer them on, and share yours.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="people"
+        title="Train with your friends"
+        limited="The feed comes with the full version of GymGO."
+        signIn="Sign in to see your friends’ workouts, cheer them on, and share yours."
+        kind="friends"
+      />
     );
   }
 

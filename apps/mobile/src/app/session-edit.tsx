@@ -20,6 +20,7 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AccountPage } from '@/components/AccountPage';
 import { AddExercise } from '@/components/AddExercise';
 import { focusKeyWhenDrawn, focusNextWhenGone } from '@/lib/focusNext';
 import { ChoiceSheet, askActionsNatively, type SheetAction } from '@/components/ChoiceSheet';
@@ -47,7 +48,6 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { lastTime, setTags, unitFor, type DraftSet, type SetKind, type WeightUnit } from '@/lib/training';
 import { useTrainingLog } from '@/lib/useTraining';
 import { addsWeight, exerciseName, isAssisted, setMeasure, tracksDistance } from '@/lib/workout';
-import { LIMITED } from '@/lib/limited';
 
 interface Draft {
   name: string;
@@ -176,14 +176,12 @@ export default function SessionEditScreen() {
 
   if (!token) {
     return (
-      <PageScroll style={styles.page} contentContainerStyle={styles.content}>
-        <ScreenOptions options={{ title: '' }} />
-        <Txt variant="subhead" color={color.labelSecondary}>
-          {LIMITED ? 'Keeping your workouts comes with the full version of GymGO.' : fresh ? 'Sign in to keep your workouts.' : 'Sign in to change your workouts.'}
-        </Txt>
-        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </PageScroll>
+      <AccountPage
+        icon="workout"
+        title="Your workouts"
+        limited="Keeping your workouts comes with the full version of GymGO."
+        signIn={fresh ? 'Sign in to keep your workouts.' : 'Sign in to change your workouts.'}
+      />
     );
   }
   if ((!session && !fresh) || !draft) {

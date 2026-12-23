@@ -39,7 +39,7 @@ interface GymRowProps {
 }
 
 /** Each fact kept in one piece: a line breaks between them ("Members 24 hours" lost its hours to the next). */
-const whole = (text: string) => text.split(' · ').map((fact) => fact.replaceAll(' ', '\u00a0').replaceAll('–', '–\u2060')).join(' · ');
+const whole = (fact: string) => fact.replaceAll(' ', '\u00a0').replaceAll('–', '–\u2060');
 
 const memberPrice = (props: GymRowProps) =>
   props.memberTypicalMinor == null ? null : { typicalMinor: props.memberTypicalMinor, country: props.result.record.location.address.countryCode };
@@ -144,19 +144,37 @@ export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberT
               </Txt>
             </View>
           )}
-          <Txt variant="footnote" color={color.labelSecondary} numberOfLines={2} style={styles.words}>
-            {words.price && (
-              <Txt variant="subhead" color={words.price.confirmed ? color.label : color.labelSecondary} style={face('semibold')}>
-                {words.price.text}
-              </Txt>
-            )}
-            {words.price ? `\u00a0${whole(words.price.note)}${words.rest ? ` · ${whole(words.rest)}` : ''}` : whole(words.rest)}
-          </Txt>
+          <View style={styles.words}>
+            <View style={styles.facts}>
+              {words.price && (
+                <View style={styles.fact}>
+                  <View style={styles.dot} />
+                  <Txt variant="footnote" color={color.labelSecondary} style={styles.shrink}>
+                    <Txt variant="subhead" color={words.price.confirmed ? color.label : color.labelSecondary} style={face('semibold')}>
+                      {words.price.text}
+                    </Txt>
+                    {`\u00a0${whole(words.price.note)}`}
+                  </Txt>
+                </View>
+              )}
+              {words.rest.map((fact) => (
+                <View key={fact} style={styles.fact}>
+                  <View style={styles.dot} />
+                  <Txt variant="footnote" color={color.labelSecondary} style={styles.shrink}>
+                    {whole(fact)}
+                  </Txt>
+                </View>
+              ))}
+            </View>
+          </View>
         </View>
       </View>
     </Pressable>
   );
 }, drawsSame);
+
+/** The room a fact's dot takes, with the gaps either side of it. */
+const FACT_DOT = 13;
 
 const styles = themed(() => StyleSheet.create({
   row: {
@@ -189,5 +207,10 @@ const styles = themed(() => StyleSheet.create({
   chipText: face('semibold'),
   // The words drop under the answer when both don't fit (a narrow phone squeezed "Call first" to "C…").
   foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2], rowGap: 3, marginTop: 3 },
-  words: { flexShrink: 1 },
+  // Each fact has its dot before it, and the first of every line has its dot cut off at the edge: with the dots in the
+  // words, a line that broke ended on one ("A$18 to confirm ·").
+  words: { flexShrink: 1, overflow: 'hidden' },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -FACT_DOT },
+  fact: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
+  dot: { width: 2, height: 2, borderRadius: 1, marginLeft: 5, marginRight: FACT_DOT - 7, backgroundColor: color.labelSecondary },
 }));

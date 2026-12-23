@@ -11,6 +11,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { Avatar } from '@/components/Avatar';
 import { ExerciseGlyph } from '@/components/ExerciseGlyph';
 import { FacePile, FeedByline, FeedStats, LikeHeart } from '@/components/FeedCard';
@@ -20,9 +21,7 @@ import { Group, Row, TILE } from '@/components/ios';
 import { Pressy } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
-import { HeroMark } from '@/components/HeroMark';
 import { ScreenOptions } from '@/components/ScreenOptions';
-import { LIMITED } from '@/lib/limited';
 import { ListSkeleton } from '@/components/Skeleton';
 import { Card, Input, LiveLine, PrimaryButton, Txt } from '@/components/ui';
 import { focusNextWhenGone } from '@/lib/focusNext';
@@ -107,17 +106,13 @@ export default function FeedWorkoutScreen() {
   // a "Loading the workout" that never finished, for a link to a friend's workout.
   if (!token) {
     return (
-      <View style={styles.gone}>
-        <ScreenOptions options={{ title: 'Workout' }} />
-        <HeroMark icon="people" />
-        <Txt variant="title2" style={styles.centre}>
-          A friend’s workout
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
-          {LIMITED ? 'Friends and the workouts they share come with the full version of GymGO.' : 'Sign in to see the workouts your friends share with you.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="people"
+        title="A friend’s workout"
+        limited="Friends and the workouts they share come with the full version of GymGO."
+        signIn="Sign in to see the workouts your friends share with you."
+        kind="friends"
+      />
     );
   }
 

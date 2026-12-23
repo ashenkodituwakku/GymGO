@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **No more dead ends** (23 Dec, Update 369). components/AccountPage.tsx is
+  the page for anything that needs an account, opened without one: use it
+  rather than drawing another. In the limited version it lists what works
+  there. GymRow's facts are separate pieces now (`rowWords().rest` is a list).
+  lib/proTable.test.ts holds Pro's table to the real number of styles.
 - **The athlete remade, and 3D in the phone apps** (23 Dec, Update 368).
   lib/solid/athlete.ts has the new forms (`cut: true` takes away) and bakes
   how open each point is to the light; after changing it run

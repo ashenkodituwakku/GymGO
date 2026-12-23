@@ -19,22 +19,45 @@ import { mix, readable } from '@/lib/looks';
 import { CITY_LIST } from '@/lib/places';
 import { color, currentTheme, face, radius, space, themed } from '@/lib/theme';
 import { WEBSITE_AUTO, askAgainAfter, latestAnswer, onServerAnswer, serverAnswered } from '@/lib/website';
+import { Icon } from './Icon';
 import { Pressable } from './motion';
 import { Txt } from './ui';
 
 /** The real cities built into the app (the invented demo city aside). */
 const BUILT_IN_CITIES = CITY_LIST.filter((city) => !city.demo).length;
 
+/** One line, so it doesn't take the top of every page twice over; a tap says the rest, and another puts it away. */
 export function LimitedBanner() {
   const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
   return (
-    <View style={[styles.bar, { paddingTop: insets.top + space[2] }]}>
-      <Txt variant="footnote" color={ink()} style={styles.text}>
-        <Txt variant="footnote" color={ink()} style={face('semibold')}>
-          GymGO limited version
-        </Txt>
-        {` · Gyms in ${BUILT_IN_CITIES} cities, built in. Accounts and reviews come with the full version.`}
-      </Txt>
+    <View style={[styles.bar, styles.slim, { paddingTop: insets.top }]}>
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          setOpen((now) => !now);
+        }}
+        accessibilityRole="button"
+        aria-expanded={open}
+        style={({ pressed }) => [styles.tap, pressed && styles.pressed]}
+      >
+        <View style={styles.line}>
+          <Txt variant="footnote" color={ink()} numberOfLines={1} style={styles.shrink}>
+            <Txt variant="footnote" color={ink()} style={face('semibold')}>
+              GymGO limited version
+            </Txt>
+            {` · ${BUILT_IN_CITIES} cities`}
+          </Txt>
+          <View style={open ? styles.up : styles.down}>
+            <Icon name="chevron" size={10} color={ink()} />
+          </View>
+        </View>
+        {open && (
+          <Txt variant="footnote" color={ink()} style={styles.text}>
+            {`Real gyms in ${BUILT_IN_CITIES} cities, built in. Accounts and reviews come with the full version.`}
+          </Txt>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -141,6 +164,12 @@ const styles = themed(() => StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.brandBorder,
   },
+  slim: { paddingBottom: 0 },
+  tap: { minHeight: 32, justifyContent: 'center', gap: 2, paddingVertical: 6 },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  shrink: { flexShrink: 1 },
+  down: { transform: [{ rotate: '90deg' }] },
+  up: { transform: [{ rotate: '-90deg' }] },
   text: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   grow: { flex: 1, minWidth: 0 },

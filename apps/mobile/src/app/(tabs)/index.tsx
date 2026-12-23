@@ -1156,7 +1156,7 @@ const styles = themed(() => StyleSheet.create({
   searchHere: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   cityChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   moreChip: { backgroundColor: color.brandTint, ...dropShadow(0, 0, 0, 0) },
-  suburbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  suburbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: 6 },
   suburb: { paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.plate, ...shadow.card },
   suburbOn: { backgroundColor: color.brandFill },
   city: {

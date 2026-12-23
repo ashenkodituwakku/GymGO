@@ -44,15 +44,15 @@ export function rowFacts(result: GymSearchResult, date: IsoDate): string[] {
 export interface RowWords {
   /** The price, when there's one to say, and whether it's confirmed. */
   price: { text: string; note: string; confirmed: boolean } | null;
-  /** The rest of the line. */
-  rest: string;
+  /** The rest of the line, a fact at a time. */
+  rest: string[];
 }
 
 /** The row's last line. */
 export function rowWords(result: GymSearchResult, date: IsoDate, price: PriceLine): RowWords {
   const facts = rowFacts(result, date);
-  if (price.headline !== '—') return { price: { text: price.headline, note: price.caption, confirmed: price.confirmed }, rest: facts.join(' · ') };
+  if (price.headline !== '—') return { price: { text: price.headline, note: price.caption, confirmed: price.confirmed }, rest: facts };
   // Known, even when there wasn't room to say them here.
   const hours = result.record.schedules.some((schedule) => hoursOn(schedule, date).known);
-  return { price: null, rest: [...facts, hours ? (facts.length ? 'price unknown' : 'Price unknown') : facts.length ? 'price and hours unknown' : 'Price and hours unknown'].join(' · ') };
+  return { price: null, rest: [...facts, hours ? 'Price unknown' : 'Price and hours unknown'] };
 }

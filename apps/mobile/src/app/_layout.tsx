@@ -481,7 +481,7 @@ function ThemedStack() {
               {/* A workout someone shared as a link (lib/routineLink.ts): signed out, it waits for sign-in (lib/afterSignIn.ts). */}
               <Stack.Screen name="routine" options={{ headerShown: true, title: 'Workout' }} />
               {/* Build with GymPal: as it was, only now behind sign-in like every page (lib/routeGuard.test.ts). */}
-              <Stack.Screen name="ai-workout" />
+              <Stack.Screen name="ai-workout" options={{ headerShown: true, title: '' }} />
               <Stack.Screen name="train" options={{ headerShown: true, title: 'Workout', gestureEnabled: false }} />
               <Stack.Screen name="plates" options={{ ...MODAL, headerShown: true, title: 'Plates' }} />
               <Stack.Screen name="timer" options={{ headerShown: true, title: 'Interval timer' }} />

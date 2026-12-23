@@ -9,6 +9,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AccountPage } from '@/components/AccountPage';
 import { GLIDE, Pressable } from '@/components/motion';
 import { Icon } from '@/components/Icon';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -61,7 +62,6 @@ import { RecoveryMap } from '@/components/RecoveryMap';
 import { RECORD_WORD, recentRecords } from '@/lib/records';
 import { forgetWorkoutPhotos } from '@/lib/workoutPhotos';
 import { MainExercises } from '@/components/MainExercises';
-import { LIMITED } from '@/lib/limited';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 const nameOf = exerciseName;
@@ -162,19 +162,12 @@ export default function ProgressScreen() {
 
   if (!token) {
     return (
-      <View style={styles.empty}>
-        <ScreenOptions options={{ title: 'Progress' }} />
-        <Icon name="chart" size={34} color={color.brand} />
-        <Txt variant="title2" style={styles.center}>
-          Keep a training log
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {LIMITED
-            ? 'The full version of GymGO saves every workout, with your records and streak. Workouts, templates and timers work here too.'
-            : 'Sign in to save your workouts, records and streak. It’s free.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="chart"
+        title="Keep a training log"
+        limited="The full version saves every workout, with your records and streak."
+        signIn="Sign in to save your workouts, records and streak. It’s free."
+      />
     );
   }
 

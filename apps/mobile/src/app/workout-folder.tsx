@@ -15,6 +15,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { AccountPage } from '@/components/AccountPage';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
@@ -29,7 +30,6 @@ import { usePageTitle } from '@/lib/pageTitle';
 import { libraryTitle } from '@/lib/savedWorkouts';
 import { color, face, radius, space, themed } from '@/lib/theme';
 import { folderNames, tidyFolder } from '@/lib/workoutFolders';
-import { LIMITED } from '@/lib/limited';
 
 export default function WorkoutFolderScreen() {
   useGlassRedraw();
@@ -76,14 +76,12 @@ export default function WorkoutFolderScreen() {
 
   if (!token) {
     return (
-      <PageScroll style={styles.page} contentContainerStyle={styles.content}>
-        <ScreenOptions options={{ title: '' }} />
-        <Txt variant="subhead" color={color.labelSecondary}>
-          {LIMITED ? 'Folders for your workouts come with the full version of GymGO.' : 'Sign in to sort your workouts into folders.'}
-        </Txt>
-        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </PageScroll>
+      <AccountPage
+        icon="workout"
+        title="Workout folders"
+        limited="Folders for your workouts come with the full version of GymGO."
+        signIn="Sign in to sort your workouts into folders."
+      />
     );
   }
 

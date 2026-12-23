@@ -11,9 +11,9 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { AccountPage } from '@/components/AccountPage';
 import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
-import { HeroMark } from '@/components/HeroMark';
 import { Icon, type IconName } from '@/components/Icon';
 import { MonthGrid } from '@/components/MonthGrid';
 import { ARRIVE_CURVE, FADE_IN, GLIDE, Pressable } from '@/components/motion';
@@ -34,7 +34,6 @@ import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, setCount, unitFor, weekStreak, type TrainingSession } from '@/lib/training';
 import { firstWeekday } from '@/lib/weekStart';
 import { useTrainingLog } from '@/lib/useTraining';
-import { LIMITED } from '@/lib/limited';
 
 /** Months shown at first, and added each time you ask for earlier ones. */
 const STEP = 6;
@@ -66,22 +65,12 @@ export default function CalendarScreen() {
 
   if (!account.token) {
     return (
-      <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
-        <ScreenOptions options={{ title: '' }} />
-        <HeroMark icon="calendar" />
-        <Txt variant="title2" accessibilityRole="header" level={1} style={styles.center}>
-          Calendar
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {LIMITED ? 'A calendar of the days you trained comes with the full version of GymGO.' : 'Sign in to see every day you trained.'}
-        </Txt>
-        {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
-        {!LIMITED && (
-          <View style={styles.button}>
-            <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-          </View>
-        )}
-      </PageScroll>
+      <AccountPage
+        icon="calendar"
+        title="Calendar"
+        limited="A calendar of the days you trained comes with the full version of GymGO."
+        signIn="Sign in to see every day you trained."
+      />
     );
   }
 

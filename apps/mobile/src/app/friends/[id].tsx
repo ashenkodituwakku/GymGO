@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { CollectionTotals, FriendCard } from '@gymgo/domain';
+import { AccountPage } from '@/components/AccountPage';
 import { BrandFill } from '@/components/BrandFill';
 import { GemCard } from '@/components/GemCard';
 import { HeroMark } from '@/components/HeroMark';
@@ -23,7 +24,6 @@ import { Chip, Input, PrimaryButton, Txt, LiveLine } from '@/components/ui';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { ApiError, api, problemText, type FeedItem } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
-import { LIMITED } from '@/lib/limited';
 import { timeLabel } from '@/lib/copy';
 import { INVITE_MINUTES, friendCardProps, inviteAt, inviteWhen } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
@@ -144,17 +144,13 @@ export default function FriendScreen() {
   // "Loading their cards" for ever, for a link to a friend.
   if (!token) {
     return (
-      <View style={styles.none}>
-        <ScreenOptions options={{ title: name ?? 'Friend' }} />
-        <HeroMark icon="people" />
-        <Txt variant="title2" style={styles.centre}>
-          {name ?? 'A friend'}
-        </Txt>
-        <Txt variant="subhead" color={color.labelSecondary} style={styles.centre}>
-          {LIMITED ? 'Friends, their cards and training together come with the full version of GymGO.' : 'Sign in to see your friends.'}
-        </Txt>
-        {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-      </View>
+      <AccountPage
+        icon="people"
+        title={name ?? 'A friend'}
+        limited="Friends, their cards and training together come with the full version of GymGO."
+        signIn="Sign in to see your friends."
+        kind="friends"
+      />
     );
   }
 

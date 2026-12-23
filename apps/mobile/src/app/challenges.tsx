@@ -6,10 +6,10 @@
  * join.
  */
 
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { monthLabel } from '@gymgo/domain';
+import { AccountPage } from '@/components/AccountPage';
 import { BrandFill } from '@/components/BrandFill';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
@@ -26,7 +26,6 @@ import { color, face, radius, space, themed } from '@/lib/theme';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 import { PRO_SPOKEN, ProBadge } from '@/components/ProBadge';
 import { ServerAwayCard } from '@/components/ServerAwayCard';
-import { LIMITED } from '@/lib/limited';
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -40,7 +39,6 @@ function daysLeft(month: string, now = new Date()): number {
 export default function ChallengesScreen() {
   useGlassRedraw();
   usePageTitle('Monthly challenge');
-  const router = useRouter();
   const { account } = useApp();
   const token = account.state === 'signed_in' ? account.token : null;
   const [view, setView] = useState<ChallengeView | null>(null);
@@ -82,24 +80,23 @@ export default function ChallengesScreen() {
     load();
   };
 
+  if (!token && account.state !== 'unreachable' && account.state !== 'loading') {
+    return (
+      <AccountPage
+        icon="target"
+        title="Monthly challenge"
+        limited="Monthly challenges come with the full version of GymGO."
+        signIn="Sign in to take on a monthly challenge with your friends."
+        kind="friends"
+      />
+    );
+  }
   if (!token) {
     return (
       <PageScroll style={styles.page} contentContainerStyle={styles.content}>
         <ScreenOptions options={{ title: 'Monthly challenge' }} />
         {/* Signed in with GymGO out of reach, or still finding out: not "Sign in", which you are. */}
-        {account.state === 'unreachable' ? (
-          <ServerAwayCard />
-        ) : account.state === 'loading' ? (
-          <ListSkeleton rows={2} card={false} label="Loading the monthly challenge" />
-        ) : (
-          <>
-            <Txt variant="subhead" color={color.labelSecondary}>
-              {LIMITED ? 'Monthly challenges come with the full version of GymGO.' : 'Sign in to take on a monthly challenge with your friends.'}
-            </Txt>
-            {/* The limited version has no accounts to sign in to (lib/limited.ts). */}
-            {!LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />}
-          </>
-        )}
+        {account.state === 'unreachable' ? <ServerAwayCard /> : <ListSkeleton rows={2} card={false} label="Loading the monthly challenge" />}
       </PageScroll>
     );
   }

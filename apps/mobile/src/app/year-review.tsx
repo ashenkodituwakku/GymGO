@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { AccountPage } from '@/components/AccountPage';
 import { CountUp } from '@/components/CountUp';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { HeroMark } from '@/components/HeroMark';
@@ -32,7 +33,6 @@ import { fromKg, unitFor } from '@/lib/training';
 import { firstWeekday } from '@/lib/weekStart';
 import { useTrainingLog } from '@/lib/useTraining';
 import { yearReview, yearShareText } from '@/lib/yearReview';
-import { LIMITED } from '@/lib/limited';
 
 const arrive = (index: number) => FadeInDown.duration(460).delay(Math.min(index, 6) * 80).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 
@@ -51,7 +51,17 @@ export default function YearReviewScreen() {
   const [shared, setShared] = useState<string | null>(null);
   const weight = (kg: number) => `${Math.round(fromKg(kg, unit)).toLocaleString('en')} ${unit}`;
 
-  if (!account.token || (log.status !== 'loading' && review.totals.workouts === 0)) {
+  if (!account.token) {
+    return (
+      <AccountPage
+        icon="calendar"
+        title={`${year} in review`}
+        limited="A year in review comes with the full version of GymGO."
+        signIn="Sign in to see your year in review."
+      />
+    );
+  }
+  if (log.status !== 'loading' && review.totals.workouts === 0) {
     return (
       <PageScroll style={styles.page} contentContainerStyle={[styles.content, styles.centred]}>
         <ScreenOptions options={{ title: '' }} />
@@ -61,17 +71,10 @@ export default function YearReviewScreen() {
         </Txt>
         {/* The log couldn't be loaded: that says nothing about your year, so it doesn't say "No workouts". */}
         <Txt variant="subhead" color={color.labelSecondary} style={styles.center}>
-          {!account.token
-            ? LIMITED
-              ? 'A year in review comes with the full version of GymGO.'
-              : 'Sign in to see your year in review.'
-            : log.error ?? `No workouts in ${year} yet. Your year fills in as you train.`}
+          {log.error ?? `No workouts in ${year} yet. Your year fills in as you train.`}
         </Txt>
         <View style={styles.button}>
-          {!account.token ? (
-            // The limited version has no accounts to sign in to (lib/limited.ts).
-            !LIMITED && <PrimaryButton label="Sign in" onPress={() => router.push('/sign-in')} />
-          ) : log.error ? (
+          {log.error ? (
             <PrimaryButton label="Try again" icon="refresh" tone="quiet" onPress={log.reload} />
           ) : (
             <PrimaryButton label="Start workout" icon="play" onPress={() => router.push('/train')} />

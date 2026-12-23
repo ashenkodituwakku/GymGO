@@ -1,12 +1,15 @@
 /**
- * Compare: two gyms side by side (four with GymGO Pro) for the current search, row by row
- * (answer, price, guest entry, what you need to bring, machines, rating,
- * distance). Unknowns stay unknown here too: a blank is never a "no".
+ * Compare: two gyms side by side (four with GymGO Pro) for the current search:
+ * what sets them apart in a few sentences, then row by row (answer, price,
+ * guest entry, what you need to bring, machines, rating, distance). A row
+ * none of them has an answer for is asked instead of repeated: one list of
+ * what to ask, and a button to call each. Unknowns stay unknown here too: a
+ * blank is never a "no".
  */
 
 import { useRouter } from 'expo-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { DrawnCheck } from '@/components/craft';
 import { summariseWeek, type GymSearchResult, type Tri } from '@gymgo/domain';
@@ -18,6 +21,7 @@ import { useGlassRedraw } from '@/components/Redrawn';
 import { PrimaryButton, TIER_COLOUR, Txt } from '@/components/ui';
 import { useApp } from '@/lib/app-state';
 import { haptic } from '@/lib/haptics';
+import { differences, gymNames } from '@/lib/compareGyms';
 import { distanceLabel, moneyLabel } from '@/lib/places';
 import { TIER, accessShort, timeLabel, visitWhen } from '@/lib/copy';
 import { visitIsLater } from '@/lib/query';
@@ -33,10 +37,14 @@ import { FOCUS_FROM_CODE } from '@/lib/focusNext';
 import { TAP_LOWER } from '@/lib/pointer';
 
 /** `star`: a star before the text, seen but not said (the row's heading says it's a rating). */
-type Cell = { text: string; ink?: string; strong?: boolean; star?: boolean };
+type Cell = { text: string; ink?: string; strong?: boolean; star?: boolean; /** Nobody has said: a row of only these isn't drawn. */ unknown?: boolean };
+/** `ask`: what to ask about it when none of the gyms has said. Without it (members' own reports), the row is just left out. */
+type Row = { label: string; cells: Cell[]; ask?: string };
+
+const unknown = (text: string): Cell => ({ text, ink: color.labelSecondary, unknown: true });
 
 const tri = (value: Tri): Cell =>
-  value === 'yes' ? { text: 'Yes' } : value === 'no' ? { text: 'No' } : { text: 'Not known', ink: color.maybeInk };
+  value === 'yes' ? { text: 'Yes' } : value === 'no' ? { text: 'No' } : unknown('Not known');
 
 /** Small counts in words, as in running text ("two to four gyms"). */
 const NUMBER_WORD: Record<number, string> = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
@@ -52,9 +60,9 @@ export default function Compare() {
     [filters, data.records, asOf, data.ratings, compare, account.saved],
   );
   const gyms = compare.map((id) => byId.get(id)).filter((result): result is GymSearchResult => result !== undefined);
-  // Room for every gym across, at 150 points each, or it scrolls sideways.
+  // Room for every gym across, at 140 points each (two on the smallest phone), or it scrolls sideways.
   const room = Math.min(width, 760) - space[4] * 2;
-  const fits = gyms.length * 150 <= room;
+  const fits = gyms.length * 140 <= room;
   const tableWidth = Math.max(room, gyms.length * 150);
   // Whether the rows have reached the pinned names and pass under them:
   // scrolled past the line above the names (measured there, as a browser
@@ -155,15 +163,17 @@ export default function Compare() {
   const cheapest = Math.min(...prices.filter((value): value is number => value !== null));
 
   // Two cards: getting in, then the gym itself, a line between rows (as on a gym's page), not a card a row.
-  const entry: Array<{ label: string; cells: Cell[] }> = [
+  const entry: Row[] = [
     {
       label: 'Answer',
       cells: gyms.map((result) => ({ text: TIER[result.tier].label, ink: TIER_COLOUR[result.tier].ink, strong: true })),
     },
     {
       label: 'A visit costs',
+      ask: 'What one visit costs, all in',
       cells: gyms.map((result, index) => {
         const price = priceLine(result.offers);
+        if (price.headline === '—') return unknown(priceText(price));
         return { text: priceText(price), strong: prices[index] === cheapest, ink: price.confirmed ? undefined : color.maybeInk };
       }),
     },
@@ -177,48 +187,54 @@ export default function Compare() {
               text: `~${moneyLabel(Math.round(members.typicalMinor / 100) * 100, result.record.location.address.countryCode)} (${members.count} member${members.count === 1 ? '' : 's'})`,
             }
           : // Unknown, not none, until members' prices have been read (the limited version has none to read).
-            { text: data.memberPricesRead ? 'No reports' : 'Unknown', ink: color.labelSecondary };
+            unknown(data.memberPricesRead ? 'No reports' : 'Unknown');
       }),
     },
     {
       // What joining costs, as the gym page's Join this gym says it; not compared in bold, as plans differ.
       label: 'Membership',
+      ask: 'What a membership costs',
       cells: gyms.map((result) => {
         const line = membershipLine(result.record);
         const disputed = result.record.offers.some((offer) => offer.productType === 'membership' && offer.provenance.status === 'conflicting');
-        return line ? { text: disputed ? `${line} (pages disagree)` : line, ink: disputed ? color.maybeInk : undefined } : { text: 'Not published', ink: color.labelSecondary };
+        return line ? { text: disputed ? `${line} (pages disagree)` : line, ink: disputed ? color.maybeInk : undefined } : unknown('Not published');
       }),
     },
     {
+      // Nothing to ask of its own: Guest hours asks it.
       label: `Guests at ${at}`,
       cells: gyms.map((result) => ({
         text: accessShort(result.access.verdict),
         ink: result.access.verdict === 'admits_visitor' ? color.goodInk : result.access.verdict === 'not_admitted' ? color.noInk : color.maybeInk,
+        // "Check first" only because its hours aren't published says no more than Not known does.
+        unknown: result.access.verdict === 'unknown' || (result.access.verdict === 'needs_confirmation' && !result.access.visitorSchedule),
       })),
     },
     {
       label: 'Guest hours',
+      ask: 'Guest hours',
       cells: gyms.map((result) =>
-        result.access.visitorSchedule ? { text: summariseWeek(result.access.visitorSchedule).join('\n') } : { text: 'Not published', ink: color.maybeInk },
+        result.access.visitorSchedule ? { text: summariseWeek(result.access.visitorSchedule).join('\n') } : unknown('Not published'),
       ),
     },
-    { label: 'Book ahead', cells: gyms.map((result) => tri(result.record.prerequisites.advanceBookingRequired)) },
-    { label: 'Induction first visit', cells: gyms.map((result) => tri(result.record.prerequisites.inductionRequired)) },
-    { label: 'Photo ID', cells: gyms.map((result) => tri(result.record.prerequisites.photoIdRequired)) },
+    { label: 'Book ahead', ask: 'Whether to book ahead', cells: gyms.map((result) => tri(result.record.prerequisites.advanceBookingRequired)) },
+    { label: 'Induction first visit', ask: 'Whether a first visit needs an induction', cells: gyms.map((result) => tri(result.record.prerequisites.inductionRequired)) },
+    { label: 'Photo ID', ask: 'Whether to bring photo ID', cells: gyms.map((result) => tri(result.record.prerequisites.photoIdRequired)) },
   ];
-  const place: Array<{ label: string; cells: Cell[] }> = [
+  const place: Row[] = [
     {
       label: 'Machines the gym lists',
+      ask: 'What machines it has',
       cells: gyms.map((result) => {
         const count = result.record.equipment.filter((item) => item.presence === 'yes').length;
-        return count ? { text: String(count) } : { text: 'None listed', ink: color.maybeInk };
+        return count ? { text: String(count) } : unknown('None listed');
       }),
     },
     {
       label: 'Rating',
       cells: gyms.map((result) =>
         // Unknown, not none, until GymGO's reviews have been read (the limited version has none to read).
-        result.rating.average === null ? { text: data.ratingsRead ? 'No reviews yet' : 'Unknown', ink: color.labelSecondary } : { text: `${result.rating.average.toFixed(1)} (${result.rating.count})`, star: true },
+        result.rating.average === null ? unknown(data.ratingsRead ? 'No reviews yet' : 'Unknown') : { text: `${result.rating.average.toFixed(1)} (${result.rating.count})`, star: true },
       ),
     },
     {
@@ -228,7 +244,10 @@ export default function Compare() {
       })),
     },
   ];
-
+  const known = (row: Row) => row.cells.some((cell) => !cell.unknown);
+  const toAsk = [...entry, ...place].filter((row) => row.ask && !known(row)).map((row) => row.ask!);
+  const apart = differences(gyms);
+  const names = gymNames(gyms);
 
   const head = (
     <View style={styles.headRow}>
@@ -239,7 +258,7 @@ export default function Compare() {
             accessibilityRole="link"
             style={styles.flex}
           >
-            <Txt variant="headline" numberOfLines={2}>
+            <Txt variant="headline" numberOfLines={3}>
               {result.record.location.name}
             </Txt>
             <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1}>
@@ -260,7 +279,69 @@ export default function Compare() {
     </View>
   );
 
-  const body = [entry, place].map((group, at) => (
+  const summary = apart.length > 0 && (
+    <View style={[styles.group, styles.apart]}>
+      <Txt variant="headline" accessibilityRole="header" level={2}>
+        What sets them apart
+      </Txt>
+      {apart.map((item) => (
+        <View key={item.text} style={styles.apartRow}>
+          <Icon name={item.icon} size={16} color={color.brand} />
+          <Txt variant="subhead" style={styles.flex}>
+            {item.text}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
+
+  const asking = toAsk.length > 0 && (
+    <View style={[styles.group, styles.asking]}>
+      <Txt variant="headline" accessibilityRole="header" level={2}>
+        {gyms.length === 2 ? 'Ask them both' : 'Ask them all'}
+      </Txt>
+      <Txt variant="footnote" color={color.labelSecondary}>
+        {gyms.length === 2 ? 'Neither has' : 'None of them has'} published this.
+      </Txt>
+      {toAsk.map((item) => (
+        <View key={item} style={styles.askRow}>
+          <View style={styles.askDot} />
+          <Txt variant="subhead" style={styles.flex}>
+            {item}
+          </Txt>
+        </View>
+      ))}
+      {gyms.some((result) => result.record.location.phone) && (
+        <View style={styles.calls}>
+          {gyms.map((result, index) => {
+            const { id, phone } = result.record.location;
+            return phone ? (
+              <Pressable
+                key={id}
+                onPress={() => void Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`).catch(() => undefined)}
+                accessibilityRole="button"
+                accessibilityLabel={`Call ${names[index]}`}
+                style={({ pressed }) => [styles.call, pressed && { opacity: 0.7 }]}
+              >
+                <Icon name="call" size={14} color={color.brand} />
+                <Txt variant="subhead" color={color.brand} numberOfLines={1} style={[face('semibold'), styles.callName]}>
+                  {names[index]}
+                </Txt>
+              </Pressable>
+            ) : (
+              <View key={id} style={styles.noCall}>
+                <Txt variant="footnote" color={color.labelSecondary} style={styles.center}>
+                  No phone listed for {names[index]}
+                </Txt>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+
+  const body = [entry.filter(known), place.filter(known)].filter((group) => group.length > 0).map((group, at) => (
     <View key={at} style={styles.group}>
       {group.map((row, index) => (
         <Fragment key={row.label}>
@@ -325,11 +406,12 @@ export default function Compare() {
           if (fits) setStuck(scrolled.current > headAt.current);
         }}
       >
-        <View onLayout={(event) => (headAt.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height)}>
+        <View style={styles.tableFits} onLayout={(event) => (headAt.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height)}>
           <Txt variant="footnote" color={color.labelSecondary}>
             {/* Only when there's a bold price to point at: none is bold while no price is confirmed. */}
             {`For a visit ${visitWhen(filters.visitMinuteOfDay, visitIsLater(filters))}.${prices.some((price) => price !== null) ? ' The cheapest confirmed price is in bold.' : ''}`}
           </Txt>
+          {summary}
         </View>
         {fits ? (
           // A phone moves a pinned header's own style onto a wrapper, so the
@@ -349,10 +431,11 @@ export default function Compare() {
           </ScrollView>
         )}
         {fits && <View style={styles.tableFits}>{body}</View>}
+        {asking}
         {!billing.isPro && (
           <Pressable onPress={() => openPro('compare')} accessibilityRole="button" style={styles.upsell}>
-            <Txt variant="subhead" color={color.brand} style={face('semibold')}>
-              Compare up to 4 gyms with GymGO Pro ›
+            <Txt variant="subhead" color={color.brand} style={[face('semibold'), styles.center]}>
+              {"Compare up to 4 gyms with GymGO\u00a0Pro\u00a0›"}
             </Txt>
           </Pressable>
         )}
@@ -397,6 +480,28 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   group: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, overflow: 'hidden', ...shadow.plate },
+  apart: { paddingHorizontal: space[3], paddingVertical: space[4], gap: space[3] },
+  apartRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  asking: { paddingHorizontal: space[3], paddingVertical: space[4], gap: space[2] },
+  askRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  askDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: color.brand },
+  // Side by side where their names fit, each on its own line where they don't.
+  calls: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] },
+  callName: { flexShrink: 1 },
+  call: {
+    flexGrow: 1,
+    maxWidth: '100%',
+    minHeight: 44,
+    paddingHorizontal: space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    borderRadius: radius.button,
+    borderCurve: 'continuous',
+    backgroundColor: color.brandTint,
+  },
+  noCall: { flexGrow: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   row: { gap: space[2], padding: space[3] },
   rule: { height: StyleSheet.hairlineWidth, marginLeft: space[3], backgroundColor: color.separator },
   cells: { flexDirection: 'row', gap: space[3] },

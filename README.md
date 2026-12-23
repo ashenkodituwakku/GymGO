@@ -345,6 +345,10 @@ your accent glows behind them.
   The round compare button in a map card's header adds a gym too. With
   nothing saved yet, it lists the gyms you looked at lately, each with a
   save button; an empty Compare lists your saved gyms to tick there.
+  It opens on **What sets them apart** (which is closer, cheaper, lists more
+  machines, is rated higher, or is the only one to publish something), and
+  what none of them has published is one list of what to ask, with a button
+  to call each.
 - **Profile**: laid out like Settings. Your account card (tap it for
   **Account**: profile picture, name, email, password, Apple and Google,
   your data, sign out, delete), Training (Progress, My workouts, Plate calculator, 1-rep max, Interval timer), Pro, your

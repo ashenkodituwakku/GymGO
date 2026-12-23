@@ -118,6 +118,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Compare says what sets gyms apart** (23 Dec, Update 365). lib/compareGyms.ts
+  `differences` writes the sentences (tested); in compare.tsx a cell made with
+  `unknown()` doesn't count, and a row of only those moves to "Ask them both".
 - **Gyms that keep themselves up to date** (23 Dec, Update 364). osm
   `readPlace` (watch.ts) reads a city again and compares; `applyUpdates`
   (updates.ts) lays new, changed and gone gyms over the built-in ones.

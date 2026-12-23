@@ -9,6 +9,24 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 365 · Compare that tells you the difference
+
+*23 Dec 2026 · `HASH`*
+
+Compare was a long table, much of it "Not known" in orange, twice a row. You had to find the difference yourself.
+
+1. **What sets them apart** comes first, in up to four plain sentences: which is closer, cheaper to visit, lists more machines or is rated higher, or which is the only one to publish its guest hours. A gym is never marked down for something unknown.
+2. **Ask them both** gathers everything neither gym has published into one short list, with a button to call each.
+3. **Only rows with an answer are left**, so the table is about half as long for most gyms. What's unknown is grey, and orange means check.
+4. **Gym names show in full**, and two gyms fit side by side on the smallest phones.
+
+Six more cities were read for new gyms (Brisbane, Perth, Miami, Seattle, Pittsburgh and Sacramento), so gymgo.site now has nine cities' news.
+
+- Checked:
+  - two, three and four gyms, on a phone, a small phone and a computer, light and dark; no accessibility faults;
+  - 1,112 app tests, typecheck and lint; the Android and iOS bundles built.
+- Not checked: on a real phone.
+
 ## Update 364 · Gyms that keep themselves up to date
 
 *23 Dec 2026 · `96efa96`*

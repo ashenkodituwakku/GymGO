@@ -35,7 +35,7 @@ const NOT_A_GYM = new RegExp(
     'hotworx|jiu|karate|taekwondo|martial|kung fu|judo|aikido|physical therapy|physio\\b|physiotherap|' +
     'chiropract|massage|spa\\b|kids|pole\\b|aerial|bodyrok|lagree|megaformer|reformer|swim school|' +
     'zumba|piyo|down dog|physique 57|revolution studio|cycle|handle bar|rock gym|exhale|krav|kms\\b|' +
-    'combat|gracie|dojo|mma\\b|ismma|grinning yogi|float|cryo|squash|syretch|platesculpt|boys and girls|define body|' +
+    'cirque|circus|combat|gracie|dojo|mma\\b|ismma|grinning yogi|float|cryo|squash|syretch|platesculpt|boys and girls|define body|' +
     'futsal|parkour park|my first gym|muay thai|^technogym$|' +
     // Shops a mapper tagged as gyms by mistake.
     'basketball|onsen\\b|sauna|bathhouse|nails?\\b|\\bhair|salon|barber|beauty|scissor|tanning|tattoo|' +

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 360 · Your workout as a video
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `152f502`*
 
 You picked a shareable workout video. Finish a workout, tap **Share as a video or picture**, and GymGO makes a short film of what you did.
 

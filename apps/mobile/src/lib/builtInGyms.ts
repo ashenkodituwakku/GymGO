@@ -14,6 +14,7 @@
  */
 
 import type { GymRecord } from '@gymgo/domain';
+import { applyUpdates, joinReadings, readingsIn, type GymUpdates } from '@gymgo/osm';
 import { DEMO_GYMS } from '@gymgo/demo-data';
 import { EU_CITIES } from '@gymgo/eu-data/places';
 import { MELBOURNE_GYMS } from '@gymgo/melbourne-data';
@@ -37,10 +38,36 @@ export const regionOf = (country: string): Region | null => (country === 'AU' ? 
 const here = new Map<Region, GymRecord[]>();
 const fetching = new Map<Region, Promise<void>>();
 let joined: GymRecord[] | null = null;
+/** What the map has said about them since they were written down, once it's here (fetchUpdates). */
+let updates: GymUpdates | null = null;
 
 /** Those here so far: the same list each time until more arrive. */
 export function builtInGyms(): GymRecord[] {
-  return (joined ??= [...MELBOURNE_GYMS, ...REGIONS.flatMap((region) => here.get(region) ?? []), ...WORLD_GYMS, ...DEMO_GYMS]);
+  return (joined ??= applyUpdates([...MELBOURNE_GYMS, ...REGIONS.flatMap((region) => here.get(region) ?? []), ...WORLD_GYMS, ...DEMO_GYMS], updates));
+}
+
+let asking: Promise<boolean> | null = null;
+/**
+ * The website's file of what's new on the map (packages/gym-updates), laid
+ * over the gyms built in: gyms added since, details that changed, and ones
+ * that may have closed. Asked for once; true when it changed anything.
+ */
+export function fetchUpdates(url: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  asking ??= fetcher(url)
+    .then((response) => (response.ok ? (response.json() as Promise<unknown>) : null))
+    .then((body) => {
+      const readings = readingsIn(body);
+      if (!readings || readings.length === 0) return false;
+      updates = joinReadings(readings);
+      joined = null;
+      return true;
+    })
+    .catch(() => {
+      // Offline, say: asked for again next time.
+      asking = null;
+      return false;
+    });
+  return asking;
 }
 
 export const allBuiltInHere = (): boolean => here.size === REGIONS.length;

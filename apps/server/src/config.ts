@@ -229,6 +229,11 @@ export const TRUST_PROXY = (process.env.GYMGO_TRUST_PROXY ?? '').trim().toLowerC
 export const WEB_DIR = process.env.GYMGO_WEB_DIR?.trim() || null;
 export const ALLOWED_ORIGINS = (process.env.GYMGO_ALLOWED_ORIGINS ?? '').split(',').map((item) => item.trim()).filter(Boolean);
 
+/** Reads the map again by itself, all the time, for gyms that are new, changed or gone (gymWatch.ts). `off` stops it. */
+export const GYM_WATCH = process.env.GYMGO_GYM_WATCH !== 'off';
+/** What the last refresh found on the map (packages/gym-updates), which the gym watch begins with. */
+export const GYM_UPDATES_FILE = join(here, '..', '..', 'mobile', 'public', 'gym-updates.json');
+
 /**
  * Real Melbourne gyms first, then the map-only Australian, US and European
  * cities; the invented Sydney set stays, clearly flagged, for testing.

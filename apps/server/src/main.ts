@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { DEFAULT_DAILY_LIMIT } from './appleMaps';
 import { networkInterfaces } from 'node:os';
@@ -11,6 +12,8 @@ import {
   GEOCODER_URL,
   GOOGLE_PLACES_API_KEY,
   GYM_RECORDS,
+  GYM_UPDATES_FILE,
+  GYM_WATCH,
   HOST,
   OVERPASS_URLS,
   PHOTO_DIR,
@@ -97,6 +100,7 @@ const server = createServer(
     },
     publicUrl: PUBLIC_URL,
     area: { endpoints: OVERPASS_URLS },
+    watch: GYM_WATCH ? { records: GYM_RECORDS, begin: gymUpdates() } : undefined,
     places: { endpoint: GEOCODER_URL },
     siteIcons: { enabled: SITE_ICONS },
     signIn: { google: GOOGLE_SIGN_IN, apple: APPLE_SIGN_IN_IDS },
@@ -126,6 +130,15 @@ if (BACKUP_DIR) scheduleBackups(db, BACKUP_DIR);
 server.requestTimeout = 120_000;
 
 /** Whether PayPal is on, and with real money or PayPal's sandbox; never the keys. */
+/** What's new on the map as of the code's own copy, if there is one. */
+function gymUpdates(): unknown {
+  try {
+    return JSON.parse(readFileSync(GYM_UPDATES_FILE, 'utf8')) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 function paypalMode(): string {
   if (!PAYPAL_CLIENT_ID || !PAYPAL_CLIENT_SECRET) return 'off (no PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET set; see docs/PAYMENTS.md)';
   const webhooks = PAYPAL_WEBHOOK_ID ? 'webhooks on (/api/billing/paypal/webhook)' : 'webhooks off: changes made at PayPal show up when the app re-checks';
@@ -213,6 +226,7 @@ server.listen(PORT, HOST, () => {
       ? '[server] Forgot password: on (reset links are emailed)'
       : `[server] Forgot password: off (needs ${[bugMail ? null : 'GYMGO_SMTP_URL', PUBLIC_URL ? null : 'GYMGO_PUBLIC_URL'].filter(Boolean).join(' and ')}; see README)`,
   );
+  console.log(GYM_WATCH ? '[server] Gyms: kept up to date with OpenStreetMap, each city every three days' : '[server] Gyms: not kept up to date by themselves (GYMGO_GYM_WATCH=off)');
   console.log(BACKUP_DIR ? `[server] Backups: a copy of the database every day in ${BACKUP_DIR}, kept 14 days` : '[server] Backups: off (no GYMGO_BACKUP_DIR set)');
   if (TRUST_PROXY) console.log('[server] Behind a proxy: rate limits use the address in X-Forwarded-For (GYMGO_TRUST_PROXY=on)');
   console.log(

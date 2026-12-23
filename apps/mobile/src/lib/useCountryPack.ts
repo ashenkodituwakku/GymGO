@@ -128,7 +128,7 @@ export function useCountryPack(country: string | null, active: boolean) {
   // Back in front after a while: see whether there's a newer one.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active' && current.current && Date.now() - Date.parse(current.current.builtAt) > 30 * 86_400_000) setNudge((n) => n + 1);
+      if (next === 'active' && current.current && Date.now() - Date.parse(current.current.builtAt) > 7 * 86_400_000) setNudge((n) => n + 1);
     });
     return () => subscription.remove();
   }, []);

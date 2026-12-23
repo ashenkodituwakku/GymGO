@@ -23,6 +23,7 @@
     "@gymgo/demo-data": "workspace:*",
     "@gymgo/domain": "workspace:*",
     "@gymgo/eu-data": "workspace:*",
+    "@gymgo/gym-updates": "workspace:*",
     "@gymgo/melbourne-data": "workspace:*",
     "@gymgo/osm": "workspace:*",
     "@gymgo/usa-data": "workspace:*",

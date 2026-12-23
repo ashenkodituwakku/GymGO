@@ -4,6 +4,13 @@
 # branch that changes the app. The server's address is https://app.gymgo.site
 # unless the repository variable GYMGO_SERVER_URL says otherwise ("none":
 # the limited version only).
+# Before each build it reads some of the cities GymGO carries on OpenStreetMap
+# again, for gyms added, changed or gone since (packages/gym-updates), and
+# publishes what it finds as gym-updates.json. The timetable below does the
+# same twice a week with nobody pushing anything, but GitHub only keeps to a
+# timetable written on the default branch (main): until this file is there
+# too, it does nothing. From there it still builds this branch.
+#
 # Free for a public repository. See README, "The website on GitHub Pages".
 #
 # Once, in the repository's Settings (an owner's job):
@@ -24,6 +31,9 @@ on:
       - scripts/web-assets.sh
       - scripts/web-preload.mjs
       - .github/workflows/pages.yml
+  schedule:
+    # Tuesdays and Fridays, 16:23 UTC.
+    - cron: '23 16 * * 2,5'
   workflow_dispatch:
 
 permissions:
@@ -39,22 +49,33 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # Only the tests use a browser; the build doesn't need one downloaded.
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'claude/friendly-johnson-9rzxrj' || github.ref }}
       # pnpm's version comes from package.json's packageManager.
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter "@gymgo/mobile..."
+      - run: pnpm install --frozen-lockfile --filter "@gymgo/mobile..." --filter "@gymgo/gym-updates..."
       # Where Pages serves the site: /GymGO on github.io, the root once a custom domain is set.
       - id: pages
         uses: actions/configure-pages@v6
+      # New gyms on the map: starts from what the website has now, reads the cities read longest ago, a few minutes'
+      # worth on a push and a good few more on the timetable. The website is built whether or not the map answers.
+      - name: Look for new gyms on the map
+        continue-on-error: true
+        timeout-minutes: ${{ github.event_name == 'push' && 4 || 25 }}
+        run: pnpm --filter @gymgo/gym-updates refresh --older 3 --minutes "$MINUTES" --with "$SITE_URL/gym-updates.json"
+        env:
+          MINUTES: ${{ github.event_name == 'push' && '2' || '20' }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - run: bash scripts/pages-build.sh
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}

@@ -216,6 +216,13 @@ const SCHEMA = `
     fetched_at text not null
   );
   create index if not exists area_gyms_position on area_gyms(lat, lng);
+  create table if not exists gym_watch (
+    place text primary key,
+    checked_at text,
+    tried_at text not null,
+    failures integer not null default 0,
+    reading_json text
+  );
   create table if not exists area_tiles (
     tile text primary key,
     fetched_at text not null,
@@ -476,7 +483,8 @@ function migrate(db: Db): void {
  *
  * The records are maintained in code (packages/melbourne-data and
  * packages/demo-data), with their sources, so the database copy is replaced
- * on every start. Gyms that are no longer in the dataset are removed; saved
+ * on every start, and by the gym watch (gymWatch.ts) with what the map says
+ * now laid over them. Gyms that are no longer in the dataset are removed; saved
  * gyms and reviews that point at them stay, and simply stop matching.
  */
 export function seedGyms(db: Db, records: GymRecord[], now = new Date()): void {

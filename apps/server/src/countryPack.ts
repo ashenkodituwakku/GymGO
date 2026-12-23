@@ -10,7 +10,7 @@
  * API, one state or region at a time (a whole large country in one question
  * is too much for the free servers), with the same rules as everything else
  * (packages/osm). Gyms already bundled with the app are left out. A pack is
- * kept for a month; one is built at a time, a few new ones a day at most,
+ * kept for a week; one is built at a time, a few new ones a day at most,
  * and the gyms in it are saved like area searches' (area_gyms), so a link,
  * a save or a review of one works like any other.
  */
@@ -40,8 +40,8 @@ export type PackStatus =
   | { state: 'building'; done: number; total: number }
   | { state: 'failed'; message: string };
 
-/** A pack is rebuilt after this long. */
-const FRESH_DAYS = 30;
+/** A pack is rebuilt after this long: when it's next asked for, or by the gym watch without being asked. */
+const FRESH_DAYS = 7;
 /** One region's question may take this long before the next server is tried. */
 const PER_PART_MS = 180_000;
 /** New or rebuilt packs per day, across everyone. */
@@ -116,6 +116,18 @@ export class CountryPacks {
     const row = this.row(country);
     if (!row || this.stale(row.built_at)) this.request(country);
     return row ? { gzipped: Buffer.from(row.body), builtAt: row.built_at } : null;
+  }
+
+  /** Start rebuilding the oldest pack that's out of date, if there is one: its country, or null. */
+  renewOldest(): string | null {
+    if (this.building || this.queue.length > 0) return null;
+    const rows = this.db.prepare('select country, built_at from country_packs order by built_at').all() as Array<{ country: string; built_at: string }>;
+    for (const row of rows) {
+      if (!this.stale(row.built_at)) return null;
+      this.request(row.country);
+      if (this.isQueued(row.country)) return row.country;
+    }
+    return null;
   }
 
   private isQueued(country: string) {

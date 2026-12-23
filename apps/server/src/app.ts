@@ -235,6 +235,7 @@ import { SiteIcons, SitePhotos, chainWebsites, iconColour, ownPhotoSites, type C
 import { MELBOURNE_PHOTOS } from '@gymgo/melbourne-data';
 import { AppleMaps, type AppleMapsOptions } from './appleMaps';
 import { WeatherError, WeatherService, parseBlock, weatherUserAgent, type WeatherOptions } from './weather';
+import { GymWatch } from './gymWatch';
 import { allGyms, gymCountry, gymExists, gymIsDemo, gymRecord, type Db } from './db';
 import { accountsOverview } from './accounts';
 import { GoogleError, GooglePlaces } from './google';
@@ -291,6 +292,8 @@ export interface AppOptions {
   area?: { endpoints?: string[]; fetchImpl?: typeof fetch; retryDelayMs?: number; log?: (line: string) => void };
   /** Country packs: the same Overpass settings as area searches, unless set. */
   packs?: { endpoints?: string[]; fetchImpl?: typeof fetch; retryDelayMs?: number; log?: (line: string) => void };
+  /** Keep the gyms up to date with the map, all the time (gymWatch.ts): these are the ones in code. Off unless given. */
+  watch?: { records: readonly GymRecord[]; begin?: unknown; onReady?: (watch: GymWatch) => void };
   /** Finding a town by name: which geocoder to ask, and a stand-in fetch for tests. */
   places?: { endpoint?: string; fetchImpl?: typeof fetch };
   /** Gyms' own website icons: on unless switched off; `get` stands in for the web in tests. */
@@ -817,6 +820,14 @@ export function createApp(options: AppOptions) {
   // Apple Maps listings fill gaps in a gym's phone, website and hours, cited (appleMaps.ts).
   const apple = new AppleMaps(db, { key: null, ...options.appleMaps, now: options.appleMaps?.now ?? now });
   const packs = new CountryPacks(db, { ...options.area, ...options.packs, now, known: () => allGyms(db), apple: (id) => apple.listing(id) });
+  // Reads the cities GymGO carries on the map again and again, so new gyms appear by themselves (gymWatch.ts).
+  if (options.watch) {
+    const watch = new GymWatch(db, { ...options.area, now, records: options.watch.records, packs, area });
+    watch.begin(options.watch.begin);
+    watch.apply();
+    options.watch.onReady?.(watch);
+    watch.start();
+  }
   const photos = new PhotoStore(options.photoDir ?? null);
   const social = new Social(db, now);
   const challenges = new Challenges(db, social, now);

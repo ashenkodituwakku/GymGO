@@ -118,6 +118,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Gyms that keep themselves up to date** (23 Dec, Update 364). osm
+  `readPlace` (watch.ts) reads a city again and compares; `applyUpdates`
+  (updates.ts) lays new, changed and gone gyms over the built-in ones.
+  Server: gymWatch.ts, a city every five minutes, each every three days
+  (`GYMGO_GYM_WATCH=off`). Website: `public/gym-updates.json`, written by
+  packages/gym-updates `refresh`, run before each Pages build and fetched by
+  lib/builtInGyms.ts `fetchUpdates`. `location.mappedOn` gives "New on the
+  map" (lib/newOnMap.ts). The workflow's timetable needs pages.yml on
+  `main`, which is the owner's call.
 - **Every look in light and dark** (23 Dec, Update 363). `LookSpec.scheme` is
   gone; Aurora, Onyx, Neon, Terminal and Retro have light surfaces, shadows
   and pages (`AURORA`, `RETRO` by scheme in lib/looks.ts, read by

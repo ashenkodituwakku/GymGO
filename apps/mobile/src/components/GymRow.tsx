@@ -14,6 +14,7 @@ import { photoUrl } from '@/lib/api';
 import { demoPicture } from '@/lib/gymPicture';
 import { priceLine, priceText } from '@/lib/present';
 import { color, face, radius, space, themed } from '@/lib/theme';
+import { NEW_ON_MAP, isNewOnMap } from '@/lib/newOnMap';
 import { haptic } from '@/lib/haptics';
 import { MarkImage, useGymMark } from './BrandLogo';
 import { Icon } from './Icon';
@@ -70,7 +71,8 @@ export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberT
   const mark = useGymMark(location);
   const suburb = location.address.suburb || null;
   const distance = result.distanceKm !== null ? gymDistanceLabel(result.distanceKm, result.record.location.address.countryCode) : null;
-  const where = [suburb, distance].filter(Boolean).join(' · ');
+  const isNew = isNewOnMap(location);
+  const where = [suburb, distance, isNew && NEW_ON_MAP].filter(Boolean).join(' · ');
 
   return (
     <Pressable
@@ -112,6 +114,11 @@ export const GymRow = memo(function GymRow({ result, visitMinute, cover, memberT
             // Non-breaking spaces: a plain one at the start of this line is dropped on the web.
             <Txt variant="footnote" color={color.labelSecondary} numberOfLines={1} style={styles.keep}>
               {suburb ? `\u00a0·\u00a0${distance}` : distance}
+            </Txt>
+          ) : null}
+          {isNew ? (
+            <Txt variant="footnote" color={color.brand} numberOfLines={1} style={styles.keep}>
+              {suburb || distance ? `\u00a0·\u00a0${NEW_ON_MAP}` : NEW_ON_MAP}
             </Txt>
           ) : null}
         </View>

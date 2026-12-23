@@ -4,3 +4,4 @@ export { branchOf, brandOf, candidate, nameOf, contactOf, extrasOf, line1Of, osm
 export { mapOnlyRecord, type MapOnlyGym, type Whereabouts } from './record';
 export { sameGym, twins, withoutKnown, withoutTwins } from './same';
 export { CHAINS_READ, CHAIN_NAMES, chainFactsFor, isChainEvidence, type ChainFacts } from './chains';
+export { applyUpdates, changeOf, joinReadings, readingsIn, type GymUpdates, type PlaceReading, type UpdatedGym } from './updates';

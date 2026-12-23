@@ -3,7 +3,7 @@
 import { PLACE_ROWS } from './placeData';
 import type { AuCityId } from './rows';
 
-export { AU_CITIES, auCity, type AuCity } from './cities';
+export { AU_CITIES, MELBOURNE_MAP_AREA, auCity, type AuCity } from './cities';
 export type { AuCityId } from './rows';
 
 export interface AuPlace {

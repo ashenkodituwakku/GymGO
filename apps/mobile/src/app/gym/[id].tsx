@@ -44,6 +44,7 @@ import { googleStreetViewEmbedUrl } from '@/lib/present';
 import { useApp } from '@/lib/app-state';
 import type { AccountWho } from '@/lib/useAccount';
 import { useAlwaysShowGoogle } from '@/lib/googleConsent';
+import { NEW_ON_MAP, isNewOnMap } from '@/lib/newOnMap';
 import { haptic } from '@/lib/haptics';
 import { gymDistanceLine } from '@/lib/copy';
 import { resultFor } from '@/lib/results';
@@ -128,7 +129,7 @@ export default function GymPage() {
   const page = useMemo(() => {
     if (!result) return null;
     const location = result.record.location;
-    const subtitle = [TRAINING[location.trainingTypes[0] ?? 'full_gym'] ?? 'Gym', location.address.suburb, result.distanceKm !== null ? gymDistanceLine(result.distanceKm, location.address.countryCode, placeName) : null]
+    const subtitle = [TRAINING[location.trainingTypes[0] ?? 'full_gym'] ?? 'Gym', location.address.suburb, result.distanceKm !== null ? gymDistanceLine(result.distanceKm, location.address.countryCode, placeName) : null, isNewOnMap(location) ? NEW_ON_MAP : null]
       .filter(Boolean)
       .join(' · ');
 

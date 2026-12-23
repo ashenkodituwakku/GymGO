@@ -30,6 +30,7 @@ import { TIER, accessLine, checkedAgo, gymDistanceLine, ratingShort, sourceLabel
 import { directionsUrl, openDirectionsUrl, openPage, shareGym, shareLine } from '@/lib/actions';
 import { addressLines, callQuestions, depositLine, priceLine } from '@/lib/present';
 import { color, currentLook, face, NO_TOUCH, radius, shadow, space, themed, type } from '@/lib/theme';
+import { NEW_ON_MAP, isNewOnMap } from '@/lib/newOnMap';
 import { haptic } from '@/lib/haptics';
 import { Icon, type IconName } from './Icon';
 import { StateGlyphRow } from './StateGlyphRow';
@@ -83,6 +84,7 @@ export function PlaceHeader({
     TRAINING[location.trainingTypes[0] ?? 'full_gym'] ?? 'Gym',
     location.address.suburb,
     result.distanceKm !== null ? gymDistanceLine(result.distanceKm, location.address.countryCode, filters.placeName) : null,
+    isNewOnMap(location) ? NEW_ON_MAP : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -694,7 +696,7 @@ export function PlaceCard({
         <Section title="About this page">
         {sources.length > 0 && (
           <Fold icon="book" title="Where this comes from" summary={`${sources.length} source${sources.length === 1 ? '' : 's'}, all linked`}>
-            <Sources sources={sources} />
+            <Sources sources={sources} mappedOn={location.mappedOn} />
             {memberStatus}
           </Fold>
         )}
@@ -834,7 +836,7 @@ function sourcesOf(record: GymSearchResult['record']): Source[] {
   return [...new Map(all.filter((source) => source.evidenceRef).map((source) => [source.evidenceRef, source])).values()];
 }
 
-function Sources({ sources }: { sources: Source[] }) {
+function Sources({ sources, mappedOn }: { sources: Source[]; mappedOn?: string }) {
   return (
     <View>
       {sources.map((source) => (
@@ -852,6 +854,11 @@ function Sources({ sources }: { sources: Source[] }) {
           </Txt>
         </Pressable>
       ))}
+      {mappedOn ? (
+        <Txt variant="caption" color={color.labelSecondary} style={styles.sourceNote}>
+          Put on OpenStreetMap on {new Date(`${mappedOn}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. It may have opened before that.
+        </Txt>
+      ) : null}
       <Txt variant="caption" color={color.labelSecondary} style={styles.sourceNote}>
         Details the gym hasn’t published are marked unknown. Map data © OpenStreetMap contributors, ODbL.
         None of this was supplied by the gym.

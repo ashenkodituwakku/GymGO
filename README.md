@@ -299,7 +299,7 @@ your accent glows behind them.
   the map and in the lists. It asks the server,
   which reads OpenStreetMap for the area on screen (through the free Overpass
   API), keeps what the same rules count as a gym, and remembers each area for
-  a month so a busy area costs one request, not one per person. Those gyms
+  a fortnight so a busy area costs one request, not one per person. Those gyms
   are map-only like the rest: name, address, sometimes hours, "call first",
   each on its own country's clock and in its own units (miles in the US and
   UK). Visit prices (budgets, members' reports) are kept in each country's
@@ -332,7 +332,7 @@ your accent glows behind them.
   changes the list by itself: it changes when you tap **Search this area**,
   as it does anywhere else. Profile → **Offline gyms** shows how many and how
   big (and tries again if the download failed); it refreshes itself when
-  the server's copy is rebuilt, monthly. Only the gyms are kept, not the
+  the server's copy is rebuilt, weekly. Only the gyms are kept, not the
   map itself: a whole country's map pictures would be gigabytes, and Apple's
   and Google's maps may not be saved by apps anyway.
   Gyms close together share one **bubble with a count** until you zoom in,
@@ -2224,7 +2224,7 @@ The key stays on your computer; the app never sees it.
 free and needs no account; its operators ask for fewer than 10,000 requests
 a day, and GymGO stays far under that: one request at a time, at most 500 a
 day, 30 an hour per address, and each tenth-of-a-degree tile (about 11 km)
-fetched at most once a month. Public Overpass servers are often slow or
+fetched at most once a fortnight. Public Overpass servers are often slow or
 refuse a given network, so GymGO tries the main one, its second instance
 (lz4), then two public mirrors (kumi.systems and VK's maps.mail.ru), giving
 each 30 seconds. To
@@ -2235,11 +2235,32 @@ A **country's gyms in one file** (for the app to keep; see Explore above)
 come from the same servers: `GET /api/country/AU/pack` builds it the first
 time it's asked for, one state or region at a time (gyms and place names in
 separate questions, so a busy server gets through them), then keeps it a
-month and serves it gzipped. At most six are built a day, one at a time; a
+week and serves it gzipped. At most six are built a day, one at a time; a
 failed build is tried again after an hour. Gyms bundled with the app are
 left out of it, and the ones in it are saved like an area search's, so each
 has its own page. Your own country's is free; another country's needs Pro,
 like searching an area there.
+**The gyms keep themselves up to date.** While the server runs, its gym watch
+(`apps/server/src/gymWatch.ts`) reads each of the 63 cities GymGO carries on
+OpenStreetMap again every three days, one at a time and five minutes apart,
+then renews the country files and searched areas that are due. A gym that
+has been added appears, with "New on the map" for 90 days after it was
+mapped. New hours, phone numbers, websites, addresses and names replace the
+old ones, unless a detail was read from the gym's own website. A gym taken
+off the map is marked "It may have closed" and never deleted, so what's
+saved and reviewed still opens. An answer missing much of a city, or from a
+map server running days behind, is refused. A new gym can only appear once
+someone has put it on OpenStreetMap (anyone can, free, at openstreetmap.org).
+`GYMGO_GYM_WATCH=off` stops it.
+
+The website has no server while yours is off, so it carries the same news in
+a file, `apps/mobile/public/gym-updates.json`, laid over the gyms built into
+the app. Each build of the website reads more cities first and starts from
+the copy that's live. To do it by hand:
+`pnpm --filter @gymgo/gym-updates refresh`.
+`.github/workflows/pages.yml` also has a timetable (twice a week), which
+GitHub follows only once the file is on the repository's default branch.
+
 Looking places up by name uses Photon's public server; set
 `GYMGO_GEOCODER_URL` to use another Photon server.
 

@@ -6,7 +6,8 @@ import { ApiError, api, apiBase } from './api';
 import { LIMITED } from './limited';
 import { needsSignIn } from './apiErrors';
 import type { PackIndex } from './countryPack';
-import { allBuiltInHere, builtInGyms, fetchBuiltIn, type Region } from './builtInGyms';
+import { allBuiltInHere, builtInGyms, fetchBuiltIn, fetchUpdates, type Region } from './builtInGyms';
+import { UPDATES_URL } from './gymUpdatesUrl';
 
 /** The most gyms one area answer from the kept pack holds, nearest the middle first. */
 const PACK_ANSWER = 400;
@@ -157,6 +158,8 @@ export function useGymData(signedIn: boolean, who: string | null = null) {
     if (answered.current) return;
     const gyms = await fetchBuiltIn(regions);
     if (!answered.current) setBase(gyms);
+    // Then, on the website, what the map has said about them since. (A server's own answer already has it.)
+    if (UPDATES_URL && !answered.current && (await fetchUpdates(UPDATES_URL)) && !answered.current) setBase(builtInGyms());
   }, []);
 
   const refresh = useCallback(async () => {

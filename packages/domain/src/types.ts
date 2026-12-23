@@ -416,6 +416,8 @@ export interface GymLocation {
   trainingTypes: TrainingType[];
   operatingStatus: OperatingStatus;
   operatingStatusNote: string | null;
+  /** The day it was first put on OpenStreetMap, when that's known: for a gym added since GymGO last wrote its cities down. */
+  mappedOn?: IsoDate;
   phone: string | null;
   website: string | null;
   /** A contact email, where a source lists one. */

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 362 · Gym pages that answer first
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `e3877c7`*
 
 You picked the gym pages. They opened with a Google prompt and an empty photo row, and whether you could get in was the fourth thing down. They now go in the order you'd ask.
 

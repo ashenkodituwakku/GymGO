@@ -6,7 +6,7 @@
  * or filter finds them among GymGO's.
  */
 
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
@@ -27,15 +27,18 @@ import { EXERCISES, MUSCLES, exerciseById, exerciseName, ownExercises, type Musc
 import { edgeFade } from '@/components/edgeFade';
 import { rubberBand } from '@/components/rubberBand';
 import { SearchField } from '@/components/SearchField';
+import { MuscleMapRow } from '@/components/MuscleMapRow';
 
 export default function ExercisesScreen() {
   useGlassRedraw();
   usePageTitle('Exercises');
   const router = useRouter();
+  // From the muscle map (app/muscles.tsx): that muscle's already chosen.
+  const { muscle: asked } = useLocalSearchParams<{ muscle?: string }>();
   const { account, billing, openPro } = useApp();
   const log = useTrainingLog(account.token);
   const [query, setQuery] = useState('');
-  const [muscle, setMuscle] = useState<Muscle | null>(null);
+  const [muscle, setMuscle] = useState<Muscle | null>(MUSCLES.some((item) => item.id === asked) ? (asked as Muscle) : null);
   const [kit, setKit] = useState<KitFilter>('any');
   // The list follows the search and the chips a moment behind them, so each letter shows as you type it, and a chip
   // lights under your finger, before the list (up to 96 moves with their pictures) is drawn again.
@@ -86,6 +89,8 @@ export default function ExercisesScreen() {
     <PageScroll style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <ScreenOptions options={{ title: 'Exercises' }} />
       <SearchField value={query} onChange={setQuery} placeholder="Search by name or muscle" accessibilityLabel="Search exercises by name or muscle" cancel />
+
+      {browsing && <MuscleMapRow detail="Tap a muscle on the body to see what trains it" />}
 
       {browsing && yours.length > 0 && (
         <View style={styles.section}>

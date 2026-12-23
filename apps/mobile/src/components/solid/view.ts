@@ -481,6 +481,11 @@ export class SolidView {
     return at && { x: ((at[0] + 1) / 2) * this.canvas.clientWidth, y: ((1 - at[1]) / 2) * this.canvas.clientHeight };
   }
 
+  /** What a guest needs to look up a spot on it: how the scene is seen now, and the canvas's size. */
+  seeing(): { seen: Mat4; w: number; h: number } {
+    return { seen: this.matrix().seen, w: this.canvas.clientWidth, h: this.canvas.clientHeight };
+  }
+
   /** The picture as it stands, for sharing: drawn and read in one go, as the browser clears it after. */
   picture(): string {
     this.render();

@@ -19,6 +19,7 @@ const SCREENS: Array<{ names: string[]; label: string; href: string }> = [
   { names: ['around the world', 'globe'], label: 'Around the world', href: '/globe' },
   { names: ['your medals', 'medals'], label: 'Your medals', href: '/medals' },
   { names: ['your skyline', 'skyline'], label: 'Your skyline', href: '/skyline' },
+  { names: ['muscle map'], label: 'Muscle map', href: '/muscles' },
   { names: ['templates'], label: 'Templates', href: '/templates' },
   { names: ['training programme', 'programme'], label: 'Training programme', href: '/programme' },
   { names: ['exercises'], label: 'Exercises', href: '/exercises' },

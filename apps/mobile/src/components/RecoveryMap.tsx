@@ -6,17 +6,20 @@
  * recovered: GymGO can't know that.
  */
 
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { mix } from '@/lib/looks';
 import { BANDS, recoveryMap, restLine, type RestBand } from '@/lib/recovery';
-import { color, currentTheme, radius, shadow, space, themed } from '@/lib/theme';
+import { haptic } from '@/lib/haptics';
+import { color, currentTheme, face, radius, shadow, space, themed } from '@/lib/theme';
 import type { TrainingSession } from '@/lib/training';
 import { MUSCLES, type Muscle } from '@/lib/workout';
 import { BodyFigure } from './body/BodyFigure';
 import { inertFill } from './body/shapes';
 import { setBodyGender, useBodyGender } from '@/lib/bodyGender';
 import { Pressable } from './motion';
+import { TURNS } from './solid/Body3D';
 import { Segmented, Txt } from './ui';
 
 const isMuscle = (slug: string): slug is Muscle => MUSCLES.some((muscle) => muscle.id === slug);
@@ -45,6 +48,7 @@ export const heatShade = (band: RestBand) => {
 };
 
 export function RecoveryMap({ sessions, maxWidth }: { sessions: TrainingSession[]; maxWidth?: number }) {
+  const router = useRouter();
   const window = useWindowDimensions();
   const map = useMemo(() => recoveryMap(sessions), [sessions]);
   const byMuscle = useMemo(() => new Map(map.map((rest) => [rest.muscle, rest])), [map]);
@@ -82,6 +86,21 @@ export function RecoveryMap({ sessions, maxWidth }: { sessions: TrainingSession[
           />
         ))}
       </View>
+      {TURNS && (
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            router.push({ pathname: '/muscles', params: picked ? { muscle: picked } : {} });
+          }}
+          accessibilityRole="link"
+          hitSlop={6}
+          style={({ pressed }) => [styles.open, pressed && { opacity: 0.7 }]}
+        >
+          <Txt variant="subhead" color={color.brandOnTint} style={face('semibold')}>
+            Open it in 3D
+          </Txt>
+        </Pressable>
+      )}
       {/* The same choice as in the workout builder, kept for both. */}
       <View style={styles.genderSwitch}>
         <Segmented
@@ -129,6 +148,7 @@ const styles = themed(() =>
   StyleSheet.create({
     card: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', padding: space[4], gap: space[3], ...shadow.plate },
     figures: { flexDirection: 'row', justifyContent: 'center', gap: space[2] },
+    open: { alignSelf: 'center', minHeight: 40, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.brandTint },
     center: { textAlign: 'center' },
     // Out of the layout while empty, so it adds no gap, but still in the page for its announcement.
     none: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },

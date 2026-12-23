@@ -5,11 +5,14 @@
  * workout's page (PlanMuscles).
  */
 
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { muscleSplit } from '@/lib/feed';
 import { color, radius, shadow, space, themed } from '@/lib/theme';
 import { SmallFigures } from './MuscleFigures';
+import { Body3D, TURNS } from './solid/Body3D';
 import { Txt } from './ui';
+import { muscleLabel, type Muscle } from '@/lib/workout';
 import { mix } from '@/lib/looks';
 
 /** A plan's muscles, each one's share of its planned sets (a main muscle a set, a helper half), in a card. */
@@ -26,12 +29,25 @@ export function PlanMuscles({ items }: { items: ReadonlyArray<{ exerciseId: stri
   );
 }
 
-export function MuscleBars({ split, limit = 6, figures = false }: { split: ReturnType<typeof muscleSplit>; limit?: number; figures?: boolean }) {
+export function MuscleBars({ split, limit = 6, figures = false, solid = false }: { split: ReturnType<typeof muscleSplit>; limit?: number; figures?: boolean; solid?: boolean }) {
   const most = Math.max(0, ...split.map((part) => part.share));
+  const [chosen, setChosen] = useState<Muscle | null>(null);
+  const levels = useMemo(() => new Map(split.map((part) => [part.muscle, part.share > 0 && most > 0 ? 0.18 + 0.72 * (part.share / most) : 0])), [split, most]);
+  const picked = split.find((part) => part.muscle === chosen);
   return (
     <>
       {/* The same on the body, front and back: the bigger a muscle's share, the deeper its shade. */}
-      {figures && most > 0 && (
+      {solid && TURNS && most > 0 ? (
+        <Body3D
+          proud
+          levels={levels}
+          chosen={chosen}
+          onChoose={setChosen}
+          tag={chosen && (picked ? `${muscleLabel(chosen)} · ${Math.round(picked.share * 100)}%` : muscleLabel(chosen))}
+          height={330}
+          label={`The muscles this workout worked: ${split.map((part) => part.label).join(', ')}.`}
+        />
+      ) : figures && most > 0 && (
         <View style={styles.figures}>
           <SmallFigures width={52} fillFor={(muscle) => {
             const share = split.find((part) => part.muscle === muscle)?.share ?? 0;

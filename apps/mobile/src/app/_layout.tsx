@@ -492,6 +492,7 @@ function ThemedStack() {
               <Stack.Screen name="year-review" options={{ headerShown: true, title: 'Year in review' }} />
               <Stack.Screen name="globe" options={{ headerShown: true, title: 'Around the world' }} />
               <Stack.Screen name="medals" options={{ headerShown: true, title: 'Your medals' }} />
+              <Stack.Screen name="muscles" options={{ headerShown: true, title: 'Muscle map' }} />
               <Stack.Screen name="skyline" options={{ headerShown: true, title: 'Your skyline' }} />
               <Stack.Screen name="import" options={{ headerShown: true, title: 'Import workouts' }} />
               <Stack.Screen name="measurements" options={{ headerShown: true, title: 'Body measurements' }} />

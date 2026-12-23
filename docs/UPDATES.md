@@ -9,6 +9,30 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 359 · Your muscles in 3D
+
+*23 Dec 2026 · `HASH`*
+
+You asked for more that wasn't possible before. The 3D athlete is now a map of your own body, on a new **Muscle map** page.
+
+1. **See what you've trained.** Each muscle glows by when you last trained it: red for today, orange for yesterday, amber for the last few days, then fading. These are the colours Progress already uses.
+2. **Tap a muscle and the athlete poses for it.** Arms up for biceps, hands on hips for the back, a stride for the quads. It turns to show the muscle, with its name and when you last trained it beside it. Drag to look from anywhere. With a mouse, a muscle brightens as you point at it.
+3. **What trains it** is listed underneath, the ones you've done most first, with a button for the full list.
+4. **Your last 12 weeks, played through** (Pro). The body turns slowly while each week's sets light it up. Pro also shows sets over 4 weeks.
+5. **The end of a workout.** Under Muscles worked, the athlete stands with its arms up, lit with what you just trained. A past workout's page has it too.
+6. **It works without an account**, so visitors to gymgo.site can use it to find exercises. It's on Exercises, on Progress's recovery map ("Open it in 3D") and in Profile's search. You can share it as a picture.
+
+Lit muscles now have soft, clean edges and follow the body better, in every 3D exercise too.
+
+The phone apps, and browsers without 3D, get the flat front and back figures with the same taps.
+
+- Checked:
+  - every muscle's pose by eye in light and dark, and that a tap on each finds the right one;
+  - 1,089 app and 469 server tests, typecheck and lint;
+  - phone and computer, with Reduce Motion and without 3D, sharing, finishing a real workout; nothing drawn at rest; no accessibility faults;
+  - the Android and iOS bundles built.
+- Not checked: on a real phone.
+
 ## Update 358 · 3D in your workouts, one paid plan, and Google's reviews on a gym's page
 
 *23 Dec 2026 · `6bbed24`*

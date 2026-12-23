@@ -118,6 +118,15 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Muscle map** (23 Dec, Update 359). app/muscles.tsx; lib/muscleMap.ts
+  (levels, 12 weekly frames, what trains a muscle); lib/solid/poses.ts (a
+  pose and a view per muscle); components/solid/bodyStage.ts and
+  Body3D(.web).tsx, BodyFlat for phones. A tap is looked up by drawing the
+  body once more with each muscle's number as its colour
+  (`AthleteView.pick`). MuscleBars has `solid` for the finish summary and a
+  workout's page. Sets and the 12 weeks are Pro, as Muscle balance is; when
+  each was last trained is free. After changing the athlete's shapes or
+  muscle boundaries run scripts/athlete-body.mts.
 - **3D in workouts, one plan, Google's window** (23 Dec, Update 358).
   - components/HowToTile.tsx is an exercise's tappable tile (train.tsx,
     ExerciseCard): in a browser it opens HowToSheet, in the phone apps the

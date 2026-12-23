@@ -107,6 +107,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'calendar', title: 'Calendar', where: PROFILE, words: ['days trained', 'month', 'year in review'], icon: 'calendar', tile: 'red', go: { route: '/calendar' }, needs: ['signedIn'] },
   { id: 'globe', title: 'Around the world', where: PROFILE, words: ['globe', '3d', 'cities', 'world map', 'countries'], icon: 'globe', tile: 'blue', go: { route: '/globe' } },
   { id: 'medals', title: 'Your medals', where: PROFILE, words: ['milestones', 'badges', 'achievements', 'awards', '3d'], icon: 'trophy', tile: 'orange', go: { route: '/medals' }, needs: ['signedIn'] },
+  { id: 'muscles', title: 'Muscle map', where: PROFILE, words: ['3d', 'body', 'muscles', 'anatomy', 'last trained'], icon: 'body', tile: 'indigo', go: { route: '/muscles' } },
   { id: 'skyline', title: 'Your skyline', where: PROFILE, words: ['3d', 'city', 'my year', 'year in 3d', 'towers'], icon: 'chart', tile: 'indigo', go: { route: '/skyline' }, needs: ['signedIn'] },
   { id: 'lifetime', title: 'Lifetime', where: PROFILE, words: ['totals', 'all time', 'every kilo'], icon: 'trophy', tile: 'pink', go: { route: '/lifetime' }, needs: ['full'] },
   { id: 'my-workouts', title: 'My workouts', where: PROFILE, words: ['routines', 'saved workouts', 'folders', 'templates'], icon: 'workout', tile: 'orange', go: { route: '/workouts' } },

@@ -126,6 +126,8 @@ export function pack(body: Body): Uint8Array {
   for (const p of order) out.bytes.push(Math.round(body.points[p * BODY_STRIDE + 7]! * 255));
   for (let k = 0; k < 3; k += 1) for (const p of order) out.bytes.push(body.points[p * BODY_STRIDE + 8 + k]!);
   for (let k = 1; k < 3; k += 1) for (const p of order) out.bytes.push(Math.round(body.points[p * BODY_STRIDE + 11 + k]! * 255));
+  for (const p of order) out.bytes.push(body.points[p * BODY_STRIDE + 14]!);
+  for (const p of order) out.bytes.push(Math.round(body.points[p * BODY_STRIDE + 15]! * 255));
   let top = 0;
   for (const three of walked)
     for (const p of three) {
@@ -175,6 +177,8 @@ export function unpack(bytes: Uint8Array): Body {
     set(p, 11, 1 - b - c);
     set(p, 12, b);
     set(p, 13, c);
+    set(p, 14, bytes[at + half * 9 + p]!);
+    set(p, 15, bytes[at + half * 10 + p]! / 255);
     // And its mirror.
     const from = p * BODY_STRIDE;
     const to = (half + p) * BODY_STRIDE;
@@ -183,7 +187,7 @@ export function unpack(bytes: Uint8Array): Body {
     points[to + 3] = -points[from + 3]!;
     for (let k = 8; k < 11; k += 1) points[to + k] = other(points[from + k]!);
   }
-  at += half * 9;
+  at += half * 11;
   const index = new Uint32Array((triangles * 2 + crossing) * 3);
   let top = 0;
   for (let t = 0; t < triangles; t += 1) {

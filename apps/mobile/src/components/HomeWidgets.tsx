@@ -236,8 +236,8 @@ export function RecoveryWidget({ log }: { log: LogState }) {
     <Frame
       icon="person"
       title="Muscles trained"
-      onPress={() => router.push('/progress')}
-      label={`Muscles trained. Lately: ${latest.map(chip).join(', ')}. Longest ago: ${longest.map(chip).join(', ')}. See your progress`}
+      onPress={() => router.push('/muscles')}
+      label={`Muscles trained. Lately: ${latest.map(chip).join(', ')}. Longest ago: ${longest.map(chip).join(', ')}. Open the muscle map`}
     >
       <View style={styles.restBody}>
         <View style={styles.restLists}>

@@ -200,11 +200,11 @@ const smooth = (from: number, to: number, value: number) => {
 };
 
 export interface Body {
-  /** Per point: place 3, facing 3, muscle 1 (its number in LIT, plus 1; 0 is none), how much of it 1, bones 3, weights 3. */
+  /** Per point: place 3, facing 3, muscle 1 (its number in LIT, plus 1; 0 is none), how much of it 1, bones 3, weights 3, a second muscle 1 and how much of that 1. */
   points: Float32Array;
   index: Uint32Array;
 }
-export const BODY_STRIDE = 14;
+export const BODY_STRIDE = 16;
 
 /** The body's skin, on a grid this fine (in metres). */
 export function sculpt(cell = 0.013): Body {
@@ -330,9 +330,46 @@ export function sculpt(cell = 0.013): Body {
     // The stomach's and the back's glow fades out before the waistband rather than running under it, and the seat's before it from below.
     const name = LIT[muscle - 1];
     const cut = name === 'abs' || name === 'obliques' || name === 'lower-back' ? smooth(HEM.waist + 0.004, HEM.waist + 0.045, y) : name === 'gluteal' ? 1 - smooth(HEM.waist - 0.045, HEM.waist - 0.01, y) : 1;
-    points.set([x, y, z, gx, gy, gz, muscle, (bestAt > 0 ? 0.55 + 0.45 * sure : muscle > 0 ? 0.5 : 0) * cut, ...bones, ...weights], p * BODY_STRIDE);
+    points.set([x, y, z, gx, gy, gz, muscle, (bestAt > 0 ? 0.55 + 0.45 * sure : muscle > 0 ? 0.82 : 0) * cut, ...bones, ...weights], p * BODY_STRIDE);
   });
+  soften(points, index);
   return { points, index: new Uint32Array(index) };
+}
+
+/**
+ * Each muscle's hold on the skin spread a little into its neighbours, so a
+ * lit muscle ends in a soft clean line rather than along the skin's own
+ * triangles. Each point keeps the two that hold it most.
+ */
+function soften(points: Float32Array, index: readonly number[]): void {
+  const count = points.length / BODY_STRIDE;
+  const kinds = LIT.length + 1;
+  const beside = Array.from({ length: count }, () => new Set<number>());
+  for (let t = 0; t < index.length; t += 3)
+    for (let k = 0; k < 3; k += 1) {
+      const [a, b] = [index[t + k]!, index[t + ((k + 1) % 3)]!];
+      beside[a]!.add(b);
+      beside[b]!.add(a);
+    }
+  let hold = new Float32Array(count * kinds);
+  for (let p = 0; p < count; p += 1) hold[p * kinds + points[p * BODY_STRIDE + 6]!] = points[p * BODY_STRIDE + 7]!;
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next = new Float32Array(hold.length);
+    for (let p = 0; p < count; p += 1)
+      for (let m = 1; m < kinds; m += 1) {
+        let sum = 0;
+        for (const q of beside[p]!) sum += hold[q * kinds + m]!;
+        next[p * kinds + m] = hold[p * kinds + m]! * 0.4 + (sum / beside[p]!.size) * 0.6;
+      }
+    hold = next;
+  }
+  for (let p = 0; p < count; p += 1) {
+    const mine = Array.from({ length: kinds - 1 }, (_, m) => [m + 1, hold[p * kinds + m + 1]!] as const).sort((a, b) => b[1] - a[1]);
+    [mine[0]!, mine[1]!].forEach(([muscle, much], n) => {
+      points[p * BODY_STRIDE + (n ? 14 : 6)] = much > 0.02 ? muscle : 0;
+      points[p * BODY_STRIDE + (n ? 15 : 7)] = much > 0.02 ? Math.min(1, much * 1.12) : 0;
+    });
+  }
 }
 
 /** The muscle over a part of a limb or the trunk that has no form of its own. */
@@ -344,9 +381,10 @@ function between(part: Ready, x: number, y: number, z: number): Muscle | null {
     return y > REST.ankle[1] + 0.13 && y < REST.knee[1] - 0.02 && z < 0.004 ? 'calves' : null;
   }
   if (up > 0.6) return null;
-  if (up > 0.34) return z > 0.02 ? 'chest' : z < -0.02 ? 'upper-back' : null;
+  if (up > 0.34) return z > 0.02 ? (up < 0.482 && x < 0.175 ? 'chest' : null) : z < -0.02 ? (up < 0.48 ? 'upper-back' : 'trapezius') : null;
   if (up > 0.05) return z < -0.03 ? (up > 0.24 ? 'upper-back' : 'lower-back') : x > 0.062 ? 'obliques' : 'abs';
-  return z < -0.02 ? 'gluteal' : null;
+  // Round the front of the hip, the top of the thigh.
+  return z < -0.02 ? 'gluteal' : up < 0.05 ? 'quadriceps' : null;
 }
 
 /**

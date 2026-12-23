@@ -2256,7 +2256,7 @@ function Summary({
           <Txt variant="label" color={color.labelSecondary} accessibilityRole="header" level={2}>
             Muscles worked
           </Txt>
-          <MuscleBars split={split} limit={5} figures />
+          <MuscleBars split={split} limit={5} figures solid />
         </View>
       )}
       <View style={styles.noteCard}>

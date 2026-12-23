@@ -315,7 +315,7 @@ export default function FeedWorkoutScreen() {
               <Txt variant="headline" accessibilityRole="header">
                 Muscle split
               </Txt>
-              <MuscleBars split={split} figures />
+              <MuscleBars split={split} figures solid />
             </Card>
           )}
           {/* Your own: photos from it, kept on this device (components/WorkoutPhotos.tsx). */}

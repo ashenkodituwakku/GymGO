@@ -12,9 +12,9 @@ import type { Mat4, Vec3 } from '@/lib/solid/matrix';
 import { SHADE, program, type Guest, type Look } from './view';
 
 const VS = `#version 300 es
-layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec2 over; layout(location=3) in vec3 bones; layout(location=4) in vec3 shares;
-uniform mat4 seen, lit; uniform vec4 turn[${BONES.length}], shift[${BONES.length}]; uniform float glow[${LIT.length + 1}];
-out vec3 vPlace, vFacing, vRest; out vec4 vLit; out float vGlow;
+layout(location=0) in vec3 place; layout(location=1) in vec3 facing; layout(location=2) in vec2 over; layout(location=3) in vec3 bones; layout(location=4) in vec3 shares; layout(location=5) in vec2 also;
+uniform mat4 seen, lit; uniform vec4 turn[${BONES.length}], shift[${BONES.length}]; uniform float glow[${LIT.length + 1}]; uniform vec3 hue[${LIT.length + 1}];
+out vec3 vHot; out vec3 vPlace, vFacing, vRest; out vec4 vLit; out float vGlow; flat out float vMuscle;
 void main() {
   ivec3 b = ivec3(bones + 0.5);
   vec4 q0 = turn[b.x], q1 = turn[b.y], q2 = turn[b.z];
@@ -25,14 +25,17 @@ void main() {
   vec3 p = place + 2.0 * cross(r.xyz, cross(r.xyz, place) + r.w * place);
   p += 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
   vPlace = p; vFacing = facing + 2.0 * cross(r.xyz, cross(r.xyz, facing) + r.w * facing);
-  vRest = place; vGlow = glow[int(over.x + 0.5)] * over.y;
+  int a = int(over.x + 0.5), c = int(also.x + 0.5); float ga = glow[a] * over.y, gc = glow[c] * also.y;
+  // Where two lit muscles meet, their colours meet too, by how brightly each is lit.
+  vHot = (hue[a] * (ga + 1e-4) + hue[c] * gc) / (ga + gc + 1e-4);
+  vMuscle = over.y > 0.3 ? over.x : 0.0; vRest = place; vGlow = ga + gc;
   vLit = lit * vec4(p, 1.0); gl_Position = seen * vec4(p, 1.0);
 }`;
 
 const FS = `#version 300 es
 precision highp float;
-in vec3 vPlace, vFacing, vRest; in vec4 vLit; in float vGlow;
-uniform vec3 eye, sun, skin, cloth, shoe, sole, hot, rim; uniform float key;
+in vec3 vPlace, vFacing, vRest, vHot; in vec4 vLit; in float vGlow;
+uniform vec3 eye, sun, skin, cloth, shoe, sole, rim; uniform float key;
 out vec4 result;
 ${SHADE}
 void main() {
@@ -61,7 +64,7 @@ void main() {
   float edge = pow(1.0 - lean, 3.2);
   light += edge * rim;
   // A working muscle, lit from within: its colour takes the skin's place, brightest where it faces you.
-  vec3 burn = hot * (0.5 + 0.62 * lean) * (0.7 + 0.5 * lamp) + hot * edge * 0.6;
+  vec3 burn = vHot * (0.5 + 0.62 * lean) * (0.7 + 0.5 * lamp) + vHot * edge * 0.6;
   light = mix(light, burn, clamp(vGlow, 0.0, 1.0));
   light = light / (1.0 + max(light - 0.82, 0.0) * 0.7);
   result = vec4(pow(clamp(light, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
@@ -69,6 +72,11 @@ void main() {
 
 const DEPTH = `#version 300 es
 precision mediump float; out vec4 result; void main() { result = vec4(1.0); }`;
+
+/** Which muscle each spot is, as a number: what a tap is looked up in. */
+const WHICH = `#version 300 es
+precision highp float; flat in float vMuscle; out vec4 result;
+void main() { result = vec4(floor(vMuscle + 0.5) / 255.0, 0.0, 0.0, 1.0); }`;
 
 export interface AthletePaint {
   skin: Vec3;
@@ -84,6 +92,7 @@ export interface AthletePaint {
 export class AthleteView implements Guest {
   private body: WebGLProgram;
   private dark: WebGLProgram;
+  private which: { program: WebGLProgram; target: WebGLFramebuffer; colour: WebGLTexture; depth: WebGLRenderbuffer; w: number; h: number } | null = null;
   private array: WebGLVertexArrayObject;
   private count: number;
   private where = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
@@ -92,6 +101,8 @@ export class AthleteView implements Guest {
   shift: Float32Array<ArrayBuffer> = new Float32Array(BONES.length * 4);
   /** How brightly each muscle glows, 0 to 1; the first is none of them. */
   glow = new Float32Array(LIT.length + 1);
+  /** What colour each glows, when it isn't the paint's `hot`. */
+  hues: ReadonlyMap<number, Vec3> = new Map();
 
   constructor(
     private gl: WebGL2RenderingContext,
@@ -104,7 +115,7 @@ export class AthleteView implements Guest {
     gl.bindVertexArray(this.array);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, skin.points, gl.STATIC_DRAW);
-    [3, 3, 2, 3, 3].reduce((from, size, at) => {
+    [3, 3, 2, 3, 3, 2].reduce((from, size, at) => {
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, size, gl.FLOAT, false, BODY_STRIDE * 4, from * 4);
       return from + size;
@@ -131,12 +142,57 @@ export class AthleteView implements Guest {
     gl.uniform4fv(this.at(of, 'turn'), this.turn);
     gl.uniform4fv(this.at(of, 'shift'), this.shift);
     gl.uniform1fv(this.at(of, 'glow'), this.glow);
+    const hues = new Float32Array((LIT.length + 1) * 3);
+    for (let at = 0; at <= LIT.length; at += 1) hues.set(this.hues.get(at) ?? this.paint.hot, at * 3);
+    gl.uniform3fv(this.at(of, 'hue'), hues);
   }
 
   private skin(): void {
     const { gl } = this;
     gl.bindVertexArray(this.array);
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_INT, 0);
+  }
+
+  /**
+   * The muscle at a spot on the canvas (in its points, from the top left), or
+   * the nearest within `room` points of it: its number in LIT, or -1.
+   */
+  pick(seen: Mat4, w: number, h: number, x: number, y: number, room = 10): number {
+    const { gl } = this;
+    if (!this.which) this.which = { program: program(gl, VS, WHICH), target: gl.createFramebuffer()!, colour: gl.createTexture()!, depth: gl.createRenderbuffer()!, w: 0, h: 0 };
+    const { which } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, which.target);
+    if (which.w !== w || which.h !== h) {
+      [which.w, which.h] = [w, h];
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, which.colour);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, which.colour, 0);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, which.depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, which.depth);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.pose(which.program, seen, seen);
+    this.skin();
+    const side = room * 2 + 1;
+    const spots = new Uint8Array(side * side * 4);
+    gl.readPixels(Math.round(x) - room, h - 1 - Math.round(y) - room, side, side, gl.RGBA, gl.UNSIGNED_BYTE, spots);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    let [best, near] = [-1, room + 0.5];
+    for (let k = 0; k < side * side; k += 1) {
+      const muscle = spots[k * 4]!;
+      const far = Math.hypot((k % side) - room, Math.floor(k / side) - room);
+      if (muscle > 0 && far < near) [best, near] = [muscle - 1, far];
+    }
+    return best;
   }
 
   shadow(lit: Mat4): void {
@@ -150,7 +206,7 @@ export class AthleteView implements Guest {
     const three = (name: string, value: Vec3) => gl.uniform3f(this.at(body, name), value[0], value[1], value[2]);
     three('eye', eye);
     three('sun', sun);
-    for (const name of ['skin', 'cloth', 'shoe', 'sole', 'hot', 'rim'] as const) three(name, paint[name]);
+    for (const name of ['skin', 'cloth', 'shoe', 'sole', 'rim'] as const) three(name, paint[name]);
     gl.uniform1f(this.at(body, 'key'), look.key);
     gl.uniform1f(this.at(body, 'soft'), 0.0026);
     gl.uniform1i(this.at(body, 'shadows'), 0);

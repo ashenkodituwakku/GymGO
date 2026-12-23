@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 363 · Every look in light and dark
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `eaaef97`*
 
 You asked for a light and a dark version of every look. Fifteen of the twenty had both. These five were dark only, and now follow your mode too:
 

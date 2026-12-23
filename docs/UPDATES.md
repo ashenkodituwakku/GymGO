@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 364 · Gyms that keep themselves up to date
 
-*23 Dec 2026 · `HASH`*
+*23 Dec 2026 · `96efa96`*
 
 You asked for the gym database to always be updating and looking for newly built gyms. It was written down once, in September. Now GymGO keeps reading OpenStreetMap by itself.
 

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 375 · Plan a visit, and meet a friend halfway
 
-*24 Dec 2026 · `HASH`*
+*24 Dec 2026 · `c82224b`*
 
 1. **Plan a visit.** On a gym's page, pick a day and time and see GymGO's answer for then. It lists what to ask the gym, with room to write down what they said, and what to pack.
    - Save it, then add it to your calendar with a reminder two hours before.

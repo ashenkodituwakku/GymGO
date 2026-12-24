@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Goals, Check-up and bar path** (24 Dec, Update 373). lib/goals.ts,
+  lib/checkup.ts and lib/barPath.ts hold the sums, each with tests; the words
+  for a goal are in lib/goalWords.ts so every screen says the same. Goals are
+  kept on the device (lib/goalStore.ts). Don't bring back bar speed without a
+  better way to measure it: identical reps differed by a fifth or more.
 - **gymgo.site needs an account** (24 Dec, Update 372). pages-build.sh sets
   `EXPO_PUBLIC_ACCOUNT=required`; the limited version (server off) stays open
   whatever the setting (lib/accountRule.ts).

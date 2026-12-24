@@ -64,7 +64,8 @@ describe('counting reps from what a camera sees', () => {
     const wrong: string[] = [];
     for (const id of Object.keys(FILMED)) for (const yaw of [0.1, 0.8, 1.5]) if (counted(id, aSet(id, [1, 0.85, 1, 0.8, 0.95, 1], yaw)).reps.length !== 6) wrong.push(`${id} ${yaw}`);
     expect(wrong).toEqual([]);
-  });
+    // Two hundred sets of pictures: over five seconds on a computer that's busy with something else.
+  }, 30_000);
 
   it('offers only exercises GymGO has', () => {
     for (const id of Object.keys(FILMED)) expect(EXERCISES.some((exercise) => exercise.id === id), id).toBe(true);

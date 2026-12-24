@@ -486,6 +486,8 @@ function ThemedStack() {
               <Stack.Screen name="plates" options={{ ...MODAL, headerShown: true, title: 'Plates' }} />
               <Stack.Screen name="timer" options={{ headerShown: true, title: 'Interval timer' }} />
               <Stack.Screen name="rep-counter" options={{ headerShown: true, title: 'Count my reps' }} />
+              <Stack.Screen name="goals" options={{ headerShown: true, title: 'Goals' }} />
+              <Stack.Screen name="checkup" options={{ headerShown: true, title: 'Check-up' }} />
               <Stack.Screen name="strength" options={{ headerShown: true, title: '1-rep max' }} />
               <Stack.Screen name="progress/index" options={{ headerShown: true, title: 'Progress' }} />
               <Stack.Screen name="collection" options={{ headerShown: true, title: 'Collection' }} />

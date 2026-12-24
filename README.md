@@ -919,6 +919,17 @@ workouts go to your log.
 - **Milestones.** Workouts logged, your longest run of weeks in a row,
   records broken and sets logged, each with the steps you've passed and
   how far to the next. All counted from your own log.
+- **Goals** (Profile, Progress, or **Set a goal** on an exercise's page):
+  pick a lift and a target and see what's left, from the sets you log
+  (`src/lib/goals.ts`). Free: one at a time. Pro: up to 20, about when you'd
+  get there from a straight line through your last 12 weeks, how unsure that
+  is, and the sets that mean you're ready. No line, no date: it needs four
+  days over three weeks, and stops guessing once you've left a lift for
+  three. Kept on this device.
+- **Check-up** (Profile or Progress): your last 4 weeks against the 4 before
+  (`src/lib/checkup.ts`). Free: how many lifts are going up, steady or down,
+  and one finding. Pro: all of them (what's levelled off, muscles that
+  dropped out, how your sets hold up), what to try, and each lift's change.
 - **1-rep max** (Profile → 1-rep max): type a set you've done (weight ×
   reps) for your estimated 1-rep max, by the same formula Progress uses
   (Epley; none past 12 reps), and 90%, 80% and 70% of it. Tap a row for the
@@ -2295,6 +2306,12 @@ an exercise's page and in Profile → Training too, in a browser with a camera
   0.10.35, because from 1.0 it reports its use to Google
   (`repEyes.test.ts` fails if that ever comes in). About 8 MB, fetched the
   first time it's used.
+- **Bar path (Pro)** (`src/lib/barPath.ts`): the line the weight takes on each
+  rep of 16 lifts, drawn live and rep by rep after. It follows your hands, or
+  your shoulders on a squat, where the bar is and hands go out of sight.
+  Against the 3D athlete, whose movements are known, heights were mostly
+  within a quarter, so distances are said to the nearest 5 cm. Bar speed
+  varied too much between identical reps to show at all.
 - **The counting is GymGO's own** (`src/lib/repCounter.ts`): the height or angle
   that moves most in each exercise (`src/lib/filmable.ts`), there and back. It
   waits until you're still, ignores fidgets and walking, and never counts a
@@ -2464,6 +2481,9 @@ saved list always opens, wherever the gym is.
 | Workout library | Build and share | Save workouts to your account, reopen them on any device |
 | Progress charts | Your records, rep records and history | A chart for every exercise: 1-rep max, heaviest, best set, volume or reps |
 | Next-session targets | Last time's numbers | What to lift next, worked out for you |
+| Lift goals | One at a time, with how close you are | Up to 20, with about when you'd get there and the sets that mean you're ready |
+| Check-up | How many lifts are going up, and one finding | Everything your last 8 weeks say, with what to try and each lift's change |
+| Bar path | Reps counted and timed | The line the weight takes on each rep of 16 lifts, and how far it strays |
 | Muscle balance | Sets per workout | Every muscle over 4 weeks, 3 months or a year against the span before, on a body map and week by week, and the ones you've missed |
 | Warm-up sets | Mark any set as a warm-up; plates for any weight | A warm-up ramp to your weight, with the plates, on the plate calculator or added to a workout |
 | Gym notes | — | Your own notes on each gym, on your device |

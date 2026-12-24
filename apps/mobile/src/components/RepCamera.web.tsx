@@ -11,6 +11,7 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
+import { drawsPath, handsIn, type HandFrame } from '@/lib/barPath';
 import { useDialogName } from '@/lib/dialogName';
 import { filmed } from '@/lib/filmable';
 import { haptic } from '@/lib/haptics';
@@ -27,6 +28,10 @@ export const COUNTS_REPS = canSee();
 const KEEP_AWAKE = 'gymgo-rep-camera';
 /** Still for this long after a rep, or out of the picture, and the set's over. */
 const OVER_MS = 7000;
+/** Your hands' line stays this long behind them. */
+const TRAIL_MS = 2600;
+/** Five minutes of pictures at 30 a second: past any set. */
+const MOST_HANDS = 9000;
 const WHITE = '#FFFFFF';
 const SOFT = 'rgba(255, 255, 255, 0.72)';
 const LINE = 'rgba(255, 255, 255, 0.85)';
@@ -61,7 +66,7 @@ function say(words: string) {
 
 type Stage = { at: 'loading'; part: number } | { at: 'offline' } | { at: 'trouble'; what: CameraTrouble } | { at: 'on' };
 
-export function RepCamera({ exerciseId, name, onDone, onClose }: RepCameraProps) {
+export function RepCamera({ exerciseId, name, trail = false, onDone, onClose }: RepCameraProps) {
   const way = filmed(exerciseId);
   const calm = useCalm();
   const dialog = useDialogName(`Counting your reps of ${name}`);
@@ -80,11 +85,14 @@ export function RepCamera({ exerciseId, name, onDone, onClose }: RepCameraProps)
   const speaks = useRef(aloud);
   speaks.current = aloud;
   const finished = useRef(false);
+  const hands = useRef<HandFrame[]>([]);
+  const traced = useRef(false);
+  traced.current = trail && drawsPath(exerciseId);
 
   const finish = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    onDone(counter.current?.reps ?? []);
+    onDone(counter.current?.reps ?? [], hands.current);
   }, [onDone]);
   const finishNow = useRef(finish);
   finishNow.current = finish;
@@ -102,6 +110,9 @@ export function RepCamera({ exerciseId, name, onDone, onClose }: RepCameraProps)
     let stream: MediaStream | null = null;
     let frame = 0;
     const mirrored = facing === 'user';
+    const follows = drawsPath(exerciseId);
+    // The other camera sees you from somewhere else: its line starts afresh.
+    hands.current = [];
     const run = async () => {
       setStage({ at: 'loading', part: 0 });
       // The camera first: it's what you're asked about, and it warms up while the rest loads.
@@ -144,6 +155,7 @@ export function RepCamera({ exerciseId, name, onDone, onClose }: RepCameraProps)
         if (still.width !== film.videoWidth || still.height !== film.videoHeight) [still.width, still.height] = [film.videoWidth, film.videoHeight];
         hold.drawImage(film, 0, 0);
         const body = jointsIn(eyes, still, now);
+        if (body && follows && reps.watching === 'counting' && hands.current.length < MOST_HANDS) hands.current.push(handsIn(body, now, exerciseId));
         if (reps.see(body, now)) {
           flash = now;
           haptic.tap();
@@ -159,7 +171,7 @@ export function RepCamera({ exerciseId, name, onDone, onClose }: RepCameraProps)
         const left = quiet > OVER_MS - 4000 ? Math.max(0, Math.ceil((OVER_MS - quiet) / 1000)) : null;
         if (left !== secondsLeft) setEnding((secondsLeft = left));
         if (left === 0) return finishNow.current();
-        draw(pen, still, body, { mirrored, depth: reps.state.depth, flash: calm ? 0 : Math.max(0, 1 - (now - flash) / 420), counting: state === 'counting' });
+        draw(pen, still, body, { mirrored, depth: reps.state.depth, flash: calm ? 0 : Math.max(0, 1 - (now - flash) / 420), counting: state === 'counting', hands: traced.current ? recent(hands.current, now) : [], now });
       };
       frame = requestAnimationFrame(tick);
     };
@@ -169,7 +181,7 @@ export function RepCamera({ exerciseId, name, onDone, onClose }: RepCameraProps)
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [facing, attempt, calm]);
+  }, [facing, attempt, calm, exerciseId]);
 
   const line =
     stage.at === 'loading'
@@ -249,11 +261,18 @@ function Round({ icon, label, off = false, onPress }: { icon: IconName; label: s
   );
 }
 
+/** The last stretch of your hands' line. */
+function recent(frames: readonly HandFrame[], now: number): readonly HandFrame[] {
+  let from = frames.length;
+  while (from > 0 && now - frames[from - 1]!.ms < TRAIL_MS) from -= 1;
+  return frames.slice(from);
+}
+
 /**
  * The picture that was just looked at with your body's lines over it, so the two never drift apart however slow the
  * phone, and a bar that fills as you go through the rep.
  */
-function draw(pen: CanvasRenderingContext2D, film: HTMLCanvasElement, body: Spot[] | null, { mirrored, depth, flash, counting }: { mirrored: boolean; depth: number; flash: number; counting: boolean }) {
+function draw(pen: CanvasRenderingContext2D, film: HTMLCanvasElement, body: Spot[] | null, { mirrored, depth, flash, counting, hands, now }: { mirrored: boolean; depth: number; flash: number; counting: boolean; hands: readonly HandFrame[]; now: number }) {
   const { canvas } = pen;
   const sharp = Math.min(2, window.devicePixelRatio || 1);
   const [w, h] = [Math.round(canvas.clientWidth * sharp), Math.round(canvas.clientHeight * sharp)];
@@ -277,6 +296,24 @@ function draw(pen: CanvasRenderingContext2D, film: HTMLCanvasElement, body: Spot
     const x = left + spot.x * size;
     return [mirrored ? w - x : x, top + spot.y * size];
   };
+  // Under your body's lines, the one your hands have just drawn, thinning out behind them.
+  if (hands.length > 1) {
+    pen.lineCap = 'round';
+    pen.strokeStyle = LIT;
+    for (const side of [0, 1] as const)
+      for (let k = 1; k < hands.length; k += 1) {
+        const [a, b] = [hands[k - 1]!, hands[k]!];
+        if (Math.min(a.hands[side].seen, b.hands[side].seen) < SURE || b.ms - a.ms > 300) continue;
+        const fresh = Math.max(0, 1 - (now - b.ms) / TRAIL_MS);
+        pen.globalAlpha = fresh * 0.9;
+        pen.lineWidth = (2 + 5 * fresh) * sharp;
+        pen.beginPath();
+        pen.moveTo(...put(a.hands[side] as Spot));
+        pen.lineTo(...put(b.hands[side] as Spot));
+        pen.stroke();
+      }
+    pen.globalAlpha = 1;
+  }
   if (body) {
     pen.lineCap = 'round';
     pen.lineWidth = 5 * sharp;

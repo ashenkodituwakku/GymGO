@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/Glass';
 import { Icon, type IconName } from '@/components/Icon';
 import { CountUp } from '@/components/CountUp';
+import { GoalsDone } from '@/components/GoalsDone';
 import { HeroMark } from '@/components/HeroMark';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { Chip, Input, PrimaryButton, Segmented, Txt, LiveLine, useAnnouncer } from '@/components/ui';
@@ -2185,6 +2186,7 @@ function Summary({
           {count === 1 ? 'Your first workout' : `Your ${ordinal(count)} workout`}
         </Txt>
       )}
+      <GoalsDone session={session} />
       {/* The workout in three figures, counting up as the page arrives. */}
       <View style={styles.summaryStats}>
         <SummaryStat label="time" spoken={`Time, ${durationLabel(Date.parse(session.finishedAt) - Date.parse(session.startedAt))}`}>

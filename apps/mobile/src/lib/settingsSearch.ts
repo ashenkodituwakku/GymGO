@@ -103,6 +103,8 @@ export const SETTINGS: readonly SettingEntry[] = [
 
   // Training.
   { id: 'progress', title: 'Progress', where: PROFILE, words: ['log', 'records', 'streak', 'history', 'stats'], icon: 'chart', tile: 'green', go: { route: '/progress' } },
+  { id: 'goals', title: 'Goals', where: PROFILE, words: ['lift goal', 'target', 'aim', '100 kg', 'pace'], icon: 'target', tile: 'red', go: { route: '/goals' } },
+  { id: 'checkup', title: 'Check-up', where: PROFILE, words: ['plateau', 'stalled', 'levelled off', 'review my training', 'what’s working', 'neglected muscles'], icon: 'compare', tile: 'teal', go: { route: '/checkup' } },
   { id: 'your-workouts', title: 'Your workouts', where: PROFILE, words: ['as friends see them', 'my weeks'], icon: 'workout', tile: 'indigo', go: { action: 'yourWorkouts' }, needs: ['signedIn'] },
   { id: 'calendar', title: 'Calendar', where: PROFILE, words: ['days trained', 'month', 'year in review'], icon: 'calendar', tile: 'red', go: { route: '/calendar' }, needs: ['signedIn'] },
   { id: 'globe', title: 'Around the world', where: PROFILE, words: ['globe', '3d', 'cities', 'world map', 'countries'], icon: 'globe', tile: 'blue', go: { route: '/globe' } },
@@ -118,7 +120,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'exercises', title: 'Exercises', where: PROFILE, words: ['library', 'how to', 'movements'], icon: 'book', tile: 'indigo', go: { route: '/exercises' } },
   { id: 'plates', title: 'Plate calculator', where: PROFILE, words: ['plates', 'bar', 'barbell', 'load', 'warm-up', 'your gym’s plates'], icon: 'plates', tile: 'teal', go: { route: '/plates' } },
   { id: 'strength', title: '1-rep max', where: PROFILE, words: ['one rep max', '1rm', 'percentages', 'strength'], icon: 'target', tile: 'blue', go: { route: '/strength' } },
-  { id: 'rep-counter', title: 'Count my reps', where: PROFILE, words: ['camera', 'rep counter', 'count', 'reps', 'tempo', 'video', 'form'], icon: 'eye', tile: 'indigo', go: { route: '/rep-counter' } },
+  { id: 'rep-counter', title: 'Count my reps', where: PROFILE, words: ['camera', 'rep counter', 'count', 'reps', 'tempo', 'video', 'form', 'bar path'], icon: 'eye', tile: 'indigo', go: { route: '/rep-counter' } },
   { id: 'timer', title: 'Interval timer', where: PROFILE, words: ['tabata', 'emom', 'hiit', 'intervals'], icon: 'timer', tile: 'red', go: { route: '/timer' } },
   { id: 'measurements', title: 'Body measurements', where: 'Profile › Progress', words: ['body weight', 'weigh-in', 'waist', 'body fat'], icon: 'body', tile: 'teal', go: { route: '/measurements' } },
   { id: 'log-past', title: 'Log a past workout', where: 'Profile › Progress', words: ['forgot to log', 'add a workout', 'missed', 'manual', 'yesterday', 'backdate'], icon: 'calendar', tile: 'green', go: { route: '/session-edit' }, needs: ['signedIn'] },

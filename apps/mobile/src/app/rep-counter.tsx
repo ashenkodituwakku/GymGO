@@ -11,6 +11,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { BarPath } from '@/components/BarPath';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
 import { Icon, type IconName } from '@/components/Icon';
 import { Group, Row } from '@/components/ios';
@@ -18,9 +19,12 @@ import { Pressy } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { COUNTS_REPS, RepCamera } from '@/components/RepCamera';
+import { ProOffer } from '@/components/ProOffer';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { Athlete3D, STANDS } from '@/components/solid/Athlete3D';
 import { PrimaryButton, Txt } from '@/components/ui';
+import { useApp } from '@/lib/app-state';
+import { drawsPath, repPaths, type HandFrame } from '@/lib/barPath';
 import { updateSession, useActiveSession } from '@/lib/activeSession';
 import { nextSetOf, withReps } from '@/lib/countedSet';
 import { filmed } from '@/lib/filmable';
@@ -29,6 +33,7 @@ import { usePageTitle } from '@/lib/pageTitle';
 import type { Rep } from '@/lib/repCounter';
 import { repNotes, seconds, timedReps } from '@/lib/repSummary';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
+import { unitFor } from '@/lib/training';
 import { EXERCISES, MUSCLES, exerciseById, muscleLabel, type Exercise } from '@/lib/workout';
 
 const COUNTED = EXERCISES.filter((exercise) => filmed(exercise.id));
@@ -40,10 +45,11 @@ export default function RepCounterScreen() {
   usePageTitle('Count my reps');
   const router = useRouter();
   const params = useLocalSearchParams<{ exercise?: string }>();
+  const { billing } = useApp();
   const [chosen, setChosen] = useState<string | null>(params.exercise && filmed(params.exercise) ? params.exercise : null);
   const [filming, setFilming] = useState(false);
   /** The last set, as counted; and how many you say it was. */
-  const [set, setSet] = useState<{ reps: Rep[]; count: number } | null>(null);
+  const [set, setSet] = useState<{ reps: Rep[]; hands: HandFrame[]; count: number } | null>(null);
   const exercise = chosen ? (exerciseById(chosen) ?? null) : null;
 
   if (!COUNTS_REPS) {
@@ -83,7 +89,7 @@ export default function RepCounterScreen() {
           onDone={() => (router.canGoBack() ? router.back() : router.replace('/train'))}
         />
       ) : (
-        <Ready exercise={exercise} onStart={() => setFilming(true)} onOther={() => setChosen(null)} />
+        <Ready exercise={exercise} filming={filming} onStart={() => setFilming(true)} onOther={() => setChosen(null)} />
       )}
     </PageScroll>
       {filming && exercise && (
@@ -91,11 +97,12 @@ export default function RepCounterScreen() {
           exerciseId={exercise.id}
           name={exercise.name}
           onClose={() => setFilming(false)}
-          onDone={(reps) => {
+          trail={billing.isPro}
+          onDone={(reps, hands) => {
             setFilming(false);
             if (reps.length === 0) return;
             haptic.success();
-            setSet({ reps, count: reps.length });
+            setSet({ reps, hands, count: reps.length });
           }}
         />
       )}
@@ -138,16 +145,19 @@ function Choose({ onPick }: { onPick: (id: string) => void }) {
   );
 }
 
-function Ready({ exercise, onStart, onOther }: { exercise: Exercise; onStart: () => void; onOther: () => void }) {
+function Ready({ exercise, filming, onStart, onOther }: { exercise: Exercise; filming: boolean; onStart: () => void; onOther: () => void }) {
   const low = filmed(exercise.id)?.low;
+  const pro = useApp().billing.isPro;
   const tips: Array<{ icon: IconName; text: string }> = [
     { icon: 'photo', text: low ? 'Stand your phone on the floor, two or three steps from your side.' : 'Prop your phone up two or three steps away, a little to one side of you, about hip height.' },
+    ...(drawsPath(exercise.id) && pro ? [{ icon: 'chart' as const, text: 'It draws the path of the weight too, best with you side-on to the phone.' }] : []),
     { icon: 'person', text: 'All of you needs to be in the picture, head to feet.' },
     { icon: 'sound', text: 'Hold still until it says Go. It counts aloud, and finishes by itself a few seconds after your last rep.' },
   ];
   return (
     <>
-      {STANDS && <Athlete3D exerciseId={exercise.id} name={exercise.name} primary={exercise.primary} secondary={exercise.secondary} height={300} label="See yourself from about here" />}
+      {/* Not behind the camera: drawing it there took from the counting. */}
+      {STANDS && (filming ? <View style={styles.stage} /> : <Athlete3D exerciseId={exercise.id} name={exercise.name} primary={exercise.primary} secondary={exercise.secondary} height={300} label="See yourself from about here" />)}
       <Txt variant="title2" accessibilityRole="header" level={2}>
         {exercise.name}
       </Txt>
@@ -170,11 +180,15 @@ function Ready({ exercise, onStart, onOther }: { exercise: Exercise; onStart: ()
   );
 }
 
-function Result({ exercise, set, onCount, onAgain, onOther, onDone }: { exercise: Exercise; set: { reps: Rep[]; count: number }; onCount: (count: number) => void; onAgain: () => void; onOther: () => void; onDone: () => void }) {
+function Result({ exercise, set, onCount, onAgain, onOther, onDone }: { exercise: Exercise; set: { reps: Rep[]; hands: HandFrame[]; count: number }; onCount: (count: number) => void; onAgain: () => void; onOther: () => void; onDone: () => void }) {
   const session = useActiveSession();
   const place = nextSetOf(session, exercise.id);
   const reps = useMemo(() => timedReps(set.reps, filmed(exercise.id)?.lift ?? 'first'), [set.reps, exercise.id]);
   const notes = useMemo(() => repNotes(reps), [reps]);
+  const { billing, openPro, prefs } = useApp();
+  const liftFirst = (filmed(exercise.id)?.lift ?? 'first') === 'first';
+  const paths = useMemo(() => (billing.isPro && drawsPath(exercise.id) ? repPaths(set.hands, set.reps) : null), [billing.isPro, exercise.id, set.hands, set.reps]);
+  const thing = exercise.id === 'pulldown' || exercise.needs.some((option) => option.includes('barbells')) ? 'bar path' : 'path';
   const longest = Math.max(1, ...reps.map((rep) => rep.total));
   const use = () => {
     if (!place) return;
@@ -252,6 +266,11 @@ function Result({ exercise, set, onCount, onAgain, onOther, onDone }: { exercise
         </Txt>
       </View>
 
+      {paths && <BarPath paths={paths} liftFirst={liftFirst} thing={thing} inches={unitFor(prefs.country) === 'lb'} />}
+      {!billing.isPro && drawsPath(exercise.id) && (
+        <ProOffer icon="chart" title={`See your ${thing}`} body="The line the weight takes on each rep, beside a plumb line, and how far it strays." onPress={() => openPro('barPath')} />
+      )}
+
       {place ? (
         <PrimaryButton label={`Put ${set.count} ${set.count === 1 ? 'rep' : 'reps'} in set ${place.set + 1}`} onPress={use} />
       ) : (
@@ -281,6 +300,7 @@ const styles = themed(() =>
     card: { backgroundColor: color.plate, borderRadius: radius.xl, borderCurve: 'continuous', padding: space[4], ...shadow.plate },
     easy: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
     easyCard: { flexGrow: 1, flexBasis: '30%', alignItems: 'center', gap: space[2], padding: space[3], backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', ...shadow.plate },
+    stage: { height: 300 },
     tips: { gap: space[4] },
     tip: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
     total: { alignItems: 'center', gap: space[2] },

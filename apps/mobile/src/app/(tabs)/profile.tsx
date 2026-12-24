@@ -404,6 +404,8 @@ const TrainingGroup = memo(function TrainingGroup({ meId, isPro }: { meId: strin
   return (
     <Group header="Training">
       <Row icon="chart" tile={TILE.green} title="Progress" subtitle="Your log, records and streak" onPress={() => router.push('/progress')} />
+      <Row icon="target" tile={TILE.red} title="Goals" subtitle="A lift you’re working towards, and how close you are" onPress={() => router.push('/goals')} />
+      <Row icon="compare" tile={TILE.teal} title="Check-up" subtitle={isPro ? 'What’s moving, what isn’t and what to try' : 'What’s moving and what isn’t, with Pro'} onPress={() => router.push('/checkup')} />
       {/* Your workouts as your friends see them, with your last 12 weeks in a chart. */}
       {meId !== null && <Row icon="workout" tile={TILE.indigo} title="Your workouts" subtitle="As friends see them, with your weeks" onPress={() => router.push({ pathname: '/feed', params: { person: meId, name: 'You' } })} />}
       {meId !== null && <Row icon="calendar" tile={TILE.red} title="Calendar" subtitle="Every day you trained" onPress={() => router.push('/calendar')} />}

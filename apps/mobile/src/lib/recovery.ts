@@ -48,6 +48,15 @@ export function recoveryMap(sessions: TrainingSession[], now: Date = new Date())
   }).sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity));
 }
 
+/** "Today", "Yesterday", "6 days ago". */
+const whenOf = (days: number) => (days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`);
+
+/** The muscles you've trained, by the day you last did: the latest first, in the map's own order within a day. */
+export function byDay(map: readonly MuscleRest[]): Array<{ days: number; when: string; band: RestBand; muscles: MuscleRest[] }> {
+  const days = [...new Set(map.flatMap((rest) => (rest.days === null ? [] : [rest.days])))].sort((a, b) => a - b);
+  return days.map((day) => ({ days: day, when: whenOf(day), band: bandFor(day), muscles: map.filter((rest) => rest.days === day) }));
+}
+
 /** "Chest: today", "Calves: 6 days ago", "Forearms: not in your log". */
 export function restLine(rest: MuscleRest): string {
   if (rest.days === null) return `${rest.label}: not in your log`;

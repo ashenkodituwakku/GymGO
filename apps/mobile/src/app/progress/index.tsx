@@ -11,6 +11,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AccountPage } from '@/components/AccountPage';
 import { GLIDE, Pressable } from '@/components/motion';
+import { GoalLine } from '@/components/GoalCard';
 import { Icon } from '@/components/Icon';
 import { useGlassRedraw } from '@/components/Redrawn';
 import { MilestonesCard, MuscleBalanceCard, WeekCard } from '@/components/TrainingInsights';
@@ -20,6 +21,8 @@ import { PrimaryButton, Segmented, Txt, LiveLine } from '@/components/ui';
 import { Group, Row, RowChevron, TILE } from '@/components/ios';
 import { SkylineCard } from '@/components/solid/SkylineCard';
 import { ListSkeleton } from '@/components/Skeleton';
+import { checkup } from '@/lib/checkup';
+import { goalStore } from '@/lib/goalStore';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { matchesWorkout, recordsByWorkout, totalsLine, totalsOf, weekRecap } from '@/lib/insights';
 import { dayKey, monthLabelOf } from '@/lib/calendar';
@@ -153,6 +156,14 @@ export default function ProgressScreen() {
     [log.sessions, days, shownDays, timeline],
   );
   const [open, setOpen] = useState<string | null>(null);
+  const goals = goalStore.use();
+  // How the lifts are going, in a line, for the way in to the check-up.
+  const checkupLine = useMemo(() => {
+    const trends = checkup(log.sessions, { unit })?.trends;
+    if (!trends?.length) return null;
+    const up = trends.filter((lift) => lift.way === 'up').length;
+    return `${up} of ${trends.length} lifts going up over the last 4 weeks`;
+  }, [log.sessions, unit]);
 
   const start = active ? (
     <PrimaryButton label="Back to your workout" icon="play" onPress={() => router.push('/train')} />
@@ -238,28 +249,19 @@ export default function ProgressScreen() {
       )}
 
       {known && (
-        <>
-          <Txt variant="section" color={color.labelSecondary} accessibilityRole="header" level={2} style={styles.section}>
-            Your body
-          </Txt>
-          <BodyWeightCard unit={unit} />
-          <Pressable
-            onPress={() => router.push('/measurements')}
-            accessibilityRole="link"
-            accessibilityLabel="Body measurements, stored on this device only"
-            style={({ pressed }) => [styles.photosRow, pressed && { opacity: 0.8 }]}
-          >
-            <Icon name="body" size={18} color={color.brand} />
-            <View style={styles.photosText}>
-              <Txt variant="headline">Body measurements</Txt>
-              <Txt variant="footnote" color={color.labelSecondary}>
-                Waist, chest, arms and more, on this device only
-              </Txt>
-            </View>
-            <Icon name="chevron" size={13} color={color.labelTertiary} />
-          </Pressable>
-        </>
+        <View style={styles.part}>
+          <Group header="Goals and check-up">
+            {goals.slice(0, 3).map((goal) => (
+              <GoalLine key={goal.id} goal={goal} sessions={log.sessions} unit={unit} first onPress={() => router.push('/goals')} />
+            ))}
+            {goals.length === 0 && <Row icon="target" tile={TILE.red} title="Set a goal" subtitle="Pick a lift and see how close you are" onPress={() => router.push('/goals')} />}
+            {goals.length > 3 && <Row icon="target" tile={TILE.red} title="All your goals" value={String(goals.length)} onPress={() => router.push('/goals')} />}
+            {log.sessions.length > 0 && <Row icon="compare" tile={TILE.teal} title="Check-up" subtitle={checkupLine ?? 'What’s moving and what isn’t, once you’ve logged a few weeks'} onPress={() => router.push('/checkup')} />}
+          </Group>
+        </View>
       )}
+
+      {known && <BodyWeightCard unit={unit} />}
 
       {known && log.sessions.length > 0 && (
         <Animated.View>
@@ -273,57 +275,15 @@ export default function ProgressScreen() {
         </Animated.View>
       )}
 
-      {log.sessions.length > 0 && (
-        <Pressable
-          onPress={() => router.push('/calendar')}
-          accessibilityRole="link"
-          accessibilityLabel="Calendar, every day you trained"
-          style={({ pressed }) => [styles.photosRow, pressed && { opacity: 0.8 }]}
-        >
-          <Icon name="calendar" size={18} color={color.brand} />
-          <View style={styles.photosText}>
-            <Txt variant="headline">Calendar</Txt>
-            <Txt variant="footnote" color={color.labelSecondary}>
-              Every day you trained, month by month
-            </Txt>
-          </View>
-          <Icon name="chevron" size={13} color={color.labelTertiary} />
-        </Pressable>
-      )}
-
-      {log.sessions.length > 0 && (
-        <Pressable
-          onPress={() => router.push('/month')}
-          accessibilityRole="link"
-          accessibilityLabel="Monthly report, compared with the month before"
-          style={({ pressed }) => [styles.photosRow, pressed && { opacity: 0.8 }]}
-        >
-          <Icon name="calendar" size={18} color={color.brand} />
-          <View style={styles.photosText}>
-            <Txt variant="headline">Monthly report</Txt>
-            <Txt variant="footnote" color={color.labelSecondary}>
-              Compare each month with the one before
-            </Txt>
-          </View>
-          <Icon name="chevron" size={13} color={color.labelTertiary} />
-        </Pressable>
-      )}
-
-      <Pressable
-        onPress={() => router.push('/photos')}
-        accessibilityRole="link"
-        accessibilityLabel="Progress photos, kept on this device only"
-        style={({ pressed }) => [styles.photosRow, pressed && { opacity: 0.8 }]}
-      >
-        <Icon name="photo" size={18} color={color.brand} />
-        <View style={styles.photosText}>
-          <Txt variant="headline">Progress photos</Txt>
-          <Txt variant="footnote" color={color.labelSecondary}>
-            Stored on this device only
-          </Txt>
-        </View>
-        <Icon name="chevron" size={13} color={color.labelTertiary} />
-      </Pressable>
+      {/* The other ways to look at it, as one list: they were five cards of the same shape, one after another. */}
+      <View style={styles.part}>
+        <Group header="More ways to look">
+          {log.sessions.length > 0 && <Row icon="calendar" tile={TILE.red} title="Calendar" subtitle="Every day you trained, month by month" onPress={() => router.push('/calendar')} />}
+          {log.sessions.length > 0 && <Row icon="chart" tile={TILE.blue} title="Monthly report" subtitle="Each month beside the one before" onPress={() => router.push('/month')} />}
+          <Row icon="body" tile={TILE.teal} title="Body measurements" subtitle="Waist, chest, arms and more, on this device only" onPress={() => router.push('/measurements')} />
+          <Row icon="photo" tile={TILE.pink} title="Progress photos" subtitle="Kept on this device only" onPress={() => router.push('/photos')} />
+        </Group>
+      </View>
 
       {/* Your main lifts at a glance, each with a small line of it (Pro, as the exercise charts are). */}
       {billing.isPro && records.length > 0 && (
@@ -721,8 +681,6 @@ function SessionRow({
 }
 
 const styles = themed(() => StyleSheet.create({
-  photosRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
-  photosText: { flex: 1, minWidth: 0, gap: 2 },
   page: { flex: 1, backgroundColor: color.groupedBackground },
   content: { padding: space[4], gap: space[3], paddingBottom: space[8], width: '100%', maxWidth: 640, alignSelf: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[6], backgroundColor: color.groupedBackground },
@@ -735,6 +693,8 @@ const styles = themed(() => StyleSheet.create({
   freeze: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.brandWash, boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
   problem: { gap: space[2] },
   section: { marginTop: space[3], marginLeft: space[4] },
+  // A list with its own heading, as far from what's above as the other headings are.
+  part: { marginTop: space[3] },
   days: { gap: space[4] },
   day: { gap: space[2] },
   dayLabel: { marginLeft: space[4] },

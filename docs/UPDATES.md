@@ -9,6 +9,24 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 373 · Goals, a check-up and your bar path
+
+*24 Dec 2026 · `HASH`*
+
+Three new things built on the workouts you log, and a tidier Progress page.
+
+1. **Goals.** Pick a lift and a target, and see what's left and how far you've come since you set it. It's on Profile, Progress and each exercise's page, and a workout that reaches one says so. Free has one goal at a time.
+   - **Pro:** up to 20 goals, about when you'd get there at your own pace on a small chart, and the sets that mean you're ready.
+   - It gives no date when there's too little to go on, or you've left the lift for three weeks.
+2. **Check-up.** Your last 4 weeks against the 4 before. Free shows how many lifts are going up, steady or down, and one finding.
+   - **Pro:** everything it found, such as a lift that's levelled off or a muscle that dropped out, with the numbers, something to try and a way there.
+3. **Bar path (Pro).** Count my reps draws the line the weight takes, live and then rep by rep, on 16 lifts. In a browser with a camera, as counting is.
+4. **Progress is tidier.** Four separate cards are now one list, and the recovery map lists muscles by the day you trained them: four lines where there were eight.
+5. **Count my reps is quicker.** The 3D athlete kept moving behind the camera. Resting it doubled how many pictures a second the counter saw on the test computer.
+
+- Checked: setting, reaching and removing a goal; Free and Pro; pounds and kilos; light and dark, on narrow and usual phone widths; accessibility; the iPhone and Android versions of the new pages; the app's, server's and shared tests. Bar path was measured against 3D movements whose size is known: heights were mostly within a quarter, so it says distances to the nearest 5 cm. Bar speed wasn't steady enough to trust, so it isn't shown.
+- Not checked: a real person lifting in front of a camera, or a real phone.
+
 ## Update 372 · gymgo.site needs an account
 
 *24 Dec 2026 · `940ec9f`*

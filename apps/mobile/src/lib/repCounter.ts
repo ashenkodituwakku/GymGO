@@ -78,7 +78,7 @@ interface Place {
 const PER_METRE = 200;
 
 /** Pixels (or whatever `x` and `y` are in) to a metre, from how big the body is in the picture and in the model's metres. */
-function scaleOf(body: Body): number {
+export function scaleOf(body: Body): number {
   let [px, m] = [0, 0];
   const n = body.length;
   const mean = [0, 0, 0, 0];

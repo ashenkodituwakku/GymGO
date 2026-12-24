@@ -11,6 +11,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '@/components/motion';
 import { ExerciseTile } from '@/components/ExerciseGlyph';
+import { GoalLine } from '@/components/GoalCard';
 import { Icon } from '@/components/Icon';
 import { AskGymPal } from '@/components/AskGymPal';
 import { ExerciseNote } from '@/components/ExerciseNote';
@@ -61,6 +62,8 @@ import { COUNTS_REPS } from '@/components/RepCamera';
 import { filmed } from '@/lib/filmable';
 import { ScreenOptions } from '@/components/ScreenOptions';
 import { formatDate } from '@/lib/dates';
+import { canHaveGoal } from '@/lib/goals';
+import { goalStore } from '@/lib/goalStore';
 import { CHART_RANGES, defaultRange, inRange, rangesFor, type ChartRange } from '@/lib/chartRange';
 import { mainExercises, togglePin } from '@/lib/mainExercises';
 
@@ -135,6 +138,7 @@ export default function ExerciseProgressScreen() {
               ? 'bestReps'
               : 'e1rm';
   const [noting, setNoting] = useState(false);
+  const goals = goalStore.use().filter((goal) => goal.exerciseId === exerciseId);
   const series = useMemo(() => exerciseSeries(log.sessions, exerciseId, metric, chartPer), [log.sessions, exerciseId, metric, chartPer]);
   // How far back it looks: the last 3 months, the last year or all time, once there's more than 3 months to show.
   const [range, setRange] = useState<ChartRange | null>(null);
@@ -272,6 +276,33 @@ export default function ExerciseProgressScreen() {
             }}
           />
         </>
+      )}
+
+      {/* What you're working towards with it (app/goals.tsx). */}
+      {token && canHaveGoal(exerciseId) && !exercise?.own?.archived && (
+        <View style={styles.group}>
+          {goals.map((goal, index) => (
+            <GoalLine key={goal.id} goal={goal} sessions={log.sessions} unit={unit} first={index === 0} named={false} onPress={() => router.push('/goals')} />
+          ))}
+          {goals.length === 0 && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/goals', params: { exercise: exerciseId } })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: color.fill }]}
+            >
+              <Icon name="target" size={20} color={color.brand} />
+              <View style={styles.flex}>
+                <Txt variant="body" style={face('medium')}>
+                  Set a goal
+                </Txt>
+                <Txt variant="footnote" color={color.labelSecondary}>
+                  Pick a number and see how close you are
+                </Txt>
+              </View>
+              <Icon name="chevron" size={13} color={color.labelTertiary} />
+            </Pressable>
+          )}
+        </View>
       )}
 
       {/* Your note on it, pinned in every workout with it too; kept on this device. */}

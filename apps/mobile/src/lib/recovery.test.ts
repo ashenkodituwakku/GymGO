@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandFor, recoveryMap, restLine } from './recovery';
+import { bandFor, byDay, recoveryMap, restLine } from './recovery';
 import type { TrainingSession } from './training';
 
 const session = (finishedAt: string, ...exerciseIds: string[]): TrainingSession => ({
@@ -40,5 +40,15 @@ describe('recovery map', () => {
   it('skips an exercise logged with no sets', () => {
     const empty: TrainingSession = { ...session(new Date(2026, 10, 10).toISOString()), exercises: [{ exerciseId: 'back-squat', sets: [] }] };
     expect(recoveryMap([empty], now).find((rest) => rest.muscle === 'quadriceps')!.band).toBe('never');
+  });
+
+  it('puts muscles last trained on the same day together, the latest first', () => {
+    const rest = (muscle: string, days: number | null) => ({ muscle, label: muscle, side: 'front', days, band: bandFor(days) }) as never;
+    const days = byDay([rest('chest', 2), rest('calves', 0), rest('deltoids', 2), rest('forearm', null), rest('abs', 1)]);
+    expect(days.map((day) => [day.when, day.muscles.map((item) => item.muscle)])).toEqual([
+      ['Today', ['calves']],
+      ['Yesterday', ['abs']],
+      ['2 days ago', ['chest', 'deltoids']],
+    ]);
   });
 });

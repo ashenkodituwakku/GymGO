@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { mix } from '@/lib/looks';
-import { BANDS, recoveryMap, restLine, type RestBand } from '@/lib/recovery';
+import { BANDS, byDay, recoveryMap, restLine, type RestBand } from '@/lib/recovery';
 import { haptic } from '@/lib/haptics';
 import { color, currentTheme, face, radius, shadow, space, themed } from '@/lib/theme';
 import type { TrainingSession } from '@/lib/training';
@@ -128,14 +128,26 @@ export function RecoveryMap({ sessions, maxWidth }: { sessions: TrainingSession[
         ))}
       </View>
       <View style={styles.list}>
-        {map
-          .filter((rest) => rest.days !== null)
-          .map((rest) => (
-            <Pressable key={rest.muscle} onPress={() => setPicked(rest.muscle === picked ? null : rest.muscle)} accessibilityRole="button" accessibilityLabel={restLine(rest)} style={[styles.chip, rest.muscle === picked && styles.chipOn]}>
-              <View style={[styles.dot, { backgroundColor: heatShade(rest.band) }]} />
-              <Txt variant="footnote">{restLine(rest)}</Txt>
-            </Pressable>
-          ))}
+        {/* A line a day, with its muscles: one chip each saying the same day over made a column of eight. */}
+        {byDay(map).map((day) => (
+          <View key={day.days} style={styles.day}>
+            <View style={styles.when}>
+              <View style={[styles.dot, { backgroundColor: heatShade(day.band) }]} />
+              <Txt variant="footnote" color={color.labelSecondary}>
+                {day.when}
+              </Txt>
+            </View>
+            <View style={styles.chips}>
+              {day.muscles.map((rest) => (
+                <Pressable key={rest.muscle} onPress={() => setPicked(rest.muscle === picked ? null : rest.muscle)} accessibilityRole="button" accessibilityLabel={restLine(rest)} style={[styles.chip, rest.muscle === picked && styles.chipOn]}>
+                  <Txt variant="footnote" style={face('medium')}>
+                    {rest.label}
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
       </View>
       <Txt variant="caption" color={color.labelSecondary}>
         Based on the main muscles each exercise works. It shows what you’ve trained. Only you can tell whether a muscle has recovered.
@@ -156,8 +168,11 @@ const styles = themed(() =>
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3], justifyContent: 'center' },
     key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     swatch: { width: 14, height: 14, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: color.separator },
-    list: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.fill },
+    list: { gap: space[3] },
+    day: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+    when: { width: 104, minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    chips: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    chip: { paddingHorizontal: space[3], paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.fill },
     chipOn: { backgroundColor: color.brandTint },
     dot: { width: 10, height: 10, borderRadius: 5 },
   }),

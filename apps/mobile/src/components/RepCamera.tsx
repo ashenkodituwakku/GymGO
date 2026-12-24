@@ -4,13 +4,16 @@
  * screens that offer it.
  */
 
+import type { HandFrame } from '@/lib/barPath';
 import type { Rep } from '@/lib/repCounter';
 
 export interface RepCameraProps {
   exerciseId: string;
   name: string;
-  /** The reps it saw, in order: none if you stopped before the first. */
-  onDone: (reps: Rep[]) => void;
+  /** Draw the line the weight takes as you go (Pro, on a lift that has one: lib/barPath.ts). */
+  trail?: boolean;
+  /** The reps it saw, in order: none if you stopped before the first. And where your hands were in each picture, on a lift they carry the weight of. */
+  onDone: (reps: Rep[], hands: HandFrame[]) => void;
   onClose: () => void;
 }
 

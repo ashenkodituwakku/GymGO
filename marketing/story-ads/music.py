@@ -732,6 +732,27 @@ def liftding():
     return reverb(out, mix=0.3)
 
 
+def flat(seconds=44.0, bpm=116):
+    """The flat reels' bed: a light, even groove that stays under a voice."""
+    beat = 60 / bpm
+    bars = int(seconds / (4 * beat)) + 1
+    track = np.zeros(int((bars * 4 * beat + 2) * SR), dtype=np.float32)
+    chords = [(60, 64, 67, 71), (57, 60, 64, 67), (53, 57, 60, 64), (55, 59, 62, 65)]
+    for bar in range(bars):
+        chord = chords[bar % 4]
+        for b in range(4):
+            at = (bar * 4 + b) * beat
+            place(track, kick(0.6), at)
+            place(track, shaker() * 0.5, at + beat / 2)
+            if b % 2:
+                place(track, snap() * 0.5, at)
+        place(track, bass_note(chord[0] - 24, beat * 1.4) * 0.6, bar * 4 * beat)
+        place(track, bass_note(chord[0] - 24, beat * 0.8) * 0.5, (bar * 4 + 2.5) * beat)
+        for k, step in enumerate((0.5, 1.5, 2.25, 3.5)):
+            place(track, marimba(chord[k] + 12) * 0.35, (bar * 4 + step) * beat)
+    return fade_out(track[: int(seconds * SR)], 1.0)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     write("story.wav", story())
@@ -743,6 +764,7 @@ if __name__ == "__main__":
     write("holiday.wav", holiday())
     write("muzak.wav", muzak())
     write("spooky.wav", spooky())
+    write("flat.wav", flat())
     for name, make in (
         ("whoosh", whoosh),
         ("pop", pop),

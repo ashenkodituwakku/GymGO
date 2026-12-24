@@ -246,3 +246,7 @@ The two later skits (`ChestDayLive`, `HotelGym`) add:
 
 The stadium, crowd, hotel, crab and seagull are built in code like the rest;
 the music and effects for them are made by `music.py` too.
+
+The flat explainer reels (`NewGym`, `LastTime`, `Collect`) use Kokoro-82M
+voices (Apache License 2.0; `af_heart`, `am_puck`, `bm_george`) and Inter.
+Their drawings, mascot and music bed are made for them in code.

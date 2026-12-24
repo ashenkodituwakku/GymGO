@@ -1,0 +1,97 @@
+{
+  "id": "LastTime",
+  "about": "Flat explainer: you cannot remember last week; build, log, beat. Scenes in src/flat/LastTime.tsx.",
+  "cast": {
+    "nar": {
+      "voice": "am_puck",
+      "speed": 1.12,
+      "about": "Kokoro: American, lively."
+    }
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Your program isn't the problem. Your memory is."
+        }
+      ]
+    },
+    {
+      "id": "pain",
+      "hold": 0.25,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "You're at the bench going, was it sixty? Sixty five? Did I even do bench?"
+        }
+      ]
+    },
+    {
+      "id": "three",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Three steps, and you never guess again."
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Step one: build. Tap the muscles, and your workout's made.",
+          "say": "Step one. Build. Tap the muscles, and your workout's made."
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Step two: log. Tick a set, and the rest timer starts itself.",
+          "say": "Step two. Log. Tick a set, and the rest timer starts itself."
+        }
+      ]
+    },
+    {
+      "id": "beat",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Step three: beat it. It shows what you lifted last time. Go heavier, and the set goes gold!",
+          "say": "Step three. Beat it. It shows what you lifted last time. Go heavier, and the set goes gold!"
+        }
+      ]
+    },
+    {
+      "id": "payoff",
+      "hold": 0.25,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Stop guessing. Start adding."
+        }
+      ]
+    },
+    {
+      "id": "cta",
+      "hold": 1.6,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Comment GYM, and I'll send you the link!",
+          "say": "Comment gym, and I'll send you the link!"
+        }
+      ]
+    }
+  ]
+}

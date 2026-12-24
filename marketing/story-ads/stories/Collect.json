@@ -1,0 +1,95 @@
+{
+  "id": "Collect",
+  "about": "Flat explainer: gym visits as collectible cards; check in, get a card, roll again. Scenes in src/flat/Collect.tsx.",
+  "cast": {
+    "nar": {
+      "voice": "bm_george",
+      "speed": 1.12,
+      "about": "Kokoro: British."
+    }
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "You collect coffee stamps. You collect flight points. Your gym visits? Nothing!"
+        }
+      ]
+    },
+    {
+      "id": "pain",
+      "hold": 0.25,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Same door, same rack, and nothing to show for showing up."
+        }
+      ]
+    },
+    {
+      "id": "three",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Let's fix that in three steps."
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "One: tap I'm here. GymGO checks you're really there.",
+          "say": "One: tap I'm here. Gym Go checks you're really there."
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Two: get your card. Every new gym is a new one!"
+        }
+      ]
+    },
+    {
+      "id": "roll",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Three: come back. Each day you check in, it rolls again, and your card keeps the best one."
+        }
+      ]
+    },
+    {
+      "id": "payoff",
+      "hold": 0.25,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "It's pure luck, not a rating. But a gold foil on leg day? Lovely."
+        }
+      ]
+    },
+    {
+      "id": "cta",
+      "hold": 1.6,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Comment GYM, and I'll send you the link!",
+          "say": "Comment gym, and I'll send you the link!"
+        }
+      ]
+    }
+  ]
+}

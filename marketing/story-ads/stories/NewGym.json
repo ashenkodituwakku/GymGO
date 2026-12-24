@@ -1,0 +1,95 @@
+{
+  "id": "NewGym",
+  "about": "Flat explainer: training somewhere new, three steps (find, price, ask). Scenes in src/flat/NewGym.tsx.",
+  "cast": {
+    "nar": {
+      "voice": "af_heart",
+      "speed": 1.14,
+      "about": "Kokoro: American, warm and quick."
+    }
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Everyone's arguing about workout splits. Nobody's asking where you'll actually train."
+        }
+      ]
+    },
+    {
+      "id": "pain",
+      "hold": 0.25,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Somewhere new? You don't know which gym will let you in, or what it'll cost."
+        }
+      ]
+    },
+    {
+      "id": "three",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "GymGO sorts it in three steps.",
+          "say": "Gym Go, sorts it in three steps."
+        }
+      ]
+    },
+    {
+      "id": "find",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "One: find. Gyms near you, on a map."
+        }
+      ]
+    },
+    {
+      "id": "price",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Two: price. What a visit costs, when it's known, and where that number came from."
+        }
+      ]
+    },
+    {
+      "id": "ask",
+      "hold": 0.15,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Three: ask. The exact questions, before you walk in."
+        }
+      ]
+    },
+    {
+      "id": "payoff",
+      "hold": 0.25,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "So you turn up knowing, not guessing."
+        }
+      ]
+    },
+    {
+      "id": "cta",
+      "hold": 1.6,
+      "lines": [
+        {
+          "who": "nar",
+          "text": "Comment GYM, and I'll send you the link!",
+          "say": "Comment gym, and I'll send you the link!"
+        }
+      ]
+    }
+  ]
+}

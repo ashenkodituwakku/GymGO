@@ -16,6 +16,31 @@ pyro, confetti and whip pans.
 | `ChestDayLive` | "When chest day gets LIVE commentary 🎙️" | One man's bench press called like a cup final: an Australian play-by-play man, a British analyst who's seen it all, a walkout through pyro, a stadium that goes wild, then a video referee (French) who rules the rep "trampoline, no rep". The stats team wrote last week's numbers on a napkin. "60 ??" "65 ???" "BIG PLATE." | Phone out: "Last time 60 kg × 8", so it's 62.5 today, and the set turns gold. Score 1–0, the share card goes to the group chat ("His mum has replied: who is this?"). Then the pitchside reporter: "And legs?" He runs. "Leg day: postponed. Again." | 82 s |
 | `HotelGym` | "When the hotel says 'state-of-the-art gym'" | The brochure: gold dumbbells, a sunset. The concierge (French): "Floor minus seven. Bring a torch." The hotel has three floors. Down there: one pink dumbbell and Gary, a skeleton who's been waiting for it since 2009. So: bench press on a sun lounger with a pool noodle ("Madam. That is a sun lounger."), side steps with an Australian crab who's a personal trainer, and a seagull that steals her protein bar. | Real gyms right near the hotel on the map, what a visit should cost and what to ask before walking in, check in, and every new gym is a card in the collection. Gary: "Finally. A real gym!" The crab: "LEG DAY, BABY!" | 61 s |
 
+## Flat explainer reels
+
+Three short reels (28 to 35 s) in a different style: flat drawings on graph
+paper, one idea per shot, shots that push into each other with no hard cuts,
+words that build up at the top as they're said, a numbered three-step middle,
+and a mascot (Kip, a kettlebell, drawn for these) that hops from scene to
+scene. They end on "Comment GYM and I'll send you the link", so reply to
+those comments with app.gymgo.site.
+
+| Reel | Hook | Three steps |
+|---|---|---|
+| `NewGym` | "Everyone's arguing about workout splits" | Find, price, ask |
+| `LastTime` | "Your program isn't the problem. Your memory is." | Build, log, beat |
+| `Collect` | "You collect coffee stamps… your gym visits? Nothing!" | Check in, get a card, roll |
+
+The code is in `src/flat/`, the scripts in `stories/`. Voices are Kokoro, so
+there's no licence limit on using them in ads. A free account only shows the
+gyms in your own country, so `NewGym` doesn't promise gyms abroad.
+
+```bash
+python3 voice.py NewGym LastTime Collect --models <Kokoro folder>
+python3 music.py
+node render.mjs NewGym LastTime Collect
+```
+
 ## What's made up, and what isn't
 
 - **The stories are fiction**, played for laughs, and look like it: blocky

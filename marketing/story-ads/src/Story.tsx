@@ -102,7 +102,7 @@ export type StoryProps = {
 
 const audio = (name: string) => staticFile(`audio/${name}`);
 
-function context(timeline: Timeline, shotIndex: number, frame: number, fps: number): Ctx {
+export function context(timeline: Timeline, shotIndex: number, frame: number, fps: number): Ctx {
   const shot = timeline.shots[shotIndex]!;
   const lines = timeline.lines
     .filter((line) => line.shot === shot.id)

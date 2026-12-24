@@ -2792,7 +2792,7 @@ from the app:
   show the full app. More cities: `packages/world-data` (see its README).
 - **No account needed.** `netlify.toml` sets `EXPO_PUBLIC_ACCOUNT=optional`,
   so the website can be used as a guest; signing in is only for what the
-  server keeps. The app, and GymGO on your computer, still need an account
+  server keeps. gymgo.site (on GitHub Pages), the app, and GymGO on your computer need an account
   (`apps/mobile/src/lib/accountRule.ts`). Delete that line to lock the
   website too.
 - **No server yet.** Without one the website works on its own: the gyms
@@ -2857,8 +2857,9 @@ whether it's on (`GET /api/health`, started in the page itself so the
 answer is ready by the time the app has downloaded; up to 3 seconds):
 
 - **It answers:** the full GymGO, talking to that server: accounts,
-  reviews, members' photos, Pro, GymPal. An account is optional, as on
-  Netlify: anyone can look around, and sign in for what the server keeps.
+  reviews, members' photos, Pro, GymPal. It needs an account, as the app
+  does: every page asks you to sign in first and then takes you where you
+  were going. The legal pages and Report a problem stay open.
 - **It doesn't** (off, asleep, or no answer in time): the limited version,
   with the gyms built in and its banner, asking the server nothing more. A
   sign-in made in the full version is kept, untouched, for when it's back.

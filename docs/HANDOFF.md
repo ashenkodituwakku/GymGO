@@ -118,6 +118,9 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **gymgo.site needs an account** (24 Dec, Update 372). pages-build.sh sets
+  `EXPO_PUBLIC_ACCOUNT=required`; the limited version (server off) stays open
+  whatever the setting (lib/accountRule.ts).
 - **gymgo.site is let in by default** (24 Dec, Update 371). app.gymgo.site is
   the owner's Oracle server running `deploy/` (Docker and Caddy), not their
   PC: it updates with `bash update.sh` in `deploy`, not `gymgo -Update`.

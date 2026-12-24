@@ -9,6 +9,19 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 372 · gymgo.site needs an account
+
+*24 Dec 2026 · `HASH`*
+
+Anyone opening gymgo.site now signs in or makes a free account before using it, as in the app.
+
+1. **Every page asks first**, then takes you where you were going, so a gym link a friend sent still opens that gym.
+2. **Still open without one:** the Terms, the Privacy Policy and Report a problem.
+3. **While the server is off** nobody could sign in, so gymgo.site stays the open, limited version until it's back.
+
+- Checked, with the site built as gymgo.site is: seven pages and a shared gym link as a stranger, making an account from that link, already signed in, and with the server off; the app's tests, typecheck and lint.
+- Not checked: signing in with Google on gymgo.site.
+
 ## Update 371 · gymgo.site becomes the full GymGO
 
 *24 Dec 2026 · `49b0745`*

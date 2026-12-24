@@ -4,8 +4,9 @@
 # page opens it asks its GymGO server (GymGO online from the owner's
 # computer, scripts/online.mjs) whether it's on: the full GymGO if it
 # answers, the limited version if not, with the gyms built into the app
-# (apps/mobile/src/lib/website.ts, limited.ts). Accounts are optional, as on
-# Netlify: anyone can look around, and sign in for what the server keeps.
+# (apps/mobile/src/lib/website.ts, limited.ts). The full GymGO needs an
+# account, as the app does; the limited version has none to sign in to, so
+# it's open to anyone (apps/mobile/src/lib/accountRule.ts).
 # Run after pnpm install.
 #
 #   BASE_PATH   where Pages serves the site: "/GymGO" on
@@ -41,7 +42,7 @@ cd "$(dirname "$0")/../apps/mobile"
 rm -rf dist
 # --clear: a build writes these settings into each file, and the bundler's cache doesn't notice when
 # only a setting changes, so a file left as it was could keep another build's (online.mjs's, say).
-GYMGO_BASE_URL="$BASE" EXPO_PUBLIC_API_URL="$SERVER" EXPO_PUBLIC_LIMITED="$LIMIT" EXPO_PUBLIC_ACCOUNT=optional \
+GYMGO_BASE_URL="$BASE" EXPO_PUBLIC_API_URL="$SERVER" EXPO_PUBLIC_LIMITED="$LIMIT" EXPO_PUBLIC_ACCOUNT=required \
   npx expo export --platform web --output-dir dist --clear
 
 bash ../../scripts/web-assets.sh dist

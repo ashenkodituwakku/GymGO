@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 373 · Goals, a check-up and your bar path
 
-*24 Dec 2026 · `HASH`*
+*24 Dec 2026 · `9decfe8`*
 
 Three new things built on the workouts you log, and a tidier Progress page.
 

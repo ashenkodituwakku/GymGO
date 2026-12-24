@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 374 · Focus mode, a guided warm-up, and how you compare as you train
 
-*24 Dec 2026 · `HASH`*
+*24 Dec 2026 · `0761b37`*
 
 1. **Focus mode.** Tap **Focus** at the top of a workout to do it one set at a time, full screen: the 3D athlete doing the move, the weight and reps big enough to press with tired hands, and one Done button. The rest is a clock you can read from the rack, with what's next under it.
    - Holds get a stopwatch, arrows go to another exercise, and the last set can be undone.

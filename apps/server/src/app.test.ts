@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MELBOURNE_GYMS } from '@gymgo/melbourne-data';
 import { DEMO_GYMS } from '@gymgo/demo-data';
-import { createApp, isAllowedOrigin, isPublicRoute } from './app';
+import { createApp, isAllowedOrigin, isPublicRoute, originsFor } from './app';
 import { TooYoungError, checkAge, hashPassword, verifyPassword } from './auth';
 import { openDb, seedGyms, type Db } from './db';
 
@@ -345,6 +345,13 @@ describe('reviews and moderation', () => {
 });
 
 describe('browser access', () => {
+  it('lets gymgo.site use the server at a gymgo.site address, and no other server', () => {
+    expect(originsFor('https://app.gymgo.site')).toEqual(['https://app.gymgo.site', 'https://gymgo.site', 'https://www.gymgo.site']);
+    expect(originsFor('https://app.gymgo.site', ['https://gymgo.site', 'https://other.example'])).toEqual(['https://gymgo.site', 'https://other.example', 'https://app.gymgo.site', 'https://www.gymgo.site']);
+    for (const other of ['https://gym.example.com', 'https://notgymgo.site', 'https://gymgo.site.example.com', 'http://app.gymgo.site']) expect(originsFor(other), other).toEqual([other]);
+    expect(originsFor(null, ['https://a.example'])).toEqual(['https://a.example']);
+  });
+
   it('allows the app from localhost and the home network, and nowhere else', async () => {
     expect(isAllowedOrigin('http://localhost:8081')).toBe(true);
     expect(isAllowedOrigin('http://192.168.1.20:8081')).toBe(true);

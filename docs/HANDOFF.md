@@ -118,6 +118,11 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **gymgo.site is let in by default** (24 Dec, Update 371). app.gymgo.site is
+  the owner's Oracle server running `deploy/` (Docker and Caddy), not their
+  PC: it updates with `bash update.sh` in `deploy`, not `gymgo -Update`.
+  `originsFor` in app.ts allows gymgo.site when `GYMGO_PUBLIC_URL` is a
+  gymgo.site address.
 - **Bug hunt** (24 Dec, Update 370). Expo's GL isn't quite a browser's:
   lib/solid/phoneGl.ts has the differences (a null place is place 0 there).
   GLBox calls `onMade` again when Android gives the view a new surface, so a

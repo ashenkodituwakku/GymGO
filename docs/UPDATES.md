@@ -9,6 +9,20 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 371 · gymgo.site becomes the full GymGO
+
+*24 Dec 2026 · `HASH`*
+
+gymgo.site is built to turn into the full version whenever app.gymgo.site answers it. The hosted server only answered its own address, so gymgo.site always stayed the limited version.
+
+1. **The server now lets gymgo.site in by itself**, with no setting to add. It starts once the server is updated.
+2. **Only at a gymgo.site address.** Someone else running GymGO on their own domain doesn't get this.
+
+If the server goes off, gymgo.site goes back to the limited version, as before.
+
+- Checked: the live gymgo.site opened against a copy of the server with this change showed the full version, its sign-in page, and reached the server; other websites are still refused; the server's tests and typecheck.
+- Not checked: the real server, which needs updating first. Google sign-in from gymgo.site.
+
 ## Update 370 · A bug hunt, on the web and the phone app
 
 *24 Dec 2026 · `f1fbc6f`*

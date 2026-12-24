@@ -389,6 +389,21 @@ class HttpError extends Error {
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+/** GymGO's website, which is the full GymGO while the server at app.gymgo.site answers it (apps/mobile/src/lib/website.ts). */
+const WEBSITE = ['https://gymgo.site', 'https://www.gymgo.site'];
+
+/**
+ * The web addresses allowed to call this server besides your own computer's:
+ * any you've named (GYMGO_ALLOWED_ORIGINS), its own, and gymgo.site when it
+ * lives at a gymgo.site address. Someone else's GymGO doesn't trust gymgo.site.
+ */
+export function originsFor(publicUrl: string | null, named: string[] = []): string[] {
+  if (!publicUrl) return [...named];
+  const own = new URL(publicUrl);
+  const website = own.protocol === 'https:' && (own.hostname === 'gymgo.site' || own.hostname.endsWith('.gymgo.site')) ? WEBSITE : [];
+  return [...new Set([...named, own.origin, ...website])];
+}
+
 /**
  * Browsers may call the API from localhost or from this machine's address on
  * the home network, which is where the app is served during development.

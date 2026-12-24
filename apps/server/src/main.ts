@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { DEFAULT_DAILY_LIMIT } from './appleMaps';
 import { networkInterfaces } from 'node:os';
-import { createApp } from './app';
+import { createApp, originsFor } from './app';
 import { createStripe } from './billing';
 import { createPayPal } from './paypal';
 import {
@@ -84,8 +84,8 @@ const server = createServer(
   createApp({
     db,
     attribution: ATTRIBUTION,
-    // The hosted web app, at the server's own address, may call it and be returned to from Stripe.
-    allowedOrigins: [...ALLOWED_ORIGINS, ...(PUBLIC_URL ? [new URL(PUBLIC_URL).origin] : [])],
+    // The hosted web app, at the server's own address, and gymgo.site may call it and be returned to from Stripe.
+    allowedOrigins: originsFor(PUBLIC_URL, ALLOWED_ORIGINS),
     photoDir: PHOTO_DIR,
     googleKey: GOOGLE_PLACES_API_KEY,
     billing: {

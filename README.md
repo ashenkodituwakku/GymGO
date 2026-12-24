@@ -2868,14 +2868,17 @@ answer is ready by the time the app has downloaded; up to 3 seconds):
   other version (**Switch** opens the page again); it never swaps by
   itself, in case you're in the middle of something.
 
-The server is your PC with GymGO online at **https://app.gymgo.site** (see
-"GymGO online from your PC"; `scripts/online.mjs` lets gymgo.site talk to
-it). Until that address exists, every visit gets the limited version, as
+The server is whatever answers at **https://app.gymgo.site**: a hosted one
+("Put GymGO online") or your PC ("GymGO online from your PC"). A server
+whose `GYMGO_PUBLIC_URL` is a gymgo.site address lets gymgo.site talk to it
+by itself (`originsFor` in apps/server/src/app.ts); any other website has to
+be named in `GYMGO_ALLOWED_ORIGINS`. Until that address exists, every visit gets the limited version, as
 before. For a different address, set the repository variable
 `GYMGO_SERVER_URL` (Settings → Secrets and variables → Actions →
 Variables) and push again, or set it to `none` for the limited version only.
-gymgo.site is built from the latest push and your PC runs what `-Update`
-last fetched, so keep them in step: start it with `-Update -Online`.
+gymgo.site is built from the latest push and the server runs what it last
+fetched, so keep them in step: `bash update.sh` in `deploy` on a hosted
+server (or `bash autoupdate.sh --install` once), `-Update -Online` on a PC.
 
 To put it on **gymgo.site** instead: in Settings → Pages set the custom
 domain to `gymgo.site`, and at the domain's registrar point it at GitHub

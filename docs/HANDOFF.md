@@ -118,6 +118,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Focus mode, a guided warm-up, Against last time** (24 Dec, Update 374).
+  app/focus.tsx works on the same active session as app/train.tsx;
+  lib/focusSet.ts decides what a set stands for, in the same order as the
+  list's boxes, so change both together. A rest ends in lib/restOver.ts, once,
+  as both screens can be mounted. components/Stage.tsx is the athlete, clock
+  and progress pieces that Focus and the warm-up share.
 - **Goals, Check-up and bar path** (24 Dec, Update 373). lib/goals.ts,
   lib/checkup.ts and lib/barPath.ts hold the sums, each with tests; the words
   for a goal are in lib/goalWords.ts so every screen says the same. Goals are

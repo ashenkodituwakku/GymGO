@@ -33,7 +33,7 @@ import { startSession, useActiveSessionName } from '@/lib/activeSession';
 import { WeekStrip } from '@/components/TrainingInsights';
 import { CollectionStrip, HereNudge } from '@/components/CollectCard';
 import { WeatherCompact, WeatherHours } from '@/components/Weather';
-import { BodyWeightWidget, LastWorkoutWidget, MonthWidget, RecoveryWidget, ToolsWidget } from '@/components/HomeWidgets';
+import { BodyWeightWidget, LastWorkoutWidget, GoalsWidget, MonthWidget, RecoveryWidget, ToolsWidget } from '@/components/HomeWidgets';
 import { homeLayout, useHomeWidgets } from '@/lib/homeLayout';
 import { setHomeEditing } from '@/lib/homeEditing';
 import { availableWidgets, shownWidgets, type HomeWidgetId } from '@/lib/homeWidgets';
@@ -466,6 +466,8 @@ export default function Home() {
         return <CollectionStrip onPress={() => router.push('/collection')} />;
       case 'lastWorkout':
         return <LastWorkoutWidget log={log} busy={activeName !== null} />;
+      case 'goals':
+        return <GoalsWidget log={log} unit={weightUnit} />;
       case 'month':
         return <MonthWidget log={log} unit={weightUnit} />;
       case 'recovery':

@@ -542,7 +542,7 @@ join; leaving takes that month's card too. It's in your data download
 
 ### What you pay, and price changes
 
-**What you pay** (Profile → Training): enter a membership (and how often
+**What you pay** (Profile → Your gyms): enter a membership (and how often
 it's charged) or something paid once, for one of your gyms or any gym.
 GymGO shows what each visit really costs over 30 or 90 days or a year,
 counting the days you checked in or logged a workout at that gym. For a
@@ -664,7 +664,7 @@ like your weight and photos: never uploaded, not in your account.
 **Export as CSV** puts your weigh-ins and measurements in one file, a row
 a day, in your units.
 
-**Training programme** (Templates, Home or Profile → Training): pick a
+**Training programme** (Templates, Home or Profile → Workouts): pick a
 goal (Strength, Build muscle or General fitness), 2, 3 or 4 days a week
 and 6, 8 or 12 weeks, and GymGO plans them, taking turns through the
 programme's days (`apps/mobile/src/lib/programmes.ts`). It shows the week
@@ -919,6 +919,14 @@ workouts go to your log.
 - **Milestones.** Workouts logged, your longest run of weeks in a row,
   records broken and sets logged, each with the steps you've passed and
   how far to the next. All counted from your own log.
+- **Focus mode** (**Focus** at the top of a workout, `src/app/focus.tsx`): one
+  set at a time, full screen. The athlete doing the move, the weight and reps
+  to press up and down, then the rest as a clock you can read from the rack.
+  It works on the same workout as the list and fills in the same numbers
+  (`src/lib/focusSet.ts`).
+- **Guided warm-up** (**Warm up** before a workout's first set, or Profile →
+  Tools): 4 or 7 easy moves with no kit, chosen for the muscles you're about
+  to train (`src/lib/warmUp.ts`), run by a clock.
 - **Goals** (Profile, Progress, or **Set a goal** on an exercise's page):
   pick a lift and a target and see what's left, from the sets you log
   (`src/lib/goals.ts`). Free: one at a time. Pro: up to 20, about when you'd
@@ -1267,7 +1275,7 @@ confirmed. Most gyms haven't published their machines, so for those it
 offers a **typical gym** plan instead and marks anything not confirmed with
 "?". It never claims a gym has a machine it hasn't been told about.
 
-With Pro, **Save** keeps a plan in **My workouts** (Profile → Training), on
+With Pro, **Save** keeps a plan in **My workouts** (Profile → Workouts), on
 your account. A plan that's already there shows as Saved, so you don't get
 a second copy. Each saved workout has a **Start** button in the list, and
 the Workout screen, with nothing in progress, lists your latest ones to
@@ -2296,7 +2304,7 @@ Prop your phone up, press **Start the camera** and train in front of it:
 GymGO counts each rep aloud, times the lifting and the lowering, and
 finishes by itself a few seconds after you stop. In a workout, **Count** on
 an exercise does the same and writes the number into your next set. It's on
-an exercise's page and in Profile → Training too, in a browser with a camera
+an exercise's page and in Profile → Tools too, in a browser with a camera
 (the phone apps would need a camera of their own).
 
 - **It all happens in the browser.** `src/components/repEyes.ts` runs Google's
@@ -2483,6 +2491,7 @@ saved list always opens, wherever the gym is.
 | Next-session targets | Last time's numbers | What to lift next, worked out for you |
 | Lift goals | One at a time, with how close you are | Up to 20, with about when you'd get there and the sets that mean you're ready |
 | Check-up | How many lifts are going up, and one finding | Everything your last 8 weeks say, with what to try and each lift's change |
+| Against last time | Last time's numbers beside each set | How far ahead or behind you are, live, set for set |
 | Bar path | Reps counted and timed | The line the weight takes on each rep of 16 lifts, and how far it strays |
 | Muscle balance | Sets per workout | Every muscle over 4 weeks, 3 months or a year against the span before, on a body map and week by week, and the ones you've missed |
 | Warm-up sets | Mark any set as a warm-up; plates for any weight | A warm-up ramp to your weight, with the plates, on the plate calculator or added to a workout |

@@ -19,6 +19,7 @@ export type HomeWidgetId =
   | 'collection'
   | 'lastWorkout'
   | 'month'
+  | 'goals'
   | 'recovery'
   | 'bodyWeight'
   | 'tools'
@@ -56,6 +57,7 @@ export const HOME_WIDGETS: readonly HomeWidget[] = [
   { id: 'workout', title: 'Workout', detail: 'Start a workout or continue your plan', icon: 'workout', group: 'Training' },
   { id: 'lastWorkout', title: 'Last workout', detail: 'Your last workout, ready to repeat', icon: 'refresh', group: 'Training', needsServer: true },
   { id: 'week', title: 'This week', detail: 'Workouts this week and your streak', icon: 'flame', group: 'Training', needsServer: true, whenThere: 'Appears once you log a workout.' },
+  { id: 'goals', title: 'Goals', detail: 'Your lift goals and how close you are', icon: 'target', group: 'Training', needsServer: true, whenThere: 'Appears once you set a goal.' },
   { id: 'month', title: 'This month', detail: 'Your monthly totals and records', icon: 'calendar', group: 'Training', needsServer: true },
   { id: 'recovery', title: 'Muscles trained', detail: 'When you last trained each muscle', icon: 'person', group: 'Training', needsServer: true },
   { id: 'tools', title: 'Tools', detail: 'Timer, plate calculator, 1-rep max and more', icon: 'timer', group: 'Training' },
@@ -68,7 +70,7 @@ export const HOME_WIDGETS: readonly HomeWidget[] = [
 export const HOME_GROUPS: readonly HomeWidgetGroup[] = ['Finding a gym', 'Training', 'Weather', 'You'];
 
 /** Home as it comes: what it showed before it could be changed, with the weather in a line. */
-export const DEFAULT_HOME: readonly HomeWidgetId[] = ['shortcuts', 'workout', 'finders', 'weather', 'week', 'collection', 'nearby', 'saved', 'recent', 'browse', 'cities'];
+export const DEFAULT_HOME: readonly HomeWidgetId[] = ['shortcuts', 'workout', 'finders', 'weather', 'week', 'collection', 'goals', 'nearby', 'saved', 'recent', 'browse', 'cities'];
 
 const KNOWN = new Map(HOME_WIDGETS.map((widget) => [widget.id, widget]));
 

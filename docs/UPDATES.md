@@ -9,6 +9,21 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 374 · Focus mode, a guided warm-up, and how you compare as you train
+
+*24 Dec 2026 · `HASH`*
+
+1. **Focus mode.** Tap **Focus** at the top of a workout to do it one set at a time, full screen: the 3D athlete doing the move, the weight and reps big enough to press with tired hands, and one Done button. The rest is a clock you can read from the rack, with what's next under it.
+   - Holds get a stopwatch, arrows go to another exercise, and the last set can be undone.
+   - It's the same workout as the list, so you can swap between them. You finish from the list.
+2. **Against last time (Pro).** How far ahead of last time you are, live, on the workout and in Focus mode. It compares set for set, so it's fair from the first one.
+3. **Guided warm-up.** **Warm up** at the top of a workout, before your first set: 4 or 7 easy moves with no kit, chosen for what you're training, with a clock running them. Jumping can be switched off. It's in Profile too.
+4. **Goals on Home.** Your two nearest goals show once you have one. A Home you've already rearranged stays as it is; add Goals from Customise.
+5. **Profile is easier to scan.** Its sixteen-row training list is now Training, Workouts and Tools, and What you pay moved to Your gyms.
+
+- Checked: a whole workout done in Focus mode, with weights, body weight, a hold and a carry; its numbers match the list's; undoing; mistyped reps; Free and Pro; light and dark, at usual and small phone sizes; accessibility; the iPhone and Android versions with a workout under way and random presses; the app's, server's and shared tests.
+- Not checked: a real phone. No trainer has reviewed which moves the warm-up picks.
+
 ## Update 373 · Goals, a check-up and your bar path
 
 *24 Dec 2026 · `9decfe8`*

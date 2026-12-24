@@ -34,6 +34,7 @@ const SCREENS: Array<{ names: string[]; label: string; href: string }> = [
   { names: ['feed'], label: 'Feed', href: '/feed' },
   { names: ['leaderboard'], label: 'Leaderboard', href: '/leaderboard' },
   { names: ['reminders'], label: 'Reminders', href: '/reminders' },
+  { names: ['guided warm-up'], label: 'Guided warm-up', href: '/warm-up' },
   { names: ['goals', 'lift goals', 'lift goal'], label: 'Goals', href: '/goals' },
   { names: ['check-up', 'checkup'], label: 'Check-up', href: '/checkup' },
   { names: ['plate calculator', 'plates'], label: 'Plate calculator', href: '/plates' },

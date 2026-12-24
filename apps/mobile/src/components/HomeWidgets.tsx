@@ -14,6 +14,8 @@ import { startSession } from '@/lib/activeSession';
 import { againPlan } from '@/lib/again';
 import { localToday, useBodyWeight, weightChange } from '@/lib/bodyWeight';
 import { agoLabel, daysAgo } from '@/lib/exerciseLibrary';
+import { goalState } from '@/lib/goals';
+import { goalStore } from '@/lib/goalStore';
 import { haptic } from '@/lib/haptics';
 import { monthKeyOf, monthReport } from '@/lib/monthReport';
 import { recoveryMap, type MuscleRest } from '@/lib/recovery';
@@ -23,6 +25,7 @@ import { workoutTitle } from '@/lib/templates';
 import { color, face, radius, shadow, space, themed } from '@/lib/theme';
 import { durationLabel, fromKg, volumeKg, type TrainingSession, type WeightUnit } from '@/lib/training';
 import { ExerciseTile } from './ExerciseGlyph';
+import { GoalLine } from './GoalCard';
 import { Icon, type IconName } from './Icon';
 import { Pressable, Pressy } from './motion';
 import { Txt } from './ui';
@@ -273,6 +276,29 @@ export function RecoveryWidget({ log }: { log: LogState }) {
   );
 }
 
+/** Your goals, the two nearest done (app/goals.tsx); nothing until there's one. */
+export function GoalsWidget({ log, unit }: { log: LogState; unit: WeightUnit }) {
+  const router = useRouter();
+  const goals = goalStore.use();
+  const near = useMemo(
+    () =>
+      goals
+        .map((goal) => ({ goal, state: goalState(goal, log.sessions) }))
+        .filter(({ state }) => state.stage !== 'reached')
+        .sort((a, b) => b.state.share - a.state.share)
+        .slice(0, 2),
+    [goals, log.sessions],
+  );
+  if (near.length === 0 || log.status !== 'ready') return null;
+  return (
+    <View style={styles.goals}>
+      {near.map(({ goal }, index) => (
+        <GoalLine key={goal.id} goal={goal} sessions={log.sessions} unit={unit} first={index === 0} onPress={() => router.push('/goals')} />
+      ))}
+    </View>
+  );
+}
+
 /** Your latest weigh-in and the change, from Progress → Body weight (on this device only). */
 export function BodyWeightWidget({ unit }: { unit: WeightUnit }) {
   const router = useRouter();
@@ -358,6 +384,7 @@ export function ToolsWidget() {
 const styles = themed(() =>
   StyleSheet.create({
     flex: { flex: 1, minWidth: 0 },
+    goals: { backgroundColor: color.plate, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', ...shadow.plate },
     card: { gap: space[2], padding: space[3] + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
     head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     link: { flexDirection: 'row', alignItems: 'center', gap: 2 },

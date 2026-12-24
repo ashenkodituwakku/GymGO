@@ -32,7 +32,7 @@ import { Txt } from './ui';
 
 const TABS = new Set(['/', '/explore', '/saved', '/profile']);
 /** Where it isn't shown: the workout itself, and the screens that stand in for the app. */
-const HIDDEN = new Set(['/train', '/welcome', '/welcome-back', '/sign-in', '/country', '/pro']);
+const HIDDEN = new Set(['/train', '/focus', '/warm-up', '/welcome', '/welcome-back', '/sign-in', '/country', '/pro']);
 /** The tab bar's height (app/(tabs)/_layout.tsx), and the air above it. */
 const TAB_BAR = 64;
 const ABOVE = 12;

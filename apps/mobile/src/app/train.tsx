@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/Glass';
 import { Icon, type IconName } from '@/components/Icon';
 import { CountUp } from '@/components/CountUp';
+import { AgainstLast } from '@/components/AgainstLast';
 import { GoalsDone } from '@/components/GoalsDone';
 import { HeroMark } from '@/components/HeroMark';
 import { useGlassRedraw } from '@/components/Redrawn';
@@ -49,6 +50,7 @@ import { compareWithLast, signed, type Compared } from '@/lib/compare';
 import { previousSet } from '@/lib/previous';
 import { RECORD_WORD, bestRecord, recordLine } from '@/lib/records';
 import { upNextLine } from '@/lib/restNext';
+import { restIsOver, setRestLeft, timeLeft } from '@/lib/restOver';
 import { NewMedals } from '@/components/NewMedals';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
 import { templateDayName, upNext, workoutTitle } from '@/lib/templates';
@@ -798,8 +800,26 @@ export default function TrainScreen() {
               </Txt>
               <Icon name="chevron" size={11} color={color.labelTertiary} />
             </Pressy>
+            {/* One set at a time, full screen (app/focus.tsx). */}
+            {ticked < planned && (
+              <Pressy onPress={() => router.push('/focus')} accessibilityRole="button" accessibilityLabel="Focus mode: one set at a time" style={[styles.gymTag, styles.gymTagEmpty, styles.restNow]}>
+                <Icon name="expand" size={14} color={color.labelSecondary} />
+                <Txt variant="footnote" color={color.label} style={face('semibold')}>
+                  Focus
+                </Txt>
+              </Pressy>
+            )}
+            {/* Before the first set: a few easy moves for what you're training (app/warm-up.tsx). */}
+            {ticked === 0 && planned > 0 && (
+              <Pressy onPress={() => router.push('/warm-up')} accessibilityRole="button" accessibilityLabel="Guided warm-up for this workout" style={[styles.gymTag, styles.gymTagEmpty, styles.restNow]}>
+                <Icon name="flame" size={14} color={color.labelSecondary} />
+                <Txt variant="footnote" color={color.label} style={face('semibold')}>
+                  Warm up
+                </Txt>
+              </Pressy>
+            )}
             {/* A rest whenever you want one: between exercises, or every time with Start rest after each set off. */}
-            {restEndsAt === null && (
+            {restEndsAt === null && ticked > 0 && (
               <Pressy onPress={restNow} accessibilityRole="button" accessibilityLabel="Start a rest now" style={[styles.gymTag, styles.gymTagEmpty, styles.restNow]}>
                 <Icon name="timer" size={14} color={color.labelSecondary} />
                 <Txt variant="footnote" color={color.label} style={face('semibold')}>
@@ -809,6 +829,7 @@ export default function TrainScreen() {
             )}
           </View>
           <SetsBar done={ticked} planned={planned} />
+          <AgainstLast items={session.items} history={log.sessions} unit={session.unit} workoutId={prefs.sameWorkoutPrevious ? session.workoutId : null} />
           {/* The saved workout's notes, as you wrote them (components/PlanNote.tsx). */}
           {session.note ? <PlanNote note={session.note} style={styles.planNote} /> : null}
         </View>
@@ -1931,9 +1952,6 @@ function Stopwatch({ since, label, target = null, onReached }: { since: number; 
 
 // --- Rest ------------------------------------------------------------------------
 
-/** Seconds left of a rest ending at `endsAt`, at `at` (both in ms); never below 0. */
-const timeLeft = (endsAt: number, at: number) => Math.max(0, (endsAt - at) / 1000);
-
 /** The rest bar rises from the bottom as a rest starts, and sinks away when it's up. */
 const REST_IN = FadeInDown.duration(300).easing(ARRIVE_CURVE).reduceMotion(ReduceMotion.System);
 const REST_OUT = FadeOutDown.duration(200).easing(LEAVE_CURVE).reduceMotion(ReduceMotion.System);
@@ -1952,24 +1970,15 @@ function RestBar({ endsAt, total, bottom, next }: { endsAt: number; total: numbe
   const ended = left === 0;
   // On a small phone the buttons draw tighter, so the clock keeps its one line.
   const compact = useWindowDimensions().width < 360;
-  // The rest is over: a buzz, a chime, and the bar goes. Only this rest is
-  // cleared (a set ticked in the same moment has started the next one), and
-  // one that ended a while ago, while the phone was locked, goes quietly:
-  // the lock-screen alert has already said so.
+  // The rest is over: a buzz, a chime, and the bar goes (lib/restOver.ts).
   useEffect(() => {
-    if (!ended) return;
-    if (Date.now() - endsAt < 3000) {
-      haptic.success();
-      playSound('rest-done');
-    }
-    updateSession((current) => (current.restEndsAt === endsAt ? { ...current, restEndsAt: null } : current), { activity: false });
+    if (ended) restIsOver(endsAt);
   }, [ended, endsAt]);
   // What's left as the button is pressed, not at the last tick.
   const leftNow = () => timeLeft(endsAt, Date.now());
   // +15 past the rest's length stretches it (kept with the session, so the
   // ring drains against it after leaving the screen too); −15 leaves it.
-  const onChange = (seconds: number) =>
-    updateSession((current) => ({ ...current, restEndsAt: seconds > 0 ? Date.now() + seconds * 1000 : null, restTotal: Math.max(current.restTotal, Math.ceil(seconds)) }));
+  const onChange = setRestLeft;
   return (
     // The prop, not a style: inline, a browser drops 'box-none' and the full-width wrap swallowed clicks beside the card.
     <Animated.View entering={REST_IN} exiting={REST_OUT} style={[styles.restWrap, { bottom: bottom + space[3] }]} pointerEvents="box-none">

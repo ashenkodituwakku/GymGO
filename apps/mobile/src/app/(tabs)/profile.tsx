@@ -402,25 +402,32 @@ const TrainingGroup = memo(function TrainingGroup({ meId, isPro }: { meId: strin
   useGlassRedraw();
   const router = useRouter();
   return (
-    <Group header="Training">
-      <Row icon="chart" tile={TILE.green} title="Progress" subtitle="Your log, records and streak" onPress={() => router.push('/progress')} />
-      <Row icon="target" tile={TILE.red} title="Goals" subtitle="A lift you’re working towards, and how close you are" onPress={() => router.push('/goals')} />
-      <Row icon="compare" tile={TILE.teal} title="Check-up" subtitle={isPro ? 'What’s moving, what isn’t and what to try' : 'What’s moving and what isn’t, with Pro'} onPress={() => router.push('/checkup')} />
-      {/* Your workouts as your friends see them, with your last 12 weeks in a chart. */}
-      {meId !== null && <Row icon="workout" tile={TILE.indigo} title="Your workouts" subtitle="As friends see them, with your weeks" onPress={() => router.push({ pathname: '/feed', params: { person: meId, name: 'You' } })} />}
-      {meId !== null && <Row icon="calendar" tile={TILE.red} title="Calendar" subtitle="Every day you trained" onPress={() => router.push('/calendar')} />}
-      {!LIMITED && <Row icon="trophy" tile={TILE.pink} title="Lifetime" subtitle={isPro ? 'Every kilo, rep and hour, added up' : 'Every kilo, rep and hour, added up, with Pro'} onPress={() => router.push('/lifetime')} />}
-      <Row icon="workout" tile={TILE.orange} title="My workouts" subtitle="Ones you built or made, to start again" onPress={() => router.push('/workouts')} />
-      <Row icon="calendar" tile={TILE.blue} title="Training programme" subtitle="Weeks planned for you, with easier weeks" onPress={() => router.push('/programme')} />
-      <Row icon="money" tile={TILE.green} title="What you pay" subtitle="What each visit really costs" onPress={() => router.push('/spend')} />
-      <Row icon="photo" tile={TILE.pink} title="Progress photos" subtitle="Kept on this device only" onPress={() => router.push('/photos')} />
-      {!LIMITED && <Row icon="target" tile={TILE.red} title="Monthly challenge" subtitle="Training days this month, with friends" onPress={() => router.push('/challenges')} />}
-      <Row icon="book" tile={TILE.indigo} title="Exercises" subtitle="How to do each one, what it works and what it needs" onPress={() => router.push('/exercises')} />
-      <Row icon="plates" tile={TILE.teal} title="Plate calculator" subtitle="What to put on each side of the bar" onPress={() => router.push('/plates')} />
-      <Row icon="target" tile={TILE.blue} title="1-rep max" subtitle="From any set, and the weights to train at" onPress={() => router.push('/strength')} />
-      {COUNTS_REPS && <Row icon="eye" tile={TILE.indigo} title="Count my reps" subtitle="Your phone’s camera counts and times each one" onPress={() => router.push('/rep-counter')} />}
-      <Row icon="timer" tile={TILE.red} title="Interval timer" subtitle="Tabata and EMOM, or your own with Pro" onPress={() => router.push('/timer')} />
-    </Group>
+    <>
+      {/* Three short lists: as one it ran to sixteen rows. */}
+      <Group header="Training">
+        <Row icon="chart" tile={TILE.green} title="Progress" subtitle="Your log, records and streak" onPress={() => router.push('/progress')} />
+        <Row icon="target" tile={TILE.red} title="Goals" subtitle="A lift you’re working towards, and how close you are" onPress={() => router.push('/goals')} />
+        <Row icon="compare" tile={TILE.teal} title="Check-up" subtitle={isPro ? 'What’s moving, what isn’t and what to try' : 'What’s moving and what isn’t, with Pro'} onPress={() => router.push('/checkup')} />
+        {meId !== null && <Row icon="calendar" tile={TILE.red} title="Calendar" subtitle="Every day you trained" onPress={() => router.push('/calendar')} />}
+        {/* Your workouts as your friends see them, with your last 12 weeks in a chart. */}
+        {meId !== null && <Row icon="workout" tile={TILE.indigo} title="Your workouts" subtitle="As friends see them, with your weeks" onPress={() => router.push({ pathname: '/feed', params: { person: meId, name: 'You' } })} />}
+        {!LIMITED && <Row icon="trophy" tile={TILE.pink} title="Lifetime" subtitle={isPro ? 'Every kilo, rep and hour, added up' : 'Every kilo, rep and hour, added up, with Pro'} onPress={() => router.push('/lifetime')} />}
+        {!LIMITED && <Row icon="target" tile={TILE.red} title="Monthly challenge" subtitle="Training days this month, with friends" onPress={() => router.push('/challenges')} />}
+        <Row icon="photo" tile={TILE.pink} title="Progress photos" subtitle="Kept on this device only" onPress={() => router.push('/photos')} />
+      </Group>
+      <Group header="Workouts">
+        <Row icon="workout" tile={TILE.orange} title="My workouts" subtitle="Ones you built or made, to start again" onPress={() => router.push('/workouts')} />
+        <Row icon="calendar" tile={TILE.blue} title="Training programme" subtitle="Weeks planned for you, with easier weeks" onPress={() => router.push('/programme')} />
+        <Row icon="book" tile={TILE.indigo} title="Exercises" subtitle="How to do each one, what it works and what it needs" onPress={() => router.push('/exercises')} />
+      </Group>
+      <Group header="Tools">
+        <Row icon="flame" tile={TILE.orange} title="Guided warm-up" subtitle="Easy moves for what you’re about to train" onPress={() => router.push('/warm-up')} />
+        {COUNTS_REPS && <Row icon="eye" tile={TILE.indigo} title="Count my reps" subtitle="Your phone’s camera counts and times each one" onPress={() => router.push('/rep-counter')} />}
+        <Row icon="timer" tile={TILE.red} title="Interval timer" subtitle="Tabata and EMOM, or your own with Pro" onPress={() => router.push('/timer')} />
+        <Row icon="plates" tile={TILE.teal} title="Plate calculator" subtitle="What to put on each side of the bar" onPress={() => router.push('/plates')} />
+        <Row icon="target" tile={TILE.blue} title="1-rep max" subtitle="From any set, and the weights to train at" onPress={() => router.push('/strength')} />
+      </Group>
+    </>
   );
 });
 
@@ -440,6 +447,7 @@ const YourGymsGroup = memo(function YourGymsGroup({ signedIn, saved, collected, 
         value={compare ? `${compare} picked` : 'None picked'}
         onPress={() => router.push('/compare')}
       />
+      <Row icon="money" tile={TILE.green} title="What you pay" subtitle="What each visit really costs" onPress={() => router.push('/spend')} />
     </Group>
   );
 });

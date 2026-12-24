@@ -3,7 +3,7 @@ import { DEFAULT_HOME, HOME_GROUPS, HOME_WIDGETS, addWidget, availableWidgets, c
 
 describe('Home’s widgets', () => {
   it('starts as Home was, with the weather in a line, and every widget known once', () => {
-    expect(DEFAULT_HOME).toEqual(['shortcuts', 'workout', 'finders', 'weather', 'week', 'collection', 'nearby', 'saved', 'recent', 'browse', 'cities']);
+    expect(DEFAULT_HOME).toEqual(['shortcuts', 'workout', 'finders', 'weather', 'week', 'collection', 'goals', 'nearby', 'saved', 'recent', 'browse', 'cities']);
     expect(new Set(HOME_WIDGETS.map((widget) => widget.id)).size).toBe(HOME_WIDGETS.length);
     for (const widget of HOME_WIDGETS) expect(HOME_GROUPS).toContain(widget.group);
     expect(HOME_WIDGETS.length).toBeGreaterThanOrEqual(17);

@@ -118,6 +118,12 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Bug hunt** (24 Dec, Update 370). Expo's GL isn't quite a browser's:
+  lib/solid/phoneGl.ts has the differences (a null place is place 0 there).
+  GLBox calls `onMade` again when Android gives the view a new surface, so a
+  scene must be able to be made afresh. The phone's own code can be run
+  without a phone: jest-expo with expo-router's `renderRouter('src/app')`,
+  a plain stand-in for Reanimated, and a real fetch to the local server.
 - **No more dead ends** (23 Dec, Update 369). components/AccountPage.tsx is
   the page for anything that needs an account, opened without one: use it
   rather than drawing another. In the limited version it lists what works

@@ -9,6 +9,25 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 370 · A bug hunt, on the web and the phone app
+
+*24 Dec 2026 · `HASH`*
+
+**Found and fixed, all in the phone app's new 3D:**
+
+1. **The athlete vanished on Android.** Open an exercise from the muscle map, go back, and the picture was blank. Android takes a page's drawing away when another covers it. It's now drawn again.
+2. **Some settings could land in the wrong place.** A browser skips a number the graphics don't use. The phone's graphics set another one instead.
+3. **A stretched picture on a phone that changes size**, such as a foldable opening.
+4. **Sharing your muscle map from Android** could give an empty picture.
+5. **Turning the athlete on iPhone** could start the swipe back to the last page. Its own drag now starts first.
+
+**GymPal's button is smaller**, 48 points where it was 60, so it covers less of the words beside it.
+
+**What was tried:** every screen opened on the website, and in the iPhone and Android code; about 3,300 random presses across the three; broken links; the server failing halfway through; New Year's morning, a leap day, the clocks changing, US units and a phone set to Arabic. Nothing else broke.
+
+- Checked: 1,134 app and 473 server tests, typecheck and lint; the Android and iOS bundles built. The phone's code ran in a test rig on a computer, with a stand-in for its graphics.
+- Not checked: on a real phone.
+
 ## Update 369 · No more dead ends
 
 *23 Dec 2026 · `d6cf185`*

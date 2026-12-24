@@ -52,6 +52,8 @@ export function Body3D({ levels, shades, chosen, onChoose, tag, height, proud = 
   const latest = useRef({ chosen, onChoose, proud });
   latest.current = { chosen, onChoose, proud };
   const gone = useRef(false);
+  /** How many times it's been made: the phone can take the view's drawing away and give it another (GLBox.tsx). */
+  const [made, setMade] = useState(0);
   const [held, setHeld] = useState<string | null>(null);
   /** Where the muscle's name goes. */
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
@@ -64,6 +66,7 @@ export function Body3D({ levels, shades, chosen, onChoose, tag, height, proud = 
       hold: async (on) => {
         if (!on || !canvas.current) return setHeld(null);
         const { GLView } = require('expo-gl') as typeof import('expo-gl');
+        stage.current?.held();
         const taken = await GLView.takeSnapshotAsync(canvas.current.gl, { format: 'png' }).catch(() => null);
         if (typeof taken?.uri !== 'string') return;
         setHeld(taken.uri);
@@ -86,7 +89,8 @@ export function Body3D({ levels, shades, chosen, onChoose, tag, height, proud = 
     canvas.current = on;
     import('./bodyStage')
       .then(({ bodyStage }) => {
-        if (gone.current) return;
+        if (gone.current || canvas.current !== on) return;
+        stage.current?.destroy();
         const made = bodyStage(on as unknown as HTMLCanvasElement, { calm: () => still.current, dark: currentTheme().scheme === 'dark', proud: latest.current.proud });
         stage.current = made;
         made.onTap = (x, y) => {
@@ -103,6 +107,7 @@ export function Body3D({ levels, shades, chosen, onChoose, tag, height, proud = 
           setSpot((was) => (was?.x === next?.x && was?.y === next?.y ? was : next));
         };
         setState('ready');
+        setMade((times) => times + 1);
       })
       .catch((why) => {
         if (gone.current) return;
@@ -113,16 +118,16 @@ export function Body3D({ levels, shades, chosen, onChoose, tag, height, proud = 
 
   useEffect(() => {
     if (state === 'ready') stage.current?.light((muscle) => levels.get(muscle) ?? 0, (muscle) => shades?.get(muscle));
-  }, [state, levels, shades]);
+  }, [state, made, levels, shades]);
   useEffect(() => {
     if (state === 'ready') stage.current?.choose(chosen ? [chosen] : [], true);
-  }, [state, chosen]);
+  }, [state, made, chosen]);
   useEffect(() => {
     if (state === 'ready') stage.current?.spin(turning);
-  }, [state, turning]);
+  }, [state, made, turning]);
   useEffect(() => {
     if (state === 'ready') stage.current?.paint(currentTheme().scheme === 'dark');
-  }, [state, theme]);
+  }, [state, made, theme]);
 
   if (state === 'flat') return <BodyFlat levels={levels} shades={shades} chosen={chosen} onChoose={onChoose} height={height} />;
   return (

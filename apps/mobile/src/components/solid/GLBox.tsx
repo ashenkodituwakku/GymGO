@@ -13,8 +13,9 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { ignoringNowhere } from '@/lib/solid/phoneGl';
 
 export const HAS_GL: boolean = requireOptionalNativeModule('ExponentGLObjectManager') !== null;
 
@@ -27,14 +28,21 @@ export class PhoneCanvas {
   clientHeight = 0;
   private heard = new Map<string, Set<Heard>>();
 
-  constructor(readonly gl: ExpoWebGLRenderingContext) {}
+  constructor(readonly gl: ExpoWebGLRenderingContext) {
+    ignoringNowhere(gl);
+  }
 
   getContext(): ExpoWebGLRenderingContext {
     return this.gl;
   }
-  /** The view sets its own number of pixels, from its size and the screen's sharpness. */
+  /**
+   * The view sets its own number of pixels, from its size and the screen's sharpness. The numbers GL gives are from when
+   * it was made and stay so when it changes size (a foldable opened), so they're only taken while they still fit.
+   */
   pixels(): [number, number] {
-    return [this.gl.drawingBufferWidth, this.gl.drawingBufferHeight];
+    const { drawingBufferWidth: w, drawingBufferHeight: h } = this.gl;
+    const now = [this.clientWidth, this.clientHeight].map((size) => Math.round(size * PixelRatio.get())) as [number, number];
+    return Math.abs(now[0] - w) <= 2 && Math.abs(now[1] - h) <= 2 ? [w, h] : now;
   }
   addEventListener(name: string, heard: Heard): void {
     if (!this.heard.has(name)) this.heard.set(name, new Set());
@@ -60,7 +68,10 @@ export function GLBox({
   turns = true,
 }: {
   style?: StyleProp<ViewStyle>;
-  /** Its canvas, sized and ready to draw on. */
+  /**
+   * Its canvas, sized and ready to draw on. Told again with another when the phone has taken the first away: Android does
+   * when a page is covered by the next one, so coming back to it needs its scene made afresh.
+   */
   onMade: (canvas: PhoneCanvas) => void;
   /** Its size changed: draw it again. */
   onSized?: () => void;
@@ -98,7 +109,8 @@ export function GLBox({
       .runOnJS(true)
       .enabled(turns)
       // Sideways is its; up and down is the page's.
-      .activeOffsetX([-8, 8])
+      // Before iPhone's swipe back takes it, which starts anywhere on a page.
+      .activeOffsetX([-5, 5])
       .failOffsetY([-14, 14])
       .onStart((event) => on()?.touch('pointerdown', event.x, event.y))
       .onUpdate((event) => on()?.touch('pointermove', event.x, event.y))
@@ -137,6 +149,7 @@ export function GLBox({
           msaaSamples={4}
           onContextCreate={(gl) => {
             canvas.current = new PhoneCanvas(gl);
+            told.current = false;
             tell();
           }}
         />

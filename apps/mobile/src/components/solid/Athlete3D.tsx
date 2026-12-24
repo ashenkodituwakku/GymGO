@@ -51,6 +51,9 @@ function Standing({ exerciseId, name, primary, secondary, height, label }: Athle
   const still = useRef(calm);
   still.current = calm && !playing;
   const gone = useRef(false);
+  /** How many times it's been made: the phone can take the view's drawing away and give it another (GLBox.tsx). */
+  const [made, setMade] = useState(0);
+  const latest = useRef<PhoneCanvas | null>(null);
 
   useEffect(() => {
     gone.current = false;
@@ -62,11 +65,14 @@ function Standing({ exerciseId, name, primary, secondary, height, label }: Athle
   }, []);
 
   const make = (canvas: PhoneCanvas) => {
+    latest.current = canvas;
     import('./athleteStage')
       .then(({ athleteStage }) => {
-        if (gone.current) return;
+        if (gone.current || latest.current !== canvas) return;
+        stage.current?.destroy();
         stage.current = athleteStage(canvas as unknown as HTMLCanvasElement, { exerciseId, primary, secondary, pitch: PITCH, calm: () => still.current, dark: currentTheme().scheme === 'dark' });
         setState('ready');
+        setMade((times) => times + 1);
       })
       .catch((why) => {
         if (gone.current) return;
@@ -77,7 +83,7 @@ function Standing({ exerciseId, name, primary, secondary, height, label }: Athle
 
   useEffect(() => {
     stage.current?.paint(currentTheme().scheme === 'dark');
-  }, [state, theme]);
+  }, [state, made, theme]);
 
   // A set, then it rests: nothing is drawn after that until you play it again.
   useEffect(() => {
@@ -97,7 +103,7 @@ function Standing({ exerciseId, name, primary, secondary, height, label }: Athle
     return () => {
       stopped = true;
     };
-  }, [state, playing, exerciseId]);
+  }, [state, made, playing, exerciseId]);
 
   const turnRound = useCallback(() => {
     haptic.select();

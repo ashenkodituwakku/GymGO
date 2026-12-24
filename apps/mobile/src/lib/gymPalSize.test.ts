@@ -8,6 +8,6 @@ describe("room for GymPal's button", () => {
       expect(GYMPAL_REACH).toBeGreaterThanOrEqual(GYMPAL_EDGE + tall);
       expect(GYMPAL_REACH).toBeGreaterThanOrEqual(GYMPAL_EDGE + tall / 2 + GYMPAL_TAB.tall / 2);
     }
-    expect(GYMPAL_REACH).toBe(78);
+    expect(GYMPAL_REACH).toBe(76);
   });
 });

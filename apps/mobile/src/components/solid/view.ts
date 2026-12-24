@@ -493,6 +493,13 @@ export class SolidView {
     this.render();
   }
 
+  /** A phone app's: drawn and finished but not shown yet, as Android throws a picture's pixels away once it's on the screen. */
+  held(): void {
+    this.render(false);
+    // Waits for the drawing to be done.
+    this.gl.readPixels(0, 0, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+
   /** The picture as it stands, for sharing: drawn and read in one go, as the browser clears it after. */
   picture(): string {
     this.render();
@@ -596,7 +603,7 @@ export class SolidView {
     }
   }
 
-  private render(): void {
+  private render(shown = true): void {
     const { gl, canvas, scene, look } = this;
     if (gl.isContextLost()) return;
     // A phone app's view has as many pixels as it has (GLBox.tsx).
@@ -682,7 +689,7 @@ export class SolidView {
     gl.depthMask(true);
     gl.bindVertexArray(null);
     // A phone app shows the picture when it's told it's finished.
-    (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
+    if (shown) (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
     this.onDrawn?.();
   }
 

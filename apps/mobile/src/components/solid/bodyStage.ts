@@ -199,6 +199,7 @@ export function bodyStage(canvas: HTMLCanvasElement, { calm, dark, proud = false
     },
     paint,
     picture: () => view.picture(),
+    held: () => view.held(),
     destroy: () => view.destroy(),
   };
 }

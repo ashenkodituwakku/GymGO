@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 370 · A bug hunt, on the web and the phone app
 
-*24 Dec 2026 · `HASH`*
+*24 Dec 2026 · `f1fbc6f`*
 
 **Found and fixed, all in the phone app's new 3D:**
 

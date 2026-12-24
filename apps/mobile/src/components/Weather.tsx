@@ -134,7 +134,7 @@ export function WeatherCompact() {
         </Txt>
         {/* Short on a phone: the place and the source (the screen reader hears the whole line, with when it was made). */}
         <Txt variant="caption" color={color.labelSecondary} numberOfLines={phone ? 1 : 2}>
-          {phone ? `${capital(where).replace(/^The /, '').replace(/ area$/, '')} · MET Norway` : `${capital(where)} · MET Norway, ${madeAt(state.weather, timezone)}`}
+          {phone ? `${where.startsWith('the ') ? where.slice(4, -5) : capital(where)} · MET Norway` : `${capital(where)} · MET Norway, ${madeAt(state.weather, timezone)}`}
         </Txt>
       </View>
     </Animated.View>

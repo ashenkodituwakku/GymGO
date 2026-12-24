@@ -5,6 +5,7 @@
  * can go to Files, Mail, Drive or a spreadsheet app.
  */
 
+import { visitCalendar, type Visit } from './visits';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform, Share } from 'react-native';
@@ -12,6 +13,9 @@ import { api } from './api';
 import { logToCsv } from './insights';
 import type { TrainingSession, WeightUnit } from './training';
 import { bodyToCsv, type LengthUnit, type MeasureDay } from './bodyMeasures';
+
+/** What an iPhone calls each kind of file. */
+const UTI: Record<string, string> = { 'text/csv': 'public.comma-separated-values-text', 'text/calendar': 'com.apple.ical.ics' };
 
 async function handOver(name: string, text: string, type: string): Promise<void> {
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -32,7 +36,7 @@ async function handOver(name: string, text: string, type: string): Promise<void>
       if (file.exists) file.delete();
       file.create();
       await file.write(text);
-      await Sharing.shareAsync(file.uri, { mimeType: type, dialogTitle: name, UTI: type === 'text/csv' ? 'public.comma-separated-values-text' : 'public.json' });
+      await Sharing.shareAsync(file.uri, { mimeType: type, dialogTitle: name, UTI: UTI[type] ?? 'public.json' });
       return;
     }
   } catch {
@@ -49,6 +53,11 @@ export async function downloadMyData(token: string): Promise<string> {
   const name = `gymgo-my-data-${today()}.json`;
   await handOver(name, JSON.stringify(data, null, 2), 'application/json');
   return name;
+}
+
+/** A planned visit for your calendar (lib/visits.ts): opened by it on a phone, a file to open in a browser. */
+export async function downloadVisit(visit: Visit): Promise<void> {
+  await handOver('gymgo-visit.ics', visitCalendar(visit), 'text/calendar');
 }
 
 /** Your training log, a row a set, for a spreadsheet. */

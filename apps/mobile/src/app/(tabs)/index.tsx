@@ -43,7 +43,7 @@ import { REGIONS } from '@/lib/cityRegions';
 import { useCollection } from '@/lib/useCollection';
 import { collectionStats } from '@/lib/collection';
 import { useApp } from '@/lib/app-state';
-import { lookupLine, noGymsLine, searchPrompt, visitWhen } from '@/lib/copy';
+import { lookupLine, noGymsLine, searchPrompt, visitWhen, timeLabel } from '@/lib/copy';
 import { holdKeyboard } from '@/lib/keyboardHold';
 import { countryInSentence, countryName } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
@@ -52,6 +52,8 @@ import { PLACES, activeCities, cityNear, cityPlace, localBudget, moneyLabel, tra
 import { QUICK_BUDGET, YOUR_LOCATION, atPlace, atWorldCity, moveTo, nearLabel, nextVisitAt, nowIn, runSearchShared, visitIsLater, type Filters } from '@/lib/query';
 import { todayThere, tripDatesLabel, tripToShow, tripWhen, useTrips } from '@/lib/trips';
 import { resultsById } from '@/lib/results';
+import { visitStore } from '@/lib/visitStore';
+import { sortVisits, visitDay, visitInstant } from '@/lib/visits';
 import { PAGE_COLUMN, color, dropShadow, face, radius, shadow, shadowUnder, space, themed } from '@/lib/theme';
 import { usePageTitle } from '@/lib/pageTitle';
 import { templateDayName, upNext } from '@/lib/templates';
@@ -203,8 +205,14 @@ export default function Home() {
   const collected = collectionStats(collection.gyms).gyms > 0;
   const today = nowIn(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', clock).date;
   const trip = tripToShow(trips.trips, today);
+  const planned = visitStore.use();
+  const visits = useMemo(() => sortVisits(planned, clock).ahead, [planned, clock]);
+  // The next one, once it's within a week.
+  const nextVisit = visits[0] && visitInstant(visits[0]).getTime() - clock.getTime() < 7 * 86_400_000 ? visits[0] : null;
   const finders: Array<{ icon: IconName; title: string; detail: string; label: string; onPress: () => void }> = [
     { icon: 'target', title: 'Machines', detail: 'Find one nearby', label: 'Machines. Find one nearby', onPress: () => router.push('/machines') },
+    { icon: 'calendar', title: 'Visits', detail: visits.length ? `${visits.length} planned` : 'Plan one', label: 'Planned visits', onPress: () => router.push('/visits') },
+    { icon: 'people', title: 'Meet up', detail: 'Somewhere fair', label: 'Meet in the middle: a gym halfway to a friend', onPress: () => router.push('/meet') },
     { icon: 'globe', title: 'Trips', detail: trips.trips.length ? `${trips.trips.length} planned` : 'Train away', label: 'Trips', onPress: () => router.push('/trips') },
   ];
 
@@ -413,6 +421,26 @@ export default function Home() {
       case 'finders':
         return (
           <View style={[styles.group, roomy && styles.groupRoomy]}>
+                {nextVisit && (
+                  <Pressy
+                    onPress={() => {
+                      haptic.select();
+                      router.push({ pathname: '/visits/[id]', params: { id: nextVisit.id } });
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Your visit to ${nextVisit.gymName}, ${visitDay(nextVisit.date, nowIn(nextVisit.timezone, clock).date)} at ${timeLabel(nextVisit.minute)}`}
+                    style={styles.trip}
+                  >
+                    <Icon name="calendar" size={22} color={color.brandOnTint} />
+                    <View style={styles.flex}>
+                      <Txt variant="headline" numberOfLines={1}>{nextVisit.gymName}</Txt>
+                      <Txt variant="footnote" color={color.labelSecondaryOnTint} numberOfLines={2}>
+                        {`Your visit · ${visitDay(nextVisit.date, nowIn(nextVisit.timezone, clock).date)}, ${timeLabel(nextVisit.minute)}`}
+                      </Txt>
+                    </View>
+                    <Icon name="chevron" size={14} color={color.labelTertiary} />
+                  </Pressy>
+                )}
                 {trip && (
                   <Pressy
                     onPress={() => {
@@ -1008,7 +1036,7 @@ const styles = themed(() => StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: color.brandTint,
   },
-  finders: { flexDirection: 'row', gap: space[3] },
+  finders: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   planCard: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, overflow: 'hidden', ...shadow.card },
   upNext: {
     flexDirection: 'row',
@@ -1028,8 +1056,11 @@ const styles = themed(() => StyleSheet.create({
   firstAway: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -space[2] },
   finderNarrow: { flexDirection: 'column', gap: space[2] },
   finderTextNarrow: { alignSelf: 'stretch' },
+  // Two to a row.
   finder: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: '44%',
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',

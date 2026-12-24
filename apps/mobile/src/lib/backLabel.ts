@@ -23,3 +23,8 @@ export function backLabel(routes: readonly StackRoute[], key: string | undefined
   }
   return title?.trim() || 'Back';
 }
+
+/** Longer than this, a page's name on the button runs into the title in the middle of a phone's bar. */
+const LONGEST = 14;
+/** What fits beside the title: the name, or on a phone just "Back" for a long one, as an iPhone's own does. */
+export const fittingBack = (label: string, width: number): string => (width < 500 && label.length > LONGEST ? 'Back' : label);

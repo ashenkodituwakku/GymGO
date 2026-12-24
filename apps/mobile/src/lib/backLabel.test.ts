@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backLabel } from './backLabel';
+import { backLabel, fittingBack } from './backLabel';
 
 const tabs = (index: number | undefined) => ({
   key: 'tabs',
@@ -31,5 +31,11 @@ describe('backLabel', () => {
 
   it('says Back with nothing behind', () => {
     expect(backLabel([{ key: 'only', name: 'trips/index' }], 'only', 'Trips')).toBe('Back');
+  });
+
+  it('is just Back on a phone when the page’s name would run into the title', () => {
+    expect(fittingBack('Meet in the middle', 390)).toBe('Back');
+    expect(fittingBack('Meet in the middle', 1280)).toBe('Meet in the middle');
+    expect(fittingBack('Exercises', 390)).toBe('Exercises');
   });
 });

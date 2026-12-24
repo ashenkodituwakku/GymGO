@@ -170,6 +170,7 @@ export const PRO_FEATURES: Array<{ title: string; free: string; pro: string; gro
   { title: 'Gyms worldwide', free: 'Your country', pro: 'Every country', group: 'gyms' },
   { title: 'Saved gyms', free: `Up to ${LIMITS.free.savedGyms}`, pro: 'Unlimited', group: 'gyms' },
   { title: 'Compare gyms', free: `${LIMITS.free.compare} at a time`, pro: `Up to ${LIMITS.pro.compare}`, group: 'gyms' },
+  { title: 'Meet in the middle', free: 'You and one friend', pro: 'Up to 5 of you', group: 'gyms' },
   { title: 'Gym notes', free: 'Not included', pro: 'Private notes on any gym', group: 'gyms' },
   { title: 'Workout library', free: 'Build and share workouts', pro: 'Synced across devices', group: 'training' },
   { title: 'Custom exercises', free: 'GymGO’s library', pro: 'Add your own, with records', group: 'training' },

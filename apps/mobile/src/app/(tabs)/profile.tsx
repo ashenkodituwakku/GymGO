@@ -447,6 +447,8 @@ const YourGymsGroup = memo(function YourGymsGroup({ signedIn, saved, collected, 
         value={compare ? `${compare} picked` : 'None picked'}
         onPress={() => router.push('/compare')}
       />
+      <Row icon="calendar" tile={TILE.blue} title="Planned visits" subtitle="The day, what to ask and what to pack" onPress={() => router.push('/visits')} />
+      <Row icon="people" tile={TILE.teal} title="Meet in the middle" subtitle="A gym that’s fair for you and a friend" onPress={() => router.push('/meet')} />
       <Row icon="money" tile={TILE.green} title="What you pay" subtitle="What each visit really costs" onPress={() => router.push('/spend')} />
     </Group>
   );

@@ -114,6 +114,8 @@ export const SETTINGS: readonly SettingEntry[] = [
   { id: 'lifetime', title: 'Lifetime', where: PROFILE, words: ['totals', 'all time', 'every kilo'], icon: 'trophy', tile: 'pink', go: { route: '/lifetime' }, needs: ['full'] },
   { id: 'my-workouts', title: 'My workouts', where: PROFILE, words: ['routines', 'saved workouts', 'folders', 'templates'], icon: 'workout', tile: 'orange', go: { route: '/workouts' } },
   { id: 'programme', title: 'Training programme', where: PROFILE, words: ['program', 'plan', 'weeks', 'deload'], icon: 'calendar', tile: 'blue', go: { route: '/programme' } },
+  { id: 'visits', title: 'Planned visits', where: PROFILE, words: ['plan a visit', 'calendar', 'what to ask', 'pack', 'booking'], icon: 'calendar', tile: 'blue', go: { route: '/visits' } },
+  { id: 'meet', title: 'Meet in the middle', where: PROFILE, words: ['halfway', 'friend', 'between us', 'meet up'], icon: 'people', tile: 'teal', go: { route: '/meet' } },
   { id: 'spend', title: 'What you pay', where: PROFILE, words: ['cost', 'money', 'spending', 'price per visit'], icon: 'money', tile: 'green', go: { route: '/spend' } },
   { id: 'photos', title: 'Progress photos', where: PROFILE, words: ['pictures', 'body photos', 'before and after'], icon: 'photo', tile: 'pink', go: { route: '/photos' } },
   { id: 'challenges', title: 'Monthly challenge', where: PROFILE, words: ['challenge', 'training days'], icon: 'target', tile: 'red', go: { route: '/challenges' }, needs: ['full'] },

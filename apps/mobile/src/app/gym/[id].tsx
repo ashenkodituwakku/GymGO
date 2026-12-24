@@ -49,7 +49,7 @@ import { haptic } from '@/lib/haptics';
 import { gymDistanceLine } from '@/lib/copy';
 import { resultFor } from '@/lib/results';
 import type { GymLocation, GymRecord } from '@gymgo/domain';
-import { HEADER_EDGE, PAGE_COLUMN, color, radius, space, themed } from '@/lib/theme';
+import { HEADER_EDGE, PAGE_COLUMN, color, radius, shadow, space, themed } from '@/lib/theme';
 import { usePageTitle } from '@/lib/pageTitle';
 import { PageScroll } from '@/components/PageScroll';
 import { ScreenOptions } from '@/components/ScreenOptions';
@@ -224,7 +224,16 @@ export default function GymPage() {
         ) : <ReviewsSection gymId={location.id} record={result.record} account={who} inSheet={false} onSignIn={() => router.push('/sign-in')} />}
         notes={LIMITED ? null : location.isDemoData ? null : <GymNotes gymId={location.id} isPro={isPro} inSheet={false} onPro={() => openPro('notes')} />}
         collect={location.isDemoData ? null : <CollectCard record={result.record} onOpenCollection={() => router.push('/collection')} />}
-        dayPass={LIMITED ? null : location.isDemoData ? null : <DayPass gymId={location.id} timezone={location.timezone} account={who} onSignIn={() => router.push('/sign-in')} />}
+        dayPass={
+          location.isDemoData ? null : (
+            <>
+              <View style={styles.plan}>
+                <LinkRow icon="calendar" title="Plan a visit" detail="Pick a day, note what they say, add it to your calendar" onPress={() => router.push({ pathname: '/visits/[id]', params: { id: 'new', gym: location.id } })} />
+              </View>
+              {!LIMITED && <DayPass gymId={location.id} timezone={location.timezone} account={who} onSignIn={() => router.push('/sign-in')} />}
+            </>
+          )
+        }
         busy={LIMITED || location.isDemoData ? null : <MemberBusy location={location} account={who} onSignIn={() => router.push('/sign-in')} />}
         owner={LIMITED || location.isDemoData ? null : <GymOwner record={result.record} account={who} onSignIn={() => router.push('/sign-in')} />}
       />
@@ -444,6 +453,7 @@ const styles = themed(() => StyleSheet.create({
   title: { gap: 2, paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[3] },
   monogram: { width: 52, height: 52, borderRadius: radius.lg, borderCurve: 'continuous', marginBottom: space[2] },
   limitedReviews: { gap: space[2] },
+  plan: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, overflow: 'hidden', ...shadow.plate },
   // The last icon's own padding (4) plus this puts its edge where the back arrow's is on the left.
   // Each button 44 points square (Apple's default target; hitSlop doesn't reach a browser), side by side, so the icons sit as far apart as before.
   headerButtons: { flexDirection: 'row', alignItems: 'center', paddingRight: Math.max(0, HEADER_EDGE - 12) },

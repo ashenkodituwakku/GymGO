@@ -498,6 +498,9 @@ function ThemedStack() {
               <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
               <Stack.Screen name="welcome-back" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
               <Stack.Screen name="machines" options={{ headerShown: true, title: 'Find a machine' }} />
+              <Stack.Screen name="meet" options={{ headerShown: true, title: 'Meet in the middle' }} />
+              <Stack.Screen name="visits/index" options={{ headerShown: true, title: 'Planned visits' }} />
+              <Stack.Screen name="visits/[id]" options={{ headerShown: true, title: 'Your visit' }} />
               <Stack.Screen name="trips/index" options={{ headerShown: true, title: 'Trips' }} />
               <Stack.Screen name="trips/[id]" options={{ headerShown: true, title: 'Trip' }} />
               <Stack.Screen name="card/[id]" options={{ ...MODAL, headerShown: true, title: 'Card' }} />

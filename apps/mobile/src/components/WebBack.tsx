@@ -15,6 +15,7 @@
 import { router } from 'expo-router';
 import { useRef } from 'react';
 import { StyleSheet, useWindowDimensions, type ViewInstance } from 'react-native';
+import { fittingBack } from '@/lib/backLabel';
 import { haptic } from '@/lib/haptics';
 import { HEADER_EDGE, color, face, space, themed } from '@/lib/theme';
 import { Icon } from './Icon';
@@ -33,9 +34,10 @@ export function WebBack({
   onPress?: () => void;
   home?: { label: string; href: '/' | '/sign-in' };
 }) {
+  const { width } = useWindowDimensions();
   const where = canGoBack ? label : home.label;
   const pill = useRef<ViewInstance>(null);
-  const narrow = useWindowDimensions().width < 360;
+  const narrow = width < 360;
   return (
     <Pressable
       ref={pill}
@@ -53,7 +55,7 @@ export function WebBack({
       <Icon name="chevronBack" size={20} color={color.brandOnTint} />
       {!narrow && (
         <Txt variant="subhead" color={color.brandOnTint} numberOfLines={1} style={styles.label}>
-          {where}
+          {fittingBack(where, width)}
         </Txt>
       )}
     </Pressable>

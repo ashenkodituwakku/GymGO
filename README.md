@@ -2148,6 +2148,13 @@ things, kept apart:
   than no, and a gym whose record says it hasn't got one is left out. The
   app asks the server for members' tallies of those machines in one request,
   without saying where you are.
+- **Plan a visit** (a gym's page, `src/app/visits`): a day and time, GymGO's
+  answer for then, the questions to ask with room for what they said, what to
+  pack, and a calendar file with a reminder (`src/lib/visits.ts`). What you
+  write is your note, never a fact about the gym, and stays on this device.
+- **Meet in the middle** (Home → Meet up, `src/lib/meet.ts`): the gyms fair to
+  you and a friend, by whose longest trip is shortest, in a straight line.
+  Where you set out from isn't kept or sent.
 - **Trips** (Home → Trips): add where you're going and when. GymGO lists the
   gyms within 10 km there that let visitors in on those days, checked at
   7 am, noon and 6 pm on the gym's clock, with a dot per day (green: visitors
@@ -2486,6 +2493,7 @@ saved list always opens, wherever the gym is.
 | Gyms worldwide | Your country | Every country, wherever you travel |
 | Saved gyms | Up to 10 | Unlimited |
 | Compare side by side | 2 gyms | 4 gyms |
+| Meet in the middle | You and one friend | Up to 5 of you |
 | Workout library | Build and share | Save workouts to your account, reopen them on any device |
 | Progress charts | Your records, rep records and history | A chart for every exercise: 1-rep max, heaviest, best set, volume or reps |
 | Next-session targets | Last time's numbers | What to lift next, worked out for you |

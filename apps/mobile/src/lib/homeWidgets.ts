@@ -49,7 +49,7 @@ export interface HomeWidget {
 export const HOME_WIDGETS: readonly HomeWidget[] = [
   { id: 'shortcuts', title: 'Quick searches', detail: 'Near me, early, after work and by price', icon: 'search', group: 'Finding a gym' },
   { id: 'nearby', title: 'Gyms near you', detail: 'Gyms near you, for your visit time', icon: 'pin', group: 'Finding a gym', bare: true },
-  { id: 'finders', title: 'Machines and trips', detail: 'Find equipment and plan gym trips', icon: 'target', group: 'Finding a gym' },
+  { id: 'finders', title: 'Machines, visits and trips', detail: 'Find equipment, plan a visit or a trip, or meet a friend halfway', icon: 'target', group: 'Finding a gym' },
   { id: 'saved', title: 'Saved gyms', detail: 'Your saved gyms', icon: 'saved', group: 'Finding a gym', whenThere: 'Appears once you save a gym.', bare: true },
   { id: 'recent', title: 'Recently viewed', detail: 'Gyms you viewed recently', icon: 'history', group: 'Finding a gym', whenThere: 'Appears once you open a gym.', bare: true },
   { id: 'browse', title: 'Browse suburbs', detail: 'Suburbs in your city', icon: 'map', group: 'Finding a gym', bare: true },

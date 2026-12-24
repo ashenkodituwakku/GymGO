@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { COUNTRY_CURRENCY, priceLabel } from '@gymgo/domain';
+import { HeroMark } from '@/components/HeroMark';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/motion';
 import { PageScroll } from '@/components/PageScroll';
@@ -56,15 +57,18 @@ export default function SpendScreen() {
   const today = localDay(new Date().toISOString());
   const reports = useMemo(() => spendReports(list, collection.gyms, log.sessions, today, days), [list, collection.gyms, log.sessions, today, days]);
   const sums = totals(reports);
+  const bare = list.length === 0 && !adding;
 
   return (
     <PageScroll style={styles.page} contentContainerStyle={styles.content}>
       <ScreenOptions options={{ title: '' }} />
-      <View style={styles.intro}>
-        <Txt variant="largeTitle" accessibilityRole="header" level={1}>
+      {/* Empty, it looks as Trips and the other lists do: what it's for, then the button. */}
+      <View style={bare ? styles.empty : styles.intro}>
+        {bare && <HeroMark icon="money" />}
+        <Txt variant={bare ? 'title2' : 'largeTitle'} accessibilityRole="header" level={1} style={bare && styles.centre}>
           What each visit costs
         </Txt>
-        <Txt variant="subhead" color={color.labelSecondary}>
+        <Txt variant="subhead" color={color.labelSecondary} style={bare && styles.centre}>
           {/* The limited version keeps no workouts, so its visits are check-ins alone. */}
           {LIMITED
             ? 'Add what you pay. Visits are the days you checked in at a gym, with I’m here on its page. What you enter stays on this device.'
@@ -114,9 +118,11 @@ export default function SpendScreen() {
       ) : (
         <PrimaryButton focusRef={addButton} label={list.length ? 'Add something else you pay' : 'Add what you pay'} icon="plus" tone={list.length ? 'quiet' : 'brand'} onPress={() => setAdding(true)} />
       )}
-      <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
-        {`Memberships count for each day they ran. One-off payments count in the period you paid. Visits are the days you checked in${LIMITED ? '' : ' or logged a workout'} at that gym. Different currencies aren’t added together.`}
-      </Txt>
+      {!bare && (
+        <Txt variant="footnote" color={color.labelSecondary} style={styles.note}>
+          {`Memberships count for each day they ran. One-off payments count in the period you paid. Visits are the days you checked in${LIMITED ? '' : ' or logged a workout'} at that gym. Different currencies aren’t added together.`}
+        </Txt>
+      )}
     </PageScroll>
   );
 }
@@ -288,6 +294,8 @@ const styles = themed(() =>
     page: { flex: 1, backgroundColor: color.groupedBackground },
     content: { padding: space[4], paddingBottom: space[8], gap: space[3], width: '100%', maxWidth: 560, alignSelf: 'center' },
     intro: { gap: space[1] },
+    empty: { alignItems: 'center', gap: space[3], paddingVertical: space[6], paddingHorizontal: space[3] },
+    centre: { textAlign: 'center' },
     card: { gap: space[2] },
     row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
     flex: { flex: 1, minWidth: 0, gap: 2 },

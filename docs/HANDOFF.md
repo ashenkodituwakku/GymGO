@@ -118,6 +118,10 @@ mobile 550, domain 191 and web 39 tests, all passing.
 
 ## Done recently (newest first)
 
+- **Plan a visit and Meet in the middle** (24 Dec, Update 375). lib/visits.ts
+  and lib/meet.ts, each with tests. What someone writes on a visit is their
+  note: it must never become a fact about the gym. Where people set out from
+  isn't stored, and a shared message leaves out "where I am now".
 - **Focus mode, a guided warm-up, Against last time** (24 Dec, Update 374).
   app/focus.tsx works on the same active session as app/train.tsx;
   lib/focusSet.ts decides what a set stands for, in the same order as the

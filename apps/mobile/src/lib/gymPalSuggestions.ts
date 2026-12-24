@@ -17,6 +17,7 @@ const BY_SCREEN: Array<[RegExp, string[]]> = [
   [/^\/templates/, ['Which template should a beginner start with?', 'What is 5×5 training?', 'How does Push, pull, legs work?']],
   [/^\/programme/, ['Which programme suits a beginner?', 'Why is every fourth week easier?', 'When should I add weight?']],
   [/^\/timer/, ['What is Tabata?', 'What is EMOM?', 'How hard should intervals feel?']],
+  [/^\/(visits|meet)/, ['What should I ask a gym before I visit?', 'What should I pack for a new gym?', 'What does “Call first” mean?']],
   [/^\/warm-up/, ['How do I warm up properly?', 'How many warm-up sets should I do?']],
   [/^\/goals/, ['What’s a good goal for my bench?', 'How fast should my lifts go up?', 'What is an estimated 1-rep max?']],
   [/^\/checkup/, ['Why has my lift stopped going up?', 'What is an easier week for?', 'How many sets a week does a muscle need?']],

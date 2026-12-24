@@ -9,6 +9,24 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 375 · Plan a visit, and meet a friend halfway
+
+*24 Dec 2026 · `HASH`*
+
+1. **Plan a visit.** On a gym's page, pick a day and time and see GymGO's answer for then. It lists what to ask the gym, with room to write down what they said, and what to pack.
+   - Save it, then add it to your calendar with a reminder two hours before.
+   - Your next visit shows on Home for the week before it. They're all under **Visits** on Home, and in Profile.
+   - It doesn't book anything. What you write stays on your device.
+2. **Meet in the middle.** Say where you and a friend set out from, and see the gyms that are fairest to both, with how far each of you has to go. Plan one from there, or send it to them.
+   - Free is you and one friend. **Pro** does it for up to five of you.
+   - Distances are in a straight line. Where you set out from isn't kept or sent.
+3. **Home** has four tiles for finding a gym: Machines, Visits, Meet up and Trips.
+4. **Tidied:** What you pay looks like the other lists when it's empty, and a long back button no longer runs into the page's title on a phone.
+5. **Fixed:** Home's weather said "Your" where it should say "Your area" while using your location.
+
+- Checked: both from start to finish, Free and Pro, light and dark, on narrow and usual phone widths and in the limited version; the calendar file; places too far apart; accessibility; the iPhone and Android versions with random presses; the app's, server's and shared tests.
+- Not checked: a real phone, or opening the calendar file in Apple's or Google's calendar.
+
 ## Update 374 · Focus mode, a guided warm-up, and how you compare as you train
 
 *24 Dec 2026 · `0761b37`*

@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 371 · gymgo.site becomes the full GymGO
 
-*24 Dec 2026 · `HASH`*
+*24 Dec 2026 · `49b0745`*
 
 gymgo.site is built to turn into the full version whenever app.gymgo.site answers it. The hosted server only answered its own address, so gymgo.site always stayed the limited version.
 

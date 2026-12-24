@@ -11,7 +11,7 @@ next number here as part of the update itself.
 
 ## Update 372 · gymgo.site needs an account
 
-*24 Dec 2026 · `HASH`*
+*24 Dec 2026 · `940ec9f`*
 
 Anyone opening gymgo.site now signs in or makes a free account before using it, as in the app.
 

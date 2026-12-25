@@ -21,6 +21,7 @@ import { installSpaceKey } from '@/lib/spaceKey';
 import { installIconHover } from '@/lib/iconHover';
 import { ProNudge } from '@/components/ProNudge';
 import { WorkoutBar } from '@/components/WorkoutBar';
+import { CommandPalette } from '@/components/CommandPalette';
 import { RouteFocus } from '@/components/RouteFocus';
 import { AppProvider, useApp } from '@/lib/app-state';
 import {
@@ -552,6 +553,8 @@ function ThemedStack() {
       {/* The workout in progress, to get back to from any other screen (components/WorkoutBar.tsx). */}
       {signedIn && <WorkoutBar />}
       {signedIn && prefs.gymPal && <GymPal />}
+      {/* Search everything: ⌘K, or Search in the sidebar (components/CommandPalette.tsx). */}
+      {(signedIn || LIMITED) && <CommandPalette />}
       {/* A free account's occasional reminder about Pro, on Home (components/ProNudge.tsx). */}
       {signedIn && <ProNudge />}
       {!!veilColour && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: veilColour }, veilStyle, { pointerEvents: 'none' }]} />}

@@ -41,6 +41,8 @@ import { CHILD_TOUCH, NO_TOUCH, ambientGlow, color, currentTheme, face, radius, 
 import { Avatar } from './Avatar';
 import { Wordmark } from './BrandMark';
 import { SidebarPro } from './SidebarPro';
+import { PALETTE_KEYS } from './CommandPalette';
+import { setPalette } from '@/lib/paletteBus';
 import { Glass, HAS_LIQUID_GLASS, useGlassLevel } from './Glass';
 import { Icon } from './Icon';
 import { glassMark, installLiquidGlass, panelRefraction } from './liquidGlass';
@@ -143,6 +145,28 @@ function SidebarList({ onGo }: { onGo?: () => void }) {
   return (
     <View role="navigation" accessibilityLabel="GymGO">
       <Animated.View {...glassMark('pill')} style={[NO_TOUCH, styles.pill, styles.pillGlide, pill]} />
+      {/* Search everything (components/CommandPalette.tsx), its shortcut beside it on a computer. */}
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          onGo?.();
+          setPalette(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Search GymGO"
+        aria-keyshortcuts={onGo ? undefined : 'Meta+K Control+K'}
+        style={({ pressed, hovered }) => [styles.search, hovered && styles.searchHover, pressed && styles.itemPressed]}
+      >
+        <Icon name="search" size={16} color={color.labelSecondary} />
+        <Txt variant="subhead" color={color.labelSecondary} style={styles.fill}>
+          Search
+        </Txt>
+        {!onGo && Platform.OS === 'web' && (
+          <Txt variant="caption" color={color.labelSecondary} aria-hidden>
+            {PALETTE_KEYS}
+          </Txt>
+        )}
+      </Pressable>
       {sections().map((section, index) => (
         <View
           key={section.title ?? index}
@@ -638,6 +662,8 @@ const styles = themed(() =>
     list: { paddingHorizontal: space[2] + 2, paddingTop: space[4], paddingBottom: space[3], gap: space[1] },
     // The wordmark, and on the map the fold arrow: the same height either way, so the rows don't move.
     brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 + space[4] - 3, paddingLeft: space[3], paddingBottom: space[4] - 3 },
+    search: { flexDirection: 'row', alignItems: 'center', gap: space[3], height: 38, paddingHorizontal: space[3], marginBottom: space[2], borderRadius: Math.min(19, radius.pill), borderCurve: 'continuous', backgroundColor: color.fill },
+    searchHover: { backgroundColor: color.fillStrong },
     section: { gap: 2, paddingBottom: space[3] },
     sectionTitle: { paddingHorizontal: space[3], paddingTop: space[2], paddingBottom: space[1] },
     item: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: ROW, paddingHorizontal: space[3], borderRadius: pillRadius(), borderCurve: 'continuous' },

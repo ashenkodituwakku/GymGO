@@ -48,6 +48,7 @@ const ICONS = {
   info: { ios: 'info.circle.fill', android: 'info', web: 'info' },
   sparkle: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
   send: { ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' },
+  mic: { ios: 'mic.fill', android: 'mic', web: 'mic' },
   pin: { ios: 'mappin.circle.fill', android: 'location_on', web: 'location_on' },
   fit: { ios: 'arrow.up.left.and.arrow.down.right', android: 'fit_screen', web: 'fit_screen' },
   expand: { ios: 'arrow.up.left.and.arrow.down.right', android: 'open_in_full', web: 'open_in_full' },

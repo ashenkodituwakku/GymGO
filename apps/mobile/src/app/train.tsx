@@ -50,6 +50,8 @@ import { compareWithLast, signed, type Compared } from '@/lib/compare';
 import { previousSet } from '@/lib/previous';
 import { RECORD_WORD, bestRecord, recordLine } from '@/lib/records';
 import { upNextLine } from '@/lib/restNext';
+import { QuickLog } from '@/components/QuickLog';
+import type { QuickLogged } from '@/lib/quickLog';
 import { restIsOver, setRestLeft, timeLeft } from '@/lib/restOver';
 import { NewMedals } from '@/components/NewMedals';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
@@ -484,6 +486,24 @@ export default function TrainScreen() {
       return { ...current, restEndsAt: Date.now() + seconds * 1000, restTotal: seconds };
     });
   }, [restDefault]);
+  // A set typed or said (components/QuickLog.tsx): the workout as logged, then the rest after its last set. The page
+  // stays where it is, with what was logged and Undo under the field; Undo puts the rest back too.
+  const restBefore = useRef<{ restEndsAt: number | null; restTotal: number }>({ restEndsAt: null, restTotal: 0 });
+  const logQuick = useCallback(
+    (logged: QuickLogged) => {
+      updateSession((current) => {
+        restBefore.current = { restEndsAt: current.restEndsAt, restTotal: current.restTotal };
+        return { ...current, items: logged.items };
+      });
+      const last = logged.logged.at(-1);
+      if (last) restAfterTick(last.index, last.at);
+    },
+    [restAfterTick],
+  );
+  const undoQuick = useCallback((items: readonly ActiveItem[]) => {
+    const { restEndsAt, restTotal } = restBefore.current;
+    updateSession((current) => ({ ...current, items: [...items], restEndsAt: restEndsAt !== null && restEndsAt > Date.now() ? restEndsAt : null, restTotal }));
+  }, []);
   // A training programme's workout in one of its easier weeks.
   const programme = useProgramme();
   const easierWeek = Boolean(
@@ -833,6 +853,9 @@ export default function TrainScreen() {
           {/* The saved workout's notes, as you wrote them (components/PlanNote.tsx). */}
           {session.note ? <PlanNote note={session.note} style={styles.planNote} /> : null}
         </View>
+
+        {/* Log a set by typing or saying it ("bench 80 for 8"). */}
+        <QuickLog items={session.items} unit={session.unit} restDefault={restDefault} onLog={logQuick} onUndo={undoQuick} />
 
         {!typedAnyWeight && (
           <View style={styles.unitRow}>

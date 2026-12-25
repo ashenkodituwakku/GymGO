@@ -9,6 +9,26 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 376 · Log a set by typing it, and search everything
+
+*25 Dec 2026 · the commit "Quick log and a command palette"*
+
+1. **Quick log.** At the top of a workout, type a set the way you'd say it and it goes in, ticked, with your rest started: "80 for 8", "squat 3x5 at 100", "pull ups 10 8 8", "plank 45 seconds", "bench 80 x 8, drop 60 x 12", "same again".
+   - It finds the exercise by any of its names, or adds it. With no name, it's the one that's next.
+   - **Undo** puts the workout and the rest back as they were.
+   - When a line could mean two things, it asks. "5 x 15" of a dumbbell move might be 5 kg or 5 sets. It never makes up reps, and says where a weight is missing.
+   - On a phone, the microphone on your keyboard fills it in.
+2. **Search everything.** Press **⌘K** (Ctrl+K on Windows) on the website, or **Search** at the top of the sidebar.
+   - It finds pages, settings, exercises, your workouts, gyms, suburbs and cities, and forgives a typo.
+   - Settings with a switch flip right there, and so does light or dark.
+   - It answers quick sums: "225 lb", "1rm 100x5", "plates 140", "80% of 120".
+   - During a workout, it logs a set too.
+   - It all works from the keyboard, and remembers what you chose last.
+3. **Built, but switched off: a microphone button for browsers.** Some browsers send speech to Google or Apple to turn it into words. The Privacy Policy doesn't say that yet, and the website's settings keep the microphone shut. Say if you want it on; the wording and steps are ready in docs/HANDOFF.md.
+
+- Checked: 70 tests of what quick log reads and refuses, and 6,000 random lines that never logged a number that wasn't typed; the palette by keyboard alone from start to finish; both in light and dark, on narrow and usual phone widths and a computer; 42 pages at three sizes; the app's, server's and shared tests; the iPhone and Android versions built.
+- Not checked: a real phone, or a screen reader. In the tab bar layout on a phone there's no button for Search everything yet.
+
 ## Update 375 · Plan a visit, and meet a friend halfway
 
 *24 Dec 2026 · `c82224b`*

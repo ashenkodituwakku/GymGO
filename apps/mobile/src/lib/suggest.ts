@@ -35,7 +35,7 @@ export type Suggestion =
 export const MATCH = { exact: 100, start: 60, word: 40, inside: 15 } as const;
 
 // Accents and punctuation don't count: "zurich" finds Zürich, "kings" King's Gym.
-const fold = (value: string) =>
+export const fold = (value: string) =>
   value
     .toLowerCase()
     .normalize('NFD')

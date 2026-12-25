@@ -960,6 +960,25 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `squeeze`, and under 360 points (`roomy`) the Previous column goes for
   any row with two boxes. scratchpad b347/b347.mjs lists anything past the
   edge or squeezed to a sliver.
+- **Quick log** (25 Dec, Update 376). `lib/quickLog.ts` turns each number
+  in a line into a sign by its unit and matches the whole row against a
+  few patterns: anything left over, or two good readings, and it asks. Add
+  a pattern rather than loosening one, and add the line to both lists in
+  `quickLog.test.ts` (what it reads, what it refuses). It never fills in
+  reps. The bar is `components/QuickLog.tsx`; the palette logs with it too.
+  **The browser microphone is off** (`LISTEN_LIVE` in `lib/listen.ts`).
+  Turning it on is the owner's: Privacy Policy wording ("If you use the
+  microphone to log a set, your browser turns your speech into words. Some
+  browsers send the sound to their maker, such as Google or Apple, to do
+  it. GymGO gets only the words."), then `microphone=(self)` in
+  `apps/server/src/web.ts` (and its test), `deploy/Caddyfile` and
+  `netlify.toml`.
+- **Command palette** (25 Dec, Update 376). `components/CommandPalette.tsx`,
+  opened by ⌘K / Ctrl+K or the sidebar's Search (`lib/paletteBus.ts`).
+  Pages and settings come from `lib/settingsSearch.ts`, so a new one there
+  is in the palette too; gyms and places from `lib/suggest.ts`; sums from
+  `lib/commandAnswers.ts`. Its field keeps focus throughout (rows are
+  `option`s named by `aria-activedescendant`).
 - **Set-by-set targets and weights** (21 Dec, Updates 344 and 345). A
   plan item's `setReps` is one target per set, written as reps are, and
   `setWeights` one weight per set in kg (null for none); `reps` holds the
@@ -2972,23 +2991,6 @@ mobile 550, domain 191 and web 39 tests, all passing.
   hosting kit (`deploy/`); skeleton loaders.
 - New logo everywhere; collection synced to the account; card popup and
   animations.
-
-## Claimed (25 Dec): quick log and a command palette
-
-The owner asked on 25 Dec to keep improving the design and to build
-features that take more to get right. Claimed by
-session_01AgUY2LAX9QWwZT9VCizKDS, in this order; another session:
-`git fetch` first and leave these alone.
-
-- [ ] **Quick log** in a workout: type or say a set ("bench 80 for 8",
-      "3 by 5 at 100", "plank 45 seconds") and it fills the sets. A
-      phone's keyboard dictation works as it is; a browser that can listen
-      gets a microphone. Parser in `src/lib/quickLog.ts`, the bar in
-      `src/components/QuickLog.tsx`, a small slot in `src/app/train.tsx`.
-- [ ] **Command palette**: ⌘K or Ctrl+K on the website (and a search
-      button in the sidebar) to go to any page, exercise, saved workout or
-      action from the keyboard. `src/lib/commandIndex.ts`,
-      `src/components/CommandPalette.tsx`.
 
 ## Next up: the owner asked for all 11 of these (2 Nov)
 

@@ -782,6 +782,13 @@ workouts go to your log.
 - **Rest per exercise.** **Rest** beside an exercise in a workout picks its
   rest for this workout: off, or 30 s to 5 min. The plan line and the
   timer follow; a superset still rests for the longest of its exercises.
+- **Quick log** (`src/components/QuickLog.tsx`, `src/lib/quickLog.ts`): a
+  line at the top of a workout takes a set as you'd say it ("bench 80 for
+  8", "3x5 at 100", "plank 45 seconds", "same again") and logs it, with
+  Undo. A line that could mean two things asks instead.
+- **Search everything** (`src/components/CommandPalette.tsx`): ⌘K or Ctrl+K
+  on the website, or Search in the sidebar, for pages, settings, exercises,
+  workouts, gyms, places and quick sums ("225 lb", "1rm 100x5").
 - **Rest timer.** Ticking a set starts the rest the plan calls for (90 s,
   say), in a glass bar at the bottom with −15, +15 and Skip, and what's
   next under it ("Up next · Barbell bench press, set 2 · 70 kg × 10": the

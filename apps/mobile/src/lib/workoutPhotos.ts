@@ -60,3 +60,12 @@ export async function forgetWorkoutPhotos(sessionId: string): Promise<void> {
   });
 }
 
+
+/** A workout sent from this device has a new id (lib/outbox.ts): its photos follow. */
+export async function movePhotos(from: string, to: string): Promise<void> {
+  await workoutPhotos.ready();
+  workoutPhotos.update((now) => {
+    const { [from]: ids, ...rest } = now;
+    return ids ? { ...rest, [to]: [...(rest[to] ?? []), ...ids].slice(0, MAX_WORKOUT_PHOTOS) } : now;
+  });
+}

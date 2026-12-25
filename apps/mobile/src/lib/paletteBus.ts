@@ -6,14 +6,18 @@
 import { useSyncExternalStore } from 'react';
 
 let open = false;
+/** Typed in it as it opens ("Ask your log" puts an example in). */
+let first = '';
 const listeners = new Set<() => void>();
 
-export function setPalette(next: boolean): void {
+export function setPalette(next: boolean, typed = ''): void {
   if (next === open) return;
   open = next;
+  first = typed;
   for (const listener of listeners) listener();
 }
 
+export const paletteFirst = (): string => first;
 export const paletteOpen = (): boolean => open;
 
 export const usePaletteOpen = (): boolean =>

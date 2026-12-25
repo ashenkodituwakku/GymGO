@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forgetWaiting } from './outbox';
 import { api, ApiError, OfflineError, setTokenSource, type Account, type SignInProvider } from './api';
 import { forgetChanges, loadSaved, noteChange, othersWaiting, savedCopyKept, settleChange, storeSaved, syncSaved } from './savedGyms';
 import { ACCOUNT_OPTIONAL } from './accountRule';
@@ -182,10 +183,13 @@ export function useAccount() {
     setAccount(me);
   }, []);
 
+  const accountId = useRef<string | null>(null);
+  accountId.current = account?.id ?? null;
   const signOut = useCallback(async () => {
     const current = token.current;
     token.current = null;
     forgetChanges();
+    if (current) await forgetWaiting(current, accountId.current);
     await storeToken(null);
     setAccount(null);
     setState('signed_out');
@@ -198,6 +202,7 @@ export function useAccount() {
     await api.deleteAccount(current);
     token.current = null;
     forgetChanges();
+    await forgetWaiting(current, accountId.current);
     await storeToken(null);
     setAccount(null);
     setState('signed_out');

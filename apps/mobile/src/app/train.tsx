@@ -52,6 +52,7 @@ import { RECORD_WORD, bestRecord, recordLine } from '@/lib/records';
 import { upNextLine } from '@/lib/restNext';
 import { QuickLog } from '@/components/QuickLog';
 import type { QuickLogged } from '@/lib/quickLog';
+import { holdForLater, isWaiting, useIdNow } from '@/lib/outbox';
 import { restIsOver, setRestLeft, timeLeft } from '@/lib/restOver';
 import { NewMedals } from '@/components/NewMedals';
 import { imageShareLine, shareViewAsImage } from '@/lib/shareImage';
@@ -744,7 +745,23 @@ export default function TrainScreen() {
       if (records.length > 0) playSound('record', 250);
       setDone({ session: saved, records, compared });
     } catch (error) {
-      setProblem(error instanceof ApiError ? error.message : 'Couldn’t connect to GymGO. Your workout is still here. Try again.');
+      if (error instanceof ApiError) {
+        setProblem(error.message);
+        return;
+      }
+      // No signal: kept on this device, in the log at once, and sent when there is one (lib/outbox.ts).
+      try {
+        const kept = await holdForLater(token, account.account?.id ?? null, { ...body, gymName: session.gymName });
+        const records = recordsBroken(kept, log.sessions);
+        const compared = compareWithLast(kept, log.sessions);
+        endSession();
+        haptic.success();
+        if (records.length > 0) playSound('record', 250);
+        setDone({ session: kept, records, compared });
+      } catch {
+        // Nor could this device store it: it stays the workout in progress, with nothing lost.
+        setProblem('Couldn’t connect to GymGO. Your workout is still here. Try again.');
+      }
     } finally {
       setSaving(false);
     }
@@ -2068,6 +2085,19 @@ function RestButton({ label, name, onPress, strong = false, compact = false }: {
 
 // --- Done ------------------------------------------------------------------------
 
+/** Under a summary finished with no signal, until it's on your account. */
+function KeptHere({ id }: { id: string }) {
+  const sent = !isWaiting(useIdNow(id));
+  return (
+    <View style={styles.keptHere}>
+      <Icon name={sent ? 'done' : 'cloud'} size={14} color={sent ? color.goodInk : color.labelSecondary} />
+      <Txt variant="footnote" color={sent ? color.goodInk : color.labelSecondary} style={styles.center}>
+        {sent ? 'Saved to your account' : `Saved ${Platform.OS === 'web' ? 'in this browser' : 'on this phone'}. It goes to your account when you’re back online.`}
+      </Txt>
+    </View>
+  );
+}
+
 function Summary({
   result,
   week,
@@ -2083,7 +2113,10 @@ function Summary({
   onClose: () => void;
   onProgress: () => void;
 }) {
-  const { session, records, compared } = result;
+  const { records, compared } = result;
+  // Finished with no signal, then sent while this is open: its pages and buttons go by the id it has now.
+  const id = useIdNow(result.session.id);
+  const session = useMemo(() => (id === result.session.id ? result.session : { ...result.session, id }), [id, result.session]);
   const { prefs, billing, account, openPro } = useApp();
   const router = useRouter();
   // Not from My workouts: kept there to do again (Pro), then into a folder.
@@ -2143,7 +2176,7 @@ function Summary({
   const [visibility, setVisibility] = useState<{ hidden: boolean; state: 'idle' | 'saving' } | null>(null);
   useEffect(() => {
     const token = account.token;
-    if (!token) return;
+    if (!token || isWaiting(session.id)) return;
     let live = true;
     api
       .feedItem(token, session.id)
@@ -2218,6 +2251,7 @@ function Summary({
           {count === 1 ? 'Your first workout' : `Your ${ordinal(count)} workout`}
         </Txt>
       )}
+      {isWaiting(result.session.id) && <KeptHere id={result.session.id} />}
       <GoalsDone session={session} />
       {/* The workout in three figures, counting up as the page arrives. */}
       <View style={styles.summaryStats}>
@@ -2323,7 +2357,7 @@ function Summary({
       {/* Photos from it, kept on this device (components/WorkoutPhotos.tsx). */}
       <WorkoutPhotos sessionId={session.id} name={session.name} />
       {/* GymGO Pro: GymPal's take on this workout, when asked (components/CoachNote.tsx). */}
-      <CoachNote sessionId={session.id} />
+      {!isWaiting(session.id) && <CoachNote sessionId={session.id} />}
       <View style={styles.finish}>
         {/* The other things to do from here, as a list; Done is the one button. */}
         <View style={styles.savedCard}>
@@ -2531,6 +2565,7 @@ const styles = themed(() => StyleSheet.create({
   unitRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   unitSwitch: { width: 140 },
   card: { backgroundColor: color.plate, borderRadius: radius.xl, borderCurve: 'continuous', padding: space[4], gap: space[2], ...shadow.plate },
+  keptHere: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[1], paddingHorizontal: space[4] },
   heroSlot: { height: 72, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // Inside the card's edge, clear of its rounded corners, with rounded ends.
   groupRail: { position: 'absolute', left: 6, top: radius.xl, bottom: radius.xl, width: 3, borderRadius: 2, backgroundColor: color.brand },

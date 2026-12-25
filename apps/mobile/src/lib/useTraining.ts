@@ -4,8 +4,9 @@
  * the copy on this device (lib/trainingCopy.ts) while the server is asked.
  */
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { api, OfflineError } from './api';
+import { useWaiting, withWaiting } from './outbox';
 import { keepCopy, readCopy } from './trainingCopy';
 import type { TrainingSession } from './training';
 
@@ -73,6 +74,14 @@ export async function loadLog(token: string): Promise<void> {
   }
 }
 
+/** One that was waiting to be sent (lib/outbox.ts) is on the account now. */
+export const addToLog = (session: TrainingSession): void => change((sessions) => [session, ...sessions.filter((kept) => kept.id !== session.id)].sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt)));
+
+/** Back online: the log asked for again, if what's here is a kept copy or nothing. */
+export function refreshStaleLog(token: string): void {
+  if (isFor(token) && (state.status === 'error' || (state.status === 'ready' && state.message))) void loadLog(token);
+}
+
 /** What's known now, for a test. */
 export const logNow = (): LogState => state;
 
@@ -114,9 +123,14 @@ export function useTrainingLog(token: string | null) {
   }, [token]);
 
   const current = snapshot.status !== 'signed-out' && snapshot.token === token ? snapshot : null;
+  // Finished with no connection and not sent yet: in the log all the same. With no log to be had, they're what there is.
+  const waiting = useWaiting(token);
+  const onlyWaiting = current?.status === 'error' && waiting.length > 0;
+  const logged = current?.status === 'ready' ? current.sessions : NO_SESSIONS;
+  const sessions = useMemo(() => (current?.status === 'ready' || onlyWaiting ? withWaiting(logged, waiting) : NO_SESSIONS), [current?.status, onlyWaiting, logged, waiting]);
   return {
-    sessions: current?.status === 'ready' ? current.sessions : NO_SESSIONS,
-    status: !token ? 'signed-out' : (current?.status ?? 'loading'),
+    sessions,
+    status: !token ? 'signed-out' : onlyWaiting ? 'ready' : (current?.status ?? 'loading'),
     error: current?.status === 'error' || current?.status === 'ready' ? (current.message ?? null) : null,
     add,
     update,

@@ -22,6 +22,7 @@ import { installIconHover } from '@/lib/iconHover';
 import { ProNudge } from '@/components/ProNudge';
 import { WorkoutBar } from '@/components/WorkoutBar';
 import { CommandPalette } from '@/components/CommandPalette';
+import { OutboxSender } from '@/components/OutboxSender';
 import { RouteFocus } from '@/components/RouteFocus';
 import { AppProvider, useApp } from '@/lib/app-state';
 import {
@@ -552,6 +553,8 @@ function ThemedStack() {
       {/* GymPal, the AI assistant, in the corner of every signed-in screen, and the website's (which waits to be set up). */}
       {/* The workout in progress, to get back to from any other screen (components/WorkoutBar.tsx). */}
       {signedIn && <WorkoutBar />}
+      {/* Workouts finished with no signal, sent once there is one (lib/outbox.ts). */}
+      {signedIn && !LIMITED && <OutboxSender />}
       {signedIn && prefs.gymPal && <GymPal />}
       {/* Search everything: ⌘K, or Search in the sidebar (components/CommandPalette.tsx). */}
       {(signedIn || LIMITED) && <CommandPalette />}

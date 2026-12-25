@@ -9,6 +9,23 @@ Updates 1 to 64 were written up on 3 Nov 2026 from the project's history
 (557 commits from 22 Sep 2026). From now on, each update adds the
 next number here as part of the update itself.
 
+## Update 377 · Finish without a signal, your next workout, and questions about your training
+
+*25 Dec 2026 · the commit "Finish offline, your next workout on Home, and ask your log"*
+
+1. **Finish a workout with no signal.** It used to fail until you were back online. Now it's saved on your phone, you get your summary and records, and it's in your log and streak at once. It goes to your account by itself when there's a connection.
+   - You can still add a note, edit it, share it or delete it while it waits.
+   - Progress says when one is waiting, with **Send now**. If the server won't take one, it says why and keeps it.
+   - Signing out sends what's waiting first. If it can't, it warns you, as signing out deletes workouts kept on the device.
+2. **Home knows what's next.** If you train in a rotation, Home's big card is your next workout: Legs after Pull, with what's in it, how long it takes you, and **Start**. It comes from your own log, and only when the pattern is clear. **Build a workout** is just under it. A programme or a template still goes first.
+3. **Ask your log.** Type a question in Search everything, or tap **Ask your log** on Progress: "best bench this month", "chest sets last week", "when did I last squat", "volume last month", "average workout".
+   - It's worked out on your device from your log, the same way as your Progress page. If it doesn't understand every word, it doesn't answer.
+   - Tap an answer to open the exercise, the day or the report.
+4. **Fixed:** the 12-week grid on Progress was out of line on a small phone, and the monthly report broke "on Oct" across two lines.
+
+- Checked: finishing with the server cut off, closing and reopening, then sent once when it came back; a note added while waiting; a workout the server refuses; signing out with one waiting, online and off; a full device; 31 kinds of question, and 18 it should leave alone; last month's volume against the monthly report; Home's Start; 42 pages at three sizes, light and dark; the app's tests; the iPhone and Android versions built.
+- Not checked: a real phone losing its signal, or starting one of My workouts from Home's new card.
+
 ## Update 376 · Log a set by typing it, and search everything
 
 *25 Dec 2026 · the commit "Quick log and a command palette"*

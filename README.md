@@ -789,6 +789,10 @@ workouts go to your log.
 - **Search everything** (`src/components/CommandPalette.tsx`): ⌘K or Ctrl+K
   on the website, or Search in the sidebar, for pages, settings, exercises,
   workouts, gyms, places and quick sums ("225 lb", "1rm 100x5").
+  It answers questions about your own log too ("best bench this month",
+  "chest sets last week"; `src/lib/askLog.ts`), also from Progress.
+- **Finish with no signal** (`src/lib/outbox.ts`): the workout is saved on
+  the device, shows in your log, and is sent when there's a connection.
 - **Rest timer.** Ticking a set starts the rest the plan calls for (90 s,
   say), in a glass bar at the bottom with −15, +15 and Skip, and what's
   next under it ("Up next · Barbell bench press, set 2 · 70 kg × 10": the

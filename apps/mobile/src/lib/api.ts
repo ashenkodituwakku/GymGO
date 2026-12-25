@@ -13,6 +13,7 @@
  * as its own state rather than as an empty answer.
  */
 
+import { changeWaiting, dropWaiting, idNow, isWaiting, settled } from './outbox';
 import Constants from 'expo-constants';
 import { NativeModules, Platform } from 'react-native';
 import type { BillingCurrency, BillingInterval, CollectedGym, GymRecord, LegalOperator, PayWith, WalletButtons, PlanId, PlanLimits, ProPrice, RatingSummary, ReportCurrency, ReportedEquipment, Review, CollectionTotals, FriendCard, BusyLevel, OwnerUpdatePayload, OwnExercise, OwnExerciseFields, Split, SplitFields, Weather } from '@gymgo/domain';
@@ -608,6 +609,24 @@ export interface SavedWorkout {
   plan: SavedWorkoutPlan;
 }
 
+/**
+ * A change to a logged workout: here, while it waits to be sent
+ * (lib/outbox.ts), else on the server under the id it has there. One being
+ * sent this moment is waited for, so the change isn't lost between the two.
+ */
+async function onLogged<T>(id: string, here: () => Promise<T>, there: (id: string) => Promise<T>): Promise<T> {
+  if (!isWaiting(id)) return there(id);
+  await settled();
+  const now = idNow(id);
+  return isWaiting(now) ? here() : there(now);
+}
+const changeLogged = (token: string, id: string, changes: Partial<TrainingSession>): Promise<{ session: TrainingSession }> =>
+  onLogged(
+    id,
+    async () => ({ session: await changeWaiting(id, changes) }),
+    (now) => request<{ session: TrainingSession }>('PATCH', `/api/training/${encodeURIComponent(now)}`, { token, body: changes }),
+  );
+
 export const api = {
   gyms: () => request<{ gyms: GymRecord[]; attribution: string; generatedAt: string }>('GET', '/api/gyms'),
   /** Towns and suburbs anywhere called this, best first (for search on submit). */
@@ -779,13 +798,13 @@ export const api = {
   /** Your training log, newest first. */
   training: (token: string) => request<{ sessions: TrainingSession[] }>('GET', '/api/training', { token }),
   logTraining: (token: string, body: Omit<TrainingSession, 'id'>) => request<{ session: TrainingSession }>('POST', '/api/training', { token, body }),
-  deleteTraining: (token: string, id: string) => request<unknown>('DELETE', `/api/training/${encodeURIComponent(id)}`, { token }),
+  deleteTraining: (token: string, id: string) => onLogged<unknown>(id, () => dropWaiting(id), (now) => request<unknown>('DELETE', `/api/training/${encodeURIComponent(now)}`, { token })),
   /** Change what a logged session was: its name, unit, when it finished and its sets (checked as a new one is). */
   editTraining: (token: string, id: string, changes: Partial<Pick<TrainingSession, 'name' | 'unit' | 'startedAt' | 'finishedAt' | 'exercises'>>) =>
-    request<{ session: TrainingSession }>('PATCH', `/api/training/${encodeURIComponent(id)}`, { token, body: changes }),
+    changeLogged(token, id, changes),
   /** Add, change or (null) clear the note on a logged session. */
   noteTraining: (token: string, id: string, note: string | null) =>
-    request<{ session: TrainingSession }>('PATCH', `/api/training/${encodeURIComponent(id)}`, { token, body: { note } }),
+    changeLogged(token, id, { note }),
 
   /** Your gym collection on the account, and when it was last reset. */
   collection: (token: string) => request<CollectionAnswer>('GET', '/api/collection', { token }),
@@ -808,10 +827,10 @@ export const api = {
     request<unknown>('POST', `/api/moderation/owner-updates/${encodeURIComponent(id)}`, { token, body }),
   /** Keep a workout from your friends' feed, or show it again. */
   hideTraining: (token: string, id: string, hidden: boolean) =>
-    request<{ session: TrainingSession }>('PATCH', `/api/training/${encodeURIComponent(id)}`, { token, body: { hidden } }),
+    changeLogged(token, id, { hidden }),
   /** Tag the gym a logged workout was at (one GymGO knows), or null for none. */
   tagTrainingGym: (token: string, id: string, gymId: string | null) =>
-    request<{ session: TrainingSession }>('PATCH', `/api/training/${encodeURIComponent(id)}`, { token, body: { gymId } }),
+    changeLogged(token, id, { gymId }),
   /** Your friends' shared workouts (and yours, while you share), newest first. */
   feed: (token: string, after: string | null = null, person: string | null = null) => {
     const query = [after ? `after=${encodeURIComponent(after)}` : null, person ? `person=${encodeURIComponent(person)}` : null].filter(Boolean).join('&');

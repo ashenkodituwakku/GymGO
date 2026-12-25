@@ -47,6 +47,8 @@ import { lookupLine, noGymsLine, searchPrompt, visitWhen, timeLabel } from '@/li
 import { holdKeyboard } from '@/lib/keyboardHold';
 import { countryInSentence, countryName } from '@/lib/country';
 import { haptic } from '@/lib/haptics';
+import { upNextFromLog } from '@/lib/rotation';
+import { NextWorkoutCard } from '@/components/NextWorkoutCard';
 import { focusNextWhenGone } from '@/lib/focusNext';
 import { PLACES, activeCities, cityNear, cityPlace, localBudget, moneyLabel, tracksPrices, worldCitiesIn, type AppPlace, type City, type WorldCity } from '@/lib/places';
 import { QUICK_BUDGET, YOUR_LOCATION, atPlace, atWorldCity, moveTo, nearLabel, nextVisitAt, nowIn, runSearchShared, visitIsLater, type Filters } from '@/lib/query';
@@ -97,6 +99,9 @@ export default function Home() {
   const first = keptFirst && activeName === null && !onProgramme && (keptFirst.accountId === null || keptFirst.accountId === (account.account?.id ?? null)) ? keptFirst : null;
   const plan = activeName !== null || onProgramme || first ? null : upNext(log.sessions);
   const planDay = plan ? plan.template.days[plan.day]! : null;
+  // With no programme or template under way, your own rotation: Legs after Pull (lib/rotation.ts).
+  const rotation = useMemo(() => upNextFromLog(log.sessions), [log.sessions]);
+  const rotating = activeName !== null || onProgramme || first || plan ? null : rotation;
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const homeWidgets = useHomeWidgets();
   // Customise Home: Home itself in edit mode, the widget gallery over it, and a widget being dragged.
@@ -268,6 +273,9 @@ export default function Home() {
       case 'workout':
         return (
           <View style={[styles.group, roomy && styles.groupRoomy]}>
+                {rotating ? (
+                  <NextWorkoutCard next={rotating} token={account.token} unit={unitFor(prefs.country)} />
+                ) : (
                 <Pressy
                   onPress={() => {
                     haptic.select();
@@ -317,8 +325,27 @@ export default function Home() {
                   </>
                   )}
                 </Pressy>
+                )}
                 {/* Up next and the other templates: one card, two actions; alone, the templates are a plain link. */}
-                <View style={!roomy || (plan && planDay) || onProgramme || first ? styles.planCard : undefined}>
+                <View style={!roomy || (plan && planDay) || onProgramme || first || rotating ? styles.planCard : undefined}>
+                {/* Your next workout has the big card: building one is a row here. */}
+                {rotating && (
+                  <Pressable
+                    onPress={() => {
+                      haptic.select();
+                      router.push({ pathname: '/workout/[id]', params: { id: 'any' } });
+                    }}
+                    accessibilityRole="link"
+                    accessibilityLabel="Build a workout by choosing muscles"
+                    style={({ pressed }) => [styles.templatesRow, pressed && { backgroundColor: color.fill }]}
+                  >
+                    <Icon name="workout" size={15} color={color.brand} />
+                    <Txt variant="footnote" color={color.brand} style={[face('semibold'), styles.flex]}>
+                      Build a workout
+                    </Txt>
+                    <Icon name="chevron" size={12} color={color.labelTertiary} />
+                  </Pressable>
+                )}
                 {onProgramme && (
                   <ProgrammeUpNext
                     programme={onProgramme.programme}
@@ -405,7 +432,7 @@ export default function Home() {
                   accessibilityLabel="Templates and programmes"
                   style={({ pressed }) => [
                     styles.templatesRow,
-                    (!!plan && planDay) || !!onProgramme || !!first ? styles.templatesUnder : roomy ? styles.templatesAlone : null,
+                    (!!plan && planDay) || !!onProgramme || !!first || !!rotating ? styles.templatesUnder : roomy ? styles.templatesAlone : null,
                     pressed && (roomy ? { opacity: 0.6 } : { backgroundColor: color.fill }),
                   ]}
                 >

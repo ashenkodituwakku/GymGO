@@ -22,6 +22,7 @@ import { emptyWorkoutName } from '@/lib/again';
 import { startSession, updateSession, useActiveSession } from '@/lib/activeSession';
 import { api, type SavedWorkout } from '@/lib/api';
 import { useApp } from '@/lib/app-state';
+import { askLog } from '@/lib/askLog';
 import { answer } from '@/lib/commandAnswers';
 import { find, inOrder, remember, type Hit } from '@/lib/commandIndex';
 import { useDialogName } from '@/lib/dialogName';
@@ -31,7 +32,7 @@ import { openGymPal } from '@/lib/gymPalBus';
 import { haptic } from '@/lib/haptics';
 import { inDialog } from '@/lib/inDialog';
 import { LIMITED } from '@/lib/limited';
-import { setPalette, usePaletteOpen } from '@/lib/paletteBus';
+import { paletteFirst, setPalette, usePaletteOpen } from '@/lib/paletteBus';
 import { placeContext } from '@/lib/places';
 import { atPlace, atWorldCity, moveTo } from '@/lib/query';
 import { SHORT, quickLog } from '@/lib/quickLog';
@@ -41,7 +42,8 @@ import { restAfter } from '@/lib/supersets';
 import { color, currentTheme, face, radius, shadow, space, themed } from '@/lib/theme';
 import { setThemeChoice } from '@/lib/themePrefs';
 import { barFor, unitFor } from '@/lib/training';
-import { EXERCISES, muscleLabel, ownExercises, type Exercise } from '@/lib/workout';
+import { useTrainingLog } from '@/lib/useTraining';
+import { EXERCISES, muscleLabel, exerciseName, ownExercises, type Exercise } from '@/lib/workout';
 import { Backdrop } from './Backdrop';
 import { ExerciseTile } from './ExerciseGlyph';
 import { Icon, type IconName } from './Icon';
@@ -159,9 +161,10 @@ function Palette() {
   const { width, height } = useWindowDimensions();
   const { account, billing, prefs, setPref, data, filters, openPro, requestExplore } = useApp();
   const session = useActiveSession();
+  const { sessions } = useTrainingLog(LIMITED ? null : account.token);
   const dialog = useDialogName('Search GymGO');
   const { say, region } = useAnnouncer();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(paletteFirst);
   const typed = useDeferredValue(query.trim());
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
@@ -303,6 +306,23 @@ function Palette() {
     [typed, filters.centre, prefs.country, data.records],
   );
   const logged = session && /\d|same|again/i.test(typed) ? quickLog(typed, session.items, session.unit, { restDefault: prefs.restDefault }) : null;
+  const said = useMemo(() => (typed && sessions.length > 0 ? askLog(typed, sessions, unit) : null), [typed, sessions, unit]);
+  // Questions to try, about what you do most: choosing one asks it.
+  const examples = useMemo((): Command[] => {
+    const times = new Map<string, number>();
+    for (const each of sessions) for (const logged of each.exercises) times.set(logged.exerciseId, (times.get(logged.exerciseId) ?? 0) + 1);
+    const most = [...times].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const ask = most ? [`best ${exerciseName(most).toLowerCase()}`, 'workouts this month'] : [];
+    return ask.map((text) => ({
+      id: `ask:${text}`,
+      title: text[0]!.toUpperCase() + text.slice(1),
+      icon: 'chart' as const,
+      tile: 'green' as const,
+      passing: true,
+      stays: true,
+      run: () => setQuery(text),
+    }));
+  }, [sessions]);
   const sum = typed ? answer(typed, { unit, bar: barFor(unit, prefs.bar), plates: billing.isPro ? prefs.plates[unit] : undefined }) : null;
 
   const groups = ((): Group[] => {
@@ -331,7 +351,12 @@ function Palette() {
       const last = list(recent);
       return [
         { key: 'recent', title: 'Recent', hits: last },
-        { key: 'first', title: last.length ? 'Suggested' : '', hits: list(FIRST.filter((id) => !recent.includes(id))).slice(0, Math.max(3, 7 - last.length)) },
+        { key: 'examples', title: 'Ask your log', hits: examples.map((item) => ({ item, score: 0 })) },
+        {
+          key: 'first',
+          title: last.length || examples.length ? 'Suggested' : '',
+          hits: list(FIRST.filter((id) => !recent.includes(id))).slice(0, Math.max(3, 7 - last.length)),
+        },
       ].filter((group) => group.hits.length > 0);
     }
     const search = (forgive: boolean): Group[] => {
@@ -440,10 +465,25 @@ function Palette() {
         },
       });
     }
+    if (said) {
+      const go = said.go;
+      quick.push({
+        score: 100,
+        item: {
+          id: 'quick:said',
+          title: said.title,
+          detail: said.detail,
+          icon: 'chart',
+          tile: 'green',
+          passing: true,
+          run: () => router.push(('params' in go ? { pathname: go.route, params: go.params } : go.route) as never),
+        },
+      });
+    }
     let found = search(false);
     if (found.length === 0 && quick.length === 0) found = search(true);
     const ask: Group[] =
-      prefs.gymPal && signedIn && !LIMITED && typed.length > 2 && !sum
+      prefs.gymPal && signedIn && !LIMITED && typed.length > 2 && !sum && !said
         ? [
             {
               key: 'ask',
@@ -619,7 +659,7 @@ function Palette() {
                             : item.title}
                         </Txt>
                         {item.detail ? (
-                          <Txt variant="caption" color={color.labelSecondary} numberOfLines={1}>
+                          <Txt variant="caption" color={color.labelSecondary} numberOfLines={item.passing ? 2 : 1}>
                             {item.detail}
                           </Txt>
                         ) : null}

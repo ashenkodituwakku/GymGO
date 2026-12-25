@@ -960,6 +960,22 @@ mobile 550, domain 191 and web 39 tests, all passing.
   `squeeze`, and under 360 points (`roomy`) the Previous column goes for
   any row with two boxes. scratchpad b347/b347.mjs lists anything past the
   edge or squeezed to a sliver.
+- **Outbox** (25 Dec, Update 377). A workout finished with no connection
+  is held in `lib/outbox.ts` under an id of its own (`waiting-…`) and shown
+  in the log by `useTrainingLog`. Anything that changes a logged workout
+  must go through `lib/api.ts` (`changeLogged`, `onLogged`), which changes
+  it in the outbox while it waits. A page open on one follows its new id
+  with `useIdNow`. It leaves the outbox only once the server has it; the
+  server knows a workout by its `startedAt`, so sending twice is safe.
+  Signing out must empty it (the Privacy Policy says so), after
+  `app/account.tsx` has tried to send it and warned.
+- **Up next on Home** (25 Dec, Update 377). `lib/rotation.ts` reads what
+  usually follows your last workout; it needs it twice and 60% of the
+  time. Order on Home: programme, first workout, template, then this.
+- **Ask your log** (25 Dec, Update 377). `lib/askLog.ts`, by rule: every
+  word must be used, or it returns null and the palette searches instead.
+  New questions need a rule in `askOf` and a line in `askLog.test.ts`; use
+  `personalRecords` and `workingSets` so it agrees with Progress.
 - **Quick log** (25 Dec, Update 376). `lib/quickLog.ts` turns each number
   in a line into a sign by its unit and matches the whole row against a
   few patterns: anything left over, or two good readings, and it asks. Add

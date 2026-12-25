@@ -65,6 +65,9 @@ import { RecoveryMap } from '@/components/RecoveryMap';
 import { RECORD_WORD, recentRecords } from '@/lib/records';
 import { forgetWorkoutPhotos } from '@/lib/workoutPhotos';
 import { MainExercises } from '@/components/MainExercises';
+import { setPalette } from '@/lib/paletteBus';
+import { WaitingWorkouts } from '@/components/OutboxSender';
+import { isWaiting } from '@/lib/outbox';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
 
 const nameOf = exerciseName;
@@ -213,9 +216,28 @@ export default function ProgressScreen() {
       )}
       {start}
 
+      <WaitingWorkouts token={token} />
+      {/* Questions about your own training, answered as you type (lib/askLog.ts, in the command palette). */}
+      {log.sessions.length > 0 && (
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            setPalette(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Ask your log a question, like best bench or workouts this month"
+          style={({ pressed }) => [styles.ask, pressed && { opacity: 0.7 }]}
+        >
+          <Icon name="search" size={16} color={color.labelSecondary} />
+          <Txt variant="subhead" color={color.labelSecondary} numberOfLines={1} style={styles.askWords}>
+            Ask your log, like “best bench”
+          </Txt>
+        </Pressable>
+      )}
       {log.status === 'loading' && <ListSkeleton rows={10} label="Loading your log" />}
       <LiveLine>
-        {log.error && (
+        {/* Said once: with workouts waiting to be sent, that card already says there's no connection. */}
+        {log.error && !log.sessions.some((session) => isWaiting(session.id)) && (
           <View style={styles.problem}>
             <Txt variant="footnote" color={color.dangerInk}>
               {log.error}
@@ -691,6 +713,8 @@ const styles = themed(() => StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: space[3] },
   statDivider: { width: StyleSheet.hairlineWidth, marginVertical: space[3], backgroundColor: color.separator },
   freeze: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.brandWash, boxShadow: `inset 0px 0px 0px 1px ${color.brandTint}` },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44, paddingHorizontal: space[4], borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: color.plate, ...shadow.plate },
+  askWords: { flex: 1, minWidth: 0 },
   problem: { gap: space[2] },
   section: { marginTop: space[3], marginLeft: space[4] },
   // A list with its own heading, as far from what's above as the other headings are.

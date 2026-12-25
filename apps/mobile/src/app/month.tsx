@@ -186,7 +186,7 @@ export default function MonthScreen() {
               </Txt>
               {compared && (
                 <Txt variant="caption" color={tile.change.startsWith('+') ? color.goodInk : color.labelSecondary} numberOfLines={2}>
-                  {tile.change === 'same' ? `Same as ${beforeShort}` : `${tile.change} on ${beforeShort}`}
+                  {tile.change === 'same' ? `Same as ${beforeShort}` : `${tile.change.replace(/ /g, '\u00a0')} on\u00a0${beforeShort}`}
                 </Txt>
               )}
             </View>

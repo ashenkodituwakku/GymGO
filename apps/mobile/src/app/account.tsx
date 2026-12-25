@@ -32,6 +32,8 @@ import { ScreenOptions } from '@/components/ScreenOptions';
 import { EscapeCancels } from '@/components/EscapeCancels';
 import { pickAvatar } from '@/lib/avatar';
 import { useTapAgain, AGAIN } from '@/lib/tapAgain';
+import { sendOutbox } from '@/components/OutboxSender';
+import { waitingCount } from '@/lib/outbox';
 
 const PROVIDER_NAME: Record<SignInProvider, string> = { google: 'Google', apple: 'Apple' };
 
@@ -63,6 +65,22 @@ export default function AccountScreen() {
   // Longer to read what deleting takes with it.
   const [confirmDelete, setConfirmDelete] = useTapAgain(20000);
   const [picturing, setPicturing] = useState(false);
+  // Workouts finished with no signal and not sent yet (lib/outbox.ts): sent now if they can be, else signing out asks first.
+  const [confirmLeave, setConfirmLeave] = useTapAgain(20000);
+  const [leaving, setLeaving] = useState<'idle' | 'sending'>('idle');
+  const leave = async () => {
+    if (leaving === 'sending') return;
+    if (token && !confirmLeave && waitingCount(token) > 0) {
+      setLeaving('sending');
+      await sendOutbox(token, account.account?.id ?? null);
+      setLeaving('idle');
+      if (waitingCount(token) > 0) {
+        setConfirmLeave(true);
+        return;
+      }
+    }
+    await account.signOut();
+  };
   const deleteCollection = useDeleteCollection();
 
   const loadMethods = useCallback(() => {
@@ -298,8 +316,15 @@ export default function AccountScreen() {
           first={false}
           onPress={deleteCollection.gyms === 0 ? undefined : deleteCollection.toggle}
         />
-        <Line icon="signOut" tile={TILE.grey} title="Sign out" first={false} chevron={false} onPress={() => void account.signOut()} />
+        <Line icon="signOut" tile={TILE.grey} title={leaving === 'sending' ? 'Sending your workouts…' : confirmLeave ? AGAIN : 'Sign out'} first={false} chevron={false} onPress={() => void leave()} />
       </Section>
+      <LiveLine>
+        {confirmLeave && token ? (
+          <Txt variant="footnote" color={color.dangerInk} style={styles.leaveWarning}>
+            {`${waitingCount(token) === 1 ? '1 workout hasn’t' : `${waitingCount(token)} workouts haven’t`} reached your account yet. Signing out deletes ${waitingCount(token) === 1 ? 'it' : 'them'} from this ${Platform.OS === 'web' ? 'browser' : 'phone'}.`}
+          </Txt>
+        ) : null}
+      </LiveLine>
       {deleteCollection.warning}
 
       <Section
@@ -506,6 +531,7 @@ const styles = themed(() =>
   StyleSheet.create({
     // Drawn in capitals, written as words: VoiceOver spells out a name typed in capitals ("G-Y-M-G-O").
     caps: { textTransform: 'uppercase' },
+    leaveWarning: { paddingHorizontal: space[4], paddingTop: space[1] },
     page: { flex: 1, backgroundColor: color.groupedBackground },
     content: { padding: space[4], paddingBottom: space[8], gap: space[2], width: '100%', maxWidth: 560, alignSelf: 'center' },
     head: { alignItems: 'center', gap: 4, paddingVertical: space[4] },

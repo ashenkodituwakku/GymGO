@@ -2973,6 +2973,23 @@ mobile 550, domain 191 and web 39 tests, all passing.
 - New logo everywhere; collection synced to the account; card popup and
   animations.
 
+## Claimed (25 Dec): quick log and a command palette
+
+The owner asked on 25 Dec to keep improving the design and to build
+features that take more to get right. Claimed by
+session_01AgUY2LAX9QWwZT9VCizKDS, in this order; another session:
+`git fetch` first and leave these alone.
+
+- [ ] **Quick log** in a workout: type or say a set ("bench 80 for 8",
+      "3 by 5 at 100", "plank 45 seconds") and it fills the sets. A
+      phone's keyboard dictation works as it is; a browser that can listen
+      gets a microphone. Parser in `src/lib/quickLog.ts`, the bar in
+      `src/components/QuickLog.tsx`, a small slot in `src/app/train.tsx`.
+- [ ] **Command palette**: ⌘K or Ctrl+K on the website (and a search
+      button in the sidebar) to go to any page, exercise, saved workout or
+      action from the keyboard. `src/lib/commandIndex.ts`,
+      `src/components/CommandPalette.tsx`.
+
 ## Next up: the owner asked for all 11 of these (2 Nov)
 
 Claimed by this session (session_01T19nwfpA683gnbhSJ8YpPV), built in this

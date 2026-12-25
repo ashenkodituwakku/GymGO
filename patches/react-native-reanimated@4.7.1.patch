@@ -1,0 +1,32 @@
+diff --git a/lib/module/layoutReanimation/web/componentUtils.js b/lib/module/layoutReanimation/web/componentUtils.js
+index b44c1a5522af682bcca36d66c4228af28b838abc..fd5920a7b407f240688fb04120e63d89baeb0f0d 100644
+--- a/lib/module/layoutReanimation/web/componentUtils.js
++++ b/lib/module/layoutReanimation/web/componentUtils.js
+@@ -190,7 +190,10 @@ export function setElementAnimation(element, animationConfig, shouldSavePosition
+   };
+   if (!(animationName in Animations)) {
+     scheduleAnimationCleanup(animationName, duration + delay, () => {
+-      if (shouldSavePosition) {
++      // GymGO patch: an entrance ends where the element belongs in its layout, so it isn't pinned there
++      // (position: absolute at its last place). Pinned, it left the page's flow: what came after it moved up
++      // under it, and a scrolling page no longer made room for it (a stepped-to month cut short, chips piled up).
++      if (shouldSavePosition && animationConfig.animationType !== LayoutAnimationType.ENTERING) {
+         setElementPosition(element, getSnapshotForElement(element));
+       }
+       maybeRunCleanup();
+diff --git a/src/layoutReanimation/web/componentUtils.ts b/src/layoutReanimation/web/componentUtils.ts
+index ffa3cac8a193d9c01c0facfc65f4388a241056ba..8413188eefbf726b1325d836039a1291895cfcc4 100644
+--- a/src/layoutReanimation/web/componentUtils.ts
++++ b/src/layoutReanimation/web/componentUtils.ts
+@@ -275,7 +275,10 @@ export function setElementAnimation(
+ 
+   if (!(animationName in Animations)) {
+     scheduleAnimationCleanup(animationName, duration + delay, () => {
+-      if (shouldSavePosition) {
++      // GymGO patch: an entrance ends where the element belongs in its layout, so it isn't pinned there
++      // (position: absolute at its last place). Pinned, it left the page's flow: what came after it moved up
++      // under it, and a scrolling page no longer made room for it (a stepped-to month cut short, chips piled up).
++      if (shouldSavePosition && animationConfig.animationType !== LayoutAnimationType.ENTERING) {
+         setElementPosition(element, getSnapshotForElement(element));
+       }
+ 
